@@ -1,3 +1,4 @@
+import { festiveCount } from './festivedaily.js';
 import { joinOf } from './mainjoin.js';
 import {
   PUZZLE_FORMAT_VERSION, PUZZLE_GENERATOR_VERSION, PUZZLE_MAX_PIECES, PUZZLE_ANSWER, PUZZLE_PRESET_RESIDENTS, PUZZLE_REMOVED,
@@ -93,7 +94,8 @@ export function unusedTrayPieces(puzzle, layout) {
   const placed = new Map();
   for (const piece of layout.pieces) placed.set(piece.key, (placed.get(piece.key) || 0) + 1);
   let fromTray = 0;
-  for (const [key, count] of placed) fromTray += Math.max(0, count - (returned.get(key) || 0));
+  const festive = new Set(puzzle.tray.filter((entry) => entry.festive).map((entry) => entry.key));
+  for (const [key, count] of placed) if (!festive.has(key)) fromTray += Math.max(0, count - (returned.get(key) || 0));
   return trayTotal(puzzle) - fromTray;
 }
 
@@ -238,7 +240,8 @@ export function layoutEffects(puzzle, layout, modules) {
 
 // Assignments with every resident listed, unplaced as null
 const assignmentsOf = (puzzle, layout) => Object.fromEntries(puzzle.residents.map((resident) => [resident.id, layout.residents[resident.id] === undefined ? null : layout.residents[resident.id]]));
-const trayTotal = (puzzle) => puzzle.tray.reduce((sum, entry) => sum + entry.count, 0);
+// A festive piece is optional, never unused (Frost Line)
+const trayTotal = (puzzle) => puzzle.tray.reduce((sum, entry) => sum + (entry.festive ? 0 : entry.count), 0);
 
 // Cache key of a structure with its residents' extra demand
 export const layoutKey = (layout, extra) => JSON.stringify([layout.pieces, layout.site || null, extra, layout.wires || null]);
@@ -310,7 +313,7 @@ function scoreChecked(puzzle, layout, effects, { cache, par }) {
     if (cache) cache.set(key, results);
   }
   const evaluations = evaluateResidents(modules, results, scoringResidents(puzzle), assignments, effects, { needShare: sharesNeeds(puzzle), glareSight: glareSightOn(puzzle), cableClutter: cableClutterOn(puzzle), floorRule: floorRuleOf(puzzle) });
-  const score = scoreLayout(evaluations, { unused: unusedTrayPieces(puzzle, layout), par, demolished: demolishedCount(puzzle, layout), moved: movedSiteCount(puzzle, layout) });
+  const score = scoreLayout(evaluations, { unused: unusedTrayPieces(puzzle, layout), par, demolished: demolishedCount(puzzle, layout), moved: movedSiteCount(puzzle, layout), festive: festiveCount(puzzle, layout) });
   return { score, evaluations };
 }
 

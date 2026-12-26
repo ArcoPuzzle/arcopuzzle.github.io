@@ -190,6 +190,13 @@ export function pinLight(svg, across, down) {
   shine.setAttribute('y2', (y + PIN_SHINE_SPAN * 0.6).toFixed(1));
   const reach = PIN_GLOSS_REACH * PIN_GLOSS_FOLLOW * 2;
   gloss.setAttribute('transform', `translate(${((across - 0.5) * reach).toFixed(2)} ${((down - 0.5) * reach).toFixed(2)})`);
+  // Ice: the frozen half shifts against the tilt and the ice's light runs the other way, like refraction
+  for (const refract of svg.querySelectorAll('.pin-refract')) refract.setAttribute('transform', `translate(${(-(across - 0.5) * FROST_REFRACT * 2).toFixed(2)} ${(-(down - 0.5) * FROST_REFRACT).toFixed(2)})`);
+  const ice = svg.querySelector('.pin-ice');
+  if (ice) {
+    ice.setAttribute('x1', (VIEW - x - PIN_SHINE_SPAN * 0.5).toFixed(1));
+    ice.setAttribute('x2', (VIEW - x + PIN_SHINE_SPAN).toFixed(1));
+  }
 }
 
 // Gradients of a pin: gold metal, moving shine, enamels; the bell's light runs along its axis when given
@@ -292,7 +299,84 @@ function plainPin(group, defs, badge, small) {
   group.append(svgNode('text', { x: CENTRE, y: CENTRE + 14, class: 'badge-letter', 'font-size': 40, 'text-anchor': 'middle', fill: PIN_SIDE, stroke: 'none' }, letter));
 }
 
-const PIN_ART = { 'player-one': playerOneArt }; // pin art id to its drawing
+// The Frost Line (Winter 26): a bottle cap frozen to half way into a hanging block of ice (draft art, Run E1)
+const FROST_CAP = [60, 52, 40]; // cap centre x, y and crimp radius
+const FROST_WATERLINE = 56; // the ice's top surface across the cap
+const FROST_CRIMPS = 21; // teeth round the cap's edge
+const FROST_REFRACT = 7; // furthest the frozen half shifts against the tilt, units
+const FROST_ICE = 'M14 57C30 54 44 59 60 56C76 53 90 58 106 56L111 69L103 82L98 97L86 102L77 116L64 107L52 114L41 101L29 96L21 83L10 70Z'; // ice block, iceberg underside
+const FROST_FACETS = ['M24 66L34 88', 'M88 64L96 84', 'M56 104L66 92L74 104', 'M42 70L50 92'];
+
+// A crimped cap outline round the cap centre
+function capPath(radius, crimp) {
+  const [cx, cy] = FROST_CAP;
+  const points = [];
+  for (let step = 0; step < FROST_CRIMPS * 2; step++) {
+    const angle = (step / (FROST_CRIMPS * 2)) * Math.PI * 2;
+    const reach = step % 2 ? radius - crimp : radius;
+    points.push(`${(cx + Math.cos(angle) * reach).toFixed(1)} ${(cy + Math.sin(angle) * reach).toFixed(1)}`);
+  }
+  return `M${points.join('L')}Z`;
+}
+
+function frostLineArt(group, defs, small) {
+  const ids = { metal: nextId('frost-metal'), ice: nextId('frost-ice'), shine: nextId('frost-shine'), above: nextId('frost-above'), below: nextId('frost-below'), arc: nextId('frost-arc') };
+  const metal = svgNode('linearGradient', { id: ids.metal, x1: 0, y1: 0, x2: 0.8, y2: 1 });
+  for (const [offset, colour] of [['0%', '#d9e8f2'], ['40%', '#7fa6c4'], ['100%', '#2f5576']]) metal.append(svgNode('stop', { offset, 'stop-color': colour }));
+  // The ice's light runs against the metal shine, so the block seems to bend it
+  const ice = svgNode('linearGradient', { id: ids.ice, class: 'pin-ice', gradientUnits: 'userSpaceOnUse', x1: 20, y1: 56, x2: 100, y2: 116 });
+  for (const [offset, colour, opacity] of [[0, '#f4fbff', 0.92], [0.35, '#bfe0f2', 0.72], [0.7, '#8cc3e2', 0.78], [1, '#5d9cc8', 0.9]]) ice.append(svgNode('stop', { offset, 'stop-color': colour, 'stop-opacity': opacity }));
+  const shine = svgNode('linearGradient', { id: ids.shine, class: 'pin-shine', gradientUnits: 'userSpaceOnUse', x1: 0, y1: 0, x2: VIEW, y2: VIEW });
+  for (const [offset, opacity] of [[0, 0], [0.42, 0], [0.5, 0.9], [0.58, 0], [1, 0]]) shine.append(svgNode('stop', { offset, 'stop-color': '#ffffff', 'stop-opacity': opacity }));
+  const above = svgNode('clipPath', { id: ids.above });
+  above.append(svgNode('rect', { x: 0, y: 0, width: VIEW, height: FROST_WATERLINE + 1 }));
+  const below = svgNode('clipPath', { id: ids.below });
+  below.append(svgNode('path', { d: FROST_ICE }));
+  defs.append(metal, ice, shine, above, below);
+  const [cx, cy, radius] = FROST_CAP;
+  const cap = (parent, faded) => {
+    parent.append(svgNode('path', { d: capPath(radius, 3.2), fill: `url(#${ids.metal})`, stroke: '#24435e', 'stroke-width': 1.4, 'stroke-linejoin': 'round', opacity: faded ? 0.85 : 1 }));
+    parent.append(svgNode('circle', { cx, cy, r: radius - 7, fill: '#eef5fa', stroke: '#24435e', 'stroke-width': 1.1 }));
+  };
+  // Top half: the cap in the air, its lettering on the upper arc
+  const top = svgNode('g', { 'clip-path': `url(#${ids.above})` });
+  cap(top, false);
+  if (!small) {
+    defs.append(svgNode('path', { id: ids.arc, d: `M${cx - 25} ${cy}A25 25 0 0 1 ${cx + 25} ${cy}` }));
+    const label = svgNode('text', { class: 'badge-ring-text', 'font-size': 8.4, fill: '#24435e', stroke: 'none', textLength: 74, lengthAdjust: 'spacing' });
+    label.append(svgNode('textPath', { href: `#${ids.arc}` }, 'THE FROST LINE'));
+    top.append(label);
+    const flake = svgNode('g', { stroke: '#3d6f99', 'stroke-width': 1.3, 'stroke-linecap': 'round', fill: 'none' });
+    for (let arm = 0; arm < 3; arm++) {
+      const angle = (arm / 3) * Math.PI;
+      flake.append(svgNode('path', { d: `M${(cx - Math.cos(angle) * 6).toFixed(1)} ${(cy - 6 - Math.sin(angle) * 6).toFixed(1)}L${(cx + Math.cos(angle) * 6).toFixed(1)} ${(cy - 6 + Math.sin(angle) * 6).toFixed(1)}` }));
+    }
+    top.append(flake);
+  }
+  // Bottom half seen through the ice, shifted against the tilt
+  const frozen = svgNode('g', { 'clip-path': `url(#${ids.below})` });
+  const refract = svgNode('g', { class: 'pin-refract' });
+  cap(refract, true);
+  frozen.append(refract);
+  group.append(top, frozen);
+  group.append(svgNode('path', { d: FROST_ICE, fill: `url(#${ids.ice})`, stroke: '#6fa7cf', 'stroke-width': 1.3, 'stroke-linejoin': 'round' }));
+  group.append(svgNode('path', { d: FROST_ICE, fill: `url(#${ids.shine})`, stroke: 'none', opacity: 0.55 }));
+  // Cartoon ice: white facet strokes, a frosted top edge and a few bubbles
+  const facets = svgNode('g', { class: 'pin-gloss', stroke: '#ffffff', 'stroke-width': small ? 1.6 : 1.2, 'stroke-linecap': 'round', fill: 'none', opacity: 0.8 });
+  for (const d of FROST_FACETS) facets.append(svgNode('path', { d }));
+  if (!small) for (const [x, y, r] of [[36, 78, 1.6], [82, 90, 1.2], [70, 74, 1], [48, 98, 1.1]]) facets.append(svgNode('circle', { cx: x, cy: y, r }));
+  group.append(facets, svgNode('path', { d: 'M14 57C30 54 44 59 60 56C76 53 90 58 106 56', fill: 'none', stroke: '#ffffff', 'stroke-width': small ? 2.4 : 2, 'stroke-linecap': 'round' }));
+  // WINTER 26 frozen in the ice, on top of its fill so it reads, bending with the frozen half
+  if (!small) {
+    const held = svgNode('g', { 'clip-path': `url(#${ids.below})` });
+    const words = svgNode('g', { class: 'pin-refract' });
+    held.append(words);
+    words.append(svgNode('text', { x: cx, y: 86, class: 'badge-ring-text', 'font-size': 12, 'text-anchor': 'middle', fill: '#173d5f', stroke: '#eef7fc', 'stroke-width': 2.2, 'paint-order': 'stroke' }, 'WINTER 26'));
+    group.append(held);
+  }
+}
+
+const PIN_ART = { 'player-one': playerOneArt, 'frost-line': frostLineArt }; // pin art id to its drawing
 
 // Home Makeover stamp: ringed lettering round a small old house with a chimney (draft art, Run M7)
 function homeMakeoverArt(group, defs, small) {

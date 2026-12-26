@@ -1,7 +1,7 @@
 import { PIECE_ID_BASE, PLOT_TYPES, ARCOLOGY_BASIC } from '../../js/config.js';
 import { basicByKey, cleanPlan, planModules } from '../../js/core/arcology.js';
 import { basicPlotOf } from '../../js/core/plots.js';
-import { cropById, knownCrops, isStarter, growthOf } from '../../js/core/crops.js';
+import { cropById, knownCrops, isStarter, growthOf, isWinterCrop } from '../../js/core/crops.js';
 import { gardenProblems } from '../../js/core/garden.js';
 import { plotFacts, matchAt, tryKey, trySucceeds } from '../../js/core/breeding.js';
 
@@ -36,7 +36,8 @@ function unlockOf(piece) {
 // Garden problems of a plan against the player's discoveries; a locked plot type or piece is refused too
 export function gardenCheck(plan, rows) {
   const problems = gardenProblems(plan, knownOf(rows), plotTypeOfPiece, (id) => !!(cropById(id) || {}).wet, (id) => !!cropById(id) && !isStarter(id));
-  const found = cropsView(rows).found.length;
+  // Winter seeds never unlock main tree pieces (Run E1)
+  const found = cropsView(rows).found.filter((entry) => !isWinterCrop(entry.crop)).length;
   if (plan.pieces.some((piece) => unlockOf(piece) > found)) problems.push('plot-locked');
   return problems;
 }

@@ -1,4 +1,6 @@
-import { CROPS, CROP_IDS, isStarter } from '../core/crops.js';
+import { CROPS, ALL_CROP_IDS, isStarter } from '../core/crops.js';
+import { frostState } from './frostevent.js';
+import { frostLive } from '../core/frostline.js';
 import { COPY } from './copy.js';
 import { hasWaterTwin } from '../core/breeding.js';
 import { cropIcon, cropName, timeText } from './garden.js';
@@ -46,6 +48,7 @@ export function recipeText(id) {
   const terms = [fill(COPY.journalRecipe, { parents: listText(parents) })];
   if (recipe.light) terms.push(COPY.journalLight[recipe.light]);
   if (recipe.height) terms.push(COPY.journalHeight[recipe.height]);
+  for (const condition of ['warm', 'lights', 'snow']) if (recipe[condition]) terms.push(COPY.journalWinter[condition]);
   if (recipe.plot) terms.push(COPY.journalPlot[recipe.plot]);
   else if (hasWaterTwin(id)) terms.push(COPY.journalPlot.soil);
   return terms.join(', ');
@@ -63,7 +66,7 @@ export function nextMilestone(found) {
 // The book's pages: contents, discoveries two to a page by tier, then progress on a spread
 export function bookPages(crops) {
   const foundAt = new Map((crops.found || []).map((entry) => [entry.crop, entry.at]));
-  const found = CROP_IDS.filter((id) => !isStarter(id) && foundAt.has(id)).sort((first, second) => CROPS[first].tier - CROPS[second].tier || CROP_IDS.indexOf(first) - CROP_IDS.indexOf(second));
+  const found = ALL_CROP_IDS.filter((id) => !isStarter(id) && foundAt.has(id)).sort((first, second) => CROPS[first].tier - CROPS[second].tier || ALL_CROP_IDS.indexOf(first) - ALL_CROP_IDS.indexOf(second));
   const pages = [{ kind: 'contents' }];
   if (found.length === 0) pages.push({ kind: 'crops', first: true, entries: [] });
   for (let start = 0; start < found.length; start += CROPS_PER_PAGE) {
@@ -119,7 +122,10 @@ function cropEntry(entry, likedBy) {
   const sketch = node('div', 'book-sketch');
   sketch.append(cropIcon(entry.id, SKETCH_PX));
   const text = node('div', 'book-crop-text');
-  text.append(node('h4', 'book-crop-name', cropName(entry.id)), node('p', 'book-crop-tier', tierLine(crop.tier)), node('p', 'book-crop-grows', COPY.cropGrows[crop.grows]));
+  // A winter seed files under its own tree and carries the Frost Line tag (Run E1)
+  const tier = crop.winter ? fill(COPY.journalWinterTier, { name: COPY.winterTierNames[crop.tier] || '' }) : tierLine(crop.tier);
+  text.append(node('h4', 'book-crop-name', cropName(entry.id)), node('p', 'book-crop-tier', tier), node('p', 'book-crop-grows', COPY.cropGrows[crop.grows]));
+  if (crop.winter) text.append(node('p', 'book-crop-frost', frostLive(frostState()) ? COPY.frostTagLive : COPY.frostTagDormant));
   const about = (COPY.crops[entry.id] || {}).about;
   if (about) text.append(node('p', 'book-crop-about', about));
   const facts = node('p', 'book-crop-facts');

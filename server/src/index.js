@@ -2,11 +2,14 @@ import {
   SITE_ORIGIN, LOCAL_ORIGIN, MAX_BODY_BYTES, MAX_LAYOUT_BYTES, PASSWORD_MIN, PASSWORD_MAX,
   SESSION_DAYS, DAY_MS, LEADERBOARD_TOP, VERIFIED, RESCORE_SETTING, RESCORE_MODES, PUZZLE_CACHE_S, RENAME_WAIT_MS,
   SYNC_KINDS, SYNC_BODY_BYTES, SYNC_TOMBSTONE_DAYS, SHOWCASE_MAX, ALL_TIME_BOARDS, PASSWORD_TICKET_MS, AVATAR_NAME_MAX, AVATAR_LOOKS_MAX, FRAMED_RARITIES,
-  FRIENDS_MAX, BOARD_OFFSET_MAX, RELEASE_BADGE, RELEASE_BADGE_UNTIL, MAKEOVER_BADGE, MAKEOVER_CLOSED, RECOVER_TICKET_MS,
+  FRIENDS_MAX, BOARD_OFFSET_MAX, RELEASE_BADGE, RELEASE_BADGE_UNTIL, MAKEOVER_BADGE, FROST_BADGE, MAKEOVER_CLOSED, RECOVER_TICKET_MS,
   FEEDBACK_MAX, FEEDBACK_KINDS, FEEDBACK_TAB, FEEDBACK_VERSION, ERROR_KIND, OWNED_CAPS, ARCOLOGY_PLAN_BYTES, ARCOLOGY_OWNED_PRICE,
 } from './config.js';
 import { rollRewards, rewardView, cleanHappiness, DELIVERY_CHOICE } from '../../js/core/rewards.js';
-import { NEIGHBOUR_POOL_SQL, OWNED_RESIDENTS_SQL, OWNED_PIECES_SQL, OPEN_DELIVERIES_SQL, OWNED_COUNTS_SQL, INSERT_RESIDENT_SQL, GRANT_DELIVERY_SQL, DELIVERY_OF_SQL, INSERT_PIECE_SQL, ownedResidentView, pieceView, deliveryView, offerRecords, offerRow, rewardOrigin } from './owned.js';
+import { NEIGHBOUR_POOL_SQL, OWNED_RESIDENTS_SQL, OWNED_PIECES_SQL, OPEN_DELIVERIES_SQL, OWNED_COUNTS_SQL, INSERT_RESIDENT_SQL, GRANT_DELIVERY_SQL, DELIVERY_OF_SQL, INSERT_PIECE_SQL, ownedResidentView, pieceView, deliveryView, offerRecords, offerRow, rewardOrigin, frostOrigin, frostResidentRow, SANTA_OWNED_SQL, FROST_RESIDENT_OF_SQL, SEED_PACKET_SQL } from './owned.js';
+import { withFestivePiece, festivePlaced, frostRolls } from '../../js/core/festivedaily.js';
+import { festiveFits } from '../../js/core/festive.js';
+import { WINTER_SEED_IDS } from '../../js/core/crops.js';
 import { layoutHomeFamily } from '../../js/core/puzzlehome.js';
 import { neighbourPool } from '../../js/core/nextto.js';
 import { newSalt, newToken, hashPassword, checkPassword, tokenKey, passwordTicket, ticketOk, newRecoveryCode, recoverTicket, recoverTicketOk } from './auth.js';
@@ -359,7 +362,8 @@ async function loadPuzzle(env, date, request) {
   const base = localPuzzleBase(request, env) || env.PUZZLE_BASE;
   const response = await fetch(`${base}${date}.json`, { cf: { cacheTtl: PUZZLE_CACHE_S, cacheEverything: true } });
   if (!response.ok) return null;
-  return parsePuzzle(await response.text());
+  // While the switch is on, a Frost Line Daily carries its milk or cookies, as the browser's does
+  return withFestivePiece(parsePuzzle(await response.text()), frostOn(env));
 }
 
 // The score a Daily submit stores: the Worker's own unless RESCORE_SUBMITS says log or off; a difference is logged
@@ -395,15 +399,19 @@ async function submit(request, env) {
   const seed = env.TEST_REWARD_SEED ? Number(env.TEST_REWARD_SEED) : crypto.getRandomValues(new Uint32Array(1))[0];
   const cleanHappy = cleanHappiness(happiness, puzzle, layout);
   // Arcology luck perks join the offer maths; the Daily's score is untouched
-  const [arcologyRow, arcologyResidents, arcologyPieces] = await env.DB.batch([
+  const [arcologyRow, arcologyResidents, arcologyPieces, santa] = await env.DB.batch([
     env.DB.prepare(ARCOLOGY_SQL).bind(user.id),
     env.DB.prepare(LIVE_RESIDENTS_SQL).bind(user.id),
     env.DB.prepare(OWNED_PIECES_SQL).bind(user.id),
+    env.DB.prepare(SANTA_OWNED_SQL).bind(user.id),
   ]);
   const skinIds = skinIdsOf(arcologyRow.results[0]);
   const designRows = skinIds.length > 0 ? (await env.DB.prepare(DESIGNS_SQL).bind(user.id, JSON.stringify(skinIds)).all()).results : [];
   const luck = arcologyLuck(arcologyRow.results[0], arcologyResidents.results, arcologyPieces.results, designsOf(designRows), now.getTime(), arcologyFloorRule(env, user.id), frostLiveToday(env));
   const rolls = rollRewards({ residents: puzzle.residents, happiness: cleanHappy, percent: kept.percent, seed, luck });
+  // Milk or cookies placed: one extra festive roll on top, from the same stored seed
+  const festive = frostOn(env) ? festivePlaced(puzzle, layout) : null;
+  if (festive) rolls.frost = frostRolls(festive, seed, { santaOwned: santa.results[0].owned > 0 });
   const expires = easternMidnightAfter(now);
   // Result, stats row and reward in one batch, so all land or none
   try {
@@ -414,9 +422,12 @@ async function submit(request, env) {
       ...(date === today(env) ? [env.DB.prepare(ADD_RESULT_SQL).bind(user.id, date, kept.percent, dayBefore(date))] : rebuildStatsSql([user.id]).split(';\n').map((sql) => env.DB.prepare(sql))),
       env.DB.prepare('INSERT INTO daily_rewards (user_id, puzzle_date, puzzle_id, seed, percent, happiness, rolls, offers, granted, expires) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)')
         .bind(user.id, date, puzzleId, seed, kept.percent, JSON.stringify(cleanHappy), JSON.stringify(rolls), JSON.stringify(offerRecords(puzzle, rolls, layout)), now.getTime(), expires),
+      // Playing while the Frost Line is live earns its badge, once
+      ...(frostLiveToday(env) ? [env.DB.prepare(GRANT_BADGE_SQL).bind(user.id, now.getTime(), FROST_BADGE)] : []),
     ]);
     const granted = await grantDelivery(env, user.id, date, rolls, now.getTime());
-    return { status: 201, body: { id: stored.results[0].id, ranked: true, verified: kept.verified === VERIFIED.match, points: kept.points, percent: kept.percent, reward: rewardView(rolls, { date, expires, now: now.getTime(), granted }) } };
+    const frost = await grantFrost(env, user.id, date, rolls, now.getTime());
+    return { status: 201, body: { id: stored.results[0].id, ranked: true, verified: kept.verified === VERIFIED.match, points: kept.points, percent: kept.percent, reward: rewardView(rolls, { date, expires, now: now.getTime(), granted, frost }) } };
   } catch {
     throw new Refusal(409, 'already-submitted');
   }
@@ -632,6 +643,28 @@ async function grantDelivery(env, userId, date, rolls, now) {
   return found.results[0] || null;
 }
 
+// Milk's festive Delivery or the cookies' festive resident, once per Daily, while there is room; what was granted
+async function grantFrost(env, userId, date, rolls, now) {
+  if (!rolls.frost) return null;
+  const origin = frostOrigin(date);
+  if (rolls.frost.delivery) {
+    const [, found] = await env.DB.batch([
+      env.DB.prepare(GRANT_DELIVERY_SQL).bind(userId, JSON.stringify(rolls.frost.delivery), now, origin, OWNED_CAPS.deliveries),
+      env.DB.prepare(DELIVERY_OF_SQL).bind(userId, origin),
+    ]);
+    return found.results[0] ? { delivery: found.results[0].id } : { full: true };
+  }
+  const [counts, mine, had] = await env.DB.batch([
+    env.DB.prepare(OWNED_COUNTS_SQL).bind(userId),
+    env.DB.prepare(NEIGHBOUR_POOL_SQL).bind(userId),
+    env.DB.prepare(FROST_RESIDENT_OF_SQL).bind(userId, origin),
+  ]);
+  if (had.results[0]) return { resident: had.results[0].id };
+  if (counts.results[0].residents >= OWNED_CAPS.residents) return { full: true };
+  const made = await env.DB.prepare(INSERT_RESIDENT_SQL).bind(...frostResidentRow(userId, rolls.frost.resident, now, origin, neighbourPool(mine.results))).first();
+  return { resident: made.id };
+}
+
 // Newest reward with its pick, or null; a date asks for that day
 async function readReward(request, env) {
   const user = await needUser(request, env);
@@ -723,10 +756,12 @@ async function openDelivery(request, env) {
   const now = nowOf(env).getTime();
   try {
     const [made] = await env.DB.batch([
-      env.DB.prepare(INSERT_PIECE_SQL).bind(user.id, contents.family, contents.fp, contents.rarity, contents.seed, contents.quirk || null, now, row.id),
+      env.DB.prepare(INSERT_PIECE_SQL).bind(user.id, contents.family, contents.fp, contents.rarity, contents.seed, contents.quirk || null, now, row.id, festiveFits(contents.fv, contents.family) ? contents.fv : null),
       env.DB.prepare('UPDATE deliveries SET opened = ?1 WHERE id = ?2 AND opened IS NULL').bind(now, row.id),
+      // A winter seed packet (Frost Line): the crop is known from now on
+      ...(WINTER_SEED_IDS.includes(contents.winterSeed) ? [env.DB.prepare(SEED_PACKET_SQL).bind(user.id, contents.winterSeed, now)] : []),
     ]);
-    return { status: 200, body: { piece: pieceView(made.results[0]) } };
+    return { status: 200, body: { piece: pieceView(made.results[0]), ...(WINTER_SEED_IDS.includes(contents.winterSeed) ? { seed: contents.winterSeed } : {}) } };
   } catch {
     throw new Refusal(409, 'already-opened');
   }

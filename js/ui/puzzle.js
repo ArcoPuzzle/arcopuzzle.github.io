@@ -7,6 +7,8 @@ import { puzzleStart, trayLeft, submitStatus, layoutOf } from '../core/puzzlepla
 import { PROGRESS_KEY, progressRecord, parseProgress, progressFor, restoreProgress } from '../core/puzzlestore.js';
 import { assignmentsOf } from '../core/roster.js';
 import { easternDate } from '../core/daily.js';
+import { withFestivePiece } from '../core/festivedaily.js';
+import { frostReady, frostDailyOn } from './frostevent.js';
 import { staleDaily } from '../core/screens.js';
 import { layoutModules, anchorIds } from '../core/puzzle.js';
 import { setPlinth } from '../core/grid.js';
@@ -322,7 +324,10 @@ export function setupPuzzle(app, hooks) {
       }
       missing.delete(kind);
       // Infinite amenities work (library, clinic, shrine and so on); the Daily never has effects
-      const puzzle = kind === 'infinite' ? { ...result.puzzle, effects: { arcology: false } } : result.puzzle;
+      // A Daily during the Frost Line may offer milk or cookies, as the Worker does
+      const frost = kind === 'infinite' ? null : await frostReady();
+      if (loading.get(kind) !== token) return;
+      const puzzle = kind === 'infinite' ? { ...result.puzzle, effects: { arcology: false } } : withFestivePiece(result.puzzle, frostDailyOn(frost));
       games.set(kind, { kind, puzzle, ranked: result.ranked, date: result.date || null, seed: result.seed || null });
       told('arrived', games.get(kind));
       const start = puzzleStart(puzzle);

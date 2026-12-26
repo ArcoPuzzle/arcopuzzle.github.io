@@ -102,14 +102,24 @@ export function rollRewards({ residents, happiness, percent, seed, luck = null }
   return { seed, percent, residents: rows, delivery, choices, ...(luck ? { luck } : {}) };
 }
 
+// Milk or cookies as the browser sees it: the piece, the resident's name and rarity, never Delivery contents
+const frostView = (roll, granted) => ({
+  piece: roll.piece,
+  ...(roll.resident ? { name: roll.resident.name, rarity: roll.resident.rarity, festive: roll.resident.festive } : {}),
+  ...(roll.delivery ? { delivery: true } : {}),
+  ...(granted ? { granted: !granted.full, full: !!granted.full } : {}),
+});
+
 // What the browser may see: no temperaments, no Delivery contents
 // The Permit Delivery is a bonus granted on its own; choices are residents only
 // granted: the Delivery row {id, opened} once it is in the Collection
-export function rewardView(rolls, { date, expires, picked = null, now = Date.now(), granted = null }) {
+// frost: what milk or cookies granted, from the submit
+export function rewardView(rolls, { date, expires, picked = null, now = Date.now(), granted = null, frost = null }) {
   return {
     date, expires, picked, expired: !picked && now >= expires, percent: rolls.percent,
     residents: rolls.residents.map(({ temperament, ...row }) => row),
     delivery: { ...(({ contents, ...rest }) => rest)(rolls.delivery), ...(granted ? { id: granted.id, opened: !!granted.opened } : {}) },
     choices: rolls.choices.filter((choice) => choice !== DELIVERY_CHOICE),
+    ...(rolls.frost ? { frost: frostView(rolls.frost, frost) } : {}),
   };
 }

@@ -1,5 +1,5 @@
 import { TIER_COLOURS, GARDEN_BOOK } from '../config.js';
-import { CROPS, CROP_IDS, cropById, isStarter } from '../core/crops.js';
+import { CROPS, ALL_CROP_IDS, cropById, isStarter } from '../core/crops.js';
 import { CONDITIONS, seedTier } from '../core/gardenbook.js';
 import { COPY } from './copy.js';
 import { cropIcon, cropName, timeText } from './garden.js';
@@ -34,7 +34,7 @@ function svgNode(tag, attributes = {}) {
 const listText = (words) => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} ${COPY.journalAnd} ${words.at(-1)}`);
 
 // Known seeds in book order: by tier, then crop order
-export const plantOrder = (ids) => [...ids].sort((first, second) => seedTier(first) - seedTier(second) || CROP_IDS.indexOf(first) - CROP_IDS.indexOf(second));
+export const plantOrder = (ids) => [...ids].sort((first, second) => seedTier(first) - seedTier(second) || ALL_CROP_IDS.indexOf(first) - ALL_CROP_IDS.indexOf(second));
 
 // Crosses the player knows that use a plant: found crops with it among their parents
 export function crossesFor(id, found) {

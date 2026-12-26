@@ -1,3 +1,4 @@
+import { isWinterCrop } from '../core/crops.js';
 import { frostLive } from '../core/frostline.js';
 import { frostState } from './frostevent.js';
 import { PIECE_ID_BASE, RENT_FULL_PERCENT, RESIDENT_RARITIES, ARCOLOGY_CORE, ARCOLOGY_PLAN_PORTS, ARCOLOGY_SLOT_DEMAND, ARCOLOGY_TRAY_ORDER, PLOT_TYPES, ARCOLOGY_BASIC, GARDEN_TICK_MS, ARCOLOGY_BASIC_COUNT, DELIVERY_FAMILIES, SERVICE_CATEGORIES } from '../config.js';
@@ -287,7 +288,8 @@ export function setupArcology(app, hooks) {
   }
 
   // Discoveries the server counts; pieces with an unlock wait for them
-  const foundCount = () => farm.found().length;
+  // Winter seeds never unlock main tree pieces (Run E1)
+  const foundCount = () => farm.found().filter((entry) => !isWinterCrop(entry.crop ?? entry)).length;
   const lockedUntil = (id) => {
     if (test) return 0;
     const entry = ARCOLOGY_BASIC.find((item) => item.id === id);

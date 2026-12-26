@@ -1,11 +1,19 @@
-import { CROP_ROWS, CROP_STARTERS, CROP_STAGES, CROP_CHANCE, PLOT_TYPES } from '../config.js';
+import { CROP_ROWS, WINTER_CROP_ROWS, CROP_STARTERS, CROP_STAGES, CROP_CHANCE, PLOT_TYPES } from '../config.js';
 
 // The crop tree and growth from planted-at times; pure, shared with the Worker
 const MINUTE_MS = 60000;
 
 export const CROP_GROWS = ['soil', 'water', 'both']; // where a crop grows: soil only, water only, or either (Run M8)
-export const CROPS = Object.fromEntries(CROP_ROWS.map(([id, tier, minutes, form, leaf, accent, height, recipe, grows = 'soil']) => [id, { id, tier, growMs: minutes * MINUTE_MS, form, leaf, accent, height, recipe, grows, wet: grows === 'water' }]));
-export const CROP_IDS = Object.keys(CROPS);
+const cropOf = (winter) => ([id, tier, minutes, form, leaf, accent, height, recipe, grows = 'soil']) => [id, { id, tier, growMs: minutes * MINUTE_MS, form, leaf, accent, height, recipe, grows, wet: grows === 'water', ...(winter ? { winter: true } : {}) }];
+// Every crop by id, the winter tree included, so a planted winter crop is known everywhere
+export const CROPS = Object.fromEntries([...CROP_ROWS.map(cropOf(false)), ...WINTER_CROP_ROWS.map(cropOf(true))]);
+// The main tree only: totals, likes and order stay as they were
+export const CROP_IDS = CROP_ROWS.map(([id]) => id);
+// Frost Line winter seeds (Run E1): their own tree; commons only come in seed packets
+export const WINTER_CROP_IDS = WINTER_CROP_ROWS.map(([id]) => id);
+export const ALL_CROP_IDS = [...CROP_IDS, ...WINTER_CROP_IDS];
+export const isWinterCrop = (id) => !!(CROPS[id] && CROPS[id].winter);
+export const WINTER_SEED_IDS = WINTER_CROP_IDS.filter((id) => !CROPS[id].recipe);
 export const cropById = (id) => CROPS[id] || null;
 export const isStarter = (id) => CROP_STARTERS.includes(id);
 // True when a crop grows in this plot type: water in a hydroponic, soil anywhere else

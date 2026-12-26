@@ -1,3 +1,4 @@
+import { isWinterCrop } from './crops.js';
 import { joinOf } from './mainjoin.js';
 import { forgivenOf } from './wantpairs.js';
 import {
@@ -219,7 +220,9 @@ export const workingAmenities = (services, supplied) => Object.entries(services.
 export function planEffects(plan, groups, residents, previous = {}, { unlimited = false, floorRule, frost = false } = {}) {
   const modules = planModules(plan, groups);
   const list = Object.entries(plan.residents).filter(([key]) => residents[key] && residents[key].status !== 'former').map(([key, home]) => ({ key, home, rarity: residents[key].rarity, perks: residents[key].perks || null, notice: !!residents[key].notice, wants: residents[key].wants || [], hates: residents[key].hates || [] }));
-  return computeEffects({ modules, residents: list, info: pieceInfo(plan, groups), previous, arcology: true, unlimited, floorRule, frost });
+  // Winter crops planted carry the Frost Line tag (Run E1)
+  const frostCrops = frost ? plan.pieces.reduce((sum, piece) => sum + (Array.isArray(piece.plot) ? piece.plot.filter((slot) => slot && slot.q !== 1 && isWinterCrop(slot.c)).length : 0), 0) : 0;
+  return computeEffects({ modules, residents: list, info: pieceInfo(plan, groups), previous, arcology: true, unlimited, floorRule, frost, frostCrops });
 }
 
 // A worn design: the piece keeps its seed, so ports and function stay; sk is the look, the mask the accepting faces

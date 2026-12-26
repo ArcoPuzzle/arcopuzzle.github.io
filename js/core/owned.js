@@ -21,8 +21,10 @@ export function designOf(variant) {
 export function pieceVariant(piece) {
   const family = FAMILIES[piece.family];
   if (!family) return null;
-  const festive = festiveModule(piece.fv);
-  return normalizeVariant({ family: piece.family, fp: piece.fp, h: festive && festive.family === piece.family ? festive.h : family.minStories, seed: piece.seed || 0, mask: 0, roof: false, ...(festive ? { fv: piece.fv } : {}) });
+  // A browser piece names its festive id fv, a stored row festive
+  const fv = piece.fv ?? piece.festive;
+  const festive = festiveModule(fv);
+  return normalizeVariant({ family: piece.family, fp: piece.fp, h: festive && festive.family === piece.family ? festive.h : family.minStories, seed: piece.seed || 0, mask: 0, roof: false, ...(festive ? { fv } : {}) });
 }
 
 // A design worn by an owned piece: same family and footprint only; ports and function stay the piece's

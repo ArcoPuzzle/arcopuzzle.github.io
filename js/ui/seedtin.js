@@ -1,4 +1,4 @@
-import { CROP_IDS, cropById } from '../core/crops.js';
+import { ALL_CROP_IDS, cropById } from '../core/crops.js';
 import { ANY_SEED, HAS_CONDITION, NO_CONDITION, filterSeeds, seedTier } from '../core/gardenbook.js';
 import { letteredPath } from '../core/signature.js';
 import { COPY } from './copy.js';
@@ -156,7 +156,7 @@ export function createSeedTin(hooks) {
     item.setAttribute('aria-label', `${cropName(id)}, ${fill(COPY.gardenTier, { tier: tierOf })}, ${timeText(crop.growMs)}`);
     item.title = cropName(id);
     // Each packet leans its own way, the same every time
-    const lean = ((CROP_IDS.indexOf(id) * 37) % 7) / 3 - 1;
+    const lean = ((ALL_CROP_IDS.indexOf(id) * 37) % 7) / 3 - 1;
     item.style.setProperty('--lean', `${(lean * PACKET_TILT_DEG).toFixed(2)}deg`);
     const icon = node('span', 'packet-icon');
     icon.append(cropIcon(id, PACKET_ICON_PX));

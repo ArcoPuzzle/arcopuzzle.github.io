@@ -27,12 +27,14 @@ export function percentOf(points, par) {
 }
 
 // Score of a layout, points floored at 0
-export function scoreLayout(evaluations, { unused = 0, par = 0, demolished = 0, moved = 0 } = {}) {
+export function scoreLayout(evaluations, { unused = 0, par = 0, demolished = 0, moved = 0, festive = 0 } = {}) {
   const contributions = [];
   for (const result of evaluations) for (const item of residentContributions(result)) contributions.push({ resident: result.id, ...item });
   if (unused > 0) contributions.push({ resident: null, kind: 'unused', id: 'unused', count: unused, points: unusedPoints(unused), reason: 'unused-pieces' });
   if (demolished > 0) contributions.push({ resident: null, kind: 'demolition', id: 'demolition', count: demolished, points: demolished * POINTS.demolition, reason: 'demolition' });
   if (moved > 0) contributions.push({ resident: null, kind: 'site-move', id: 'site-move', count: moved, points: moved * POINTS.siteMove, reason: 'site-move' });
+  // Milk and cookies cost a little score (Frost Line)
+  if (festive > 0) contributions.push({ resident: null, kind: 'festive', id: 'festive', count: festive, points: festive * POINTS.festivePiece, reason: 'festive-piece' });
   const raw = contributions.reduce((sum, item) => sum + item.points, 0);
   const points = Math.max(0, raw);
   return { points, raw, percent: percentOf(points, par), happy: evaluations.filter((result) => result.happy).length, contributions };

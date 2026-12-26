@@ -22,16 +22,16 @@ export const COPY = {
   firstDailyLine3: 'A resident you sign joins your Collection, and you can give them a home in your Arcology.', // draft
   firstDailyClose: 'Got it', // draft
   firstDailyHelp: 'More about the Daily', // draft: link to the Daily help page
-  titleHelp: 'Help', // draft: main menu button
-  helpTitle: 'Help', // draft: help book heading
+  titleHelp: 'Handbook', // draft: main menu button (renamed from Help, Run E1)
+  helpTitle: 'Handbook', // draft: help book heading (Run E1)
   helpSearch: 'Search help', // draft
   helpBack: 'Back', // draft: returns to the page before a link
   helpClose: 'Close', // draft
-  helpContents: 'Help pages', // draft: contents list label
+  helpContents: 'Handbook pages', // draft: contents list label (Run E1)
   helpResults: 'Search results', // draft
   helpNoResults: 'Nothing found. Try one shorter word.', // draft
-  helpOpenArcology: 'Help: the Arcology', // draft: "?" hover on the Arcology
-  helpOpenCollection: 'Help: the Collection', // draft: "?" hover on the Collection
+  helpOpenArcology: 'Handbook: the Arcology', // draft: "?" hover on the Arcology
+  helpOpenCollection: 'Handbook: the Collection', // draft: "?" hover on the Collection
   titleDaily: 'Daily Puzzle',
   titleArcology: 'Arcology',
   titleCollection: 'Collection',
@@ -683,7 +683,7 @@ export const COPY = {
   resultsSiteMoveLine: 'Site pieces moved',
   resultsFestiveLine: 'Festive pieces placed',
   frostRewardCookies: '{name} came for the cookies and is in your Collection.',
-  frostRewardMilk: 'The Pool of Milk brought a festive Delivery. It is in your Collection.',
+  frostRewardMilk: `The Pool of Milk brought a festive ${DELIVERY}. It is in your Collection.`,
   seedPacketNote: 'There was a seed packet in the box: {crop}. It is in your seed tin.', // draft (Run E1)
   frostRewardFull: 'Your Collection was full, so the festive extra could not be added.',
   boardTitle: "Today's board",
@@ -1566,6 +1566,30 @@ export const COPY = {
   editionStamp: 'Winter 26', // first-edition stamp on this year's festive residents
   editionTip: 'First edition: found during the first Frost Line.',
   frostTag: 'Frost Line', // the tag on festive residents, modules and crops
+  // Frost Line shelf and desk (Run E1, draft)
+  titleFrost: 'Frost Line', // main menu entry, only while the event is open
+  titleFrostNote: 'WINTER 26',
+  frostShelfTitle: 'The shelf',
+  frostFileOpen: 'Open the Frost Line file',
+  frostFileName: 'The Frost Line',
+  frostFileEdition: 'Winter 26',
+  frostDeskTitle: 'The Frost Line',
+  frostLadderTitle: 'The Ladder',
+  frostLadderSoon: 'The Ladder is still being built. Its rungs will be clipped here when it opens.',
+  frostExchangeTitle: 'Exchange order form',
+  frostExchangeSoon: 'The Exchange is not open yet. This form will list what snowflakes can buy.',
+  frostContactTitle: 'Contact sheet',
+  frostContactResidents: 'Festive residents: {found} of {total}',
+  frostContactModules: 'Festive modules: {found} of {total}',
+  frostSeedTitle: 'Seed tin',
+  frostTagsTitle: 'Gift tags',
+  frostTagsSoon: 'Gift tags come later. Each one will send a festive roll to another player.',
+  frostBadgeTitle: 'Badge',
+  frostBadgeNote: 'Play a Daily while the Frost Line runs to earn it.',
+  frostUnknown: 'Not found yet',
+  frostBack: 'Back to the shelf',
+  frostClose: 'Close',
+  moduleTestShelf: 'Open the Frost Line shelf',
   frostTagLive: 'Frost Line: a small bonus while the event runs',
   frostTagDormant: 'Frost Line, returns next winter',
   idTag: 'Tag',

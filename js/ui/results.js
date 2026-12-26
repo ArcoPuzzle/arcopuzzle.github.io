@@ -5,6 +5,8 @@ import { applyFrame } from './residentview.js';
 import { applicationWaiting } from '../core/application.js';
 import { makeEnvelope, setWaiting, swoopEnvelope } from './envelope.js';
 
+const fill = (template, values) => template.replace(/\{(\w+)\}/g, (match, name) => String(values[name]));
+
 function node(tag, className, text) {
   const element = document.createElement(tag);
   if (className) element.className = className;
@@ -71,8 +73,8 @@ export function setupResults(app, hooks) {
     for (const resident of game.puzzle.residents) {
       list.append(residentBlock(resident, byId.get(resident.id), score.contributions.filter((entry) => entry.resident === resident.id)));
     }
-    // Unused pieces, demolition and site moves, each as one line
-    for (const [kind, label] of [['unused', COPY.resultsUnusedLine], ['demolition', COPY.resultsDemolitionLine], ['site-move', COPY.resultsSiteMoveLine]]) {
+    // Unused pieces, demolition, site moves and festive pieces, each as one line
+    for (const [kind, label] of [['unused', COPY.resultsUnusedLine], ['demolition', COPY.resultsDemolitionLine], ['site-move', COPY.resultsSiteMoveLine], ['festive', COPY.resultsFestiveLine]]) {
       const entry = score.contributions.find((item) => item.kind === kind);
       if (!entry) continue;
       const line = node('li', 'results-resident results-unused');
@@ -104,11 +106,18 @@ export function setupResults(app, hooks) {
   const envelope = makeEnvelope();
   envelope.id = 'resultsEnvelope';
   query('#resultsApplication').append(envelope);
+  // Milk or cookies placed: what the extra roll brought (Frost Line)
+  const frostNote = node('p', 'results-frost', '');
+  frostNote.hidden = true;
+  query('#resultsApplication').append(frostNote);
   function showReward(reward, game) {
     if (!shown || shown.game !== game) return;
     shown.reward = reward;
     query('#resultsApplication').hidden = !reward;
     setWaiting(envelope, Boolean(reward && applicationWaiting(reward)));
+    const frost = reward && reward.frost;
+    frostNote.hidden = !frost;
+    if (frost) frostNote.textContent = frost.full ? COPY.frostRewardFull : frost.delivery ? COPY.frostRewardMilk : fill(COPY.frostRewardCookies, { name: frost.name });
   }
 
   function open(report, game, note = '') {

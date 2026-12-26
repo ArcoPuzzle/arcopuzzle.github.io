@@ -1,7 +1,9 @@
-import { CELL_MM, LIGHT_ENCLOSED_SIDES, CROP_PITY_TRIES, MODULE_FUNCTIONS } from '../config.js';
+import { CELL_MM, LIGHT_ENCLOSED_SIDES, CROP_PITY_TRIES, MODULE_FUNCTIONS, WINTER_CROSS_CELLS, SNOWY_FESTIVE } from '../config.js';
 import { FOOTPRINTS, SIDES, instanceCells, instancePose, poseApply, moduleAt, worldFromModules, worldHeight } from './grid.js';
 import { plotTypeOf, slotsAcross, slotCells, heightOf, recipeTypeOf } from './plots.js';
-import { CROPS, CROP_IDS, cropById, chanceOf, growsIn } from './crops.js';
+import { CROPS, ALL_CROP_IDS, cropById, chanceOf, growsIn } from './crops.js';
+import { warmthPlan, isWarm } from './warmth.js';
+import { warmthOf } from './festive.js';
 import { hashString, mixSeed } from './rng.js';
 
 // Breeding: plot light, slot neighbours across touching plots, recipe matches and the seeded chance; pure, shared with the Worker
@@ -64,8 +66,15 @@ function slotUnits(instance) {
 export function plotFacts(modules) {
   const world = worldFromModules(modules);
   const lamps = modules.filter((instance) => instance.tr === GROW_LIGHTS);
-  return modules.filter((instance) => instance.pid !== undefined && plotTypeOf(instance)).map((instance) => ({
+  const plots = modules.filter((instance) => instance.pid !== undefined && plotTypeOf(instance));
+  // Winter cross conditions (Frost Line): warmth, string lights and snow near the plot
+  const strings = modules.filter((instance) => instance.fv === 'stringlights');
+  const snowy = modules.filter((instance) => SNOWY_FESTIVE.includes(instance.fv));
+  const warmth = plots.length > 0 && modules.some((instance) => warmthOf(instance) > 0) ? warmthPlan(modules) : null;
+  const near = (list, instance) => list.some((other) => voxelGap(other, instance) <= WINTER_CROSS_CELLS);
+  return plots.map((instance) => ({
     instance, pid: instance.pid, type: plotTypeOf(instance), height: heightOf(instance), light: lamps.some((lamp) => voxelGap(lamp, instance) <= MODULE_FUNCTIONS[GROW_LIGHTS].cells) ? 'open' : lightOf(world, instance), units: slotUnits(instance), z: instance.z,
+    warm: !!warmth && isWarm(warmth, instance), lights: near(strings, instance), snow: near(snowy, instance),
   }));
 }
 
@@ -92,7 +101,7 @@ export function neighboursOf(facts, plot, index) {
 export const nearKey = (near) => Object.entries(near).filter(([, count]) => count > 0).sort(([first], [second]) => (first < second ? -1 : 1)).map(([id, count]) => `${id}:${count}`).join(',');
 
 const RECIPES = new Map();
-for (const id of CROP_IDS) {
+for (const id of ALL_CROP_IDS) {
   const recipe = CROPS[id].recipe;
   if (!recipe) continue;
   const key = nearKey(recipe.near);
@@ -107,7 +116,8 @@ export const hasWaterTwin = (id) => recipesFor(nearKey(CROPS[id].recipe.near)).s
 export const recipesFor = (key) => RECIPES.get(key) || [];
 
 // True when a recipe's conditions hold for a plot
-export const conditionsHold = (recipe, plot) => (!recipe.light || recipe.light === plot.light) && (!recipe.height || recipe.height === plot.height) && (!recipe.plot || recipe.plot === recipeTypeOf(plot.type));
+export const conditionsHold = (recipe, plot) => (!recipe.light || recipe.light === plot.light) && (!recipe.height || recipe.height === plot.height) && (!recipe.plot || recipe.plot === recipeTypeOf(plot.type))
+  && (!recipe.warm || !!plot.warm) && (!recipe.lights || !!plot.lights) && (!recipe.snow || !!plot.snow);
 
 // The crop an empty slot would sprout from its grown neighbours, with the parents, or null; only a crop that grows there
 // slotAt(pid, index): the plant there; grownBy(slot, pid): true when that plant counts as grown

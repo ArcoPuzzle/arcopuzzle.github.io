@@ -1,10 +1,10 @@
 import { COPY } from './copy.js';
 import { ARCOLOGY_CORE, ARCOLOGY_PLAN_PORTS, DELIVERY_FAMILIES, RESIDENT_RARITIES, MODULE_TEST_SEED, MODULE_TEST_STREAM, CELL_MM } from '../config.js';
 import { FAMILIES } from '../core/catalog.js';
-import { CROP_IDS, isStarter } from '../core/crops.js';
+import { CROP_IDS, WINTER_CROP_IDS, isStarter } from '../core/crops.js';
 import { emptyWiring } from '../core/wiring.js';
 import { FESTIVE_MODULES, FESTIVE_RESIDENTS } from '../config.js';
-import { TRAY_FESTIVE_IDS } from '../core/festive.js';
+import { FESTIVE_MODULE_IDS } from '../core/festive.js';
 import { rollFestiveResident, rollCategory, withFestivePerk } from '../core/festiveresidents.js';
 import { rollPerks } from '../core/perks.js';
 
@@ -38,7 +38,7 @@ export function testPieces() {
 }
 
 // Winter test page: every festive module, festive ones first in the tray
-export const festivePieces = () => TRAY_FESTIVE_IDS.map((fv, index) => ({ id: FESTIVE_PIECE_BASE + index, family: FESTIVE_MODULES[fv].family, fp: FESTIVE_MODULES[fv].fp, seed: MODULE_TEST_SEED + index, rarity: FESTIVE_MODULES[fv].rarity, fv }));
+export const festivePieces = () => FESTIVE_MODULE_IDS.map((fv, index) => ({ id: FESTIVE_PIECE_BASE + index, family: FESTIVE_MODULES[fv].family, fp: FESTIVE_MODULES[fv].fp, seed: MODULE_TEST_SEED + index, rarity: FESTIVE_MODULES[fv].rarity, fv }));
 
 // One festive resident of each category, at each rarity it may roll, as owned rows the Arcology reads
 export function festiveTestResidents(now = Date.now()) {
@@ -78,7 +78,8 @@ export function testArcology(now = Date.now(), { frost = false } = {}) {
     arcology: { seed: MODULE_TEST_SEED, draft: emptyTestPlan(), filed: null, filedAt: null, helpSeen: true, wantsMet: [], scores: {} },
     pieces: frost ? [...festivePieces(), ...testPieces()] : testPieces(),
     residents: frost ? festiveTestResidents(now) : [],
-    crops: { found: CROP_IDS.filter((crop) => !isStarter(crop)).map((crop) => ({ crop, at: now })), tries: {} },
+    // The winter test page knows every winter seed too
+    crops: { found: [...CROP_IDS, ...(frost ? WINTER_CROP_IDS : [])].filter((crop) => !isStarter(crop)).map((crop) => ({ crop, at: now })), tries: {} },
     legacy: true, // the page shows the legacy Studio and Home looks
     now,
   };
@@ -163,6 +164,13 @@ export function openModuleTest(hooks) {
       hooks.changed();
     }),
   );
+  // The winter test page opens the Frost Line shelf from here
+  if (hooks.frost && hooks.shelf) {
+    const shelf = node('button', 'plain debug-button', COPY.moduleTestShelf);
+    shelf.type = 'button';
+    shelf.addEventListener('click', () => hooks.shelf());
+    panel.append(shelf);
+  }
   document.body.append(panel);
   return panel;
 }

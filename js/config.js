@@ -859,6 +859,22 @@ export const CROP_ROWS = [
   ['starfruit', 5, 240, 'tree', 0x4a8a40, 0xf0d040, 12.5, { near: { apple: 2, cacao: 1, vanilla: 1 }, light: 'partial' }],
   ['giantlily', 5, 210, 'pad', 0x5a8a3f, 0xd83a5a, 3.4, { near: { waterlily: 2, lotus: 1 }, light: 'open', plot: 'hydro' }, 'water'],
 ]; // draft crop tree: 58 crops, 5 of them starters; water crops and crosses from Run M8
+// Frost Line winter seeds (Run E1): their own tree, crossed only from each other; commons come in seed packets
+export const WINTER_CROP_ROWS = [
+  ['holly', 1, 8, 'bush', 0x2f5f3a, 0xc8282e, 5, null],
+  ['peppermint', 1, 6, 'leafy', 0x4fa070, 0xf4f4f4, 3.4, null, 'both'],
+  ['snowdrop', 1, 7, 'flower', 0x5a8a6a, 0xf8f8fa, 2.6, null, 'both'],
+  ['wintercabbage', 1, 9, 'leafy', 0x6a8a9a, 0xb090c0, 3.6, null],
+  ['poinsettia', 2, 16, 'flower', 0x3a6a3a, 0xd02a2a, 4.5, { near: { holly: 2, snowdrop: 1 }, warm: true }],
+  ['mistletoe', 2, 18, 'bush', 0x7a9a5a, 0xf0f0e0, 3.2, { near: { holly: 1, peppermint: 1 }, lights: true }],
+  ['chestnut', 2, 22, 'tree', 0x4a6a3a, 0x7a4a2a, 10, { near: { wintercabbage: 2, holly: 1 }, warm: true }],
+  ['cranberry', 2, 17, 'bush', 0x4a6a4a, 0xb0203a, 2.8, { near: { peppermint: 2, snowdrop: 1 }, snow: true, plot: 'hydro' }, 'water'],
+  ['candycane', 3, 34, 'reed', 0x5a9a5a, 0xd42a3a, 6, { near: { peppermint: 1, poinsettia: 1, mistletoe: 1 }, lights: true }],
+  ['gingerbreadroot', 3, 38, 'root', 0x6a8a4a, 0xa8693a, 4, { near: { chestnut: 1, wintercabbage: 2 }, warm: true, snow: true }],
+  ['sugarplum', 4, 90, 'tree', 0x4a6a5a, 0x7a3a8a, 12, { near: { candycane: 1, gingerbreadroot: 1, cranberry: 1 }, warm: true, lights: true, snow: true }],
+]; // draft: 11 crops, commons tier 1, rare 2, top 3, legend 4; same row layout as CROP_ROWS
+export const WINTER_CROSS_CELLS = 2; // draft: string lights or a snowy piece this close count for a winter cross
+export const SNOWY_FESTIVE = ['snowfence', 'igloo', 'icerink']; // draft: festive pieces that count as snow until the Snow machine
 export const CROP_CHANCE = { 4: 0.5, 5: 0.5 }; // draft: chance a tier 4 or 5 try succeeds; other tiers are certain
 export const CROP_PITY_TRIES = 3; // the try that always succeeds
 export const CROP_STAGES = [0.34, 1]; // growth shares where seedling turns middle, and middle turns grown
@@ -1294,7 +1310,7 @@ export const SERVICE_NEEDS = {
 
 // Release
 export const ARCH_TRIES = { unit: [0, 0, 0], block: [2, 3, 4], mega: [1, 1, 2] }; // draft: arches the generator adds across gaps, by scale and density
-export const VERSION = "0.4.57"; // shown on the title stamp and the profile menu
+export const VERSION = "0.4.58"; // shown on the title stamp and the profile menu
 export const FEEDBACK_URL = ''; // feedback form address for the About sheet; empty shows a placeholder (Ken to fill in)
 export const SITE_URL = 'https://kenchollacoop2005.github.io/Arco/'; // public address; share tags in index.html follow it (tools/site-address.js)
 export const PHONE_SHORT_SIDE_MAX = 760; // touch screens this short or shorter get the phone card

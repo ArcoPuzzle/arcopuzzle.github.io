@@ -1,7 +1,8 @@
 import { OWNED_SOURCE_DAILY, TEMPERAMENTS, DEFAULT_RESIDENT_RARITY } from './config.js';
 import { rollPerks, perksOfRow } from '../../js/core/perks.js';
 import { withFestivePerk } from '../../js/core/festiveresidents.js';
-import { freshRng } from '../../js/core/rng.js';
+import { freshRng, makeRng, mixSeed } from '../../js/core/rng.js';
+import { rollPerk, rollTemperament } from '../../js/core/rewards.js';
 import { residentRecord } from '../../js/core/roster.js';
 import { rollLike, likeOf } from '../../js/core/likes.js';
 import { layoutHomeFamily, puzzleHomeOf } from '../../js/core/puzzlehome.js';
@@ -23,10 +24,27 @@ export const GRANT_DELIVERY_SQL = `INSERT OR IGNORE INTO deliveries (user_id, co
   SELECT ?1, ?2, ?3, ?4 WHERE (SELECT COUNT(*) FROM deliveries WHERE user_id = ?1 AND opened IS NULL) < ?5`;
 export const DELIVERY_OF_SQL = 'SELECT id, opened FROM deliveries WHERE user_id = ?1 AND origin = ?2';
 export const INSERT_DELIVERY_SQL = 'INSERT INTO deliveries (user_id, contents, granted, origin) VALUES (?1, ?2, ?3, ?4) RETURNING id, granted';
-export const INSERT_PIECE_SQL = `INSERT INTO owned_pieces (user_id, family, fp, rarity, seed, quirk, acquired, delivery_id)
-  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8) RETURNING *`;
+export const INSERT_PIECE_SQL = `INSERT INTO owned_pieces (user_id, family, fp, rarity, seed, quirk, acquired, delivery_id, festive)
+  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9) RETURNING *`;
 
 export const rewardOrigin = (date) => `daily:${date}`;
+// Milk and cookies rewards (Frost Line): their own origin, once per Daily
+export const frostOrigin = (date) => `frost:${date}`;
+export const SANTA_OWNED_SQL = `SELECT COUNT(*) AS owned FROM owned_residents WHERE user_id = ?1 AND json_extract(data, '$.festive') = 'santa'`;
+// A winter seed packet makes its crop known; an earlier find keeps its date
+export const SEED_PACKET_SQL = 'INSERT INTO crop_discoveries (user_id, crop, found_at, tries, last_try) VALUES (?1, ?2, ?3, 0, NULL) ON CONFLICT(user_id, crop) DO UPDATE SET found_at = COALESCE(found_at, excluded.found_at)';
+export const FROST_RESIDENT_OF_SQL = 'SELECT id FROM owned_residents WHERE user_id = ?1 AND origin = ?2';
+const FROST_TRAIT_SALT = 0x2b7d41; // perk placeholder and temperament of the cookies resident
+
+// Bind values for INSERT_RESIDENT_SQL from the cookies' festive resident, granted on its own like the Permit Delivery
+export function frostResidentRow(userId, resident, now, origin, pool = []) {
+  const record = aimNextTo({ ...residentRecord(resident, null), start: null, home: null, rarity: resident.rarity, source: OWNED_SOURCE_DAILY, collected: now }, pool);
+  const rng = makeRng(mixSeed(resident.looks >>> 0, FROST_TRAIT_SALT));
+  const perk = rollPerk(rng, resident.rarity);
+  const temperament = rollTemperament(rng, resident.rarity);
+  const perks = withFestivePerk(rollPerks(record.looks, resident.rarity, null, { values: freshRng() }), { ...record, rarity: resident.rarity }, record.looks);
+  return [userId, JSON.stringify(record), record.looks, resident.rarity, OWNED_SOURCE_DAILY, JSON.stringify(perk), temperament, now, origin, JSON.stringify(perks), puzzleHomeOf(null, record.looks), rollLike(record.looks)];
+}
 
 // Owned resident as the browser sees it: a Common's rule stays hidden; a rarer one's temperament word shows, its rule once revealed
 export function ownedResidentView(row) {
@@ -39,7 +57,7 @@ export function ownedResidentView(row) {
   };
 }
 
-export const pieceView = (row) => ({ id: row.id, family: row.family, fp: row.fp, rarity: row.rarity, seed: row.seed, quirk: row.quirk ?? null, skin: row.skin_id ?? null, acquired: row.acquired });
+export const pieceView = (row) => ({ id: row.id, family: row.family, fp: row.fp, rarity: row.rarity, seed: row.seed, quirk: row.quirk ?? null, skin: row.skin_id ?? null, acquired: row.acquired, ...(row.festive ? { fv: row.festive } : {}) });
 
 // Unopened Delivery: only its id and date
 export const deliveryView = (row) => ({ id: row.id, granted: row.granted });

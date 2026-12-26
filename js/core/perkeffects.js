@@ -108,7 +108,7 @@ function preferred(resident, geo) {
 // residents: [{key, home, rarity, perks, notice, wants}]; info(moduleId): {owned, rarity, seed, special}
 // previous: facts by key from the last filing; arcology: use the Arcology base stats
 // frost: the Frost Line is live, so Frost Line tags add their bonus
-export function computeEffects({ modules, residents = [], info = () => ({}), previous = {}, arcology = false, unlimited = false, floorRule: floorMode = FLOOR_RULES.covered, frost = false }) {
+export function computeEffects({ modules, residents = [], info = () => ({}), previous = {}, arcology = false, unlimited = false, floorRule: floorMode = FLOOR_RULES.covered, frost = false, frostCrops = 0 }) {
   const byId = new Map(modules.map((instance) => [instance.id, instance]));
   const geo = geometry(modules);
   const deployed = residents.filter((resident) => resident.home !== null && resident.home !== undefined && byId.has(resident.home)).map((resident) => ({ ...resident, at: byId.get(resident.home) }));
@@ -442,8 +442,8 @@ export function computeEffects({ modules, residents = [], info = () => ({}), pre
     const value = own.happy * (whispered.has(instance.id) ? 2 : 1);
     for (const resident of deployed.filter((item) => geo.gap(instance, item.at) <= own.reach)) lift(resident.key, festiveOf(instance), instance.id, value);
   }
-  // Frost Line tags while the event is live: festive residents add offer luck, festive modules Delivery luck
-  const tag = frostTagLuck({ residents: deployed.filter(isFestiveHolder).length, modules: modules.filter((instance) => festiveOf(instance)).length }, frost);
+  // Frost Line tags while the event is live: festive residents and winter crops add offer luck, festive modules Delivery luck
+  const tag = frostTagLuck({ residents: deployed.filter(isFestiveHolder).length, modules: modules.filter((instance) => festiveOf(instance)).length, crops: frostCrops }, frost);
   if (tag.offer > 0) offers.push({ id: 'frostline', value: tag.offer });
   if (tag.delivery > 0) deliveries.push({ id: 'frostline', value: tag.delivery });
 
