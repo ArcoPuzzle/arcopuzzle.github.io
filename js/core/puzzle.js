@@ -548,7 +548,7 @@ function mutate(rng, puzzle, layout) {
 }
 
 // True when every climb and lean piece faces what it needs
-const facingSound = (modules) => {
+export const facingSound = (modules) => {
   const world = worldFromModules(modules);
   return modules.every((instance) => !facingProblem(world, instance));
 };
@@ -589,7 +589,7 @@ function residentPass(search, best, replanLimit = PAR_REPLANS) {
 const sameStructure = (first, second) => JSON.stringify([first.pieces, first.site || null]) === JSON.stringify([second.pieces, second.site || null]);
 
 // A new structure gets its lines from the planner that wired the answer
-function plannedLines(puzzle, layout) {
+export function plannedLines(puzzle, layout) {
   const modules = layoutModules(puzzle, layout);
   const base = serviceBase(modules);
   const extra = residentExtras(puzzle.residents, assignmentsOf(puzzle, layout));
