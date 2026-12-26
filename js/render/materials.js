@@ -41,6 +41,11 @@ const RED = 'vec3(0.8, 0.16, 0.16)'; // fail red
 const ORANGE = 'vec3(0.91, 0.35, 0.05)'; // signal orange
 const YELLOW = 'vec3(1.0, 0.84, 0.29)'; // tutorial Your turn yellow
 const PAPER = 'vec3(0.965, 0.957, 0.937)'; // drawing paper
+const SNOW_COLOR = 'vec3(0.95, 0.97, 1.0)'; // a snowy Arcology's snow (Run E4)
+const SNOW_UP = [0.7, 0.92]; // face upness where snow starts and lies full
+const SNOW_MIX = 0.86; // snow strength on a flat top
+const SNOW_SPECK = 0.14; // patchiness of the snow layer
+const SNOW_SPECK_PER_MM = 1.4; // snow patch cells per mm
 export const SWAY_SPEED = 1.9; // tarp sway rate, shared with plants
 const BLADE_SPIN_SHARE = 2.5; // blade rotors turn this much faster than drums and wheels
 const SWAY_WAVE_X = 0.45; // tarp ripple along x
@@ -70,6 +75,7 @@ export const sharedUniforms = {
   uDuration: { value: BUILD_MS_PER_MODULE / 1000 },
   uEffects: { value: 0 },
   uDrawing: { value: 0 },
+  uSnow: { value: 0 }, // 1 while a Snow machine stands in the scene
   uGrid: { value: 0 },
   uSpin: { value: (TURBINE_RPM * Math.PI * 2) / 60 },
   uSway: { value: TARP_SWAY_MM },
@@ -149,6 +155,7 @@ vWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;
 
 const FRAGMENT_HEAD = `
 uniform float uTime;
+uniform float uSnow;
 uniform float uEffects;
 uniform float uGlow;
 varying float vWin;
@@ -216,6 +223,13 @@ vec2 cellCoord = vLocal.xy / ARCO_CELL;
 vec2 cellLine = abs(fract(cellCoord - 0.5) - 0.5) / fwidth(cellCoord);
 float gridLine = (1.0 - min(min(cellLine.x, cellLine.y), 1.0)) * step(ringRadius, ARCO_RING - ${glsl(RIM_INNER_MM)}) * step(0.5, arcoNormal.z);
 #endif
+// A snowy Arcology: every upward face, plinth included, under a light patchy layer
+if (uSnow > 0.5) {
+  vec3 snowFace = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
+  float snowCover = smoothstep(${glsl(SNOW_UP[0])}, ${glsl(SNOW_UP[1])}, snowFace.z);
+  float snowSpeck = arcoHash(floor(vWorld * ${glsl(SNOW_SPECK_PER_MM)}));
+  diffuseColor.rgb = mix(diffuseColor.rgb, ${SNOW_COLOR}, snowCover * (${glsl(SNOW_MIX)} - snowSpeck * ${glsl(SNOW_SPECK)}));
+}
 if (vState > 0.5 && vState < 1.5) diffuseColor.rgb = mix(diffuseColor.rgb, ${BLUE}, ${glsl(SELECT_MIX)});
 if (vState > 2.5 && vState < 3.5) diffuseColor.rgb = mix(diffuseColor.rgb, ${RED}, ${glsl(INVALID_MIX)});
 if (vState > 4.5 && vState < 5.5) diffuseColor.rgb = mix(diffuseColor.rgb, ${ORANGE}, ${glsl(HIGHLIGHT_MIX)});

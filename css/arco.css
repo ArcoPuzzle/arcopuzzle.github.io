@@ -2108,6 +2108,37 @@ body.is-garden .farm-corner { right: calc(var(--gap) + var(--book-drawer-width) 
 .weather-shade { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, rgba(20, 32, 54, 0) 40%, rgba(20, 32, 54, var(--weather-dim, 0)) 100%); }
 .weather-shade[hidden] { display: none; }
 .time-weather { margin-top: 8px; font-size: 13px; }
+
+/* The Exchange and gift tags on the desk (Run E4) */
+.frost-exchange { position: relative; max-height: 440px; overflow-y: auto; overflow-x: hidden; padding-right: 4px; }
+.frost-group { margin: 12px 0 4px; font: 600 11px var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: #3d6f99; }
+.frost-lines, .frost-sent, .frost-envelopes { list-style: none; margin: 0; padding: 0; }
+.frost-line { display: grid; grid-template-columns: 1fr auto auto; align-items: center; column-gap: 10px; padding: 5px 0; border-bottom: 1px solid #d8e3ec; font-size: 13px; }
+.frost-lines.is-headline .frost-line { padding: 8px; background: #e3eef6; border: 1px solid #9fc3df; }
+.frost-lines.is-headline .frost-line-name { font: 800 15px/1.2 var(--font-wordmark); letter-spacing: 0.04em; color: #24435e; }
+.frost-line-words { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.frost-line-note { font-size: 12px; line-height: 1.35; color: var(--ink-soft); }
+.frost-price { font: 600 13px var(--font-mono); color: #24435e; }
+.frost-price::after { content: ' \2744\FE0E'; color: #3d6f99; }
+.frost-order-button, .frost-confirm-yes, .frost-confirm-no, .frost-gift-send, .frost-envelope-open, .frost-gift-kind { min-height: 0; padding: 2px 10px; font-size: 12px; }
+.frost-line.is-owned, .frost-line.is-known, .frost-line.is-short, .frost-line.is-closed { color: var(--ink-soft); }
+.frost-confirm { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; padding: 6px 8px; background: #ffffff; border: 1px dashed #3d6f99; }
+.frost-confirm-text { flex: 1 1 100%; font-size: 13px; }
+.frost-status { margin: 10px 0 0; padding: 6px 8px; font-size: 13px; line-height: 1.4; background: #ffffff; border-left: 3px solid #3d6f99; }
+.frost-status.is-refused { border-left-color: #b23a2a; }
+.frost-stamp { position: absolute; top: 34px; right: 8px; margin: 0; padding: 2px 12px; font: 800 26px/1.1 var(--font-wordmark); letter-spacing: 0.2em; color: #b23a2a; border: 3px solid #b23a2a; transform: rotate(-8deg); opacity: 0.85; pointer-events: none; }
+.frost-tag-count { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font: 600 12px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
+.frost-tag-marks { display: flex; gap: 4px; }
+.frost-tag-mark { width: 12px; height: 18px; background: #c8a86a; clip-path: polygon(0 22%, 50% 0, 100% 22%, 100% 100%, 0 100%); }
+.frost-tag-mark.is-used { background: #ddd3bc; }
+.frost-gift-form { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 6px; }
+.frost-gift-to { flex: 1 1 100%; min-width: 0; padding: 6px 8px; font: 13px var(--font-mono); border: 1px solid #b9a57c; background: #fffdf6; }
+.frost-gift-kinds { display: flex; gap: 6px; flex: 1 1 auto; }
+.frost-gift-kind.is-picked { background: #24435e; color: #ffffff; border-color: #24435e; }
+.frost-sent-row { padding: 3px 0; font-size: 12px; color: var(--ink-soft); }
+.frost-envelope { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; padding: 8px 10px; background: #ffffff; border: 1px solid #b9a57c; background-image: linear-gradient(160deg, transparent 49%, #e6dcc4 50%, transparent 51%), linear-gradient(20deg, transparent 49%, #e6dcc4 50%, transparent 51%); font-size: 13px; }
+.frost-envelope.is-opened { flex-direction: column; align-items: flex-start; background-image: none; }
+.frost-envelope-result { color: #24435e; }
 .time-weather[hidden] { display: none; }
 
 /* Frost Line special modules: level and needs on the tray card and in the inspector (Run E3) */

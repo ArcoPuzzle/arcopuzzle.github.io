@@ -1,4 +1,4 @@
-import { GARDEN_TICK_MS, GARDEN_FOCUS, TUTOR_FOCUS, CONNECTOR_CLEARANCE_MM, STORY_MM, TIMES, WINDOW_GLOW, WALKING_ENABLED, RARITY_COLOURS, VERSION, SYNC_CAPS, DEBUG_HASH, DEBUG_OFFLINE, MODULE_TEST_HASH, FROST_TEST_HASH } from './config.js';
+import { GARDEN_TICK_MS, GARDEN_FOCUS, TUTOR_FOCUS, CONNECTOR_CLEARANCE_MM, STORY_MM, TIMES, WINDOW_GLOW, WALKING_ENABLED, RARITY_COLOURS, VERSION, SYNC_CAPS, DEBUG_HASH, DEBUG_OFFLINE, MODULE_TEST_HASH, FROST_TEST_HASH, SNOW_MACHINE } from './config.js';
 import { quickClick } from './core/pointer.js';
 import { rangeFocus, perkFocus } from './core/focus.js';
 import { perkReach } from './core/perkeffects.js';
@@ -108,6 +108,8 @@ import { createApi } from './ui/api.js';
 import { loadFrostState, useFrostTest, onFrostChange, frostState } from './ui/frostevent.js';
 import { setupFrostShelf } from './ui/frostshelf.js';
 import { createLadder, openWeatherCard } from './ui/ladderplay.js';
+import { createExchange, createGifts } from './ui/exchangeplay.js';
+import { snowyLayout } from './core/snow.js';
 import { frostOpen } from './core/frostline.js';
 import { createErrorReporter, browserOf } from './core/errorreport.js';
 import { setupRecoveryCodes } from './ui/recoverycode.js';
@@ -1139,12 +1141,20 @@ view.onFrame(() => particles.moving());
 // Ladder weather particles: the rung's card, its own setting, never in Drawing or with reduced motion (Run E2)
 const weather = createWeather(view, toggles.light, query('#weatherShade'));
 bindToggle(toggles, query('#weatherToggle'), { id: 'weather', on: true, lightOn: true, remember: true, apply: () => refreshWeather() });
+// A placed Snow machine (Run E4): snow on the plinth and every top, and a gentle snowfall under the same setting
 function refreshWeather() {
-  const card = app.world === LADDER_WORLD && app.puzzle ? app.puzzle.weather || null : null;
+  const snowy = app.mode !== 'drawing' && !!app.structure && snowyLayout(app.structure.modules);
+  sharedUniforms.uSnow.value = snowy ? 1 : 0;
+  const rung = app.world === LADDER_WORLD && app.puzzle ? app.puzzle.weather || null : null;
+  const card = rung || (snowy ? SNOW_MACHINE.fv : null);
   weather.set(card);
-  weather.setShown(!!card && toggles.get('weather') && !reducedMotion && app.mode === 'puzzle');
+  weather.setShown(!!card && toggles.get('weather') && !reducedMotion && (rung ? app.mode === 'puzzle' : true));
+  // The setting shows while the event is open, or while it snows
+  query('#weatherRow').hidden = !(frostOpen(frostState()) || frostState().test || snowy);
+  view.requestRender();
 }
 app.modeListeners.push(refreshWeather);
+app.structureListeners.push(() => refreshWeather());
 view.onFrame(() => weather.moving());
 
 // Home resets the view, like a double click on empty space
@@ -1773,6 +1783,9 @@ const readSiteText = async (path) => {
   return response.ok ? response.text() : null;
 };
 const ladder = createLadder({ api, readText: readSiteText, today: () => easternDate(), test: frostTestRoute });
+// The Exchange and gift tags on the desk (Run E4)
+const exchange = createExchange({ api, test: frostTestRoute });
+const gifts = createGifts({ api, test: frostTestRoute });
 // An open or finished rung from the clipboard: the puzzle tab, the rung's world, then its weather card
 async function playRung(row) {
   const rungPuzzle = await ladder.rung(row.id).catch(() => null);
@@ -1815,12 +1828,25 @@ const frostShelf = setupFrostShelf({
       return true;
     },
   },
+  exchange,
+  gifts,
 });
+// A gift that arrived since the last visit: one short note, then it waits on the desk
+let giftsChecked = null;
+async function noteGifts() {
+  const user = api.user();
+  if (!user || !frostOpen(frostState()) || giftsChecked === user.playerId) return;
+  giftsChecked = user.playerId;
+  const fresh = await gifts.fresh().catch(() => []);
+  if (fresh.length > 0) showToast(COPY.giftArrived.replace('{sender}', fresh[0].from || fresh[0].fromId));
+}
+api.onChange(() => noteGifts());
+onFrostChange(() => noteGifts());
 // Event pages in the Handbook only while the Frost Line is open
 const showFrostPages = (state) => {
   const open = frostOpen(state) || !!state.test;
   showEventPages(open);
-  query('#weatherRow').hidden = !open;
+  refreshWeather();
 };
 onFrostChange(showFrostPages);
 showFrostPages(frostState());

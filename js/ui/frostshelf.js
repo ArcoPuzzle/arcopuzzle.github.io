@@ -5,6 +5,7 @@ import { WINTER_CROP_IDS } from '../core/crops.js';
 import { cropIcon, cropName } from './garden.js';
 import { badgeSvg, pinLight } from './badgeart.js';
 import { clipboardRows } from './ladderplay.js';
+import { mountExchange, mountGifts } from './frostforms.js';
 
 // The Frost Line shelf of magazine files and its desk (Run E1)
 const FADE_MS = 420; // shelf to desk cross-fade
@@ -109,13 +110,13 @@ export function orderLines(view, explain) {
     line.append(node('span', 'frost-flakes-label', COPY.snowflakesLabel), node('span', 'frost-flakes-count', count));
     out.push(line);
   }
-  out.push(node('p', 'frost-placeholder', COPY.frostExchangeSoon));
   return out;
 }
 
 // load(): {residents, pieces, crops} or null; reducedMotion(): no fade when true
 // ladder: {load() the clipboard's view, play(row), explain() true the first time the order form shows}
-export function setupFrostShelf({ load, reducedMotion = () => false, ladder = null }) {
+// exchange: {load(), order(line)} and gifts: {load(), send(to, kind), open(gift)} (Run E4)
+export function setupFrostShelf({ load, reducedMotion = () => false, ladder = null, exchange = null, gifts = null }) {
   const room = node('div', 'frost-room');
   room.hidden = true;
   room.setAttribute('role', 'dialog');
@@ -172,7 +173,7 @@ export function setupFrostShelf({ load, reducedMotion = () => false, ladder = nu
   }
 
   // The desk from above: clipboard, order form, contact sheet, seed tin, gift tags and the badge
-  function drawDesk(found, view = null, explain = false) {
+  function drawDesk(found, view = null, explain = false, shop = null, tagView = null) {
     const items = node('div', 'frost-items');
     const clipboard = deskItem('frost-clipboard', COPY.frostLadderTitle, 0);
     clipboard.append(...(ladder ? clipboardList(view, (row) => {
@@ -180,7 +181,17 @@ export function setupFrostShelf({ load, reducedMotion = () => false, ladder = nu
       ladder.play(row);
     }) : [node('p', 'frost-placeholder', COPY.frostLadderSoon)]));
     const order = deskItem('frost-order', COPY.frostExchangeTitle, 1);
-    order.append(...(ladder ? orderLines(view, explain) : [node('p', 'frost-placeholder', COPY.frostExchangeSoon)]));
+    if (exchange && shop) {
+      // The explainer shows on the first drawing only
+      let first = explain;
+      const form = node('div', 'frost-exchange');
+      mountExchange(form, shop, { order: (line) => exchange.order(line), head: (current) => {
+        const lines = orderLines(current, first);
+        first = false;
+        return lines;
+      } });
+      order.append(form);
+    } else order.append(...(ladder ? [...orderLines(view, explain), node('p', 'frost-placeholder', COPY.frostExchangeSoon)] : [node('p', 'frost-placeholder', COPY.frostExchangeSoon)]));
     const sheet = deskItem('frost-contact', COPY.frostContactTitle, 2);
     const people = node('ul', 'frost-frames');
     for (const [id, kind] of Object.entries(FESTIVE_RESIDENTS)) people.append(frame(found.residents.has(id), kind.label, found.residents.get(id)));
@@ -200,7 +211,11 @@ export function setupFrostShelf({ load, reducedMotion = () => false, ladder = nu
     }
     tin.append(seeds);
     const tags = deskItem('frost-tags', COPY.frostTagsTitle, 4);
-    tags.append(node('p', 'frost-placeholder', COPY.frostTagsSoon));
+    if (gifts && tagView) {
+      const form = node('div', 'frost-gifts');
+      mountGifts(form, tagView, { send: (to, kind) => gifts.send(to, kind), open: (gift) => gifts.open(gift) });
+      tags.append(form);
+    } else tags.append(node('p', 'frost-placeholder', COPY.frostTagsSoon));
     const badge = deskItem('frost-badge', COPY.frostBadgeTitle, 5);
     const art = badgeSvg(FROST_BADGE_VIEW, { size: BADGE_PX });
     // The ice catches the light as the pointer moves over it
@@ -239,8 +254,8 @@ export function setupFrostShelf({ load, reducedMotion = () => false, ladder = nu
 
   async function showDesk() {
     const safely = (work) => Promise.resolve().then(work).catch(() => null);
-    const [data, view] = await Promise.all([safely(load), ladder ? safely(() => ladder.load()) : null]);
-    drawDesk(foundOf(data), view || (ladder ? { error: 'failed' } : null), !!ladder && !!view && !view.error && ladder.explain());
+    const [data, view, shop, tagView] = await Promise.all([safely(load), ladder ? safely(() => ladder.load()) : null, exchange ? safely(() => exchange.load()) : null, gifts ? safely(() => gifts.load()) : null]);
+    drawDesk(foundOf(data), view || (ladder ? { error: 'failed' } : null), !!ladder && !!view && !view.error && ladder.explain(), exchange ? shop || { error: 'failed' } : null, gifts ? tagView || { error: 'failed' } : null);
     swap(shelf, desk);
   }
 

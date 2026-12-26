@@ -123,6 +123,13 @@ export function createApi(storage, base = apiBase(), puzzleBase = base === API_B
     // The Frost Line Ladder: this account's rungs, and a finished rung with the browser's own score
     ladder: () => request('GET', '/ladder'),
     ladderSubmit: (entry) => request('POST', '/ladder/submit', entry, puzzleBase ? { [PUZZLE_BASE_HEADER]: puzzleBase } : {}),
+    // The Frost Line Exchange and gifts (Run E4)
+    exchange: () => request('GET', '/exchange'),
+    exchangeOrder: (item) => request('POST', '/exchange/order', { item }),
+    gifts: () => request('GET', '/gifts'),
+    giftSend: (to, kind) => request('POST', '/gifts/send', { to, kind }),
+    giftsSeen: () => request('POST', '/gifts/seen', {}),
+    giftOpen: (id) => request('POST', '/gifts/open', { id }),
     profile: (playerId) => request('GET', `/profile?id=${encodeURIComponent(playerId)}`),
     board: (kind, { offset = 0 } = {}) => request('GET', `/boards?kind=${encodeURIComponent(kind)}&offset=${offset}`),
     friends: () => request('GET', '/friends'),
