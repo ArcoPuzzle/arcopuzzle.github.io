@@ -2085,3 +2085,27 @@ body.is-garden .farm-corner { right: calc(var(--gap) + var(--book-drawer-width) 
 .frost-desk-foot { display: flex; gap: 12px; }
 @media (max-width: 640px) { .frost-contact { grid-column: auto; } }
 @media (prefers-reduced-motion: reduce) { .frost-shelf, .frost-desk { transition: none; } }
+
+/* Ladder clipboard, order form and weather card (Run E2) */
+.frost-note { margin: 0 0 8px; font: 11px var(--font-mono); letter-spacing: 0.06em; color: #3d6f99; }
+.frost-rungs { list-style: none; margin: 0; padding: 0 4px 0 0; max-height: 360px; overflow-y: auto; counter-reset: none; }
+.frost-rung { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; column-gap: 10px; padding: 6px 0; border-bottom: 1px solid #ddd6c6; font-size: 13px; }
+.frost-rung-number { font: 600 11px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; }
+.frost-rung-weather { color: #3d6f99; }
+.frost-rung-line { grid-column: 1 / -1; font-size: 12px; color: var(--ink-soft); }
+.frost-rung-play { grid-row: 1; grid-column: 3; min-height: 0; padding: 2px 10px; font-size: 12px; }
+.frost-rung.is-open { background: #e3eef6; margin: 0 -6px; padding: 6px; border-bottom-color: #9fc3df; }
+.frost-rung.is-done .frost-rung-number { text-decoration: line-through; text-decoration-color: #3d6f99; }
+.frost-rung.is-locked, .frost-rung.is-waiting { color: var(--ink-soft); }
+.frost-explainer { margin: 0 0 10px; padding: 8px 10px; font-size: 13px; line-height: 1.45; background: #ffffff; border: 1px dashed #3d6f99; }
+.frost-flakes { display: flex; justify-content: space-between; margin: 0 0 10px; font: 600 12px/24px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; }
+.frost-flakes-count { color: #24435e; }
+.note-sheet.is-weather .note-sheet-box { border-color: #24435e; background: #fbfaf6; box-shadow: 3px 3px 0 #9fc3df; border-top: 10px solid #3d6f99; }
+.note-sheet-kicker { margin: 0; font: 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: #3d6f99; }
+.note-sheet.is-weather .note-sheet-title { font: 800 22px/1.1 var(--font-wordmark); letter-spacing: 0.06em; color: #24435e; }
+
+/* Ladder weather: the Long night's shade sits over the model, under every panel (Run E2) */
+.weather-shade { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, rgba(20, 32, 54, 0) 40%, rgba(20, 32, 54, var(--weather-dim, 0)) 100%); }
+.weather-shade[hidden] { display: none; }
+.time-weather { margin-top: 8px; font-size: 13px; }
+.time-weather[hidden] { display: none; }

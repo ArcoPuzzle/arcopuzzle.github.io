@@ -35,6 +35,7 @@
 <body data-mode="generate" class="is-booting">
   <div class="stage" id="stage">
     <canvas id="scene" aria-label="Arco model view"></canvas>
+    <div class="weather-shade" id="weatherShade" aria-hidden="true" hidden></div>
     <svg class="overlay" id="overlay" aria-hidden="true"></svg>
   </div>
 
@@ -99,6 +100,7 @@
               </span>
             </span>
           </div>
+          <label class="check time-weather" id="weatherRow" hidden><input type="checkbox" id="weatherToggle"><span data-copy="weatherEffects"></span></label>
         </div>
       </div>
       <button type="button" class="plain profile-button" id="profileButton" data-copy="profile"></button>
