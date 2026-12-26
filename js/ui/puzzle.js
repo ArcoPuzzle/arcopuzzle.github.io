@@ -351,11 +351,11 @@ export function setupPuzzle(app, hooks) {
     }
   }
 
-  // Puzzle tab: the chosen kind, loaded on first visit; a rung on show stays unless left
-  function enter(leaveRung = false) {
+  // Puzzle tab: the chosen kind, loaded on first visit; a rung on show stays
+  function enter() {
     // A guided run holds the tab with its own world
     if (app.tutorial) return;
-    if (!leaveRung && app.world === LADDER_WORLD && games.has(LADDER_WORLD)) {
+    if (app.world === LADDER_WORLD && games.has(LADDER_WORLD)) {
       show(LADDER_WORLD);
       return;
     }
@@ -375,6 +375,11 @@ export function setupPuzzle(app, hooks) {
     }
     else if (!games.has(kind) && !loading.has(kind)) load(kind, kind === 'infinite' ? randomSeedText() : null);
   }
+  // A picked kind leaves a rung on show
+  function pickKind() {
+    if (app.world === LADDER_WORLD) show(kindNow());
+    enter();
+  }
 
   app.modeListeners.push((mode) => {
     if (mode === 'puzzle') enter();
@@ -383,12 +388,12 @@ export function setupPuzzle(app, hooks) {
   for (const input of document.querySelectorAll('input[name="puzzleKind"]')) {
     input.addEventListener('change', () => {
       hooks.writeSetting(KIND_SETTING, input.value);
-      if (app.mode === 'puzzle') enter(true);
+      if (app.mode === 'puzzle') pickKind();
       else renderIntro();
     });
     // The kind already picked leaves a rung for it
     input.addEventListener('click', () => {
-      if (app.mode === 'puzzle' && app.world === LADDER_WORLD && input.checked) enter(true);
+      if (app.mode === 'puzzle' && app.world === LADDER_WORLD && input.checked) pickKind();
     });
   }
   // A started puzzle asks before it is replaced
