@@ -2,6 +2,17 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.4.58 (Dec 26, 2026)
+
+- Groundwork for the Frost Line, a winter event. None of it shows until the event is switched on.
+- Festive residents (Snowman, Gingerbread, Caroler, Skater, Mall Santa, Elf, Nutcracker, Grinch and one Santa) with their own looks, festive perks and a Winter 26 stamp on their ID card.
+- Festive modules with their own looks, built on existing modules: heat sources give warmth over a few cells, festive lights count as floodlights, and festive modules sit at the top of the tray.
+- During the event about one Daily in three offers milk or cookies as an optional piece. Placing it costs a few points; cookies bring a festive resident and milk a festive Delivery, on top of the usual rewards.
+- Winter seeds: a separate tree of 11 crops that cross only with each other and need warmth, string lights or snow. Seed packets can come in festive Deliveries.
+- The Frost Line badge, a bottle cap frozen into ice, for playing a Daily during the event.
+- Main menu: How to play and Handbook (renamed from Help) share a row. During the event a Frost Line entry opens a shelf of files and a desk.
+- A joined pump's electrical box is centred on the tank with its grille facing out.
+
 ## 0.4.57 (Dec 26, 2026)
 
 - A pump joined to a Water main now looks joined: its tank sits against the main and takes the main's pipe, the outlet pipe comes out of the tank, and the dark box with the power port sits on the side away from the outlet. This also works for a Water main placed before 0.4.56.

@@ -1,3 +1,5 @@
+import { frostState, onFrostChange } from './frostevent.js';
+import { frostOpen } from '../core/frostline.js';
 import { COPY } from './copy.js';
 import { titleStrokes, TITLE_VIEW } from '../core/titleart.js';
 import { capsDate } from './puzzleintro.js';
@@ -79,7 +81,7 @@ export function openAbout(opener = null, feedbackUrl = FEEDBACK_URL) {
 }
 
 // Title screen: drawn ARCO, the tagline and the main menu
-// hooks: today(), dailyDone(), daily(), arcology(), collection(), profile(), afterSignIn(then), accountDailies()
+// hooks: today(), dailyDone(), daily(), arcology(), collection(), profile(), afterSignIn(then), accountDailies(), frost(opener)
 export function setupTitleScreen(api, { screen, reducedMotion, hooks }) {
   let shown = false;
   let played = false;
@@ -124,6 +126,17 @@ export function setupTitleScreen(api, { screen, reducedMotion, hooks }) {
   help.addEventListener('click', () => openHelp('start', { opener: help }));
   const account = node('div', 'title-account');
   menu.append(daily, howTo, help, collection, arcology, account);
+  // The Frost Line entry, only while the event is open or on its test page (Run E1)
+  const frost = button('title-frost', COPY.titleFrost);
+  frost.append(node('span', 'title-button-note', COPY.titleFrostNote));
+  frost.addEventListener('click', () => hooks.frost && hooks.frost(frost));
+  const showFrost = (state) => {
+    if (frostOpen(state) && hooks.frost) {
+      if (!frost.parentNode) account.before(frost);
+    } else frost.remove();
+  };
+  showFrost(frostState());
+  onFrostChange(showFrost);
   // Second line on a finished Daily, counting down to the next one
   const clock = createDailyClock({
     onTick: (time) => { dailyStatus.textContent = fill(COPY.titleDailyDone, { time }); },

@@ -116,7 +116,13 @@ body.has-title .toast { z-index: calc(var(--title-z) + 2); }
 
 .title-tagline { margin: 6px 0 28px; font-size: 17px; color: var(--ink-soft); text-align: center; }
 
-.title-menu { display: grid; gap: 10px; width: min(var(--title-button-width), 100%); }
+.title-menu { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: min(var(--title-button-width), 100%); }
+.title-menu > * { grid-column: 1 / -1; }
+/* How to play and Handbook share one row (Run E1) */
+.title-menu > .title-howto, .title-menu > .title-help { grid-column: auto; }
+.title-menu > .title-howto .title-button-label, .title-menu > .title-help .title-button-label { font-size: 18px; }
+.title-button.title-frost { background: #cfe3f1; border-color: #24435e; color: #24435e; }
+.title-button.title-frost:hover { background: #bcd8ec; }
 .title-button {
   position: relative;
   display: grid;

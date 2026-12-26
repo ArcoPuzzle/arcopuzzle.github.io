@@ -103,6 +103,7 @@ import { uiScale } from './core/uiscale.js';
 import { setupLoadingCard } from './ui/loadingcard.js';
 import { createApi } from './ui/api.js';
 import { loadFrostState, useFrostTest } from './ui/frostevent.js';
+import { setupFrostShelf } from './ui/frostshelf.js';
 import { createErrorReporter, browserOf } from './core/errorreport.js';
 import { setupRecoveryCodes } from './ui/recoverycode.js';
 import { openFeedback } from './ui/feedback.js';
@@ -1721,6 +1722,14 @@ setupDrawerFit(query('#leftColumn'), ['#residentsDrawer', '#buildDrawer'], { kee
 
 // Title screen on every fresh load, except profile and boards links
 let afterSignIn = null;
+// The Frost Line shelf and desk: what the Arcology data says the player has found (Run E1)
+const frostShelf = setupFrostShelf({
+  load: async () => {
+    const result = api.user() ? await api.arcology() : null;
+    return result && result.ok ? result.data : null;
+  },
+  reducedMotion: () => reducedMotion,
+});
 const titleScreen = setupTitleScreen(api, {
   screen: query('#titleScreen'),
   reducedMotion: () => reducedMotion,
@@ -1731,6 +1740,7 @@ const titleScreen = setupTitleScreen(api, {
     daily: () => goTo('daily'),
     arcology: () => goTo('arcology'),
     howToPlay: () => goTo('howto'),
+    frost: (from) => frostShelf.open({ from }),
     collection: () => goTo('collection'),
     // Signed in, the player button opens the profile sheet over the title
     profile() {
@@ -1916,7 +1926,7 @@ if (debugRoute) import('./ui/debugpage.js').then(({ openDebugPage }) => openDebu
 else if (moduleTestRoute) import('./ui/moduletest.js').then(({ openModuleTest }) => {
   // The last time the scene finished showing a structure, for timings
   app.structureListeners.push((result, phase) => { if (phase === 'ready') window.moduleTestReady = { at: performance.now(), modules: result.modules.length }; });
-  openModuleTest({ frost: frostTestRoute, options: moduleTestOptions, reset: (plan) => arcology.testReset(plan), changed: () => arcology.testChanged(), select: (id) => select(id, false), place: (instance) => builder.placeAt(instance), frame: (id) => { const box = modules.boxOf(id); if (box) rig.frame(box); return !!box; } });
+  openModuleTest({ frost: frostTestRoute, shelf: () => frostShelf.open(), options: moduleTestOptions, reset: (plan) => arcology.testReset(plan), changed: () => arcology.testChanged(), select: (id) => select(id, false), place: (instance) => builder.placeAt(instance), frame: (id) => { const box = modules.boxOf(id); if (box) rig.frame(box); return !!box; } });
   setMode('arcology');
 });
 else if (!parseRoute(location.hash)) titleScreen.show({ animate: true });
