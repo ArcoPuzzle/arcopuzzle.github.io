@@ -1,4 +1,4 @@
-import { GARDEN_TICK_MS, GARDEN_FOCUS, TUTOR_FOCUS, CONNECTOR_CLEARANCE_MM, STORY_MM, TIMES, WINDOW_GLOW, WALKING_ENABLED, RARITY_COLOURS, VERSION, SYNC_CAPS, DEBUG_HASH, DEBUG_OFFLINE, MODULE_TEST_HASH } from './config.js';
+import { GARDEN_TICK_MS, GARDEN_FOCUS, TUTOR_FOCUS, CONNECTOR_CLEARANCE_MM, STORY_MM, TIMES, WINDOW_GLOW, WALKING_ENABLED, RARITY_COLOURS, VERSION, SYNC_CAPS, DEBUG_HASH, DEBUG_OFFLINE, MODULE_TEST_HASH, FROST_TEST_HASH } from './config.js';
 import { quickClick } from './core/pointer.js';
 import { rangeFocus, perkFocus } from './core/focus.js';
 import { perkReach } from './core/perkeffects.js';
@@ -102,6 +102,7 @@ import { useOldFloorWords } from './ui/perktext.js';
 import { uiScale } from './core/uiscale.js';
 import { setupLoadingCard } from './ui/loadingcard.js';
 import { createApi } from './ui/api.js';
+import { loadFrostState, useFrostTest } from './ui/frostevent.js';
 import { createErrorReporter, browserOf } from './core/errorreport.js';
 import { setupRecoveryCodes } from './ui/recoverycode.js';
 import { openFeedback } from './ui/feedback.js';
@@ -144,7 +145,9 @@ for (const [rarity, colour] of Object.entries(RARITY_COLOURS)) document.document
 const query = (selector) => document.querySelector(selector);
 
 // Module test page: a page-only store and no server, so no save or setting is read or written
-const moduleTestRoute = location.hash === MODULE_TEST_HASH;
+// Event test page: the module test page with the Frost Line on; nothing saved or sent either
+const frostTestRoute = location.hash === FROST_TEST_HASH;
+const moduleTestRoute = location.hash === MODULE_TEST_HASH || frostTestRoute;
 const moduleTestOptions = { unlimited: true, instant: false, stream: testStream() };
 const pageStore = moduleTestRoute ? memoryStore() : null;
 if (pageStore) Object.defineProperty(window, 'localStorage', { value: pageStore, configurable: true });
@@ -1272,7 +1275,10 @@ setupScreenControls(app, rig, controlsSetting);
 // Animation replays: fake data only, so the reward and ownership endpoints are cut off here
 const debugRoute = location.hash === DEBUG_HASH;
 if (debugRoute) for (const name of DEBUG_OFFLINE) api[name] = async () => ({ ok: false, error: 'offline' });
-if (moduleTestRoute) cutOffApi(api);
+if (moduleTestRoute) cutOffApi(api, { frost: frostTestRoute });
+// The event switch: forced on for the test page, else asked of the Worker (off on failure)
+if (frostTestRoute) useFrostTest();
+else loadFrostState(api);
 // Another player or signing out swaps the device lists; runs before sync
 api.onChange((user) => {
   const scope = scopeOf(playerNumberOf(user));
@@ -1908,7 +1914,7 @@ if (debugRoute) import('./ui/debugpage.js').then(({ openDebugPage }) => openDebu
 else if (moduleTestRoute) import('./ui/moduletest.js').then(({ openModuleTest }) => {
   // The last time the scene finished showing a structure, for timings
   app.structureListeners.push((result, phase) => { if (phase === 'ready') window.moduleTestReady = { at: performance.now(), modules: result.modules.length }; });
-  openModuleTest({ options: moduleTestOptions, reset: (plan) => arcology.testReset(plan), changed: () => arcology.testChanged(), select: (id) => select(id, false), place: (instance) => builder.placeAt(instance), frame: (id) => { const box = modules.boxOf(id); if (box) rig.frame(box); return !!box; } });
+  openModuleTest({ frost: frostTestRoute, options: moduleTestOptions, reset: (plan) => arcology.testReset(plan), changed: () => arcology.testChanged(), select: (id) => select(id, false), place: (instance) => builder.placeAt(instance), frame: (id) => { const box = modules.boxOf(id); if (box) rig.frame(box); return !!box; } });
   setMode('arcology');
 });
 else if (!parseRoute(location.hash)) titleScreen.show({ animate: true });

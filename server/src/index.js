@@ -22,7 +22,8 @@ import { lightProblems, rescoreDaily } from './checks.js';
 import { planSync, itemView, SYNCED_ROW_SQL } from './sync.js';
 import { ADD_RESULT_SQL, rebuildStatsSql, STATS_SQL, RECENT_SQL, BADGES_SQL, badgesJsonSql, boardStatements, BOARD_TOP, statsView, orderBadges, firstBadge, showcaseBadges, avatarOf, badgeStyle, boardView, releaseOpen, GRANT_BADGE_SQL, badgeAllowed } from './stats.js';
 import { formatPlayerId, parsePlayerId } from '../../js/core/playerid.js';
-import { PUZZLE_BASE_HEADER, OLD_FLOOR_SETTING } from '../../js/config.js';
+import { PUZZLE_BASE_HEADER, OLD_FLOOR_SETTING, FROST_LINE_SETTING } from '../../js/config.js';
+import { frostSwitch, eventView, frostPhase, PHASES } from '../../js/core/frostline.js';
 import { floorRuleOn } from '../../js/core/residents.js';
 import { usernameProblem, usernameKey } from '../../js/core/username.js';
 import { cleanChoice, needsSignature } from '../../js/core/playersign.js';
@@ -72,6 +73,11 @@ function pepperOf(env) {
 }
 
 // Public view of a user row
+// Frost Line switch: the Worker setting, off unless it says on
+export const frostOn = (env) => frostSwitch(env[FROST_LINE_SETTING]);
+// The event runs today: switch on and inside its dates
+export const frostLiveToday = (env) => frostPhase(today(env), frostOn(env)) === PHASES.live;
+
 // Accounts on the old floor rule: Worker setting of player ids; floorRuleOn ends it at OLD_FLOOR_UNTIL
 export const oldFloorIds = (env) => new Set(String(env[OLD_FLOOR_SETTING] ?? '').split(/[\s,]+/).map(parsePlayerId).filter(Number.isInteger));
 export const oldFloorListed = (env, userId) => oldFloorIds(env).has(userId);
@@ -934,6 +940,7 @@ const ROUTES = {
   'POST /submit': submit,
   'GET /leaderboard': leaderboard,
   'GET /health': async () => ({ status: 200, body: { ok: true } }),
+  'GET /event': async (request, env) => ({ status: 200, body: eventView(frostOn(env), today(env)) }),
 };
 
 export default {

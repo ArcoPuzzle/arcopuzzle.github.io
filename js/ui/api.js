@@ -118,6 +118,8 @@ export function createApi(storage, base = apiBase(), puzzleBase = base === API_B
     submit: (entry) => request('POST', '/submit', entry, puzzleBase ? { [PUZZLE_BASE_HEADER]: puzzleBase } : {}),
     // Today's board one page at a time; scope friends keeps you and your list
     leaderboard: (puzzleId, { offset = 0, scope = null } = {}) => request('GET', `/leaderboard?${puzzleId ? `puzzle=${encodeURIComponent(puzzleId)}&` : ''}offset=${offset}${scope ? `&scope=${scope}` : ''}`),
+    // The event switch and dates; no account needed
+    event: () => request('GET', '/event'),
     profile: (playerId) => request('GET', `/profile?id=${encodeURIComponent(playerId)}`),
     board: (kind, { offset = 0 } = {}) => request('GET', `/boards?kind=${encodeURIComponent(kind)}&offset=${offset}`),
     friends: () => request('GET', '/friends'),

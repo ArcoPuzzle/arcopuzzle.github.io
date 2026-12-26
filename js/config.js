@@ -508,6 +508,11 @@ export const DAILY_CABLE_CLUTTER_AFTER = '2026-12-22'; // Dailies dated after th
 // Old floor rule (lowest floor) for the accounts in Worker setting OLD_FLOOR_ACCOUNTS
 export const OLD_FLOOR_SETTING = 'OLD_FLOOR_ACCOUNTS'; // Worker setting: player ids, comma separated
 export const OLD_FLOOR_UNTIL = '2026-12-28'; // from this Daily on, every account uses the new floor rule
+// Frost Line (Winter 26), the first event: off for everyone until Ken turns on the Worker setting
+export const FROST_LINE = { id: 'frostline', start: '2026-12-27', end: '2027-02-01', grace: '2027-02-08', edition: 'winter26' }; // draft: first day, last day, end of the week to finish things (Eastern dates)
+export const FROST_LINE_SETTING = 'FROST_LINE'; // Worker setting: 'on' switches the event on; unset or anything else is off
+export const FROST_LINE_ON = 'on'; // the setting value that means on
+export const FROST_TEST_HASH = '#winter26-test'; // the one route to the event test page, linked from nowhere
 export const OLD_LOW_ALL_FROM = '2026-12-25'; // from this Daily, old-rule Floor N or lower needs every floor of the home (Run M10A)
 export const CABLE_CLUTTER_CELLS = 2; // draft: Cable clutter counts wires within this many cells of the home
 export const CABLE_CLUTTER_MIN = 2; // Cable clutter triggers at this many wires nearby
