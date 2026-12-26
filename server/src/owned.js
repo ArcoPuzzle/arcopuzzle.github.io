@@ -7,6 +7,7 @@ import { residentRecord } from '../../js/core/roster.js';
 import { rollLike, likeOf } from '../../js/core/likes.js';
 import { layoutHomeFamily, puzzleHomeOf } from '../../js/core/puzzlehome.js';
 import { aimNextTo } from '../../js/core/nextto.js';
+import { isLadderKey } from '../../js/core/ladderrewards.js';
 
 export const OWNED_RESIDENTS_SQL = 'SELECT * FROM owned_residents WHERE user_id = ?1 ORDER BY acquired, id';
 export const NEIGHBOUR_POOL_SQL = 'SELECT id, status FROM owned_residents WHERE user_id = ?1 ORDER BY id'; // residents a next-to want may name
@@ -27,7 +28,8 @@ export const INSERT_DELIVERY_SQL = 'INSERT INTO deliveries (user_id, contents, g
 export const INSERT_PIECE_SQL = `INSERT INTO owned_pieces (user_id, family, fp, rarity, seed, quirk, acquired, delivery_id, festive)
   VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9) RETURNING *`;
 
-export const rewardOrigin = (date) => `daily:${date}`;
+// A Ladder rung's reward key is its own origin (Frost Line)
+export const rewardOrigin = (date) => (isLadderKey(date) ? date : `daily:${date}`);
 // Milk and cookies rewards (Frost Line): their own origin, once per Daily
 export const frostOrigin = (date) => `frost:${date}`;
 export const SANTA_OWNED_SQL = `SELECT COUNT(*) AS owned FROM owned_residents WHERE user_id = ?1 AND json_extract(data, '$.festive') = 'santa'`;

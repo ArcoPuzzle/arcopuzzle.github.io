@@ -25,7 +25,10 @@ import { lightProblems, rescoreDaily } from './checks.js';
 import { planSync, itemView, SYNCED_ROW_SQL } from './sync.js';
 import { ADD_RESULT_SQL, rebuildStatsSql, STATS_SQL, RECENT_SQL, BADGES_SQL, badgesJsonSql, boardStatements, BOARD_TOP, statsView, orderBadges, firstBadge, showcaseBadges, avatarOf, badgeStyle, boardView, releaseOpen, GRANT_BADGE_SQL, badgeAllowed } from './stats.js';
 import { formatPlayerId, parsePlayerId } from '../../js/core/playerid.js';
-import { PUZZLE_BASE_HEADER, OLD_FLOOR_SETTING, FROST_LINE_SETTING } from '../../js/config.js';
+import { PUZZLE_BASE_HEADER, OLD_FLOOR_SETTING, FROST_LINE_SETTING, FROST_LINE, LADDER } from '../../js/config.js';
+import { ladderRolls, ladderKey, LADDER_KEY } from '../../js/core/ladderrewards.js';
+import { withoutWeather } from '../../js/core/ladder.js';
+import { LADDER_DONE_SQL, LADDER_ROW_SQL, LADDER_FIRST_SQL, LADDER_BEST_SQL, SNOWFLAKES_ADD_SQL, SNOWFLAKES_SQL, poolIds, parseRung, accountLadder, rungOpen, rescoreRung, indexPath, rungPath, RUNG_ID_TEXT } from './ladder.js';
 import { frostSwitch, eventView, frostPhase, PHASES } from '../../js/core/frostline.js';
 import { floorRuleOn } from '../../js/core/residents.js';
 import { usernameProblem, usernameKey } from '../../js/core/username.js';
@@ -282,7 +285,7 @@ async function deleteAccount(request, env) {
   // One batch, so a failure leaves nothing half deleted
   await env.DB.batch([
     env.DB.prepare('DELETE FROM stats_overrides WHERE result_id IN (SELECT id FROM results WHERE user_id = ?1)').bind(user.id),
-    ...['sessions', 'results', 'user_stats', 'sync_items', 'user_badges', 'owned_residents', 'owned_pieces', 'deliveries', 'daily_rewards', 'reward_picks', 'arcologies', 'crop_discoveries', 'users'].map((table) =>
+    ...['sessions', 'results', 'user_stats', 'sync_items', 'user_badges', 'owned_residents', 'owned_pieces', 'deliveries', 'daily_rewards', 'reward_picks', 'arcologies', 'crop_discoveries', 'ladder_results', 'snowflakes', 'users'].map((table) =>
       env.DB.prepare(`DELETE FROM ${table} WHERE ${table === 'users' ? 'id' : 'user_id'} = ?1`).bind(user.id)),
     env.DB.prepare('DELETE FROM friends WHERE user_id = ?1 OR friend_id = ?1').bind(user.id),
     env.DB.prepare('UPDATE feedback SET user_id = NULL WHERE user_id = ?1').bind(user.id),
@@ -292,7 +295,7 @@ async function deleteAccount(request, env) {
 
 // How to play seen on the account
 // Game settings on the account: known names only, each true or false
-const ACCOUNT_SETTINGS = ['onscreenControls', 'firstDailySeen']; // settings the account keeps
+const ACCOUNT_SETTINGS = ['onscreenControls', 'firstDailySeen', 'snowflakesSeen']; // settings the account keeps
 function settingsOf(text) {
   try {
     const stored = text ? JSON.parse(text) : {};
@@ -431,6 +434,100 @@ async function submit(request, env) {
   } catch {
     throw new Refusal(409, 'already-submitted');
   }
+}
+
+// A file under puzzles/ from the site, cached at the edge, or null
+async function loadSiteFile(env, path, request) {
+  const base = localPuzzleBase(request, env) || env.PUZZLE_BASE;
+  const response = await fetch(`${base}${path}`, { cf: { cacheTtl: PUZZLE_CACHE_S, cacheEverything: true } });
+  return response.ok ? response.text() : null;
+}
+
+// The Ladder is open while the Frost Line is live and through its grace week
+const ladderOpenNow = (env) => [PHASES.live, PHASES.grace].includes(frostPhase(today(env), frostOn(env)));
+
+// The pool from its index and this account's rungs
+async function ladderOf(env, request, userId) {
+  const text = await loadSiteFile(env, indexPath(), request);
+  const pool = text ? poolIds(text) : null;
+  if (!pool) throw new Refusal(404, 'no-ladder');
+  const rows = (await env.DB.prepare(LADDER_DONE_SQL).bind(userId, LADDER.event).all()).results;
+  return accountLadder(userId, pool, rows, today(env), FROST_LINE);
+}
+
+// The clipboard: the account's order, each rung's state and the snowflakes earned so far
+async function readLadder(request, env) {
+  const user = await needUser(request, env);
+  if (!ladderOpenNow(env)) throw new Refusal(403, 'event-closed');
+  const ladder = await ladderOf(env, request, user.id);
+  const flakes = await env.DB.prepare(SNOWFLAKES_SQL).bind(user.id, LADDER.event).first();
+  return { status: 200, body: { ...ladder, today: today(env), snowflakes: flakes ? flakes.earned - flakes.spent : 0 } };
+}
+
+// The score a rung submit stores, under the same RESCORE_SUBMITS modes as the Daily
+function rescoredRung(env, user, puzzle, layout, claimed) {
+  const mode = Object.values(RESCORE_MODES).includes(env[RESCORE_SETTING]) ? env[RESCORE_SETTING] : RESCORE_MODES.store;
+  if (mode === RESCORE_MODES.off) return claimed;
+  const own = rescoreRung(puzzle, layout, claimed);
+  if (!own.valid || own.differs) console.log(JSON.stringify({ event: 'rung-rescore', user: user.id, puzzle: puzzle.id, claimed, own: own.valid ? { points: own.points, percent: own.percent } : null, reason: own.valid ? 'score-differs' : own.reason, mode }));
+  if (mode === RESCORE_MODES.log) return claimed;
+  if (!own.valid) throw new Refusal(400, own.reason);
+  return { points: own.points, percent: own.percent };
+}
+
+// A finished rung: the first finish rolls the rewards and snowflakes once; a replay keeps the best score only
+async function submitRung(request, env) {
+  const user = await needUser(request, env);
+  if (!ladderOpenNow(env)) throw new Refusal(403, 'event-closed');
+  const body = await readBody(request);
+  const { rung, layout, points, percent, happiness } = body;
+  if (typeof rung !== 'string' || !RUNG_ID_TEXT.test(rung)) throw new Refusal(400, 'bad-rung');
+  const layoutText = JSON.stringify(layout ?? null);
+  if (layoutText.length > MAX_LAYOUT_BYTES) throw new Refusal(413, 'too-large');
+  if (!Number.isInteger(points) || !Number.isInteger(percent)) throw new Refusal(400, 'bad-score');
+  if (!rungOpen(await ladderOf(env, request, user.id), rung)) throw new Refusal(403, 'rung-locked');
+  const text = await loadSiteFile(env, rungPath(rung), request);
+  const puzzle = text ? parseRung(text, rung) : null;
+  if (!puzzle) throw new Refusal(404, 'no-puzzle');
+  const problems = lightProblems(puzzle, layout, { points, percent });
+  if (problems.length > 0) throw new Refusal(400, problems[0]);
+  const kept = rescoredRung(env, user, puzzle, layout, { points, percent });
+  const now = nowOf(env);
+  const stored = await env.DB.prepare(LADDER_ROW_SQL).bind(user.id, LADDER.event, rung).first();
+  if (stored) {
+    await env.DB.prepare(LADDER_BEST_SQL).bind(user.id, LADDER.event, rung, kept.points, kept.percent, layoutText, now.getTime()).run();
+    const better = kept.points > stored.points;
+    return { status: 200, body: { rung, first: false, points: kept.points, percent: kept.percent, best: better ? { points: kept.points, percent: kept.percent } : { points: stored.points, percent: stored.percent }, flakes: stored.flakes } };
+  }
+  // Rewards roll here, once, from a stored seed, exactly as for a Daily
+  const seed = env.TEST_REWARD_SEED ? Number(env.TEST_REWARD_SEED) : crypto.getRandomValues(new Uint32Array(1))[0];
+  const cleanHappy = cleanHappiness(happiness, puzzle, layout);
+  const [arcologyRow, arcologyResidents, arcologyPieces] = await env.DB.batch([
+    env.DB.prepare(ARCOLOGY_SQL).bind(user.id),
+    env.DB.prepare(LIVE_RESIDENTS_SQL).bind(user.id),
+    env.DB.prepare(OWNED_PIECES_SQL).bind(user.id),
+  ]);
+  const skinIds = skinIdsOf(arcologyRow.results[0]);
+  const designRows = skinIds.length > 0 ? (await env.DB.prepare(DESIGNS_SQL).bind(user.id, JSON.stringify(skinIds)).all()).results : [];
+  const luck = arcologyLuck(arcologyRow.results[0], arcologyResidents.results, arcologyPieces.results, designsOf(designRows), now.getTime(), arcologyFloorRule(env, user.id), frostLiveToday(env));
+  const rolls = ladderRolls({ residents: puzzle.residents, happiness: cleanHappy, percent: kept.percent, seed, luck });
+  // A signed resident leaves the weather's traits on the rung
+  const offers = offerRecords({ ...puzzle, residents: puzzle.residents.map(withoutWeather) }, rolls, layout);
+  const key = ladderKey(LADDER.event, rung);
+  const expires = easternMidnightAfter(now);
+  try {
+    await env.DB.batch([
+      env.DB.prepare(LADDER_FIRST_SQL).bind(user.id, LADDER.event, rung, puzzle.id, kept.points, kept.percent, rolls.flakes, layoutText, now.getTime()),
+      ...(rolls.flakes > 0 ? [env.DB.prepare(SNOWFLAKES_ADD_SQL).bind(user.id, LADDER.event, rolls.flakes)] : []),
+      env.DB.prepare('INSERT INTO daily_rewards (user_id, puzzle_date, puzzle_id, seed, percent, happiness, rolls, offers, granted, expires) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)')
+        .bind(user.id, key, puzzle.id, seed, kept.percent, JSON.stringify(cleanHappy), JSON.stringify(rolls), JSON.stringify(offers), now.getTime(), expires),
+      ...(rolls.seedPacket.won ? [env.DB.prepare(SEED_PACKET_SQL).bind(user.id, rolls.seedPacket.crop, now.getTime())] : []),
+    ]);
+  } catch {
+    throw new Refusal(409, 'already-finished');
+  }
+  const granted = await grantDelivery(env, user.id, key, rolls, now.getTime());
+  return { status: 201, body: { rung, first: true, points: kept.points, percent: kept.percent, flakes: rolls.flakes, seed: rolls.seedPacket.won ? rolls.seedPacket.crop : null, reward: rewardView(rolls, { date: key, expires, now: now.getTime(), granted }) } };
 }
 
 // Board page start from ?offset, a whole number from 0
@@ -670,7 +767,7 @@ async function readReward(request, env) {
   const user = await needUser(request, env);
   const date = new URL(request.url).searchParams.get('date');
   const row = await env.DB.prepare(`SELECT daily_rewards.*, reward_picks.choice FROM daily_rewards LEFT JOIN reward_picks USING (user_id, puzzle_date)
-    WHERE daily_rewards.user_id = ?1 ${date ? 'AND daily_rewards.puzzle_date = ?2' : ''} ORDER BY daily_rewards.puzzle_date DESC LIMIT 1`).bind(...(date ? [user.id, date] : [user.id])).first();
+    WHERE daily_rewards.user_id = ?1 ${date ? 'AND daily_rewards.puzzle_date = ?2' : `AND daily_rewards.puzzle_date NOT LIKE '${LADDER_KEY}%'`} ORDER BY daily_rewards.puzzle_date DESC LIMIT 1`).bind(...(date ? [user.id, date] : [user.id])).first();
   if (!row) return { status: 200, body: { reward: null } };
   const rolls = JSON.parse(row.rolls);
   // Rewards rolled before the bonus rule get their Delivery here
@@ -976,6 +1073,8 @@ const ROUTES = {
   'GET /leaderboard': leaderboard,
   'GET /health': async () => ({ status: 200, body: { ok: true } }),
   'GET /event': async (request, env) => ({ status: 200, body: eventView(frostOn(env), today(env)) }),
+  'GET /ladder': readLadder,
+  'POST /ladder/submit': submitRung,
 };
 
 export default {

@@ -1,0 +1,148 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import worker from '../src/index.js';
+import { createD1 } from './d1shim.js';
+import { parsePuzzle } from '../../js/core/daily.js';
+import { FROST_LINE, FROST_LINE_SETTING, LADDER } from '../../js/config.js';
+import { scorePuzzleLayout } from '../../js/core/puzzle.js';
+import { percentOf } from '../../js/core/scoring.js';
+import { ladderOrder, rungPath, indexPath, snowflakesFor } from '../../js/core/ladder.js';
+import { ladderKey } from '../../js/core/ladderrewards.js';
+import { parsePlayerId } from '../../js/core/playerid.js';
+
+const PUZZLES = new URL('../../puzzles/', import.meta.url); // the files the Worker fetches
+const BASE = 'http://127.0.0.1:1/'; // stands in for the site's puzzles folder
+const PEPPER = 'local test pepper'; // never the production secret
+const PASSWORD = 'concrete slab 9'; // shared test password
+const SEED = 4242; // stored reward seed for these tests
+const DAY3 = '2026-12-29'; // three rungs open
+
+const ids = JSON.parse(readFileSync(new URL(indexPath(), PUZZLES), 'utf8')).rungs.map((rung) => rung.id);
+const readRung = (id) => parsePuzzle(readFileSync(new URL(rungPath(id), PUZZLES), 'utf8'));
+const makeEnv = (date, on, extra = {}) => ({ DB: createD1(), PASSWORD_PEPPER: PEPPER, TEST_DATE: date, TEST_RELEASE_UNTIL: '2026-01-01', PUZZLE_BASE: BASE, TEST_REWARD_SEED: String(SEED), ...(on ? { [FROST_LINE_SETTING]: 'on' } : {}), ...extra });
+
+let addressCount = 0;
+async function call(env, method, path, { body, token } = {}) {
+  const headers = { 'Content-Type': 'application/json', 'CF-Connecting-IP': `10.8.0.${++addressCount % 250}` };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const response = await worker.fetch(new Request(`http://worker${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }), env);
+  return { status: response.status, body: await response.json() };
+}
+
+// Site files by their path under puzzles/
+async function serveFiles(work) {
+  const real = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    try {
+      return new Response(readFileSync(new URL(String(url).slice(BASE.length), PUZZLES), 'utf8'), { status: 200 });
+    } catch {
+      return new Response('', { status: 404 });
+    }
+  };
+  try {
+    return await work();
+  } finally {
+    globalThis.fetch = real;
+  }
+}
+
+async function player(env) {
+  const made = (await call(env, 'POST', '/signup', { body: { username: `ladder${++addressCount}`, password: PASSWORD } })).body;
+  return { token: made.token, id: parsePlayerId(made.user.playerId) };
+}
+
+// A rung submit as the browser makes it: the par layout with its own score
+function entryFor(id, layout = null) {
+  const puzzle = readRung(id);
+  const used = layout || puzzle.par.layout;
+  const own = scorePuzzleLayout(puzzle, used);
+  return { rung: id, layout: used, points: own.score.points, percent: percentOf(own.score.points, puzzle.par.points), happiness: Object.fromEntries(puzzle.residents.map((resident) => [resident.id, 5])) };
+}
+
+const count = (env, sql, ...values) => env.DB.db.prepare(sql).get(...values).count;
+
+test('with the switch off the Ladder is closed and nothing is stored', async () => {
+  const env = makeEnv(DAY3, false);
+  const { token, id } = await player(env);
+  const read = await serveFiles(() => call(env, 'GET', '/ladder', { token }));
+  assert.equal(read.status, 403);
+  assert.equal(read.body.error, 'event-closed');
+  const order = ladderOrder(id, ids);
+  const sent = await serveFiles(() => call(env, 'POST', '/ladder/submit', { token, body: entryFor(order[0]) }));
+  assert.equal(sent.status, 403);
+  assert.equal(count(env, 'SELECT COUNT(*) AS count FROM ladder_results'), 0);
+  assert.equal(count(env, 'SELECT COUNT(*) AS count FROM snowflakes'), 0);
+});
+
+test('the clipboard: the account\'s own order, one open rung, the rest waiting or locked by date', async () => {
+  const env = makeEnv(DAY3, true);
+  const { token, id } = await player(env);
+  const read = await serveFiles(() => call(env, 'GET', '/ladder', { token }));
+  assert.equal(read.status, 200, JSON.stringify(read.body));
+  assert.deepEqual(read.body.order, ladderOrder(id, ids));
+  assert.deepEqual(read.body.states.slice(0, 5).map((entry) => entry.state), ['open', 'waiting', 'waiting', 'locked', 'locked']);
+  assert.equal(read.body.states[3].opens, '2026-12-30');
+  assert.equal(read.body.snowflakes, 0);
+  assert.equal(read.body.states.length, 37);
+});
+
+test('a rung out of order is refused; the open one rewards once, pays snowflakes and opens the next', async () => {
+  const env = makeEnv(DAY3, true);
+  const { token, id } = await player(env);
+  const order = ladderOrder(id, ids);
+  const early = await serveFiles(() => call(env, 'POST', '/ladder/submit', { token, body: entryFor(order[1]) }));
+  assert.equal(early.status, 403);
+  assert.equal(early.body.error, 'rung-locked');
+  const entry = entryFor(order[0]);
+  const first = await serveFiles(() => call(env, 'POST', '/ladder/submit', { token, body: entry }));
+  assert.equal(first.status, 201, JSON.stringify(first.body));
+  assert.equal(first.body.first, true);
+  assert.equal(first.body.percent, entry.percent);
+  assert.equal(first.body.flakes, snowflakesFor(entry.percent));
+  assert.ok(first.body.flakes >= 1, 'par pays at least one');
+  assert.equal(first.body.reward.date, ladderKey(LADDER.event, order[0]));
+  assert.equal(count(env, 'SELECT COUNT(*) AS count FROM daily_rewards WHERE puzzle_date = ?', ladderKey(LADDER.event, order[0])), 1);
+  const after = await serveFiles(() => call(env, 'GET', '/ladder', { token }));
+  assert.deepEqual(after.body.states.slice(0, 3).map((state) => state.state), ['done', 'open', 'waiting']);
+  assert.equal(after.body.snowflakes, first.body.flakes);
+  // A replay keeps the best score; no second reward, no more snowflakes
+  const again = await serveFiles(() => call(env, 'POST', '/ladder/submit', { token, body: entry }));
+  assert.equal(again.status, 200, JSON.stringify(again.body));
+  assert.equal(again.body.first, false);
+  assert.equal(again.body.reward, undefined);
+  assert.equal(count(env, 'SELECT COUNT(*) AS count FROM daily_rewards WHERE puzzle_date = ?', ladderKey(LADDER.event, order[0])), 1);
+  assert.equal(env.DB.db.prepare('SELECT earned FROM snowflakes WHERE user_id = ?').get(id).earned, first.body.flakes);
+  // The rung's application is picked by its key; its origin is the rung
+  const choice = first.body.reward.choices[0];
+  if (choice) {
+    const picked = await serveFiles(() => call(env, 'POST', '/rewards/pick', { token, body: { date: ladderKey(LADDER.event, order[0]), choice } }));
+    assert.equal(picked.status, 201, JSON.stringify(picked.body));
+    const row = env.DB.db.prepare('SELECT origin, data FROM owned_residents WHERE user_id = ?').get(id);
+    assert.equal(row.origin, ladderKey(LADDER.event, order[0]));
+    assert.ok(!JSON.parse(row.data).wants.some((want) => want.wx), 'weather traits stay on the rung');
+  }
+  // The newest Daily reward never turns into a rung's
+  const newest = await call(env, 'GET', '/rewards', { token });
+  assert.equal(newest.body.reward, null);
+});
+
+test('a score that disagrees with the Worker is refused; the Worker\'s own score is stored', async () => {
+  const env = makeEnv(DAY3, true);
+  const { token, id } = await player(env);
+  const order = ladderOrder(id, ids);
+  const entry = entryFor(order[0]);
+  const wrong = await serveFiles(() => call(env, 'POST', '/ladder/submit', { token, body: { ...entry, points: entry.points + 5, percent: percentOf(entry.points + 5, readRung(order[0]).par.points) } }));
+  assert.equal(wrong.status, 201);
+  assert.equal(wrong.body.points, entry.points, 'stored as the Worker scores it');
+});
+
+test('during the grace week the Ladder stays open, and after it closes', async () => {
+  const grace = makeEnv('2027-02-05', true);
+  const { token } = await player(grace);
+  assert.equal((await serveFiles(() => call(grace, 'GET', '/ladder', { token }))).status, 200);
+  const over = makeEnv('2027-02-09', true);
+  const late = await player(over);
+  assert.equal((await serveFiles(() => call(over, 'GET', '/ladder', { token: late.token }))).status, 403);
+  assert.ok(FROST_LINE.grace < '2027-02-09');
+});
