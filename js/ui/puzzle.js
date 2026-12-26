@@ -351,10 +351,14 @@ export function setupPuzzle(app, hooks) {
     }
   }
 
-  // Puzzle tab: the chosen kind, loaded on first visit
-  function enter() {
+  // Puzzle tab: the chosen kind, loaded on first visit; a rung on show stays unless left
+  function enter(leaveRung = false) {
     // A guided run holds the tab with its own world
     if (app.tutorial) return;
+    if (!leaveRung && app.world === LADDER_WORLD && games.has(LADDER_WORLD)) {
+      show(LADDER_WORLD);
+      return;
+    }
     // Drawers start as the player left them, closed the first time (Ken, Run F3)
     const kind = kindNow();
     // A Daily loaded before midnight gives way to today's
@@ -379,8 +383,12 @@ export function setupPuzzle(app, hooks) {
   for (const input of document.querySelectorAll('input[name="puzzleKind"]')) {
     input.addEventListener('change', () => {
       hooks.writeSetting(KIND_SETTING, input.value);
-      if (app.mode === 'puzzle') enter();
+      if (app.mode === 'puzzle') enter(true);
       else renderIntro();
+    });
+    // The kind already picked leaves a rung for it
+    input.addEventListener('click', () => {
+      if (app.mode === 'puzzle' && app.world === LADDER_WORLD && input.checked) enter(true);
     });
   }
   // A started puzzle asks before it is replaced

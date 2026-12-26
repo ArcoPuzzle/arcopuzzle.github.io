@@ -1757,8 +1757,9 @@ async function playRung(row) {
     showToast(COPY.ladderFailed);
     return;
   }
-  goTo('daily');
+  // The rung goes on show first, so the Puzzle tab keeps it and loads no Daily
   puzzle.playGame({ kind: LADDER_WORLD, puzzle: rungPuzzle, rung: row.id, number: row.number, date: null, seed: rungPuzzle.seed, ranked: false });
+  goTo('puzzle');
   openWeatherCard(rungPuzzle.weather);
 }
 // A finished rung goes to the account; the first finish brings the Tenancy Application
