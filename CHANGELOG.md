@@ -2,6 +2,14 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.4.59 (Dec 26, 2026)
+
+- The Frost Line Ladder, still hidden until the event is switched on. One winter puzzle (a rung) opens each day of the event, and each player climbs the rungs in their own order. Rungs are played from the clipboard on the Frost Line desk.
+- Every rung has a weather card that changes a rule: Light snow, Snowstorm, Cold snap, Long night, Blizzard and Thaw. Warmth from hearths and other heat sources is often the answer. The card is shown when a rung starts and in the Handbook.
+- Rungs have five residents (a Daily has at most four), some of them festive, and their par is worked out under the card's rule.
+- Light snow, heavy snow, frost glints, a dim night, blowing snow and dripping thaw on rungs. The time of day menu has a setting to turn them off.
+- A finished rung rewards you like a Daily (a resident to sign, a Permit Delivery roll and a winter seed roll), once per rung, and pays 1 to 3 snowflakes by your share of par. Snowflakes are counted only on the Exchange order form.
+
 ## 0.4.58 (Dec 26, 2026)
 
 - Groundwork for the Frost Line, a winter event. None of it shows until the event is switched on.
