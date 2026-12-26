@@ -133,7 +133,7 @@ test('gift tags: the count, sending with a kind, a refusal, an envelope opened i
   await settle();
   assert.deepEqual(sent, [['me', 'resident'], ['ana', 'delivery']]);
   assert.equal(box.querySelector('.frost-tag-text').textContent, '2 of 4 tags left');
-  assert.equal(texts(box, '.frost-sent-row')[0], 'A festive Delivery to ana');
+  assert.equal(texts(box, '.frost-sent-row')[0], `${COPY.giftKinds.delivery} to ana`);
   assert.equal(box.querySelector('.frost-envelope-from').textContent, 'From mira');
   box.querySelector('.frost-envelope-open').click();
   await settle();
