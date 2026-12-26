@@ -2,6 +2,14 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.4.61 (Dec 26, 2026)
+
+- The Exchange opens on the Frost Line desk, still hidden until the event is switched on. It lists what snowflakes buy: the Snow machine, every special module, their companion pieces and seeds, the other festive modules, common winter seed packets and an extra gift tag. Each order asks first, and only snowflakes are ever spent.
+- The Exchange takes orders through the grace week and is stamped CLOSED after it.
+- The Snow machine, an Exotic piece sold only at the Exchange, covers your Arcology in snow: a light layer on the plinth and every roof, and a gentle snowfall under the weather setting. While it stands, every piece counts as in the snow, and igloo homes and snowmen are a little happier.
+- Gift tags: every player has 3, plus one for owning Santa, one per Gift wrapper resident, one for a placed Post office, and any bought. A tag sends one festive resident or festive Delivery to another player by id or username, once per player. The receiver finds an envelope on their desk and opens it into their Collection.
+- The weather setting is now called Weather and snowfall.
+
 ## 0.4.60 (Dec 26, 2026)
 
 - Ten special modules for the Frost Line, still hidden until the event is switched on: Tinker & Tock Toys, Snow globe pavilion, Candy cane grove, Grinch's Cave, Ski lodge, Nutcracker theatre, Gingerbread Mansion, Ice Palace, Toy Factory and Santa's Workshop.
