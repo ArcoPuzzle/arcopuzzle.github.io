@@ -2,6 +2,15 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.4.60 (Dec 26, 2026)
+
+- Ten special modules for the Frost Line, still hidden until the event is switched on: Tinker & Tock Toys, Snow globe pavilion, Candy cane grove, Grinch's Cave, Ski lodge, Nutcracker theatre, Gingerbread Mansion, Ice Palace, Toy Factory and Santa's Workshop.
+- Each special has three levels, Placed, Running and Full, worked out as you build. Its card and the inspector show the level and every requirement, met or missing; hovering a requirement highlights the pieces and residents behind it.
+- A Running special scores 10 points and makes residents within 2 cells happier; at Full it scores 25 and reaches 3 cells. Nearby residents also count it as one of their amenities.
+- A special module in a finished rung can sign like a resident; its chance rises with its level. Signing it also brings a starter kit: one companion piece or seed packet from its Full requirements.
+- Ten Special build rungs join the Ladder from Jan 3, one per special. Rungs already open keep their place.
+- Frozen water lines on Cold snap rungs now look frosted, and the Daily and Infinite switch shows neither while a rung is open.
+
 ## 0.4.59 (Dec 26, 2026)
 
 - The Frost Line Ladder, still hidden until the event is switched on. One winter puzzle (a rung) opens each day of the event, and each player climbs the rungs in their own order. Rungs are played from the clipboard on the Frost Line desk.
