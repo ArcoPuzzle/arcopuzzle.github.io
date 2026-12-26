@@ -55,6 +55,8 @@ export const TRAIT_VISUALS = {
   'dream:cartovista': ['sphere', 'view'], 'dream:cartosummit': ['plane'],
   // Frost Line traits point at the home for now (Run E1)
   'want:warm': [], 'want:cocoa': [], 'hate:warm': [], 'hate:carolers': [], 'hate:stringlights': [], 'hate:plaza': [],
+  // Ladder weather traits (Run E2): the floor line
+  'want:sheltered': ['plane'], 'hate:flood': ['plane'],
 };
 export const traitVisuals = (kind, id) => TRAIT_VISUALS[`${kind}:${id}`];
 
@@ -173,6 +175,7 @@ export function traitFocus(kind, trait, ctx) {
   } else if (tagText === 'want:high') focus.level = (trait.floor - FIRST_FLOOR) * STORY_MM;
   else if (tagText === 'want:low' || tagText === 'hate:heights') focus.level = trait.floor * STORY_MM;
   else if (tagText === 'hate:ground') focus.level = STORY_MM;
+  else if (tagText === 'want:sheltered' || tagText === 'hate:flood') focus.level = trait.floor * STORY_MM;
   else if (tagText === 'dream:tall') focus.level = trait.floors * STORY_MM;
   else if (tagText === 'want:neighbour' || tagText === 'want:community' || tagText === 'hate:crowding') focus.modules = homesNext();
   else if (tagText === 'dream:bridge') focus.modules = [...byFamily(BRIDGE_FAMILIES), ...bridgeArchIds(modules)];

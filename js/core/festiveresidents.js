@@ -24,7 +24,7 @@ export function rollFestiveRarity(seed, festive) {
 }
 
 // Category traits from the design: Mall Santa and the Grinch by hand, a warmth trait for snowmen and gingerbread
-function festiveTraits(festive, base) {
+export function festiveTraits(festive, base) {
   if (festive === 'mallsanta') return { wants: [{ id: 'cocoa' }, ...base.wants.slice(1)], hates: [{ id: 'amenity', type: 'workshop', cells: AMENITY_NEAR_CELLS }, ...base.hates.filter((hate) => hate.id !== 'amenity')] };
   if (festive === 'grinch') return { wants: base.wants, hates: [{ id: 'carolers' }, { id: 'stringlights' }, { id: 'plaza' }] };
   if (festive === 'snowman') return { wants: base.wants, hates: [{ id: 'warm' }, ...base.hates.filter((hate) => hate.id !== 'warm')] };
@@ -40,6 +40,12 @@ export function rollFestiveResident(seed, id, { santaOwned = false } = {}) {
   const label = FESTIVE_RESIDENTS[festive].label;
   const name = FESTIVE_RESIDENTS[festive].unique ? ONE_OF_A_KIND : `${label} ${givenOf(base.name)}`;
   return { ...base, rarity, name, ...festiveTraits(festive, base), festive, event: FROST_LINE.id, edition: FROST_LINE.edition };
+}
+
+// A puzzle resident made festive (Ladder rungs): category name, traits, event and edition; rolled traits kept otherwise
+export function festiveFrom(resident, festive) {
+  const label = FESTIVE_RESIDENTS[festive].label;
+  return { ...resident, name: `${label} ${givenOf(resident.name)}`, ...festiveTraits(festive, resident), festive, event: FROST_LINE.id, edition: FROST_LINE.edition };
 }
 
 // The festive perk a festive resident brings: fixed for Mall Santa and the Grinch, else one from the pool

@@ -1,0 +1,93 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { FROST_LINE, LADDER } from '../js/config.js';
+import { rungId, ladderLength, opensOn, unlockedCount, ladderOrder, rungStates, playable, snowflakesFor, withoutWeather, rungPath, indexPath } from '../js/core/ladder.js';
+import { seedRoll, ladderRolls, ladderKey, isLadderKey } from '../js/core/ladderrewards.js';
+import { rollRewards } from '../js/core/rewards.js';
+import { WINTER_CROP_ROWS } from '../js/config.js';
+
+const ids = Array.from({ length: 42 }, (unused, index) => rungId(index));
+
+test('rung ids, files and the ladder length: one rung per live day', () => {
+  assert.equal(rungId(0), 'r01');
+  assert.equal(rungId(41), 'r42');
+  assert.equal(rungPath('r07'), `${LADDER.folder}/r07.json`);
+  assert.equal(indexPath(), `${LADDER.folder}/${LADDER.index}.json`);
+  assert.equal(ladderLength(), 37, 'Dec 27 to Feb 1');
+  assert.equal(opensOn(0), FROST_LINE.start);
+  assert.equal(opensOn(5), '2027-01-01');
+  assert.equal(opensOn(36), FROST_LINE.end);
+});
+
+test('one rung unlocks per day of the event, none before it and none after its last day', () => {
+  assert.equal(unlockedCount('2026-12-26'), 0);
+  assert.equal(unlockedCount(FROST_LINE.start), 1);
+  assert.equal(unlockedCount('2026-12-31'), 5);
+  assert.equal(unlockedCount(FROST_LINE.end), 37);
+  assert.equal(unlockedCount('2027-02-05'), 37, 'the grace week opens nothing new');
+});
+
+test('each account has its own shuffled order, the same on every load', () => {
+  const first = ladderOrder(17, ids);
+  assert.deepEqual(ladderOrder(17, ids), first);
+  assert.deepEqual(ladderOrder(17, [...ids].reverse()), first, 'the index order does not matter');
+  assert.equal(first.length, 37);
+  assert.equal(new Set(first).size, 37);
+  const others = [18, 19, 20, 21].map((account) => ladderOrder(account, ids).join());
+  assert.ok(others.every((order) => order !== first.join()), 'no two players see the same sequence');
+  assert.notDeepEqual(first, ids.slice(0, 37));
+});
+
+test('rungs are climbed in order: the next one opens as soon as the one before is done', () => {
+  const order = ladderOrder(5, ids);
+  const day4 = '2026-12-30';
+  let states = rungStates(order, {}, day4);
+  assert.deepEqual(states.slice(0, 6).map((entry) => entry.state), ['open', 'waiting', 'waiting', 'waiting', 'locked', 'locked']);
+  assert.equal(states[4].opens, '2026-12-31');
+  assert.ok(playable(states, order[0]));
+  assert.ok(!playable(states, order[1]), 'a later rung waits for the one before');
+  const done = { [order[0]]: { points: 120, percent: 104, flakes: 1 } };
+  states = rungStates(order, done, day4);
+  assert.deepEqual(states.slice(0, 3).map((entry) => entry.state), ['done', 'open', 'waiting']);
+  assert.ok(playable(states, order[0]), 'a finished rung can be played again');
+  assert.ok(playable(states, order[1]));
+  // Everything unlocked so far done: the next locked rung stays locked until its day
+  const all = Object.fromEntries(order.slice(0, 4).map((id) => [id, { points: 1, percent: 100, flakes: 1 }]));
+  assert.deepEqual(rungStates(order, all, day4).slice(3, 6).map((entry) => entry.state), ['done', 'locked', 'locked']);
+  assert.deepEqual(rungStates(order, all, '2026-12-31').slice(4, 6).map((entry) => entry.state), ['open', 'locked']);
+});
+
+test('the test page opens every rung', () => {
+  const states = rungStates(ladderOrder(LADDER.testAccount, ids), {}, '2026-12-01', { all: true });
+  assert.ok(states.every((entry) => entry.state === 'open'));
+});
+
+test('snowflakes: 1 at par, 2 at 125%, 3 at 150%, none under par', () => {
+  assert.deepEqual([99, 100, 124, 125, 149, 150, 230].map(snowflakesFor), [0, 1, 1, 2, 2, 3, 3]);
+});
+
+test('rung rewards roll as the Daily does, plus a seed packet and snowflakes from the same seed', () => {
+  const residents = [{ id: 'r1', name: 'A', looks: 1, rarity: 'common' }, { id: 'r2', name: 'B', looks: 2, rarity: 'rare' }];
+  const happiness = { r1: 5, r2: 3 };
+  const rolls = ladderRolls({ residents, happiness, percent: 130, seed: 77 });
+  const daily = rollRewards({ residents, happiness, percent: 130, seed: 77 });
+  assert.deepEqual(rolls.residents, daily.residents, 'residents roll exactly as in the Daily');
+  assert.deepEqual(rolls.delivery, daily.delivery);
+  assert.equal(rolls.flakes, 2);
+  assert.deepEqual(ladderRolls({ residents, happiness, percent: 130, seed: 77 }), rolls, 'the stored seed replays it');
+  // Better par, better odds, as in the Daily
+  assert.ok(seedRoll(1, 150).chance > seedRoll(1, 100).chance);
+  const tiers = new Map(WINTER_CROP_ROWS.map((row) => [row[0], row[1]]));
+  for (let seed = 1; seed <= 400; seed++) {
+    const roll = seedRoll(seed, 200);
+    if (roll.won) assert.equal(tiers.get(roll.crop), roll.tier);
+  }
+});
+
+test('reward keys sit beside Daily dates and a signed resident leaves the weather behind', () => {
+  assert.equal(ladderKey('frostline', 'r03'), 'ladder:frostline:r03');
+  assert.ok(isLadderKey('ladder:frostline:r03'));
+  assert.ok(!isLadderKey('2027-01-03'));
+  const resident = { id: 'r1', wants: [{ id: 'water' }, { id: 'warm', wx: true }], hates: [{ id: 'flood', floor: 1, wx: true }, { id: 'noise' }] };
+  assert.deepEqual(withoutWeather(resident), { id: 'r1', wants: [{ id: 'water' }], hates: [{ id: 'noise' }] });
+});

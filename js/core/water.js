@@ -9,7 +9,7 @@ import { hashString, mixSeed, makeRng } from './rng.js';
 import { structureMounts } from './mounts.js';
 import { serviceBeds } from './plots.js';
 import { mainJoins } from './mainjoin.js';
-import { fxOf, arcOf, isBasicTank, pumpHead, demandWith, boostedUnits, sourceUnits, slotDemand, plotDemand, coreUnits, gravityHead, sourceLines, builtInLift } from './fx.js';
+import { fxOf, arcOf, isBasicTank, pumpHead, demandWith, boostedUnits, sourceUnits, slotDemand, plotDemand, coreUnits, gravityHead, sourceLines, builtInLift, weatherUnits } from './fx.js';
 import { stringContext, pathBlocked, pathLength } from './strings.js';
 import { pipeGraph, pipeSearch, pipePath, pathHead, graphParts } from './pipes.js';
 
@@ -267,11 +267,11 @@ export function rolesOf(instance, powered, extra = {}) {
   } else if (pump) {
     const [, , throughput] = WATER_SOURCES[pump];
     // Only a well makes water; other pumps push on what reaches them
-    const own = WATER_SOURCE_FAMILIES.includes(instance.family) ? units(pump) : 0;
+    const own = WATER_SOURCE_FAMILIES.includes(instance.family) ? weatherUnits(units(pump), fx.scale?.water ?? 1) : 0;
     roles.push({ kind: 'pump', supply: own + fx.supply, head: pumpHead(instance, pump), throughput, row: pump });
   } else if (SOURCE_FAMILIES[instance.family]) {
     // A lifted source pushes like a pump at gravity head, so it may climb a story
-    roles.push({ kind: 'source', supply: units(SOURCE_FAMILIES[instance.family]) + fx.supply, head: fx.lift ? gravityHead(instance) : null, ...tierStill(instance), row: SOURCE_FAMILIES[instance.family] });
+    roles.push({ kind: 'source', supply: weatherUnits(units(SOURCE_FAMILIES[instance.family]), fx.scale?.water ?? 1) + fx.supply, head: fx.lift ? gravityHead(instance) : null, ...tierStill(instance), row: SOURCE_FAMILIES[instance.family] });
   } else if (arcOf(instance) && isBasicTank(instance)) {
     // The Arcology's basic tank is a paid, finite source
     roles.push({ kind: 'source', supply: units('tank') + fx.supply, head: fx.lift ? gravityHead(instance) : null, ...tierStill(instance), lift: builtInLift(instance), row: 'tank' });

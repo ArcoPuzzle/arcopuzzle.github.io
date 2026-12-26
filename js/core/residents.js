@@ -228,6 +228,8 @@ export const WANTS = {
   move: { needs: 'start', test: (ctx, home, resident) => (byKind(resident) ? verdict(home.family !== resident.homeFamily, 'other-kind', 'same-kind') : verdict(home.id !== resident.start, 'moved', 'stayed')) },
   warm: { festive: true, test: (ctx, home) => verdict(warmHome(ctx, home), 'warm', 'cold') },
   cocoa: { festive: true, test: (ctx, home) => verdict(cocoaNear(ctx, home), 'cocoa-near', 'cocoa-away') },
+  // Blizzard rungs: a home reaching above the line needs warmth or a snow fence close by
+  sheltered: { weather: true, test: (ctx, home, resident, trait) => verdict(topFloorOf(home) <= trait.floor || warmHome(ctx, home) || festiveNear(ctx, home, ['snowfence'], trait.cells), topFloorOf(home) <= trait.floor ? 'below-the-wind' : 'sheltered', 'exposed') },
 };
 
 // Hates: met means triggered
@@ -251,6 +253,8 @@ export const HATES = {
   carolers: { festive: true, test: (ctx, home, resident) => verdict(carolersNear(ctx, home, resident), 'carolers-near', 'no-carolers') },
   stringlights: { festive: true, test: (ctx, home) => verdict(festiveNear(ctx, home, ['stringlights'], EVENT_WARM_CELLS), 'string-lights-near', 'no-string-lights') },
   plaza: { festive: true, test: (ctx, home) => verdict(festiveNear(ctx, home, ['treeplaza'], GRINCH_PLAZA_CELLS), 'plaza-near', 'no-plaza') },
+  // Thaw rungs: a home on the lowest floors floods
+  flood: { weather: true, test: (ctx, home, resident, trait) => verdict(floorOf(home) <= trait.floor, 'flooded', 'above-the-water') },
 };
 
 // Dreams about the building, the mass that holds the home
@@ -374,7 +378,7 @@ const DEFAULT_WEIGHTS = { want: { farm: FARM_WANT_WEIGHT } };
 
 // Trait ids open to a resident with this setup
 function openIds(kind, setup) {
-  return Object.entries(TABLES[kind]).filter(([id, rule]) => !rule.exotic && !rule.festive && !walkingOff(kind, id) && (!rule.needs || (rule.needs === 'start' ? setup.start !== null && setup.start !== undefined : (setup[rule.needs] || []).length > 0))).map(([id]) => id);
+  return Object.entries(TABLES[kind]).filter(([id, rule]) => !rule.exotic && !rule.festive && !rule.weather && !walkingOff(kind, id) && (!rule.needs || (rule.needs === 'start' ? setup.start !== null && setup.start !== undefined : (setup[rule.needs] || []).length > 0))).map(([id]) => id);
 }
 
 // One trait of a kind that fits the chosen ones, or null

@@ -1,4 +1,5 @@
 import { festiveCount } from './festivedaily.js';
+import { weatherOf, weatherFx, thawedWiring } from './weather.js';
 import { joinOf } from './mainjoin.js';
 import {
   PUZZLE_FORMAT_VERSION, PUZZLE_GENERATOR_VERSION, PUZZLE_MAX_PIECES, PUZZLE_ANSWER, PUZZLE_PRESET_RESIDENTS, PUZZLE_REMOVED,
@@ -235,7 +236,11 @@ export function layoutEffects(puzzle, layout, modules) {
     const home = layout.residents[resident.id];
     return { key: resident.id, home: home === undefined ? null : home, rarity: extra.rarity || resident.rarity, perks: extra.perks || null, notice: !!extra.notice, wants: resident.wants, hates: resident.hates || [] };
   });
-  return computeEffects({ modules, residents, info, previous: spec.previous || {}, arcology: !!spec.arcology, unlimited: !!spec.unlimited, floorRule: floorRuleOf(puzzle), frost: !!spec.frost });
+  const effects = computeEffects({ modules, residents, info, previous: spec.previous || {}, arcology: !!spec.arcology, unlimited: !!spec.unlimited, floorRule: floorRuleOf(puzzle), frost: !!spec.frost });
+  // A Ladder rung's weather card scales its sources (Frost Line, Run E2)
+  const card = weatherOf(puzzle);
+  if (card) for (const [id, own] of Object.entries(weatherFx(card, modules, effects.warm))) effects.fx[id] = { ...(effects.fx[id] || {}), ...own };
+  return effects;
 }
 
 // Assignments with every resident listed, unplaced as null
@@ -299,7 +304,11 @@ export function scoreArcologyLoose(puzzle, layout, { cache = null, blocked = nul
 }
 
 // Score and evaluations of a layout under its effects
-function scoreChecked(puzzle, layout, effects, { cache, par }) {
+function scoreChecked(puzzle, given, effects, { cache, par }) {
+  // Cold snap: frozen water lines carry nothing
+  const card = weatherOf(puzzle);
+  const thawed = card && given.wires ? thawedWiring(card, layoutModules(puzzle, given), given.wires, effects ? effects.warm : []) : { wiring: given.wires, frozen: [] };
+  const layout = thawed.frozen.length > 0 ? { ...given, wires: thawed.wiring } : given;
   const baseOf = (modules) => baseFrom(cache, structureKey(layout), modules);
   const modules = attachFx(layoutModules(puzzle, layout), effects);
   const base = layout.wires ? baseOf(modules) : null;
@@ -314,7 +323,7 @@ function scoreChecked(puzzle, layout, effects, { cache, par }) {
   }
   const evaluations = evaluateResidents(modules, results, scoringResidents(puzzle), assignments, effects, { needShare: sharesNeeds(puzzle), glareSight: glareSightOn(puzzle), cableClutter: cableClutterOn(puzzle), floorRule: floorRuleOf(puzzle) });
   const score = scoreLayout(evaluations, { unused: unusedTrayPieces(puzzle, layout), par, demolished: demolishedCount(puzzle, layout), moved: movedSiteCount(puzzle, layout), festive: festiveCount(puzzle, layout) });
-  return { score, evaluations };
+  return { score, evaluations, ...(thawed.frozen.length > 0 ? { frozen: thawed.frozen } : {}) };
 }
 
 // Modules nothing else rests on
@@ -820,6 +829,8 @@ function tryPuzzle(seed, week, rarityWeek = null, date = null) {
   const split = splitSite(rng, answer.modules);
   if (!split) return { problems: ['no-site'] };
   if (split.site.length < PUZZLE_SITE[0] || split.site.length > PUZZLE_SITE[1]) return { problems: ['site-size'] };
+  // A row may ask for a family on the site or tray (Ladder cards)
+  if (week.needs && ![...split.site, ...split.rest].some((instance) => week.needs.includes(instance.family))) return { problems: ['needs'] };
   const siteIds = new Set(split.site.map((instance) => instance.id));
   const removed = [];
   for (const instance of split.rest) addToTray(removed, instance);
@@ -920,7 +931,7 @@ function puzzleTail({ seed, week, ids, rarities, presets, answer, answerLayout, 
   const best = choices ? dreamPar(puzzle, searched, Object.keys(choices), cache) : searched;
   // Par states a share of the best by weekday, so a strong day is beatable and Monday more so
   const dreamsKept = (layout) => !choices || scorePuzzleLayout(puzzle, layout, { cache, par: 0 }).evaluations.every((result) => !choices[result.id] || (result.dream && result.dream.met));
-  const par = statedPar(best, searched.found, parShare(PUZZLE_WEEK.indexOf(week), chosen.residents), dreamsKept);
+  const par = statedPar(best, searched.found, parShare(week.shareRow ?? PUZZLE_WEEK.indexOf(week), chosen.residents), dreamsKept);
   const parEvaluations = scorePuzzleLayout(puzzle, par.layout, { cache, par: 0 }).evaluations;
   if (!needsMet(parEvaluations)) return { problems: ['par-needs'] };
   // A named Exotic's dream must be one par meets
@@ -933,16 +944,33 @@ function puzzleTail({ seed, week, ids, rarities, presets, answer, answerLayout, 
   return { puzzle: { ...puzzle, par: { layout: par.layout, points: par.points }, start: { points: startPoints }, decoys } };
 }
 
+// Par searched again under a puzzle's own rules (a Ladder rung's weather), from a sound start layout
+// {par, start} or {problems}; shareRow: the size row whose share par states
+export function parUnder(puzzle, start, shareRow) {
+  const cache = new Map();
+  const searched = findPar(puzzle, start, cache);
+  const par = statedPar(searched, searched.found, parShare(shareRow, puzzle.residents));
+  const parScored = scorePuzzleLayout(puzzle, par.layout, { cache, par: 0 });
+  if (!parScored.valid || !needsMet(parScored.evaluations)) return { problems: ['par-needs'] };
+  if (!parScored.evaluations.every((result) => !puzzle.residents.find((resident) => resident.id === result.id && resident.exotic) || (result.dream && result.dream.met))) return { problems: ['exotic-dream'] };
+  if (searched.points < PAR_POINTS[0] || searched.points > PAR_POINTS[1]) return { problems: ['par-range'] };
+  const startLayout = { pieces: [], residents: Object.fromEntries(puzzle.residents.filter((resident) => resident.start !== null && resident.start !== undefined).map((resident) => [resident.id, resident.start])), ...(puzzle.wires && puzzle.wires.connections.length > 0 ? { wires: puzzle.wires } : {}) };
+  const startPoints = scorePuzzleLayout(puzzle, startLayout, { cache, par: 0 }).score.points;
+  if (startPoints > par.points * PAR_START_SHARE) return { problems: ['start-too-close'] };
+  return { par: { layout: par.layout, points: par.points }, start: { points: startPoints } };
+}
+
 // Puzzle from a seed; the next seeds are tried until one passes every rule
 // onTry(tries) is told after each failed try, for a progress bar
 // Weekly row from date, else week, else seed
-export function generatePuzzle(seedText, { id = null, onTry = null, date = null, week: givenWeek = null } = {}) {
+// row: a size row of its own (Ladder rungs), with shareRow for par and rarityWeek for rarity
+export function generatePuzzle(seedText, { id = null, onTry = null, date = null, week: givenWeek = null, row = null } = {}) {
   const tried = [];
-  const week = date ? weekIndex(date) : Number.isInteger(givenWeek) && PUZZLE_WEEK[givenWeek] ? givenWeek : hashString(String(seedText)) % PUZZLE_WEEK.length;
+  const week = row ? row.shareRow : date ? weekIndex(date) : Number.isInteger(givenWeek) && PUZZLE_WEEK[givenWeek] ? givenWeek : hashString(String(seedText)) % PUZZLE_WEEK.length;
   for (let reroll = 0; reroll < PUZZLE_REROLLS; reroll++) {
     if (onTry && reroll > 0) onTry(reroll);
     const seed = reroll === 0 ? String(seedText) : `${seedText}#${reroll}`;
-    const result = tryPuzzle(seed, weekRow(week), date ? week : null, date);
+    const result = row ? tryPuzzle(seed, row, row.rarityWeek ?? null, null) : tryPuzzle(seed, weekRow(week), date ? week : null, date);
     if (result.puzzle) return { ...result.puzzle, id: id || seed, rerolls: reroll, week, ...(date ? { date } : {}) };
     tried.push({ seed, problems: result.problems });
   }

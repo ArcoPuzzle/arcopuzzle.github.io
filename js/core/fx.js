@@ -1,11 +1,14 @@
 import { NOISY_FAMILIES, WATER_SOURCES, WIRE_BUDGET_CELLS, WIRE_BENDS, PIPE_BENDS, GRAVITY_HEAD, ARCOLOGY_SOURCE_LINES, HOME_DEMAND_FLOOR, ARCOLOGY_BASIC, ARCOLOGY_SCRAPPY_SUPPLY, ARCOLOGY_MID_SUPPLY, ARCOLOGY_HIGH_SUPPLY, PLOT_TYPES, ARCOLOGY_CORE_SUPPLY, MODULE_TEST_SUPPLY,
-  ARCOLOGY_HEIGHT_PER_FLOOR, ARCOLOGY_HEIGHT_MAX, ARCOLOGY_MAIN_LIFT, ARCOLOGY_HEIGHT_ROUND, MODULE_UTILITY_STEP, POWER_RELAYS } from '../config.js';
+  ARCOLOGY_HEIGHT_PER_FLOOR, ARCOLOGY_HEIGHT_MAX, ARCOLOGY_MAIN_LIFT, ARCOLOGY_HEIGHT_ROUND, MODULE_UTILITY_STEP, POWER_RELAYS, WEATHER_ROUND } from '../config.js';
 import { basicPlotOf } from './plots.js';
 
 // Module effects from perks, amenities and specials, set on scoring copies only (never stored)
-const NO_FX = Object.freeze({ head: 0, budget: 0, bends: Object.freeze({ power: 0, water: 0 }), nolimit: false, lines: 0, lift: false, supply: 0, power: 0, rain: 0, boost: 0, lamp: 0, light: 0, glare: 0, warm: false, sunlamp: false, floors: 0, clean: 0, spring: 0, washed: false, heads: Object.freeze({}), baseBudget: null, arc: null });
+const NO_FX = Object.freeze({ head: 0, budget: 0, bends: Object.freeze({ power: 0, water: 0 }), nolimit: false, lines: 0, lift: false, supply: 0, power: 0, rain: 0, boost: 0, lamp: 0, light: 0, glare: 0, warm: false, sunlamp: false, floors: 0, clean: 0, spring: 0, washed: false, heads: Object.freeze({}), baseBudget: null, arc: null, scale: Object.freeze({ power: 1, water: 1 }) });
 
 export const fxOf = (instance) => (instance && instance.fx) || NO_FX;
+
+// Units after a weather factor (Frost Line Ladder), rounded down to the step
+export const weatherUnits = (units, factor) => (factor === 1 || !(factor >= 0) ? units : Math.floor((units * factor) / WEATHER_ROUND + 1e-9) * WEATHER_ROUND);
 
 // Units raised by a rarity boost share, to the nearest step (owned utilities in the Arcology)
 export const boostedUnits = (units, boost) => (boost > 0 && units > 0 ? Math.round((units * (1 + boost)) / MODULE_UTILITY_STEP) * MODULE_UTILITY_STEP : units);

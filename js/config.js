@@ -104,6 +104,18 @@ export const DRIP_GRAVITY_MM = 60; // droplet fall, mm per second squared
 export const DRIP_SIZE_MM = 0.7; // droplet size
 export const DRIP_ALPHA = 0.5; // droplet opacity
 export const PARTICLE_LIGHT_SHARE = 0.4; // share of particles kept on the light preset
+// Ladder weather particles (Run E2): sparse, small, never over the puzzle; kind fall, glint or drip
+// count: points; size: mm; fall: mm per second; wind: sideways mm per second; sway: mm; alpha; color; dim: night shade share
+export const WEATHER_PARTICLES = {
+  lightsnow: { kind: 'fall', count: 150, size: 2.2, fall: 9, wind: 2, sway: 6, alpha: 0.7, color: 0xffffff },
+  snowstorm: { kind: 'fall', count: 320, size: 2.6, fall: 18, wind: 6, sway: 10, alpha: 0.7, color: 0xffffff },
+  coldsnap: { kind: 'glint', count: 70, size: 2.4, fall: 0, wind: 0, sway: 0, alpha: 0.9, color: 0xe4f4ff },
+  longnight: { kind: 'fall', count: 45, size: 2, fall: 6, wind: 1, sway: 4, alpha: 0.6, color: 0xf4f8ff, dim: 0.16 },
+  blizzard: { kind: 'fall', count: 360, size: 2.2, fall: 12, wind: 70, sway: 12, alpha: 0.6, color: 0xffffff },
+  thaw: { kind: 'drip', count: 80, size: 1.6, fall: 70, wind: 0, sway: 0, alpha: 0.5, color: 0xbcdff0 },
+}; // draft
+export const WEATHER_BOX = { reach: 1.15, stories: 9 }; // particle box: plinth radius share and height in stories
+export const WEATHER_GLINT_S = 2.6; // frost glint twinkle period, seconds
 export const TURBINE_RPM = 22; // rotor speed
 export const TARP_SWAY_MM = 0.5; // tarp sway size
 
@@ -514,6 +526,25 @@ export const FROST_LINE = { id: 'frostline', start: '2026-12-27', end: '2027-02-
 export const FROST_LINE_SETTING = 'FROST_LINE'; // Worker setting: 'on' switches the event on; unset or anything else is off
 export const FROST_LINE_ON = 'on'; // the setting value that means on
 export const FROST_TEST_HASH = '#winter26-test'; // the one route to the event test page, linked from nowhere
+// Frost Line Ladder (Run E2): weather cards, rung pool, unlocks and snowflakes
+export const WEATHER_CARDS = ['lightsnow', 'snowstorm', 'coldsnap', 'longnight', 'blizzard', 'thaw']; // cards the rung pool uses, in pool order
+export const WEATHER_LATER = ['special']; // slot kept for the Special build card (Run E3)
+export const WEATHER_RULES = {
+  lightsnow: { mark: 'warm', markShare: 0.34, coldWater: 0.5 }, // a third of residents want warmth; wells and rain catchers make half unless warm
+  snowstorm: { coldSolar: 0, wind: 1.5 }, // solar makes nothing unless warm; turbines make half again
+  coldsnap: { freeze: true }, // a drawn water line carries nothing unless an end or a bend point is warm
+  longnight: { solar: 0.5, mark: 'lit', markShare: 0.34 }, // solar makes half; a third of residents want a lit home
+  blizzard: { all: { kind: 'want', id: 'sheltered' }, above: 3, shelter: 1 }, // homes reaching above floor 3 need warmth or a snow fence within 1 cell
+  thaw: { rain: 2, all: { kind: 'hate', id: 'flood' }, floor: 1 }, // rain catchers make double; a home on floor 1 floods
+}; // draft numbers
+export const WEATHER_TRAY = { lightsnow: ['hearth'], snowstorm: ['hearth'], coldsnap: ['hearth', 'chimneystack'], longnight: ['stringlights'], blizzard: ['hearth', 'snowfence'], thaw: [] }; // draft: festive pieces each card adds to the tray
+export const WEATHER_ROUND = 0.25; // weather-scaled supply rounded down to this
+export const LADDER = { event: 'frostline', folder: 'frostline', index: 'ladder', spare: 5, salt: 'frostline-rung', testAccount: 0 }; // rung files under puzzles/, index file name, spare rungs past one a day, seed prefix, the test page's account
+export const LADDER_ROW = { residents: 5, hates: [1, 2], dream: 0.6, shareRow: 5, rarityWeek: 5 }; // draft: rung size (a Daily has at most 4), par share and rarity as a Saturday
+export const LADDER_FESTIVE_SHARE = [0.4, 1]; // draft: share of a rung's residents who are festive (at least one)
+export const SNOWFLAKE_STEPS = [[150, 3], [125, 2], [100, 1]]; // par percent and the snowflakes it pays, best first
+export const LADDER_SEED_CHANCE = 0.35; // draft: chance a rung brings a winter seed packet at par, scaled by par like a Delivery
+export const LADDER_SEED_TIERS = { 1: 0.65, 2: 0.25, 3: 0.08, 4: 0.02 }; // draft: odds of each winter seed tier: Common, Rare, Top, Legend
 export const OLD_LOW_ALL_FROM = '2026-12-25'; // from this Daily, old-rule Floor N or lower needs every floor of the home (Run M10A)
 export const CABLE_CLUTTER_CELLS = 2; // draft: Cable clutter counts wires within this many cells of the home
 export const CABLE_CLUTTER_MIN = 2; // Cable clutter triggers at this many wires nearby
@@ -1310,7 +1341,7 @@ export const SERVICE_NEEDS = {
 
 // Release
 export const ARCH_TRIES = { unit: [0, 0, 0], block: [2, 3, 4], mega: [1, 1, 2] }; // draft: arches the generator adds across gaps, by scale and density
-export const VERSION = "0.4.58"; // shown on the title stamp and the profile menu
+export const VERSION = "0.4.59"; // shown on the title stamp and the profile menu
 export const FEEDBACK_URL = ''; // feedback form address for the About sheet; empty shows a placeholder (Ken to fill in)
 export const SITE_URL = 'https://kenchollacoop2005.github.io/Arco/'; // public address; share tags in index.html follow it (tools/site-address.js)
 export const PHONE_SHORT_SIDE_MAX = 760; // touch screens this short or shorter get the phone card
