@@ -113,6 +113,7 @@ export const WEATHER_PARTICLES = {
   longnight: { kind: 'fall', count: 45, size: 2, fall: 6, wind: 1, sway: 4, alpha: 0.6, color: 0xf4f8ff, dim: 0.16 },
   blizzard: { kind: 'fall', count: 360, size: 2.2, fall: 12, wind: 70, sway: 12, alpha: 0.6, color: 0xffffff },
   thaw: { kind: 'drip', count: 80, size: 1.6, fall: 70, wind: 0, sway: 0, alpha: 0.5, color: 0xbcdff0 },
+  snowmachine: { kind: 'fall', count: 110, size: 2, fall: 7, wind: 1.5, sway: 5, alpha: 0.65, color: 0xffffff }, // a snowy Arcology (Run E4)
 }; // draft
 export const WEATHER_BOX = { reach: 1.15, stories: 9 }; // particle box: plinth radius share and height in stories
 export const WEATHER_GLINT_S = 2.6; // frost glint twinkle period, seconds
@@ -909,7 +910,7 @@ export const WINTER_CROP_ROWS = [
   ['sugarplum', 4, 90, 'tree', 0x4a6a5a, 0x7a3a8a, 12, { near: { candycane: 1, gingerbreadroot: 1, cranberry: 1 }, warm: true, lights: true, snow: true }],
 ]; // draft: 11 crops, commons tier 1, rare 2, top 3, legend 4; same row layout as CROP_ROWS
 export const WINTER_CROSS_CELLS = 2; // draft: string lights or a snowy piece this close count for a winter cross
-export const SNOWY_FESTIVE = ['snowfence', 'igloo', 'icerink']; // draft: festive pieces that count as snow until the Snow machine
+export const SNOWY_FESTIVE = ['snowfence', 'igloo', 'icerink']; // draft: festive pieces that count as snow nearby; a placed Snow machine snows everywhere
 export const CROP_CHANCE = { 4: 0.5, 5: 0.5 }; // draft: chance a tier 4 or 5 try succeeds; other tiers are certain
 export const CROP_PITY_TRIES = 3; // the try that always succeeds
 export const CROP_STAGES = [0.34, 1]; // growth shares where seedling turns middle, and middle turns grown
@@ -1181,6 +1182,8 @@ export const FESTIVE_MODULES = {
   icepalace: { family: 'housing', fp: '1x2', h: 2, rarity: 'landmark', role: 'special', special: true },
   toyfactory: { family: 'tankfarm', fp: '2x2', h: 1, rarity: 'landmark', role: 'special', special: true, power: 0.5 },
   workshop: { family: 'housing', fp: '2x2', h: 2, rarity: 'exotic', role: 'special', special: true, power: 0.5 },
+  // The Snow machine (Run E4): only from the Exchange, never in a Delivery, Daily or rung
+  snowmachine: { family: 'tankfarm', fp: '2x2', h: 2, rarity: 'exotic', role: 'snow', exchange: true },
 }; // draft: milk and cookies are the only festive pieces a normal Daily ever offers
 // Special module levels (Run E3): Running needs, then Full needs on top; a starter kit comes with a signing
 // Needs: power, water, lit (a light reaches it), warm, cold (no warmth), snow, edge (on the plinth edge), nolights (no festive light near),
@@ -1206,6 +1209,20 @@ export const SPECIAL_BONUS = {
   full: { reach: 3, happy: 0.5, serves: 4 },
 }; // draft: by level, residents within reach get happy as a boost and the nearest serves of them count it as their group's amenity; points in POINTS
 export const SPECIAL_SIGN = { placed: 0, running: 0.05, full: 0.1 }; // draft: signing chance a special adds by its level, where a resident adds happiness
+// Frost Line Exchange (Run E4): every snowflake price in one table; the lines are listed in js/core/exchange.js
+export const EXCHANGE_PRICES = {
+  snowmachine: 45, // the headline line
+  special: { rare: 20, landmark: 30 }, // special modules by rarity
+  workshop: 90, // Santa's Workshop
+  companion: { common: 6, rare: 10, landmark: 15 }, // festive modules a special needs or brings, by rarity
+  companionSeed: 12, // a seed packet a special needs: candy cane, gingerbread root
+  festive: { common: 3, rare: 6, landmark: 10 }, // other festive modules by rarity
+  seed: 3, // a common winter seed packet
+  tag: 8, // one more gift tag
+}; // draft
+export const SNOW_MACHINE = { fv: 'snowmachine', igloo: 0.25, snowman: 0.25 }; // draft: its festive id; happiness a home in an igloo and a snowman get in a snowy Arcology
+export const GIFT_TAGS = { base: 3, santa: 1, postoffice: 1 }; // draft: tags every player has, one for owning Santa, one for a placed Post office; Gift wrappers add their perk's tags
+export const GIFT_KINDS = ['resident', 'delivery']; // a gift is one festive roll of either kind
 export const FESTIVE_MODULE_ODDS = { common: 1, rare: 0.35, landmark: 0.1 }; // draft: a festive module roll's odds by the module's rarity
 export const WARMTH_SOURCES = { generator: 1.5, bathhouse: 1.5 }; // draft: warmth radius in cells of existing heat sources
 export const FESTIVE_DAILY_SHARE = 3; // draft: about 1 Daily in this many during the event offers milk or cookies

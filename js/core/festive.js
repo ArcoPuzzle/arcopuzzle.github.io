@@ -4,7 +4,9 @@ import { FESTIVE_MODULES, FESTIVE_MODULE_ODDS, FESTIVE_RESIDENTS, FROST_TAG, WAR
 export const FESTIVE_IDS = Object.keys(FESTIVE_RESIDENTS);
 export const FESTIVE_MODULE_IDS = Object.keys(FESTIVE_MODULES);
 export const DAILY_FESTIVE_IDS = FESTIVE_MODULE_IDS.filter((id) => FESTIVE_MODULES[id].daily);
-export const TRAY_FESTIVE_IDS = FESTIVE_MODULE_IDS.filter((id) => !FESTIVE_MODULES[id].daily && !FESTIVE_MODULES[id].special);
+export const TRAY_FESTIVE_IDS = FESTIVE_MODULE_IDS.filter((id) => !FESTIVE_MODULES[id].daily && !FESTIVE_MODULES[id].special && !FESTIVE_MODULES[id].exchange);
+// Only from the Exchange (Run E4): the Snow machine
+export const EXCHANGE_ONLY_IDS = FESTIVE_MODULE_IDS.filter((id) => FESTIVE_MODULES[id].exchange);
 // Special modules (Run E3): signed like residents, never rolled in a Delivery
 export const SPECIAL_IDS = FESTIVE_MODULE_IDS.filter((id) => FESTIVE_MODULES[id].special);
 

@@ -18,7 +18,7 @@ function boostLine(boost, { nameOf, pieceName }) {
   const points = pointsText(boost.value);
   if (boost.source === FAVOURITE_SOURCE) return fill(COPY.happyFavourite, { points });
   if (boost.source === 'like') return fill(COPY.happyLike, { crop: ((COPY.crops || {})[boost.by] || {}).name || boost.by, points });
-  const pieceSource = COPY.moduleFunctionNames[boost.source] || COPY.amenityFunctionNames[boost.source];
+  const pieceSource = COPY.moduleFunctionNames[boost.source] || COPY.amenityFunctionNames[boost.source] || COPY.festiveModuleNames[boost.source];
   if (pieceSource) return fill(COPY.happyBoost, { source: pieceSource, by: pieceName(boost.by), points });
   if (boost.by === undefined || boost.by === null || boost.source === PREFERENCE_PERK) return fill(COPY.happyBoostOwn, { source: perkName(boost.source), points });
   return fill(COPY.happyBoost, { source: perkName(boost.source), by: nameOf(boost.by), points });

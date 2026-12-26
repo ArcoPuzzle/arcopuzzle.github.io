@@ -525,6 +525,33 @@ export const FESTIVE_RECIPES = {
     for (const y of [y0 + 1.2, y0 + 4.3]) kit.add('steel', box(sleigh - 1, y - 0.3, CURB_MM * 1.5 - SINK_MM, sleigh + 8, y + 0.3, CURB_MM * 1.5 + 1.1));
   },
 
+  // Snow machine: a low concrete plant room, a steel drum and a snow cannon arching up from it, a heap of snow below
+  snowmachine(kit) {
+    const [x0, y0, x1, y1] = inner(kit);
+    const midX = (x0 + x1) / 2;
+    const midY = (y0 + y1) / 2;
+    const house = kit.H * 0.3;
+    kit.add('concrete', box(x0, y0, 0, x1, y1, house));
+    for (let slat = 0; slat < 5; slat++) kit.add('steelStub', box(x0 + 4, y0 - 0.3, CURB_MM + 2 + slat * 1.6, midX - 2, y0 + SINK_MM, CURB_MM + 2.6 + slat * 1.6));
+    const drum = Math.min(x1 - x0, y1 - y0) * 0.22;
+    kit.add('steel', cyl(midX, midY, house - SINK_MM, kit.H * 0.5, drum, drum, ROUND));
+    kit.add('ice', cyl(midX, midY, kit.H * 0.5 - SINK_MM, kit.H * 0.52, drum * 0.8, drum * 0.8, ROUND));
+    const from = [midX, midY, kit.H * 0.5];
+    const to = [x1 - 5, y0 + 5, kit.H * 0.88];
+    const segments = 7;
+    for (let step = 0; step < segments; step++) {
+      const share = step / segments;
+      const point = [from[0] + (to[0] - from[0]) * share, from[1] + (to[1] - from[1]) * share, from[2] + (to[2] - from[2]) * Math.sin((share * Math.PI) / 2)];
+      const reach = (kit.H * 0.38) / segments + 1.2;
+      kit.add('steel', cyl(point[0], point[1], point[2] - SINK_MM, point[2] + reach, 2.2 - share * 0.6, 2.2 - share * 0.6, 10));
+    }
+    kit.add('ice', cyl(to[0], to[1], to[2] - 1, to[2] + 1.6, 2.2, 1.4, 10));
+    const heap = [x0 + 7, y1 - 7];
+    for (let layer = 0; layer < 4; layer++) kit.add('snow', cyl(heap[0], heap[1], house - SINK_MM + layer * 1.1, house + (layer + 1) * 1.1, 5.5 - layer * 1.3, 5.5 - layer * 1.3, ROUND));
+    kit.add('darkStub', box(x1 - 7, y1 - 0.3, CURB_MM + 3, x1 - 3, y1 + SINK_MM, CURB_MM + 7));
+    kit.add('glow', box(x1 - 6, y1 - 0.2, CURB_MM + 5, x1 - 4, y1 + SINK_MM + 0.1, CURB_MM + 6));
+  },
+
   // Mountain of Cookies: a concrete oven with a glowing door, cookies spilling out into a pile
   cookies(kit) {
     const [x0, y0, x1, y1] = inner(kit);
