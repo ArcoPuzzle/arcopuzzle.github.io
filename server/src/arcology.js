@@ -14,7 +14,7 @@ export const DESIGNS_SQL = "SELECT item_id, data FROM sync_items WHERE user_id =
 // New row values: seed from the player id and today's Eastern date
 export const newArcology = (userId, date, now) => [userId, starterSeed(userId, date), date, now];
 
-const parsed = (text) => {
+export const parsed = (text) => {
   try {
     return text ? JSON.parse(text) : null;
   } catch {

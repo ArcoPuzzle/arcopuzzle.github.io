@@ -16,7 +16,7 @@ import { newSalt, newToken, hashPassword, checkPassword, tokenKey, passwordTicke
 import { normalizeRecovery, groupRecovery } from '../../js/core/recovery.js';
 import { cleanPlan, cleanFacts, planProblems, filingOutcome, capacityOf, basicPieces, skinsOk, pieceSkinsOk, planSkinIds, ownedGroups, makeoverPlaced, withoutLegacy, newLooksKept } from '../../js/core/arcology.js';
 import { oldPorts } from '../../js/core/portmigrate.js';
-import { ARCOLOGY_SQL, NEW_ARCOLOGY_SQL, LEAVING_SQL, LIVE_RESIDENTS_SQL, DESIGNS_SQL, newArcology, arcologyView, designsOf, filingContext, idsOf, arcologyLuck, skinIdsOf, coreKept } from './arcology.js';
+import { ARCOLOGY_SQL, NEW_ARCOLOGY_SQL, LEAVING_SQL, LIVE_RESIDENTS_SQL, DESIGNS_SQL, parsed, newArcology, arcologyView, designsOf, filingContext, idsOf, arcologyLuck, skinIdsOf, coreKept } from './arcology.js';
 import { blockedName } from './blocklist.js';
 import { DISCOVERIES_SQL, FOUND_SQL, MISSED_SQL, cropsView, gardenCheck, storedPlan, claimOutcome, lockSeedlings } from './farming.js';
 import { stampGardens } from '../../js/core/garden.js';
@@ -25,11 +25,15 @@ import { lightProblems, rescoreDaily } from './checks.js';
 import { planSync, itemView, SYNCED_ROW_SQL } from './sync.js';
 import { ADD_RESULT_SQL, rebuildStatsSql, STATS_SQL, RECENT_SQL, BADGES_SQL, badgesJsonSql, boardStatements, BOARD_TOP, statsView, orderBadges, firstBadge, showcaseBadges, avatarOf, badgeStyle, boardView, releaseOpen, GRANT_BADGE_SQL, badgeAllowed } from './stats.js';
 import { formatPlayerId, parsePlayerId } from '../../js/core/playerid.js';
-import { PUZZLE_BASE_HEADER, OLD_FLOOR_SETTING, FROST_LINE_SETTING, FROST_LINE, LADDER } from '../../js/config.js';
+import { PUZZLE_BASE_HEADER, OLD_FLOOR_SETTING, FROST_LINE_SETTING, FROST_LINE, LADDER, SNOW_MACHINE } from '../../js/config.js';
 import { ladderRolls, ladderKey, LADDER_KEY, isSpecialChoice } from '../../js/core/ladderrewards.js';
 import { withoutWeather } from '../../js/core/ladder.js';
 import { LADDER_DONE_SQL, LADDER_ROW_SQL, LADDER_FIRST_SQL, LADDER_BEST_SQL, SNOWFLAKES_ADD_SQL, SNOWFLAKES_SQL, poolIds, parseRung, accountLadder, rungOpen, rescoreRung, indexPath, rungPath, RUNG_ID_TEXT, rungSpecials } from './ladder.js';
 import { frostSwitch, eventView, frostPhase, PHASES } from '../../js/core/frostline.js';
+import { lineOf, orderProblem, orderContents, balanceOf } from '../../js/core/exchange.js';
+import { giftTagCount, wrapperTags, postOfficePlaced, sendProblem, giftRoll, giftOrigin } from '../../js/core/gifts.js';
+import { perksOfRow } from '../../js/core/perks.js';
+import { ORDER_SQL, SPEND_SQL, ORDER_PIECE_SQL, ORDER_SEED_SQL, ORDER_OF_SQL, TAGS_BOUGHT_SQL, SNOW_MACHINE_OWNED_SQL, SEEDS_KNOWN_SQL, GIFT_SEND_SQL, GIFTS_SENT_SQL, GIFTS_RECEIVED_SQL, GIFT_ROW_SQL, GIFT_OPENED_SQL, GIFTS_NOTED_SQL, USER_BY_ID_SQL, USER_BY_NAME_SQL, receivedView, sentView } from './exchange.js';
 import { floorRuleOn } from '../../js/core/residents.js';
 import { usernameProblem, usernameKey } from '../../js/core/username.js';
 import { cleanChoice, needsSignature } from '../../js/core/playersign.js';
@@ -285,9 +289,10 @@ async function deleteAccount(request, env) {
   // One batch, so a failure leaves nothing half deleted
   await env.DB.batch([
     env.DB.prepare('DELETE FROM stats_overrides WHERE result_id IN (SELECT id FROM results WHERE user_id = ?1)').bind(user.id),
-    ...['sessions', 'results', 'user_stats', 'sync_items', 'user_badges', 'owned_residents', 'owned_pieces', 'deliveries', 'daily_rewards', 'reward_picks', 'arcologies', 'crop_discoveries', 'ladder_results', 'snowflakes', 'users'].map((table) =>
+    ...['sessions', 'results', 'user_stats', 'sync_items', 'user_badges', 'owned_residents', 'owned_pieces', 'deliveries', 'daily_rewards', 'reward_picks', 'arcologies', 'crop_discoveries', 'ladder_results', 'snowflakes', 'exchange_orders', 'users'].map((table) =>
       env.DB.prepare(`DELETE FROM ${table} WHERE ${table === 'users' ? 'id' : 'user_id'} = ?1`).bind(user.id)),
     env.DB.prepare('DELETE FROM friends WHERE user_id = ?1 OR friend_id = ?1').bind(user.id),
+    env.DB.prepare('DELETE FROM gifts WHERE sender_id = ?1 OR receiver_id = ?1').bind(user.id),
     env.DB.prepare('UPDATE feedback SET user_id = NULL WHERE user_id = ?1').bind(user.id),
   ]);
   return { status: 200, body: { ok: true } };
@@ -529,6 +534,142 @@ async function submitRung(request, env) {
   }
   const granted = await grantDelivery(env, user.id, key, rolls, now.getTime());
   return { status: 201, body: { rung, first: true, points: kept.points, percent: kept.percent, flakes: rolls.flakes, seed: rolls.seedPacket.won ? rolls.seedPacket.crop : null, reward: rewardView(rolls, { date: key, expires, now: now.getTime(), granted }) } };
+}
+
+// The Exchange (Run E4): the balance, a Snow machine owned, seeds known; open while the Ladder is
+async function readExchange(request, env) {
+  const user = await needUser(request, env);
+  if (!ladderOpenNow(env)) throw new Refusal(403, 'event-closed');
+  const [flakes, machine, seeds] = await env.DB.batch([
+    env.DB.prepare(SNOWFLAKES_SQL).bind(user.id, LADDER.event),
+    env.DB.prepare(SNOW_MACHINE_OWNED_SQL).bind(user.id, SNOW_MACHINE.fv),
+    env.DB.prepare(SEEDS_KNOWN_SQL).bind(user.id),
+  ]);
+  return { status: 200, body: { snowflakes: balanceOf(flakes.results[0]), snowMachine: machine.results[0].owned > 0, seeds: seeds.results.map((row) => row.crop) } };
+}
+
+// One order: only snowflakes are spent, and only when the balance covers the price; refused after the grace end
+async function orderItem(request, env) {
+  const user = await needUser(request, env);
+  const body = await readBody(request);
+  const line = lineOf(typeof body.item === 'string' ? body.item : '');
+  const [flakes, machine, seeds, counts] = await env.DB.batch([
+    env.DB.prepare(SNOWFLAKES_SQL).bind(user.id, LADDER.event),
+    env.DB.prepare(SNOW_MACHINE_OWNED_SQL).bind(user.id, SNOW_MACHINE.fv),
+    env.DB.prepare(SEEDS_KNOWN_SQL).bind(user.id),
+    env.DB.prepare(OWNED_COUNTS_SQL).bind(user.id),
+  ]);
+  const problem = orderProblem(line, { open: ladderOpenNow(env), balance: balanceOf(flakes.results[0]), snowMachine: machine.results[0].owned > 0, seeds: seeds.results.map((row) => row.crop), pieces: counts.results[0].pieces, piecesCap: OWNED_CAPS.pieces });
+  if (problem) throw new Refusal(problem === 'closed' ? 403 : problem === 'bad-item' ? 400 : 409, problem === 'closed' ? 'event-closed' : problem);
+  const now = nowOf(env).getTime();
+  const token = newToken();
+  const contents = orderContents(line, crypto.getRandomValues(new Uint32Array(1))[0]);
+  const grant = contents.piece
+    ? [env.DB.prepare(ORDER_PIECE_SQL).bind(user.id, contents.piece.family, contents.piece.fp, contents.piece.rarity, contents.piece.seed, now, contents.piece.fv, token)]
+    : contents.seed ? [env.DB.prepare(ORDER_SEED_SQL).bind(user.id, contents.seed, now, token)] : [];
+  const results = await env.DB.batch([
+    env.DB.prepare(ORDER_SQL).bind(token, user.id, LADDER.event, line.id, line.price, now),
+    env.DB.prepare(SPEND_SQL).bind(user.id, LADDER.event, line.price, token),
+    ...grant,
+    env.DB.prepare(ORDER_OF_SQL).bind(token),
+    env.DB.prepare(SNOWFLAKES_SQL).bind(user.id, LADDER.event),
+  ]);
+  if (!results[results.length - 2].results[0]) throw new Refusal(409, 'short');
+  const made = contents.piece ? results[2].results[0] : null;
+  return { status: 201, body: { item: line.id, price: line.price, snowflakes: balanceOf(results[results.length - 1].results[0]), ...(made ? { piece: pieceView(made) } : {}), ...(contents.seed ? { seed: contents.seed } : {}), ...(contents.tag ? { tag: 1 } : {}) } };
+}
+
+// Every gift tag of a player and how many are used
+async function tagsOf(env, userId) {
+  const [santa, residents, arcology, bought, used] = await env.DB.batch([
+    env.DB.prepare(SANTA_OWNED_SQL).bind(userId),
+    env.DB.prepare(LIVE_RESIDENTS_SQL).bind(userId),
+    env.DB.prepare(ARCOLOGY_SQL).bind(userId),
+    env.DB.prepare(TAGS_BOUGHT_SQL).bind(userId, LADDER.event),
+    env.DB.prepare('SELECT COUNT(*) AS used FROM gifts WHERE event = ?1 AND sender_id = ?2').bind(LADDER.event, userId),
+  ]);
+  const filed = arcology.results[0] ? cleanPlan(parsed(arcology.results[0].filed)) : null;
+  const parts = { santa: santa.results[0].owned > 0, wrappers: residents.results.reduce((sum, row) => sum + wrapperTags(perksOfRow(row)), 0), postOffice: postOfficePlaced(filed), bought: bought.results[0].bought };
+  return { total: giftTagCount(parts), used: used.results[0].used, parts };
+}
+
+// Gift tags, gifts sent and gifts received; the roll of an unopened gift stays hidden
+async function readGifts(request, env) {
+  const user = await needUser(request, env);
+  if (!ladderOpenNow(env)) throw new Refusal(403, 'event-closed');
+  const [tags, sent, received] = await Promise.all([
+    tagsOf(env, user.id),
+    env.DB.prepare(GIFTS_SENT_SQL).bind(LADDER.event, user.id).all(),
+    env.DB.prepare(GIFTS_RECEIVED_SQL).bind(LADDER.event, user.id).all(),
+  ]);
+  return { status: 200, body: { tags, sent: sent.results.map((row) => sentView(row, formatPlayerId)), received: received.results.map((row) => receivedView(row, formatPlayerId)) } };
+}
+
+// A gift to another account by player id or username: never yourself, once per receiver, while a tag is left
+async function sendGift(request, env) {
+  const user = await needUser(request, env);
+  const body = await readBody(request);
+  const to = typeof body.to === 'string' ? body.to.trim() : '';
+  const id = parsePlayerId(to);
+  const receiver = id ? await env.DB.prepare(USER_BY_ID_SQL).bind(id).first() : to && !usernameProblem(to) ? await env.DB.prepare(USER_BY_NAME_SQL).bind(usernameKey(to)).first() : null;
+  const tags = await tagsOf(env, user.id);
+  const sentTo = (await env.DB.prepare(GIFTS_SENT_SQL).bind(LADDER.event, user.id).all()).results.map((row) => row.receiver_id);
+  const problem = sendProblem({ open: ladderOpenNow(env), kind: body.kind, sender: user.id, receiver: receiver ? receiver.id : null, sentTo, used: tags.used, total: tags.total });
+  if (problem) throw new Refusal(problem === 'closed' ? 403 : problem === 'no-player' ? 404 : problem === 'bad-kind' || problem === 'gift-self' ? 400 : 409, problem === 'closed' ? 'event-closed' : problem);
+  let made;
+  try {
+    made = await env.DB.prepare(GIFT_SEND_SQL).bind(LADDER.event, user.id, receiver.id, body.kind, crypto.getRandomValues(new Uint32Array(1))[0], nowOf(env).getTime(), tags.total).first();
+  } catch {
+    throw new Refusal(409, 'already-sent');
+  }
+  if (!made) throw new Refusal(409, 'no-tags');
+  return { status: 201, body: { id: made.id, to: receiver.username, toId: formatPlayerId(receiver.id), kind: body.kind, tags: { ...tags, used: tags.used + 1 } } };
+}
+
+// The note shown once: every received gift counts as noted
+async function giftsNoted(request, env) {
+  const user = await needUser(request, env);
+  if (!ladderOpenNow(env)) throw new Refusal(403, 'event-closed');
+  await env.DB.prepare(GIFTS_NOTED_SQL).bind(LADDER.event, user.id, nowOf(env).getTime()).run();
+  return { status: 200, body: { ok: true } };
+}
+
+// Opening a gift rolls it from its stored seed and grants it once: a festive resident, or a festive Delivery
+async function openGift(request, env) {
+  const user = await needUser(request, env);
+  if (!ladderOpenNow(env)) throw new Refusal(403, 'event-closed');
+  const body = await readBody(request);
+  if (!Number.isInteger(body.id)) throw new Refusal(400, 'bad-gift');
+  const [found, counts, santa, mine] = await env.DB.batch([
+    env.DB.prepare(GIFT_ROW_SQL).bind(body.id, user.id),
+    env.DB.prepare(OWNED_COUNTS_SQL).bind(user.id),
+    env.DB.prepare(SANTA_OWNED_SQL).bind(user.id),
+    env.DB.prepare(NEIGHBOUR_POOL_SQL).bind(user.id),
+  ]);
+  const row = found.results[0];
+  if (!row) throw new Refusal(404, 'no-gift');
+  if (row.opened) throw new Refusal(409, 'already-opened');
+  const origin = giftOrigin(row.id);
+  const now = nowOf(env).getTime();
+  const roll = giftRoll(row.kind, row.seed, { santaOwned: santa.results[0].owned > 0 });
+  let result;
+  if (roll.resident) {
+    if (counts.results[0].residents >= OWNED_CAPS.residents) throw new Refusal(409, 'collection-full');
+    const had = await env.DB.prepare(FROST_RESIDENT_OF_SQL).bind(user.id, origin).first();
+    const made = had || (await env.DB.prepare(INSERT_RESIDENT_SQL).bind(...frostResidentRow(user.id, roll.resident, now, origin, neighbourPool(mine.results))).first());
+    const record = JSON.parse((made.data ? made : await env.DB.prepare('SELECT data FROM owned_residents WHERE id = ?1').bind(made.id).first()).data);
+    result = { resident: { id: made.id, name: record.name, festive: record.festive || null } };
+  } else {
+    if (counts.results[0].deliveries >= OWNED_CAPS.deliveries) throw new Refusal(409, 'collection-full');
+    const [, delivered] = await env.DB.batch([
+      env.DB.prepare(GRANT_DELIVERY_SQL).bind(user.id, JSON.stringify(roll.delivery), now, origin, OWNED_CAPS.deliveries),
+      env.DB.prepare(DELIVERY_OF_SQL).bind(user.id, origin),
+    ]);
+    if (!delivered.results[0]) throw new Refusal(409, 'collection-full');
+    result = { delivery: delivered.results[0].id };
+  }
+  await env.DB.prepare(GIFT_OPENED_SQL).bind(row.id, user.id, now, JSON.stringify(result)).run();
+  return { status: 200, body: { id: row.id, from: row.sender || null, kind: row.kind, result } };
 }
 
 // Board page start from ?offset, a whole number from 0
@@ -1096,6 +1237,12 @@ const ROUTES = {
   'GET /event': async (request, env) => ({ status: 200, body: eventView(frostOn(env), today(env)) }),
   'GET /ladder': readLadder,
   'POST /ladder/submit': submitRung,
+  'GET /exchange': readExchange,
+  'POST /exchange/order': orderItem,
+  'GET /gifts': readGifts,
+  'POST /gifts/send': sendGift,
+  'POST /gifts/seen': giftsNoted,
+  'POST /gifts/open': openGift,
 };
 
 export default {
