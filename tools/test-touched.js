@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync, writeFileSync } from 'node:fs';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { basename, dirname, relative, resolve } from 'node:path';
@@ -13,10 +13,21 @@ export const HUBS = ['js/config.js', 'js/ui/copy.js', 'server/src/config.js'];
 
 const git = (args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).split('\n').map((line) => line.trim()).filter(Boolean);
 
-// Files changed but not committed, or the last commit's when clean
-export function touchedFiles(since = null) {
-  if (since) return git(['diff', '--name-only', since]);
-  const open = [...git(['diff', '--name-only', 'HEAD']), ...git(['ls-files', '--others', '--exclude-standard'])];
+// Run start marker, local to this clone
+export const RUN_START_FILE = resolve(ROOT, '.git', 'arco-run-start');
+
+// Commit the current run started from, or null
+export function runStart() {
+  if (!existsSync(RUN_START_FILE)) return null;
+  const commit = readFileSync(RUN_START_FILE, 'utf8').trim();
+  return commit || null;
+}
+
+// Changed since a commit, uncommitted and untracked included
+export function touchedFiles(since = runStart()) {
+  const untracked = git(['ls-files', '--others', '--exclude-standard']);
+  if (since) return [...new Set([...git(['diff', '--name-only', since]), ...untracked])];
+  const open = [...git(['diff', '--name-only', 'HEAD']), ...untracked];
   return open.length > 0 ? open : git(['diff', '--name-only', 'HEAD~1', 'HEAD']);
 }
 
@@ -43,7 +54,14 @@ export function testsFor(files) {
 }
 
 function run() {
-  const since = process.argv.find((arg) => arg.startsWith('--since='))?.slice(8) || null;
+  if (process.argv.includes('--start')) {
+    const head = git(['rev-parse', 'HEAD'])[0];
+    writeFileSync(RUN_START_FILE, head + '\n');
+    console.log(`run start set to ${head.slice(0, 7)}`);
+    return;
+  }
+  const since = process.argv.find((arg) => arg.startsWith('--since='))?.slice(8) || runStart();
+  if (since) console.log(`changes since ${since.slice(0, 7)}`);
   const files = testsFor(touchedFiles(since));
   const list = process.argv.includes('--list');
   console.log(`${files.length} test files${list ? ':' : ''}`);
