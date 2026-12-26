@@ -1,5 +1,6 @@
 import { OWNED_SOURCE_DAILY, TEMPERAMENTS, DEFAULT_RESIDENT_RARITY } from './config.js';
 import { rollPerks, perksOfRow } from '../../js/core/perks.js';
+import { withFestivePerk } from '../../js/core/festiveresidents.js';
 import { freshRng } from '../../js/core/rng.js';
 import { residentRecord } from '../../js/core/roster.js';
 import { rollLike, likeOf } from '../../js/core/likes.js';
@@ -55,5 +56,5 @@ export function offerRow(userId, rolls, offers, choice, now, origin, lived = nul
   const row = rolls.residents.find((entry) => entry.id === choice);
   const { homeFamily, ...offer } = offers[choice];
   const record = aimNextTo({ ...offer, start: null, home: null, rarity: row.rarity, source: OWNED_SOURCE_DAILY, collected: now }, pool);
-  return [userId, JSON.stringify(record), record.looks, row.rarity, OWNED_SOURCE_DAILY, JSON.stringify(row.perk), row.temperament, now, origin, JSON.stringify(rollPerks(record.looks, row.rarity, record.exotic || null, { values: freshRng() })), puzzleHomeOf(homeFamily ?? lived, record.looks), rollLike(record.looks)];
+  return [userId, JSON.stringify(record), record.looks, row.rarity, OWNED_SOURCE_DAILY, JSON.stringify(row.perk), row.temperament, now, origin, JSON.stringify(withFestivePerk(rollPerks(record.looks, row.rarity, record.exotic || null, { values: freshRng() }), { ...record, rarity: row.rarity }, record.looks)), puzzleHomeOf(homeFamily ?? lived, record.looks), rollLike(record.looks)];
 }

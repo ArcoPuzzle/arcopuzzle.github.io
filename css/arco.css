@@ -1493,6 +1493,25 @@ body.has-reveal > :not(.reveal-page):not(.toast):not(.debug-page):not(.reveal-co
   cursor: help;
 }
 .rid-weirdo:focus-visible { outline: 2px solid var(--ink); }
+/* Winter 26 first-edition stamp (Frost Line) */
+.rid-edition {
+  --edition-ink: #2f6fa8;
+  position: absolute;
+  right: -6px;
+  bottom: 8px;
+  z-index: 2;
+  padding: 1px 6px 0;
+  border: 2px solid var(--edition-ink);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--edition-ink) 10%, #fff);
+  color: var(--edition-ink);
+  font: 600 11px/1.3 var(--font-wordmark);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transform: rotate(6deg);
+  cursor: help;
+}
+.rid-edition:focus-visible { outline: 2px solid var(--ink); }
 
 /* Arcology: command panel, status on the bar, breakdown, tray tabs, skins */
 .arcology-panel > .drawer-body { display: grid; gap: 10px; padding: 12px 14px 14px; }

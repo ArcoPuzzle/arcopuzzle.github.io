@@ -1275,7 +1275,9 @@ setupScreenControls(app, rig, controlsSetting);
 // Animation replays: fake data only, so the reward and ownership endpoints are cut off here
 const debugRoute = location.hash === DEBUG_HASH;
 if (debugRoute) for (const name of DEBUG_OFFLINE) api[name] = async () => ({ ok: false, error: 'offline' });
-if (moduleTestRoute) cutOffApi(api, { frost: frostTestRoute });
+if (moduleTestRoute) cutOffApi(api);
+// The winter test page's stand-in Arcology carries every festive piece and resident
+if (frostTestRoute) cutOffApi(api, { frost: true });
 // The event switch: forced on for the test page, else asked of the Worker (off on failure)
 if (frostTestRoute) useFrostTest();
 else loadFrostState(api);

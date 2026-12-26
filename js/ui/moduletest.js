@@ -3,11 +3,18 @@ import { ARCOLOGY_CORE, ARCOLOGY_PLAN_PORTS, DELIVERY_FAMILIES, RESIDENT_RARITIE
 import { FAMILIES } from '../core/catalog.js';
 import { CROP_IDS, isStarter } from '../core/crops.js';
 import { emptyWiring } from '../core/wiring.js';
+import { FESTIVE_MODULES, FESTIVE_RESIDENTS } from '../config.js';
+import { TRAY_FESTIVE_IDS } from '../core/festive.js';
+import { rollFestiveResident, rollCategory, withFestivePerk } from '../core/festiveresidents.js';
+import { rollPerks } from '../core/perks.js';
 
 const RARITY_SEED_STEP = 101; // seed gap between rarities, so each tier is its own piece
 const TEST_PLAYER = Object.freeze({ id: -1, playerId: -1, username: 'module-test' }); // stand-in player, never sent anywhere
 const KEEP_CALLS = ['onChange', 'onRecoveryTicket']; // api calls that never reach the server
 const SANDBOX_TAB = 'sandbox'; // tray tab for the Sandbox families
+const FESTIVE_PIECE_BASE = 9000; // ids of the winter test page's festive pieces
+const FESTIVE_RESIDENT_BASE = 9100; // ids of its festive residents
+const FESTIVE_SEED_SEARCH = 5000; // seeds tried to find one per category
 
 // Storage that lives in this page only, so no saved item is read or written
 export function memoryStore() {
@@ -30,6 +37,31 @@ export function testPieces() {
   return [...owned, ...sandbox];
 }
 
+// Winter test page: every festive module, festive ones first in the tray
+export const festivePieces = () => TRAY_FESTIVE_IDS.map((fv, index) => ({ id: FESTIVE_PIECE_BASE + index, family: FESTIVE_MODULES[fv].family, fp: FESTIVE_MODULES[fv].fp, seed: MODULE_TEST_SEED + index, rarity: FESTIVE_MODULES[fv].rarity, fv }));
+
+// One festive resident of each category, at each rarity it may roll, as owned rows the Arcology reads
+export function festiveTestResidents(now = Date.now()) {
+  const rows = [];
+  let id = FESTIVE_RESIDENT_BASE;
+  for (const festive of Object.keys(FESTIVE_RESIDENTS)) {
+    for (const rarity of FESTIVE_RESIDENTS[festive].rarities) {
+      const seed = firstSeedOf(festive);
+      const record = { ...rollFestiveResident(seed, `frost${id}`), festive, rarity };
+      const perks = withFestivePerk(rollPerks(record.looks, rarity), record, record.looks);
+      rows.push({ id, record: { ...record, source: 'daily', collected: now }, rarity, source: 'daily', perk: null, perks, status: 'collection', acquired: now, left: null, legacy: false, notice: null, leaves: null, grace: false, warned: false, likes: null });
+      id++;
+    }
+  }
+  return rows;
+}
+
+// First seed whose roll lands on a category, so each test resident is a true roll of it
+function firstSeedOf(festive) {
+  for (let seed = 1; seed < FESTIVE_SEED_SEARCH; seed++) if (rollCategory(seed) === festive) return seed;
+  return 1;
+}
+
 // The test plinth's stream, always in the same cells, ending at the south rim
 export function testStream() {
   const { line, from, to } = MODULE_TEST_STREAM;
@@ -41,11 +73,11 @@ export function testStream() {
 export const emptyTestPlan = () => ({ pieces: [], residents: {}, wires: emptyWiring(), skins: {}, core: [...ARCOLOGY_CORE.cell], ports: ARCOLOGY_PLAN_PORTS });
 
 // The Arcology as the server would send it: every crop known, no residents, no filing
-export function testArcology(now = Date.now()) {
+export function testArcology(now = Date.now(), { frost = false } = {}) {
   return {
     arcology: { seed: MODULE_TEST_SEED, draft: emptyTestPlan(), filed: null, filedAt: null, helpSeen: true, wantsMet: [], scores: {} },
-    pieces: testPieces(),
-    residents: [],
+    pieces: frost ? [...festivePieces(), ...testPieces()] : testPieces(),
+    residents: frost ? festiveTestResidents(now) : [],
     crops: { found: CROP_IDS.filter((crop) => !isStarter(crop)).map((crop) => ({ crop, at: now })), tries: {} },
     legacy: true, // the page shows the legacy Studio and Home looks
     now,
@@ -60,12 +92,12 @@ function withFixture(data) {
 }
 
 // Every server call answers offline here; the Arcology gets the test plinth and saves go nowhere
-export function cutOffApi(api) {
+export function cutOffApi(api, { frost = false } = {}) {
   for (const name of Object.keys(api)) {
     if (typeof api[name] === 'function' && !KEEP_CALLS.includes(name)) api[name] = async () => ({ ok: false, status: 0, data: {}, error: 'offline' });
   }
   api.user = () => TEST_PLAYER;
-  api.arcology = async () => ({ ok: true, status: 200, data: withFixture(testArcology()), error: null });
+  api.arcology = async () => ({ ok: true, status: 200, data: withFixture(testArcology(Date.now(), { frost })), error: null });
   api.saveArcologyDraft = async () => ({ ok: true, status: 200, data: { times: {}, now: Date.now() }, error: null });
   api.arcologySeen = async () => ({ ok: true, status: 200, data: {}, error: null });
   return api;

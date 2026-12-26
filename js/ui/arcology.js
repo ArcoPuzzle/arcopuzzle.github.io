@@ -1,3 +1,5 @@
+import { frostLive } from '../core/frostline.js';
+import { frostState } from './frostevent.js';
 import { PIECE_ID_BASE, RENT_FULL_PERCENT, RESIDENT_RARITIES, ARCOLOGY_CORE, ARCOLOGY_PLAN_PORTS, ARCOLOGY_SLOT_DEMAND, ARCOLOGY_TRAY_ORDER, PLOT_TYPES, ARCOLOGY_BASIC, GARDEN_TICK_MS, ARCOLOGY_BASIC_COUNT, DELIVERY_FAMILIES, SERVICE_CATEGORIES } from '../config.js';
 import { residentCapacity, FAMILIES } from '../core/catalog.js';
 import { unitsText, floorRuleOn } from '../core/residents.js';
@@ -279,7 +281,7 @@ export function setupArcology(app, hooks) {
     groups = ownedGroups(data.pieces, skins, designs());
     // The test page offers every owned piece without limit
     if (test) groups = groups.map((group) => ({ ...group, copies: ARCOLOGY_BASIC_COUNT }));
-    const effects = { ...effectsSpec(groups, ownedSpec(), data.arcology.wantsMet || []), ...(test && test.unlimited ? { unlimited: true } : {}) };
+    const effects = { ...effectsSpec(groups, ownedSpec(), data.arcology.wantsMet || [], { frost: frostLive(frostState()) }), ...(test && test.unlimited ? { unlimited: true } : {}) };
     puzzle = arcologyPuzzle({ seed: data.arcology.seed, groups, residents: records.map((record) => ({ ...record, home: undefined })), effects, core: coreCell, floorRule: floorNow() });
     return puzzle;
   }

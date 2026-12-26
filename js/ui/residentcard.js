@@ -1,3 +1,7 @@
+import { FROST_LINE } from '../config.js';
+import { isFestiveResident } from '../core/festive.js';
+import { frostLive } from '../core/frostline.js';
+import { frostState } from './frostevent.js';
 import { isWeirdo } from '../core/wantpairs.js';
 import { COPY } from './copy.js';
 import { PERKS } from '../config.js';
@@ -194,6 +198,15 @@ export function weirdoStamp() {
   return stamp;
 }
 
+// Winter 26: the first-edition stamp on a festive resident found this year
+export function editionStamp() {
+  const stamp = node('span', 'rid-edition', COPY.editionStamp);
+  stamp.title = COPY.editionTip;
+  stamp.tabIndex = 0;
+  stamp.setAttribute('aria-label', `${COPY.editionStamp}. ${COPY.editionTip}`);
+  return stamp;
+}
+
 // Signature in the resident's own hand over a line, its small label below
 function signatureEl(signature) {
   const { box, hand } = signature;
@@ -248,6 +261,8 @@ function residentIdCard(record, origin, id, notice = false, perks = null) {
   field(fields, COPY.idSource, nameIn(COPY.residentSources, origin.source));
   field(fields, COPY.idClass, COPY.rarityNames[origin.rarity] || origin.rarity);
   field(fields, COPY.idSex, record.sex || sexOfName(record.name), 'rid-sex');
+  // Frost Line tag: its bonus while the event runs, dormant otherwise
+  if (isFestiveResident(record)) field(fields, COPY.idTag, frostLive(frostState()) ? COPY.frostTagLive : COPY.frostTagDormant, 'rid-frost');
   const side = node('div', 'rid-side');
   side.append(fields);
   // Perks at a glance on the front: a small name tag each
@@ -269,6 +284,7 @@ function residentIdCard(record, origin, id, notice = false, perks = null) {
     card.append(noticeSvg(id.stamp, record.looks));
   }
   if (isWeirdo(record)) photo.append(weirdoStamp());
+  if (record.edition === FROST_LINE.edition) photo.append(editionStamp());
   return card;
 }
 

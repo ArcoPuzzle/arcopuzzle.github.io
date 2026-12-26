@@ -1,6 +1,7 @@
 import { cleanProfiles } from './profiles.js';
 import { makeRng, mixSeed } from './rng.js';
 import { amenityCapped } from './amenitystyle.js';
+import { festiveFits } from './festive.js';
 import {
   EXTRA_PORT_SHARES, EXTRA_POWER_SHARE, PASS_THROUGH_SHARE, PASS_POWER_SHARE, POWER_SUPPLY, POWER_RELAYS, POWER_DEMAND, LIGHT_DEMAND,
   SOURCE_FAMILIES, STORE_FAMILIES, PUMP_KINDS, DEMAND_PER_CELL, DEMAND_PER_MODULE, SIGNATURE_POOLS, HOME_LOOK_FAMILIES,
@@ -316,6 +317,8 @@ export function normalizeVariant(variant) {
   if (Number.isInteger(variant.ends) && variant.ends > 0 && END_FAMILIES.includes(variant.family) && !record.dock) record.ends = variant.ends & 15;
   // A worn skin's look seed; ports and function keep the piece's own seed
   if (Number.isInteger(variant.sk)) record.sk = variant.sk >>> 0;
+  // A festive module (Frost Line): its id, kept only on its own base family
+  if (festiveFits(variant.fv, variant.family)) record.fv = variant.fv;
   // The Arcology Core: a core that supplies water and power
   if (variant.hub && variant.family === HUB_FAMILY) record.hub = 1;
   // Port sides: facade sides that take facade ports, when fewer than the facade

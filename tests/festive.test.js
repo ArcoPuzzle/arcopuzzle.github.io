@@ -1,0 +1,102 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { FESTIVE_RESIDENTS, FESTIVE_PERKS, FESTIVE_PERK_POOL, PERKS, FROST_LINE, FROST_TAG } from '../js/config.js';
+import { rollFestiveResident, rollCategory, festivePerk, withFestivePerk } from '../js/core/festiveresidents.js';
+import { rollPerks } from '../js/core/perks.js';
+import { rollResident } from '../js/core/residents.js';
+import { computeEffects } from '../js/core/perkeffects.js';
+import { residentRecord, parseResident } from '../js/core/roster.js';
+import { makeResidentFigure, figureKey } from '../js/core/figure.js';
+import { frostTagLuck, isFestiveResident } from '../js/core/festive.js';
+
+const SEEDS = Array.from({ length: 1500 }, (unused, index) => (index * 2654435761 + 7) >>> 0);
+const at = (id, family, x, y, z = 0, extra = {}) => ({ id, family, fp: '1x1', h: 1, x, y, z, rot: 0, seed: id, mask: 15, roof: false, ...extra });
+const holder = (key, home, id) => ({ key, home, rarity: 'common', perks: { v: 1, perks: [{ id, values: Object.fromEntries(Object.entries(PERKS[id].up).map(([stat, [low]]) => [stat, low])) }], prefers: null }, notice: false, wants: [], hates: [] });
+const plain = (key, home) => ({ key, home, rarity: 'common', perks: null, notice: false, wants: [], hates: [] });
+
+test('every festive resident rolls a category and a rarity inside its range, named like Gingerbread Jake', () => {
+  const seen = new Set();
+  for (const seed of SEEDS) {
+    const record = rollFestiveResident(seed, 'frost');
+    seen.add(record.festive);
+    assert.ok(FESTIVE_RESIDENTS[record.festive].rarities.includes(record.rarity), `${record.festive} ${record.rarity}`);
+    assert.equal(record.event, FROST_LINE.id);
+    assert.equal(record.edition, FROST_LINE.edition);
+    if (record.festive === 'santa') assert.equal(record.name, 'Santa');
+    else assert.match(record.name, new RegExp(`^${FESTIVE_RESIDENTS[record.festive].label} \\S+$`));
+  }
+  assert.deepEqual([...seen].sort(), Object.keys(FESTIVE_RESIDENTS).sort(), 'every category turns up');
+});
+
+test('Santa is one of a kind: never rolled for an account that has one', () => {
+  for (const seed of SEEDS) assert.notEqual(rollCategory(seed, { santaOwned: true }), 'santa');
+});
+
+test('Mall Santa wants cocoa and hates the Workshop; the Grinch hates carolers, string lights and the plaza', () => {
+  const santa = SEEDS.map((seed) => rollFestiveResident(seed, 'frost')).find((record) => record.festive === 'mallsanta');
+  assert.equal(santa.wants[0].id, 'cocoa');
+  assert.ok(santa.hates.some((hate) => hate.id === 'amenity' && hate.type === 'workshop'));
+  const grinch = SEEDS.map((seed) => rollFestiveResident(seed, 'frost')).find((record) => record.festive === 'grinch');
+  assert.deepEqual(grinch.hates.map((hate) => hate.id), ['carolers', 'stringlights', 'plaza']);
+  assert.equal(festivePerk(1, 'mallsanta', 'rare').id, 'eggnog');
+  assert.equal(festivePerk(1, 'grinch', 'landmark').id, 'heartgrew');
+});
+
+test('a festive resident keeps a normal perk beside its festive one; festive perks are never drawn otherwise', () => {
+  for (const seed of SEEDS.slice(0, 400)) {
+    for (const rarity of ['common', 'rare', 'landmark', 'exotic']) assert.ok(rollPerks(seed, rarity).perks.every((perk) => PERKS[perk.id].tier !== 'festive'));
+  }
+  const record = rollFestiveResident(SEEDS[3], 'frost');
+  const rolled = rollPerks(record.looks, 'landmark');
+  const both = withFestivePerk(rolled, { ...record, rarity: 'landmark' }, record.looks);
+  assert.equal(both.perks.length, rolled.perks.length + 1);
+  assert.equal(PERKS[both.perks.at(-1).id].tier, 'festive');
+  assert.ok(FESTIVE_PERK_POOL.every((id) => FESTIVE_PERKS[id]));
+  assert.deepEqual(withFestivePerk(rolled, { rarity: 'rare' }, 1), rolled, 'a normal resident gets nothing extra');
+});
+
+test('normal residents never roll the festive traits', () => {
+  const festiveIds = ['warm', 'cocoa', 'carolers', 'stringlights', 'plaza'];
+  for (const seed of SEEDS.slice(0, 500)) {
+    const resident = rollResident(seed, 'r1', { amenities: ['canteen', 'library'], others: ['r2'], rarity: 'landmark' });
+    assert.ok([...resident.wants, ...resident.hates].every((trait) => !festiveIds.includes(trait.id)));
+  }
+});
+
+test('records keep the festive category and the Winter 26 edition; the figure key knows the category', () => {
+  const record = rollFestiveResident(SEEDS[5], 'frost');
+  const kept = parseResident(residentRecord(record));
+  assert.equal(kept.festive, record.festive);
+  assert.equal(kept.edition, FROST_LINE.edition);
+  assert.ok(isFestiveResident(kept));
+  assert.ok(figureKey(kept).endsWith(`:${record.festive}`));
+  assert.ok(makeResidentFigure(kept).parts.some((part) => part.role === 'festive'));
+  assert.equal(parseResident(residentRecord({ ...record, festive: 'reindeer', edition: 'winter99' })).festive, undefined, 'unknown values dropped');
+});
+
+test('festive perks act through the usual effects: carols, bell ringer, eggnog, warm hands, snow angel', () => {
+  const modules = [at(1, 'housing', 0, 0), at(2, 'housing', 1, 0), at(3, 'housing', 8, 0)];
+  const carols = computeEffects({ modules, residents: [holder('a', 1, 'carols'), plain('b', 2), plain('c', 3)], arcology: true });
+  assert.equal(carols.residents.b.boost, FESTIVE_PERKS.carols.up.happy[0]);
+  assert.equal((carols.residents.c || { boost: 0 }).boost, 0, 'out of reach');
+  const bell = computeEffects({ modules, residents: [holder('a', 1, 'bellringer'), plain('b', 2)], arcology: true });
+  assert.equal(bell.residents.a.rent.flat, 1);
+  const nog = computeEffects({ modules, residents: [holder('a', 1, 'eggnog')], arcology: true });
+  assert.equal(nog.residents.a.rent.flat, 1);
+  const hands = computeEffects({ modules, residents: [holder('a', 1, 'warmhands')], arcology: true });
+  assert.deepEqual(hands.warm, [{ home: 1, radius: 1 }]);
+  const covered = computeEffects({ modules: [...modules, at(4, 'housing', 0, 0, 1)], residents: [holder('a', 1, 'snowangel')], arcology: true });
+  assert.equal(covered.perks.find((perk) => perk.id === 'snowangel').active, false, 'something built above');
+});
+
+test('the Frost Line tag adds its small bonus only while the event is live', () => {
+  assert.deepEqual(frostTagLuck({ residents: 3, modules: 2, crops: 2 }, false), { offer: 0, delivery: 0 });
+  assert.deepEqual(frostTagLuck({ residents: 3, modules: 2, crops: 2 }, true), { offer: 3 * FROST_TAG.residentOffer + 2 * FROST_TAG.cropOffer, delivery: 2 * FROST_TAG.moduleDelivery });
+  assert.equal(frostTagLuck({ residents: 100 }, true).offer, FROST_TAG.most, 'capped');
+  const modules = [at(1, 'housing', 0, 0), at(2, 'core', 3, 3, 0, { fv: 'hearth' })];
+  const residents = [holder('a', 1, 'carols')];
+  assert.equal(computeEffects({ modules, residents, arcology: true }).luck.offer, 0, 'off: nothing');
+  const live = computeEffects({ modules, residents, arcology: true, frost: true });
+  assert.equal(live.luck.offer, FROST_TAG.residentOffer);
+  assert.equal(live.luck.delivery, FROST_TAG.moduleDelivery);
+});

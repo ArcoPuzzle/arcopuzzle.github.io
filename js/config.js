@@ -490,6 +490,7 @@ export const POINTS = {
   unusedCap: 10, // most points from unused pieces
   demolition: -3, // each site piece returned to the tray, placed back or not
   siteMove: -1, // each site piece moved or turned, even back to its spot
+  festivePiece: -4, // draft: placing the optional milk or cookies piece in a Daily (Frost Line)
 };
 
 // Puzzles: content rules, site split, tray, par search
@@ -956,6 +957,22 @@ export const PERKS_PER_RESIDENT = 1; // perks drawn besides an Exotic's unique o
 export const PERK_CHANCE = { common: 0.4, rare: 0.8, landmark: 1, exotic: 1 }; // chance a newly acquired resident gets a drawn perk, by rarity (Ken, Run F4C)
 export const PERK_LUCK_REPEAT = 0.5; // each extra copy of the same luck perk counts this much
 export const PERK_ROUND = 10; // boosted values rounded to a tenth
+// Festive perks (Frost Line, Run E1): never drawn by rollPerks; a festive resident gets one beside any normal perk
+export const FESTIVE_PERKS = {
+  carols: { tier: 'festive', kind: 'social', up: { happy: [0.25, 0.25, 0.25] }, reach: 2 }, // residents within 2 cells a little happier
+  warmhands: { tier: 'festive', kind: 'utility', up: { warmth: [1, 1, 1] }, reach: 1 }, // counts as warmth for neighbours
+  hotcocoa: { tier: 'festive', kind: 'social', up: { serves: [1, 1, 1] }, reach: 2 }, // food amenities in range serve 1 more
+  chimneysweep: { tier: 'festive', kind: 'utility', up: { ignore: [1, 1, 1] }, reach: 1 }, // neighbours ignore smoke hates
+  bellringer: { tier: 'festive', kind: 'economy', up: { perResident: [1, 1, 1] }, reach: 1 }, // +1 rent for each resident next door
+  snowangel: { tier: 'festive', kind: 'social', up: { happy: [0.5, 0.5, 0.25] } }, // happier with nothing built above
+  icesculptor: { tier: 'festive', kind: 'economy', up: { double: [1, 1, 1] }, reach: 2 }, // structural pieces nearby count double for Mason
+  giftwrapper: { tier: 'festive', kind: 'luck', up: { tags: [1, 1, 1] } }, // +1 gift tag (gifts arrive in a later run)
+  toymaker: { tier: 'festive', kind: 'social', up: { serves: [1, 1, 1] }, reach: 2 }, // play amenities in range serve more
+  reindeerwhisperer: { tier: 'festive', kind: 'utility', up: { stable: [1, 1, 1] }, reach: 3 }, // Reindeer stables in range work twice as well
+  eggnog: { tier: 'festive', kind: 'economy', up: { rent: [1, 1, 1] } }, // Mall Santa only: pays a little extra rent
+  heartgrew: { tier: 'festive', kind: 'unique', up: { happy: [0.25, 0.25, 0.25], most: [1, 1, 1] }, reach: 2 }, // The Grinch only: happier per festive thing near him
+}; // draft values, Common strength; festive perks never scale with rarity
+export const FESTIVE_PERK_POOL = ['carols', 'warmhands', 'hotcocoa', 'chimneysweep', 'bellringer', 'snowangel', 'icesculptor', 'giftwrapper', 'toymaker', 'reindeerwhisperer']; // festive perks a festive resident may roll
 // Perk catalogue at Common strength: tier, kind, upside ranges [low, high, step], downsides, reach in cells
 export const PERKS = {
   plumber: { tier: 'general', kind: 'utility', up: { head: [0.5, 1, 0.5] }, reach: 3 },
@@ -1006,6 +1023,7 @@ export const PERKS = {
   nightmayor: { tier: 'exotic', kind: 'unique', up: { happy: [0.5, 1, 0.25] }, down: { power: 1 }, reach: 4 },
   ratking: { tier: 'exotic', kind: 'unique', up: { bricks: [1, 1, 1] }, down: { rentShare: 0, happy: -1 }, reach: 1 },
   cartographer: { tier: 'exotic', kind: 'unique', up: { trade: [2, 2, 1] } },
+  ...FESTIVE_PERKS,
 };
 export const PERK_CAPPED_STATS = ['offer', 'delivery', 'odds', 'offerAll']; // luck values; never boosted by Library or Mentor
 export const MENTOR_LIMIT = 0.35; // most Mentor and Library add to a perk's upsides together
@@ -1064,8 +1082,50 @@ export const EXOTIC_DREAM_RULES = {
 }; // draft: the numbers in each Exotic dream, cells are straight-line
 export const DREAM_WATER_FAMILIES = ['tank', 'raincatcher', 'spring', 'well']; // water sources an Alchemist dream counts
 
+// Frost Line residents (Run E1): category, rarities it may roll, roll weight; looks in js/core/festivelooks.js
+export const FESTIVE_RESIDENTS = {
+  snowman: { label: 'Snowman', rarities: ['common', 'rare'], weight: 3 },
+  gingerbread: { label: 'Gingerbread', rarities: ['common', 'rare'], weight: 3 },
+  caroler: { label: 'Caroler', rarities: ['common'], weight: 3 },
+  skater: { label: 'Skater', rarities: ['rare'], weight: 2 },
+  mallsanta: { label: 'Mall Santa', rarities: ['rare'], weight: 1.5 },
+  elf: { label: 'Elf', rarities: ['rare', 'landmark'], weight: 1.5 },
+  nutcracker: { label: 'Nutcracker', rarities: ['landmark'], weight: 0.8 },
+  grinch: { label: 'Grinch', rarities: ['landmark'], weight: 0.5 },
+  santa: { label: 'Santa', rarities: ['exotic'], weight: 0.1, unique: true },
+}; // draft: labels are copy; Santa is one of a kind per account
+export const FESTIVE_RARITY_WEIGHTS = { common: 1, rare: 0.4, landmark: 0.15, exotic: 1 }; // draft: odds between the rarities a category allows
+export const FESTIVE_AMENITY_POOL = ['canteen', 'foodstall', 'teahouse', 'library', 'shrine', 'bathhouse', 'playground', 'arcade']; // amenities a festive resident's wants may name
+export const FROST_TAG = { residentOffer: 1, moduleDelivery: 1, cropOffer: 0.5, most: 10 }; // draft: Frost Line tag bonus while live, in percent: per housed festive resident, placed festive module, grown winter crop; most per kind
+export const FROST_EDITION_LABEL = 'Winter 26'; // first-edition stamp on this year's festive residents (copy)
+export const EVENT_WARM_CELLS = 2; // Mall Santa's cocoa want and the Grinch's hates reach, in cells
+export const GRINCH_PLAZA_CELLS = 3; // the Grinch hates a Christmas tree plaza within this many cells
+// Festive modules (Run E1): a base family's ports and role plus a festive id (fv), its own look and these extras
+// warmth: heat radius in cells; light: outdoor light radius; glare: counts as a floodlight; power and water: own demand; amenity: the type it serves (null serves none)
+export const FESTIVE_MODULES = {
+  hearth: { family: 'core', fp: '1x1', h: 1, rarity: 'common', role: 'heat', warmth: 2 },
+  stringlights: { family: 'lamppost', fp: '1x1', h: 1, rarity: 'common', role: 'decor', light: 1.5, glare: true },
+  snowfence: { family: 'panel', fp: '1x1', h: 1, rarity: 'common', role: 'decor', shelter: 1 },
+  cocoastand: { family: 'foodstall', fp: '1x1', h: 1, rarity: 'common', role: 'food' },
+  chimneystack: { family: 'chimney', fp: '1x1', h: 2, rarity: 'common', role: 'heat', warmth: 3 },
+  igloo: { family: 'housing', fp: '1x1', h: 1, rarity: 'rare', role: 'housing' },
+  gingerbreadhouse: { family: 'housing', fp: '1x2', h: 1, rarity: 'rare', role: 'housing' },
+  elfbunkhouse: { family: 'shacks', fp: '1x2', h: 1, rarity: 'rare', role: 'housing' },
+  icerink: { family: 'playground', fp: '1x2', h: 1, rarity: 'rare', role: 'play', light: 2, glare: true },
+  postoffice: { family: 'courier', fp: '1x2', h: 1, rarity: 'rare', role: 'amenity', tags: 1 },
+  boilerroom: { family: 'cooling', fp: '1x1', h: 2, rarity: 'rare', role: 'heat', warmth: 4 },
+  reindeerstable: { family: 'gym', fp: '2x2', h: 1, rarity: 'landmark', role: 'visit', happy: 0.25, reach: 3 },
+  toyassembly: { family: 'tankfarm', fp: '1x2', h: 1, rarity: 'landmark', role: 'industry' },
+  treeplaza: { family: 'terrace', fp: '2x2', h: 1, rarity: 'landmark', role: 'plaza', happy: 0.5, reach: 3, light: 2.5, glare: true },
+  cookies: { family: 'barber', fp: '1x1', h: 1, rarity: 'common', role: 'daily', power: 0.5, amenity: null, daily: true },
+  milk: { family: 'foodstall', fp: '1x1', h: 1, rarity: 'common', role: 'daily', water: 0.5, amenity: null, daily: true },
+}; // draft: the last two are the only festive pieces a normal Daily ever offers
+export const FESTIVE_MODULE_ODDS = { common: 1, rare: 0.35, landmark: 0.1 }; // draft: a festive module roll's odds by the module's rarity
+export const WARMTH_SOURCES = { generator: 1.5, bathhouse: 1.5 }; // draft: warmth radius in cells of existing heat sources
+export const FESTIVE_DAILY_SHARE = 3; // draft: about 1 Daily in this many during the event offers milk or cookies
+export const FESTIVE_SEED_CHANCE = 0.5; // draft: chance a festive Delivery roll also brings a winter seed packet
 // Special resident looks (0.4, Run F4b): drafts
-export const EVENT_COLOURS = {}; // event id to its mark colour; no events yet
+export const EVENT_COLOURS = { frostline: 0x5e9ccf }; // event id to its mark colour: Frost Line cold blue
 export const EVENT_MARK_COLOUR = 0xd8432a; // mark colour when an event has no colour of its own
 export const RARITY_RING_OPACITY = 0.45; // Arcology ring at a hovered or selected resident's feet
 export const RARITY_RING_MM = [2.6, 3.6]; // ring inner and outer radius, mm

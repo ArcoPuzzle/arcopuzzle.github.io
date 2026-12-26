@@ -6,8 +6,10 @@ import {
   DEMAND_PER_CELL, DEMAND_PER_MODULE, CELL_MM, STORY_MM, WALKING_ENABLED, AMENITY_NEAR_CELLS, SERVICE_CATEGORIES,
   RARITY_EXTRAS, DEMANDING_DREAM_FLOORS, DEFAULT_RESIDENT_RARITY, PERK_AMENITY_GROUPS, FARM_FAMILIES, FARM_WANT_FOOD, FARM_WANT_WEIGHT,
   EXOTIC_DREAM_RULES, DREAM_WATER_FAMILIES, POWER_RELAYS, CABLE_CLUTTER_CELLS, CABLE_CLUTTER_MIN, OLD_FLOOR_UNTIL, OLD_LOW_ALL_FROM,
-  FAVOURITE_AMENITY_BOOST,
+  FAVOURITE_AMENITY_BOOST, EVENT_WARM_CELLS, GRINCH_PLAZA_CELLS,
 } from '../config.js';
+import { amenityTypeOf, festiveOf } from './festive.js';
+import { warmthPlan, isWarm } from './warmth.js';
 import { FAMILIES, residentCapacity } from './catalog.js';
 import { instanceCells } from './grid.js';
 import { EMITTER_FAMILIES } from './emitters.js';
@@ -142,7 +144,7 @@ export function cellDistance(first, second) {
   for (const [ax, ay, az] of voxels(first)) for (const [bx, by, bz] of voxels(second)) best = Math.min(best, Math.hypot(ax - bx, ay - by, az - bz));
   return best;
 }
-const amenityCells = (ctx, home, type) => Math.min(Infinity, ...ctx.modules.filter((other) => other.id !== home.id && FAMILIES[other.family].amenity === type).map((other) => cellDistance(home, other)));
+const amenityCells = (ctx, home, type) => Math.min(Infinity, ...ctx.modules.filter((other) => other.id !== home.id && amenityTypeOf(other, FAMILIES[other.family].amenity) === type).map((other) => cellDistance(home, other)));
 // Near an amenity: walking steps, or straight-line cells while walking is off
 function amenityNear(ctx, home, trait, farReason) {
   if (!WALKING_ENABLED) return verdict(amenityCells(ctx, home, trait.type) <= (trait.cells === undefined ? AMENITY_NEAR_CELLS : trait.cells), 'amenity-close', 'amenity-away');
@@ -199,6 +201,12 @@ function clearSight(ctx, from, to, skip) {
 // No start home here (the Arcology): judge by the kind of home they had in their puzzle
 const byKind = (resident) => (resident.start === null || resident.start === undefined) && typeof resident.homeFamily === 'string';
 
+// Frost Line traits (Run E1): festive ones are never rolled; warmth is counted like light ranges
+const warmHome = (ctx, home) => isWarm(ctx.warmth, home);
+const festiveNear = (ctx, home, ids, cells) => ctx.modules.some((other) => other.id !== home.id && ids.includes(festiveOf(other)) && cellDistance(home, other) <= cells);
+const cocoaNear = (ctx, home) => ctx.modules.some((other) => other.id !== home.id && (festiveOf(other) === 'cocoastand' || (other.family === 'canteen' && !festiveOf(other))) && cellDistance(home, other) <= AMENITY_NEAR_CELLS);
+const carolersNear = (ctx, home, resident) => ctx.residents.some((other) => other !== resident.id && ctx.festiveOf.get(other) === 'caroler' && ctx.homeOf(other) !== null && ctx.byId.has(ctx.homeOf(other)) && cellDistance(home, ctx.byId.get(ctx.homeOf(other))) <= EVENT_WARM_CELLS);
+
 // Trait table: roll(rng, setup) gives parameters, test(ctx, home, resident, trait) gives met and a reason code
 export const WANTS = {
   high: { roll: (rng) => ({ floor: rng.int(...HIGH_FLOOR) }), test: (ctx, home, resident, trait) => verdict(floorRule(home, (floor) => floor >= trait.floor, false, ctx.floorMode), 'high-enough', 'too-low') },
@@ -218,6 +226,8 @@ export const WANTS = {
   lit: { test: (ctx, home) => verdict(litHome(ctx, home), 'lit-outside', 'dark-outside') },
   stay: { needs: 'start', test: (ctx, home, resident) => (byKind(resident) ? verdict(home.family === resident.homeFamily, 'same-kind', 'other-kind') : verdict(home.id === resident.start, 'stayed', 'moved')) },
   move: { needs: 'start', test: (ctx, home, resident) => (byKind(resident) ? verdict(home.family !== resident.homeFamily, 'other-kind', 'same-kind') : verdict(home.id !== resident.start, 'moved', 'stayed')) },
+  warm: { festive: true, test: (ctx, home) => verdict(warmHome(ctx, home), 'warm', 'cold') },
+  cocoa: { festive: true, test: (ctx, home) => verdict(cocoaNear(ctx, home), 'cocoa-near', 'cocoa-away') },
 };
 
 // Hates: met means triggered
@@ -237,6 +247,10 @@ export const HATES = {
   view: { test: (ctx, home) => verdict(!outward(ctx, home), 'no-view', 'has-view') },
   amenity: { needs: 'amenities', roll: rollAmenity, test: (ctx, home, resident, trait) => amenityNear(ctx, home, trait, () => 'amenity-far') },
   feud: { needs: 'others', roll: (rng, setup) => ({ resident: rng.pick(setup.others) }), test: (ctx, home, resident, trait) => verdict(sameOrNext(ctx, home, ctx.homeOf(trait.resident)), 'rival-near', 'rival-away') },
+  warm: { festive: true, test: (ctx, home) => verdict(warmHome(ctx, home), 'too-warm', 'cool-enough') },
+  carolers: { festive: true, test: (ctx, home, resident) => verdict(carolersNear(ctx, home, resident), 'carolers-near', 'no-carolers') },
+  stringlights: { festive: true, test: (ctx, home) => verdict(festiveNear(ctx, home, ['stringlights'], EVENT_WARM_CELLS), 'string-lights-near', 'no-string-lights') },
+  plaza: { festive: true, test: (ctx, home) => verdict(festiveNear(ctx, home, ['treeplaza'], GRINCH_PLAZA_CELLS), 'plaza-near', 'no-plaza') },
 };
 
 // Dreams about the building, the mass that holds the home
@@ -360,7 +374,7 @@ const DEFAULT_WEIGHTS = { want: { farm: FARM_WANT_WEIGHT } };
 
 // Trait ids open to a resident with this setup
 function openIds(kind, setup) {
-  return Object.entries(TABLES[kind]).filter(([id, rule]) => !rule.exotic && !walkingOff(kind, id) && (!rule.needs || (rule.needs === 'start' ? setup.start !== null && setup.start !== undefined : (setup[rule.needs] || []).length > 0))).map(([id]) => id);
+  return Object.entries(TABLES[kind]).filter(([id, rule]) => !rule.exotic && !rule.festive && !walkingOff(kind, id) && (!rule.needs || (rule.needs === 'start' ? setup.start !== null && setup.start !== undefined : (setup[rule.needs] || []).length > 0))).map(([id]) => id);
 }
 
 // One trait of a kind that fits the chosen ones, or null
@@ -584,6 +598,10 @@ export function evaluateResidents(modules, results, residents, assignments, effe
   ctx.hushed = new Set((effects && effects.hushed) || []);
   ctx.wantExtra = needShare ? residentExtras(residents, assignments) : null;
   ctx.residents = residents.map((resident) => resident.id);
+  ctx.festiveOf = new Map(residents.map((resident) => [resident.id, resident.festive || null]));
+  // Warmth only when a trait asks for it, so par searches pay nothing
+  let warmth = null;
+  Object.defineProperty(ctx, 'warmth', { get: () => warmth || (warmth = warmthPlan(modules, (effects && effects.warm) || [])) });
   ctx.specialRarity = new Map(Object.entries((effects && effects.rarities) || {}).map(([id, rarity]) => [Number(id), rarity]));
   // Roof gardens: with effects (Arcology, Infinite) planters, farm plots and hydroponics count; the Daily keeps gardens only
   ctx.gardens = effects ? ['garden', ...FARM_FAMILIES] : ['garden'];

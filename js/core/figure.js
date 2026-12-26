@@ -1,6 +1,7 @@
 import { FIGURE_HEIGHT_M, FIGURE_STORY_M, FIGURE_ACCENTS, FIGURE_BOTTOMS, FIGURE_ITEM_COLORS, FIGURE_PATTERN_COLORS, FIGURE_PATTERN_SHARE, FIGURE_FEATURE_NONE_SHARE, FIGURE_FEATURE_WEIGHTS, FIGURE_ACCESSORY_NONE_SHARE, STORY_MM } from '../config.js';
 import { makeRng } from './rng.js';
 import { tierOf, tierParts, EXOTIC_LOOKS, ACCENT_SLOTS, ACCENT_MATERIALS } from './figuretier.js';
+import { FESTIVE_LOOKS, festiveParts } from './festivelooks.js';
 
 export const PROFILES = { shoulders: [0.17, 0.12], base: [0.11, 0.19], straight: [0.145, 0.145] }; // body radius at top and base, share of height
 export const FEATURES = ['glasses', 'sunglasses', 'cap', 'beanie', 'bun', 'ponytail', 'headphones']; // one head feature
@@ -55,6 +56,8 @@ export function figureParams(looks) {
 export function residentParams(record, { events } = {}) {
   const tier = tierOf(record, events);
   const base = figureParams(record.looks);
+  // A festive resident wears its category's design; no Exotic look over it
+  if (FESTIVE_LOOKS[record.festive]) return { ...base, ...FESTIVE_LOOKS[record.festive], festive: record.festive, tier: { ...tier, exotic: null, finish: tier.exotic ? null : tier.finish } };
   const design = tier.exotic ? { accessory: 'none', pattern: null, ...EXOTIC_LOOKS[tier.exotic].params } : {};
   return { ...base, ...design, tier };
 }
@@ -255,6 +258,7 @@ function partsInMetres(params, joints) {
   // Rare or Landmark accent on one slot they show; Exotic design and event mark
   if (tier && tier.finish && !tier.exotic) markAccent(parts, params, tier);
   parts.push(...tierParts(params, joints, { topR, waistR, baseR, radiusAt: (z) => bodyRadius(params, z, neckZ) }));
+  parts.push(...festiveParts(params, joints, { topR, waistR, baseR, radiusAt: (z) => bodyRadius(params, z, neckZ) }));
   return parts;
 }
 
@@ -268,7 +272,7 @@ export const makeFigure = (looks) => figureOf(figureParams(looks));
 export const makeResidentFigure = (record, options = {}) => figureOf(residentParams(record, options));
 
 // Cache key of a resident's figure: everything the look reads
-export const figureKey = (record) => `${record.looks}:${record.rarity || ''}:${record.exotic || ''}:${record.event || ''}`;
+export const figureKey = (record) => `${record.looks}:${record.rarity || ''}:${record.exotic || ''}:${record.event || ''}${record.festive ? ':' + record.festive : ''}`;
 
 // A whole figure from given params, for the default avatar
 export function figureOf(params) {

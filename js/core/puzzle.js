@@ -233,7 +233,7 @@ export function layoutEffects(puzzle, layout, modules) {
     const home = layout.residents[resident.id];
     return { key: resident.id, home: home === undefined ? null : home, rarity: extra.rarity || resident.rarity, perks: extra.perks || null, notice: !!extra.notice, wants: resident.wants, hates: resident.hates || [] };
   });
-  return computeEffects({ modules, residents, info, previous: spec.previous || {}, arcology: !!spec.arcology, unlimited: !!spec.unlimited, floorRule: floorRuleOf(puzzle) });
+  return computeEffects({ modules, residents, info, previous: spec.previous || {}, arcology: !!spec.arcology, unlimited: !!spec.unlimited, floorRule: floorRuleOf(puzzle), frost: !!spec.frost });
 }
 
 // Assignments with every resident listed, unplaced as null

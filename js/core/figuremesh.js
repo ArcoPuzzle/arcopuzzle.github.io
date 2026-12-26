@@ -35,7 +35,7 @@ export function linearColor(hex) {
   });
 }
 
-export const figureColors = (params) => ({ skin: FIGURE_BODY_COLOR, top: params.accent, bottom: params.bottom, dark: FIGURE_DARK_COLOR, leaf: LEAF_COLOR, item: params.item, paper: PAPER_COLOR });
+export const figureColors = (params) => ({ skin: params.skin || FIGURE_BODY_COLOR, top: params.accent, bottom: params.bottom, dark: FIGURE_DARK_COLOR, leaf: LEAF_COLOR, item: params.item, paper: PAPER_COLOR });
 
 // Brightness of an accent texture at a surface spot, 0 to 1; kind is a material or a texture
 export function finishAt(kind, u, v) {

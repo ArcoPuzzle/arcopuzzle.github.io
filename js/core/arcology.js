@@ -216,10 +216,10 @@ export function planServiceRent(plan, groups, deployed, supplied = () => false) 
 export const workingAmenities = (services, supplied) => Object.entries(services.amenities).filter(([id, entry]) => supplyNeeds(entry.family, entry.extra).length > 0 && supplyNeeds(entry.family, entry.extra).every((need) => supplied(Number(id), need))).map(([id]) => Number(id));
 
 // Effects of a plan from its deployed residents: by key {rarity, perks, notice, wants}
-export function planEffects(plan, groups, residents, previous = {}, { unlimited = false, floorRule } = {}) {
+export function planEffects(plan, groups, residents, previous = {}, { unlimited = false, floorRule, frost = false } = {}) {
   const modules = planModules(plan, groups);
   const list = Object.entries(plan.residents).filter(([key]) => residents[key] && residents[key].status !== 'former').map(([key, home]) => ({ key, home, rarity: residents[key].rarity, perks: residents[key].perks || null, notice: !!residents[key].notice, wants: residents[key].wants || [], hates: residents[key].hates || [] }));
-  return computeEffects({ modules, residents: list, info: pieceInfo(plan, groups), previous, arcology: true, unlimited, floorRule });
+  return computeEffects({ modules, residents: list, info: pieceInfo(plan, groups), previous, arcology: true, unlimited, floorRule, frost });
 }
 
 // A worn design: the piece keeps its seed, so ports and function stay; sk is the look, the mask the accepting faces
@@ -334,9 +334,10 @@ export function ownedGroups(pieces, skins = {}, designs = {}) {
 
 // Effects spec for the scorer: residents' perks and notices, owned pieces' rarity and special, last filing's wants
 // owned: residents by plan key {rarity, perks, notice}; wantsMet: keys whose last filing met every want
-export function effectsSpec(groups, owned = {}, wantsMet = []) {
+export function effectsSpec(groups, owned = {}, wantsMet = [], { frost = false } = {}) {
   return {
     arcology: true,
+    ...(frost ? { frost: true } : {}),
     residents: Object.fromEntries(Object.entries(owned).map(([key, entry]) => [key, { rarity: entry.rarity, perks: entry.perks || null, notice: !!entry.notice }])),
     owned: Object.fromEntries(groups.map((group) => [group.key, { rarity: group.rarity, seed: group.plain.seed, special: group.special, fn: group.fn || null, extra: group.extra || [], mod: group.mod || null }])),
     previous: Object.fromEntries(wantsMet.map((key) => [key, { wants: true }])),

@@ -11,6 +11,7 @@ import { isBasicTank } from './fx.js';
 import { utilityBoost, supplyNeeds, functionValue, serviceDemand, assignServices, serviceCategory, calmIds, lightIds } from './modfunctions.js';
 import { cellDistance, floorRule, coversFloor, FIRST_FLOOR, FLOOR_RULES } from './residents.js';
 import { isPlot, plotTypeOf, PLANTER_BOX } from './plots.js';
+import { festiveOf, festiveModule, frostTagLuck } from './festive.js';
 
 const PERCENT = 100; // perk shares are stored in percent
 const CROWD_REACH = 2; // cells a crowd hate or company want counts residents in
@@ -86,6 +87,7 @@ export function perkReach(id, values, resident, residents, modules) {
 function conditionOf(id, resident, ctx) {
   const home = resident.at;
   if (id === 'nightowl' && !ctx.geo.nothingAbove(home)) return 'something-above';
+  if (id === 'snowangel' && !ctx.geo.nothingAbove(home)) return 'something-above';
   if (id === 'dogowner' && !coversFloor(home, FIRST_FLOOR, ctx.floorMode) && !ctx.modules.some((other) => DOG_TERRACE_FAMILIES.includes(other.family) && ctx.geo.gap(home, other) <= PERKS.dogowner.reach)) return 'no-ground-or-terrace';
   if (id === 'landlord' && !(ctx.previous[resident.key] && ctx.previous[resident.key].wants === true)) return 'wants-unmet';
   if (id === 'celebrity' && !ctx.modules.some((other) => PERK_AMENITY_GROUPS.leisure.includes(other.family) && ctx.geo.touching(home, other))) return 'no-leisure';
@@ -105,7 +107,8 @@ function preferred(resident, geo) {
 // Every perk, amenity function and special module in one Arcology or Infinite layout
 // residents: [{key, home, rarity, perks, notice, wants}]; info(moduleId): {owned, rarity, seed, special}
 // previous: facts by key from the last filing; arcology: use the Arcology base stats
-export function computeEffects({ modules, residents = [], info = () => ({}), previous = {}, arcology = false, unlimited = false, floorRule: floorMode = FLOOR_RULES.covered }) {
+// frost: the Frost Line is live, so Frost Line tags add their bonus
+export function computeEffects({ modules, residents = [], info = () => ({}), previous = {}, arcology = false, unlimited = false, floorRule: floorMode = FLOOR_RULES.covered, frost = false }) {
   const byId = new Map(modules.map((instance) => [instance.id, instance]));
   const geo = geometry(modules);
   const deployed = residents.filter((resident) => resident.home !== null && resident.home !== undefined && byId.has(resident.home)).map((resident) => ({ ...resident, at: byId.get(resident.home) }));
@@ -115,7 +118,7 @@ export function computeEffects({ modules, residents = [], info = () => ({}), pre
     perks: [], residents: {}, homes: {}, fx: {}, extra: { water: {}, power: {} },
     bricks: { cut: {}, add: {}, set: {}, half: {}, share: 0 }, luck: { offer: 0, delivery: 0, odds: 0, school: 0 },
     clinic: [], saves: 0, lit: [], sunlit: [], farms: {}, specials: {}, rarities: {}, amenities: {}, functions: {}, moduleRent: 0, standIns: [], calm: [], hushed: [], capacity: 0,
-    arcology,
+    arcology, warm: [], giftTags: 0,
   };
   const entry = (key) => {
     if (!out.residents[key]) out.residents[key] = { boost: 0, boosts: [], ignore: 0, rent: { pct: 0, flat: 0, share: 1, least: 0 }, wants: [], hates: [], reach: 0, serves: [], shared: 0, own: 0, preferred: false };
@@ -286,6 +289,10 @@ export function computeEffects({ modules, residents = [], info = () => ({}), pre
     }
   }
 
+  // Frost Line helpers: festive residents hold a festive perk; sculptors and whispered stables for the perks below
+  const isFestiveHolder = (resident) => ((resident.perks && resident.perks.perks) || []).some((perk) => PERKS[perk.id] && PERKS[perk.id].tier === 'festive');
+  const sculptors = deployed.filter((resident) => ((resident.perks && resident.perks.perks) || []).some((perk) => perk.id === 'icesculptor')).map((resident) => ({ at: resident.at, reach: PERKS.icesculptor.reach }));
+  const whispered = new Set();
   const offers = [];
   const deliveries = [];
   const odds = [];
@@ -323,7 +330,9 @@ export function computeEffects({ modules, residents = [], info = () => ({}), pre
         break;
       case 'nightshift': case 'recluse': case 'earlyriser': case 'nightowl': case 'hermit': own.rent.pct += values.rent; break;
       case 'mason': {
-        const pieces = within(resident, reach, (other) => other.id !== home.id && isStructural(other)).length;
+        const structural = within(resident, reach, (other) => other.id !== home.id && isStructural(other));
+        // An Ice sculptor nearby makes the structural pieces in its reach count twice
+        const pieces = structural.length + structural.filter((other) => sculptors.some((sculptor) => geo.gap(sculptor.at, other) <= sculptor.reach)).length;
         out.capacity += wholeOf(Math.min(MASON_STEPS, Math.floor(pieces / MASON_PIECES)) * values.bricks);
         break;
       }
@@ -370,6 +379,25 @@ export function computeEffects({ modules, residents = [], info = () => ({}), pre
       }
       case 'superintendent': out.saves += wholeOf(values.saves); break;
       case 'mentor': case 'cartographer': break;
+      case 'carols': for (const other of near(resident, reach)) lift(other.key, id, resident.key, values.happy); break;
+      case 'warmhands': out.warm.push({ home: home.id, radius: reach * wholeOf(values.warmth) }); break;
+      case 'hotcocoa': case 'toymaker': {
+        const nearest = near(resident, reach).sort((first, second) => geo.gap(home, first.at) - geo.gap(home, second.at) || (first.key < second.key ? -1 : 1)).slice(0, wholeOf(values.serves));
+        for (const other of nearest) entry(other.key).serves.push(id === 'hotcocoa' ? 'food' : 'leisure');
+        break;
+      }
+      case 'chimneysweep': for (const other of near(resident, reach, true)) entry(other.key).ignore += wholeOf(values.ignore); break;
+      case 'bellringer': own.rent.flat += wholeOf(values.perResident) * near(resident, reach).length; break;
+      case 'snowangel': lift(resident.key, id, resident.key, values.happy); break;
+      case 'giftwrapper': out.giftTags += wholeOf(values.tags); break;
+      case 'reindeerwhisperer': for (const stable of within(resident, reach, (other) => festiveOf(other) === 'reindeerstable')) whispered.add(stable.id); break;
+      case 'eggnog': own.rent.flat += wholeOf(values.rent); break;
+      case 'heartgrew': {
+        const festiveNear = within(resident, reach, (other) => !!festiveOf(other)).length + near(resident, reach).filter(isFestiveHolder).length;
+        if (festiveNear > 0) lift(resident.key, id, resident.key, Math.min(values.most, festiveNear * values.happy));
+        break;
+      }
+      case 'icesculptor': break;
       default: break;
     }
     // Downsides and the rest of the trade-offs, kept apart from upsides
@@ -406,6 +434,18 @@ export function computeEffects({ modules, residents = [], info = () => ({}), pre
       add('power', home.id, down.power);
     }
   }
+
+  // Festive modules: a Reindeer stable (twice with a whisperer) and the tree plaza lift residents in reach
+  for (const instance of modules) {
+    const own = festiveModule(instance.fv);
+    if (!own || !own.happy) continue;
+    const value = own.happy * (whispered.has(instance.id) ? 2 : 1);
+    for (const resident of deployed.filter((item) => geo.gap(instance, item.at) <= own.reach)) lift(resident.key, festiveOf(instance), instance.id, value);
+  }
+  // Frost Line tags while the event is live: festive residents add offer luck, festive modules Delivery luck
+  const tag = frostTagLuck({ residents: deployed.filter(isFestiveHolder).length, modules: modules.filter((instance) => festiveOf(instance)).length }, frost);
+  if (tag.offer > 0) offers.push({ id: 'frostline', value: tag.offer });
+  if (tag.delivery > 0) deliveries.push({ id: 'frostline', value: tag.delivery });
 
   // Amenity functions on residents
   const clinicTaken = new Set();
