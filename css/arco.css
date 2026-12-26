@@ -2098,7 +2098,8 @@ body.is-garden .farm-corner { right: calc(var(--gap) + var(--book-drawer-width) 
 .frost-rung.is-done .frost-rung-number { text-decoration: line-through; text-decoration-color: #3d6f99; }
 .frost-rung.is-locked, .frost-rung.is-waiting { color: var(--ink-soft); }
 .frost-explainer { margin: 0 0 10px; padding: 8px 10px; font-size: 13px; line-height: 1.45; background: #ffffff; border: 1px dashed #3d6f99; }
-.frost-flakes { display: flex; justify-content: space-between; margin: 0 0 10px; font: 600 12px/24px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; }
+.frost-flakes { display: flex; justify-content: space-between; gap: 12px; margin: 0 0 10px; font: 600 12px/24px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; }
+.frost-flakes-count { text-align: right; }
 .frost-flakes-count { color: #24435e; }
 .note-sheet.is-weather .note-sheet-box { border-color: #24435e; background: #fbfaf6; box-shadow: 3px 3px 0 #9fc3df; border-top: 10px solid #3d6f99; }
 .note-sheet-kicker { margin: 0; font: 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: #3d6f99; }

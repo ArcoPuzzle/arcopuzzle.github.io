@@ -538,11 +538,11 @@ export const FESTIVE_RECIPES = {
     kit.add('ice', cyl(midX, midY, kit.H * 0.5 - SINK_MM, kit.H * 0.52, drum * 0.8, drum * 0.8, ROUND));
     const from = [midX, midY, kit.H * 0.5];
     const to = [x1 - 5, y0 + 5, kit.H * 0.88];
-    const segments = 7;
+    const segments = 16;
     for (let step = 0; step < segments; step++) {
       const share = step / segments;
       const point = [from[0] + (to[0] - from[0]) * share, from[1] + (to[1] - from[1]) * share, from[2] + (to[2] - from[2]) * Math.sin((share * Math.PI) / 2)];
-      const reach = (kit.H * 0.38) / segments + 1.2;
+      const reach = (kit.H * 0.38) / segments + 1.6;
       kit.add('steel', cyl(point[0], point[1], point[2] - SINK_MM, point[2] + reach, 2.2 - share * 0.6, 2.2 - share * 0.6, 10));
     }
     kit.add('ice', cyl(to[0], to[1], to[2] - 1, to[2] + 1.6, 2.2, 1.4, 10));
