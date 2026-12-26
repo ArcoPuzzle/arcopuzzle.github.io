@@ -1,4 +1,4 @@
-import { LADDER, FROST_LINE, SNOWFLAKE_STEPS } from '../config.js';
+import { LADDER, FROST_LINE, SNOWFLAKE_STEPS, SPECIAL_RUNG } from '../config.js';
 import { makeRng, hashString } from './rng.js';
 
 // The Ladder (Frost Line, Run E2): rung ids, per-account order, unlocks by date and snowflakes; shared with the Worker
@@ -6,6 +6,7 @@ export const RUNG_FORMAT = 1; // rung file format
 const DAY_MS = 86400000; // one day in milliseconds
 const RUNG_DIGITS = 2; // rung ids r01 to r99
 const ORDER_SALT = 'ladder-order'; // keeps the order apart from other account rolls
+const SPECIAL_SALT = 'special'; // the special rungs' places, apart from the first order
 
 export const rungId = (index) => `r${String(index + 1).padStart(RUNG_DIGITS, '0')}`;
 export const RUNG_ID_TEXT = /^r\d{2,3}$/; // a rung id as sent by the browser
@@ -28,10 +29,27 @@ export function unlockedCount(today, event = FROST_LINE) {
   return Math.min(ladderLength(event), dayOf(today) - dayOf(event.start) + 1);
 }
 
+// Index of a rung id, r01 is 0
+const rungIndex = (id) => Number(id.slice(1)) - 1;
+// Weather rungs in the first pool (Run E2): one per live day plus the spares
+const firstPool = (event) => ladderLength(event) + LADDER.spare;
+
 // The pool in an account's own order, fixed by its id; the ladder is the first ladderLength of it
+// Special build rungs (Run E3) join later: places before SPECIAL_RUNG.from keep the first order, the specials take seeded later places
 export function ladderOrder(account, ids, event = FROST_LINE) {
   const rng = makeRng(hashString(`${ORDER_SALT}:${event.id}:${account}`));
-  return rng.shuffle([...ids].sort()).slice(0, ladderLength(event));
+  const length = ladderLength(event);
+  const first = rng.shuffle(ids.filter((id) => rungIndex(id) < firstPool(event)).sort());
+  const later = ids.filter((id) => rungIndex(id) >= firstPool(event)).sort();
+  if (later.length === 0) return first.slice(0, length);
+  const kept = Math.min(length, Math.max(0, dayOf(SPECIAL_RUNG.from) - dayOf(event.start)));
+  const extra = makeRng(hashString(`${ORDER_SALT}:${event.id}:${account}:${SPECIAL_SALT}`));
+  const places = new Set(extra.shuffle(Array.from({ length: length - kept }, (unused, step) => kept + step)).slice(0, later.length));
+  const specials = extra.shuffle(later);
+  const rest = first.slice(kept);
+  const order = first.slice(0, kept);
+  for (let position = kept; position < length; position++) order.push(places.has(position) && specials.length > 0 ? specials.shift() : rest.shift());
+  return order.filter(Boolean);
 }
 
 // Each rung's state: done, open (the next one to climb), waiting (open by date, after an unfinished one), locked (a later date)

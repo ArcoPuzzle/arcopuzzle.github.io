@@ -1,13 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { WEATHER_CARDS, LADDER, PUZZLE_WEEK, FESTIVE_RESIDENTS } from '../js/config.js';
+import { WEATHER_CARDS, LADDER, PUZZLE_WEEK, FESTIVE_RESIDENTS, SPECIAL_RUNG } from '../js/config.js';
 import { parsePuzzle } from '../js/core/daily.js';
 import { scorePuzzleLayout } from '../js/core/puzzle.js';
 import { playScore } from '../js/core/puzzleplay.js';
 import { weatherOf } from '../js/core/weather.js';
 import { rungPath, indexPath, withoutWeather } from '../js/core/ladder.js';
 import { rungCount } from '../js/core/rungmaker.js';
+import { specialRungCount, specialOfRung, SPECIAL_CARD } from '../js/core/specialrungs.js';
+import { SPECIAL_IDS } from '../js/core/festive.js';
 import { rescoreRung, poolIds, parseRung } from '../server/src/ladder.js';
 import { withFestivePiece } from '../js/core/festivedaily.js';
 
@@ -15,6 +17,9 @@ const PUZZLES = new URL('../puzzles/', import.meta.url); // the site's puzzle fi
 const read = (path) => readFileSync(new URL(path, PUZZLES), 'utf8');
 const index = JSON.parse(read(indexPath()));
 const rungs = index.rungs.map((entry) => ({ entry, puzzle: parsePuzzle(read(rungPath(entry.id))) }));
+// Weather rungs (Run E2) and Special build rungs (Run E3)
+const weatherRungs = rungs.filter(({ entry }) => entry.weather !== SPECIAL_CARD);
+const specialRungs = rungs.filter(({ entry }) => entry.weather === SPECIAL_CARD);
 // The rung with its card and the card's resident traits taken away
 const withoutCard = (puzzle) => {
   const { weather, ...rest } = puzzle;
@@ -23,15 +28,16 @@ const withoutCard = (puzzle) => {
 
 test('the pool: one rung per live day plus spares, each card the same number of times', () => {
   assert.equal(index.event, LADDER.event);
-  assert.equal(index.rungs.length, rungCount());
-  const perCard = Object.fromEntries(WEATHER_CARDS.map((card) => [card, index.rungs.filter((rung) => rung.weather === card).length]));
+  assert.equal(index.rungs.length, rungCount() + specialRungCount());
+  assert.equal(weatherRungs.length, rungCount());
+  const perCard = Object.fromEntries(WEATHER_CARDS.map((card) => [card, weatherRungs.filter(({ entry }) => entry.weather === card).length]));
   assert.deepEqual(Object.values(perCard), WEATHER_CARDS.map(() => rungCount() / WEATHER_CARDS.length));
   assert.deepEqual(poolIds(read(indexPath())).ids, index.rungs.map((rung) => rung.id));
 });
 
-test('every rung file is a puzzle under its card, with festive residents and more residents than a Daily', () => {
+test('every weather rung file is a puzzle under its card, with festive residents and more residents than a Daily', () => {
   const dailyMost = Math.max(...PUZZLE_WEEK.map((row) => row.residents));
-  for (const { entry, puzzle } of rungs) {
+  for (const { entry, puzzle } of weatherRungs) {
     assert.ok(puzzle, entry.id);
     assert.equal(weatherOf(puzzle), entry.weather, entry.id);
     assert.equal(puzzle.ladder.rung, entry.id);
@@ -57,11 +63,37 @@ test('par is the rung\'s own score under its card, the same in the browser, the 
   }
 });
 
-test('on every rung the card changes the score of the best layout found without it', () => {
-  for (const { entry, puzzle } of rungs) {
+test('on every weather rung the card changes the score of the best layout found without it', () => {
+  for (const { entry, puzzle } of weatherRungs) {
     assert.ok(puzzle.plain && puzzle.plain.layout, `${entry.id} keeps its plain layout`);
     const plain = scorePuzzleLayout(withoutCard(puzzle), puzzle.plain.layout).score.points;
     assert.equal(plain, puzzle.plain.points, `${entry.id} plain points`);
     assert.notEqual(scorePuzzleLayout(puzzle, puzzle.plain.layout).score.points, plain, `${entry.id} card changes nothing`);
+  }
+});
+
+test('one Special build rung per special module, each with its piece in the tray and at most the set number of residents', () => {
+  assert.deepEqual(specialRungs.map(({ entry }) => entry.special), SPECIAL_IDS);
+  for (const { entry, puzzle } of specialRungs) {
+    assert.equal(specialOfRung(index.rungs.indexOf(entry)), entry.special, entry.id);
+    assert.equal(puzzle.special.fv, entry.special);
+    assert.ok(puzzle.tray.some((item) => item.variant && item.variant.fv === entry.special), `${entry.id} offers its special`);
+    assert.ok(parseRung(read(rungPath(entry.id)), entry.id), `${entry.id} reads on the Worker`);
+    assert.ok(puzzle.residents.length <= SPECIAL_RUNG.residents, `${entry.id} has ${puzzle.residents.length} residents`);
+    assert.deepEqual(withFestivePiece(puzzle, true), puzzle, 'no milk or cookies on a rung');
+    const santa = puzzle.residents.filter((resident) => resident.festive && FESTIVE_RESIDENTS[resident.festive].unique);
+    // Santa only visits Santa's Workshop, and never applies
+    assert.ok(santa.every((resident) => resident.visit && entry.special === 'workshop'), `${entry.id} Santa`);
+  }
+});
+
+test('a Special build rung\'s par counts its special module\'s level', () => {
+  for (const { entry, puzzle } of specialRungs) {
+    const solver = scorePuzzleLayout(puzzle, puzzle.par.layout);
+    const own = (solver.specials || []).find((special) => special.fv === entry.special);
+    assert.ok(own, `${entry.id} par places its special`);
+    assert.equal(own.level, puzzle.special.level, `${entry.id} level`);
+    const counted = solver.score.contributions.filter((row) => row.kind === 'special').reduce((sum, row) => sum + row.points, 0);
+    assert.equal(counted, { placed: 0, running: 10, full: 25 }[own.level], `${entry.id} special points`);
   }
 });

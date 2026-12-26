@@ -3,10 +3,11 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 import { makeRung, rungCount, cardOf } from '../js/core/rungmaker.js';
+import { makeSpecialRung, specialOfRung, specialRungCount } from '../js/core/specialrungs.js';
 import { rungId, rungPath, indexPath, RUNG_FORMAT } from '../js/core/ladder.js';
 import { LADDER, WEATHER_CARDS } from '../js/config.js';
 
-// Ladder rung files (Frost Line, Run E2): node tools/gen-ladder.js [--jobs N] [--force] [--only r01,r02] [--index]
+// Ladder rung files (Frost Line, Runs E2 and E3): node tools/gen-ladder.js [--jobs N] [--force] [--only r01,r02] [--index] [--special]
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const PUZZLES = join(ROOT, 'puzzles');
 const exists = (path) => access(path).then(() => true, () => false);
@@ -18,32 +19,34 @@ async function writeRung(index, force) {
   const path = join(PUZZLES, rungPath(id));
   if (!force && (await exists(path))) return console.log(`${id} kept`);
   const started = Date.now();
-  const rung = makeRung(index);
+  const rung = specialOfRung(index) ? makeSpecialRung(index) : makeRung(index);
   await writeFile(path, JSON.stringify(rung) + '\n');
-  console.log(`${id} ${rung.weather} rerolls ${rung.rerolls} par ${rung.par.points} residents ${rung.residents.length} ${Date.now() - started} ms`);
+  console.log(`${id} ${rung.weather}${rung.special ? ` ${rung.special.fv} ${rung.special.level}` : ''} rerolls ${rung.rerolls} par ${rung.par.points} residents ${rung.residents.length} ${Date.now() - started} ms`);
 }
 
 // The pool's index: each rung's id, card, par and resident count
-export async function writeIndex(count = rungCount()) {
+export async function writeIndex(count = rungCount() + specialRungCount()) {
   const rungs = [];
   for (let index = 0; index < count; index++) {
     const id = rungId(index);
     const rung = JSON.parse(await readFile(join(PUZZLES, rungPath(id)), 'utf8'));
-    rungs.push({ id, weather: rung.weather, par: rung.par.points, residents: rung.residents.length });
+    rungs.push({ id, weather: rung.weather, par: rung.par.points, residents: rung.residents.length, ...(rung.special ? { special: rung.special.fv } : {}) });
   }
   await writeFile(join(PUZZLES, indexPath()), JSON.stringify({ event: LADDER.event, format: RUNG_FORMAT, rungs }) + '\n');
-  const perCard = Object.fromEntries(WEATHER_CARDS.map((card) => [card, rungs.filter((rung) => rung.weather === card).length]));
+  const perCard = Object.fromEntries([...WEATHER_CARDS, 'special'].map((card) => [card, rungs.filter((rung) => rung.weather === card).length]));
   console.log(`index ${rungs.length} rungs ${JSON.stringify(perCard)}`);
 }
 
 async function run() {
   const args = process.argv.slice(2);
   const force = args.includes('--force');
-  const count = rungCount();
+  const count = rungCount() + specialRungCount();
   await mkdir(join(PUZZLES, LADDER.folder), { recursive: true });
   if (args.includes('--index')) return writeIndex(count);
   const only = argOf(args, '--only');
-  const indexes = only ? only.split(',').map((id) => Number(id.slice(1)) - 1) : Array.from({ length: count }, (unused, index) => index);
+  // --special: only the special build rungs, after the weather rungs
+  const all = Array.from({ length: count }, (unused, index) => index);
+  const indexes = only ? only.split(',').map((id) => Number(id.slice(1)) - 1) : args.includes('--special') ? all.filter((index) => specialOfRung(index)) : all;
   const jobs = Number(argOf(args, '--jobs') || 1);
   const started = Date.now();
   if (jobs <= 1) {

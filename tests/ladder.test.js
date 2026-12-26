@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FROST_LINE, LADDER } from '../js/config.js';
+import { FROST_LINE, LADDER, SPECIAL_RUNG } from '../js/config.js';
+import { makeRng, hashString } from '../js/core/rng.js';
 import { rungId, ladderLength, opensOn, unlockedCount, ladderOrder, rungStates, playable, snowflakesFor, withoutWeather, rungPath, indexPath } from '../js/core/ladder.js';
 import { seedRoll, ladderRolls, ladderKey, isLadderKey } from '../js/core/ladderrewards.js';
 import { rollRewards } from '../js/core/rewards.js';
@@ -90,4 +91,23 @@ test('reward keys sit beside Daily dates and a signed resident leaves the weathe
   assert.ok(!isLadderKey('2027-01-03'));
   const resident = { id: 'r1', wants: [{ id: 'water' }, { id: 'warm', wx: true }], hates: [{ id: 'flood', floor: 1, wx: true }, { id: 'noise' }] };
   assert.deepEqual(withoutWeather(resident), { id: 'r1', wants: [{ id: 'water' }], hates: [{ id: 'noise' }] });
+});
+
+// The Run E2 order, as it was before the special rungs joined
+const firstOrder = (account) => makeRng(hashString(`ladder-order:${FROST_LINE.id}:${account}`)).shuffle([...ids].sort()).slice(0, ladderLength());
+
+test('special build rungs join later places only: every place before their first day keeps its rung (Run E3)', () => {
+  const specials = Array.from({ length: 10 }, (unused, index) => rungId(42 + index));
+  const kept = unlockedCount(SPECIAL_RUNG.from) - 1;
+  assert.equal(opensOn(kept), SPECIAL_RUNG.from);
+  for (let account = 0; account < 300; account++) {
+    assert.deepEqual(ladderOrder(account, ids), firstOrder(account), 'with the first pool alone nothing moved');
+    const order = ladderOrder(account, [...ids, ...specials]);
+    assert.equal(order.length, ladderLength());
+    assert.equal(new Set(order).size, order.length, 'no rung twice');
+    assert.deepEqual(order.slice(0, kept), firstOrder(account).slice(0, kept), `account ${account} keeps its unlocked rungs`);
+    for (const id of specials) assert.ok(order.indexOf(id) >= kept, `account ${account} meets ${id} from ${SPECIAL_RUNG.from}`);
+    assert.deepEqual(ladderOrder(account, [...specials, ...ids].reverse()), order, 'the index order does not matter');
+  }
+  assert.notDeepEqual(ladderOrder(1, [...ids, ...specials]).join(), ladderOrder(2, [...ids, ...specials]).join(), 'each account places them its own way');
 });
