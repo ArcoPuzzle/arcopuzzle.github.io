@@ -1,7 +1,7 @@
 import { cleanProfiles } from './profiles.js';
 import { makeRng, mixSeed } from './rng.js';
 import { amenityCapped } from './amenitystyle.js';
-import { festiveFits } from './festive.js';
+import { festiveFits, festiveModule } from './festive.js';
 import {
   EXTRA_PORT_SHARES, EXTRA_POWER_SHARE, PASS_THROUGH_SHARE, PASS_POWER_SHARE, POWER_SUPPLY, POWER_RELAYS, POWER_DEMAND, LIGHT_DEMAND,
   SOURCE_FAMILIES, STORE_FAMILIES, PUMP_KINDS, DEMAND_PER_CELL, DEMAND_PER_MODULE, SIGNATURE_POOLS, HOME_LOOK_FAMILIES,
@@ -359,6 +359,9 @@ export const HOUSING_FAMILIES = Object.keys(RESIDENT_CAPACITY);
 
 // Residents of a variant, 0 for every non-housing family
 export function residentCapacity(variant) {
+  // A special module may house fewer than its base family (Run E3)
+  const own = festiveFits(variant.fv, variant.family) ? festiveModule(variant.fv) : null;
+  if (own && Number.isInteger(own.capacity)) return own.capacity;
   const entry = RESIDENT_CAPACITY[variant.family];
   if (entry === undefined) return 0;
   return typeof entry === 'number' ? entry : entry[variant.fp] || 0;

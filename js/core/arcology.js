@@ -222,7 +222,10 @@ export function planEffects(plan, groups, residents, previous = {}, { unlimited 
   const list = Object.entries(plan.residents).filter(([key]) => residents[key] && residents[key].status !== 'former').map(([key, home]) => ({ key, home, rarity: residents[key].rarity, perks: residents[key].perks || null, notice: !!residents[key].notice, wants: residents[key].wants || [], hates: residents[key].hates || [] }));
   // Winter crops planted carry the Frost Line tag (Run E1)
   const frostCrops = frost ? plan.pieces.reduce((sum, piece) => sum + (Array.isArray(piece.plot) ? piece.plot.filter((slot) => slot && slot.q !== 1 && isWinterCrop(slot.c)).length : 0), 0) : 0;
-  return computeEffects({ modules, residents: list, info: pieceInfo(plan, groups), previous, arcology: true, unlimited, floorRule, frost, frostCrops });
+  const effects = computeEffects({ modules, residents: list, info: pieceInfo(plan, groups), previous, arcology: true, unlimited, floorRule, frost, frostCrops });
+  // Crops growing in each plot, for special modules that need one (Run E3)
+  const crops = Object.fromEntries(plan.pieces.map((piece, index) => [PIECE_ID_BASE + index, Array.isArray(piece.plot) ? piece.plot.filter((slot) => slot && slot.q !== 1 && slot.c).map((slot) => slot.c) : []]).filter(([, list]) => list.length > 0));
+  return Object.keys(crops).length > 0 ? { ...effects, crops } : effects;
 }
 
 // A worn design: the piece keeps its seed, so ports and function stay; sk is the look, the mask the accepting faces

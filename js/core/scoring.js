@@ -1,5 +1,7 @@
 import { POINTS } from '../config.js';
 
+const SPECIAL_POINTS = { running: POINTS.specialRunning, full: POINTS.specialFull }; // points by special level
+
 // Contributions of one evaluated resident: {kind, id, points, reason}
 export function residentContributions(result) {
   const items = [];
@@ -27,7 +29,8 @@ export function percentOf(points, par) {
 }
 
 // Score of a layout, points floored at 0
-export function scoreLayout(evaluations, { unused = 0, par = 0, demolished = 0, moved = 0, festive = 0 } = {}) {
+// specials: Frost Line special levels (Run E3), points for each level reached
+export function scoreLayout(evaluations, { unused = 0, par = 0, demolished = 0, moved = 0, festive = 0, specials = [] } = {}) {
   const contributions = [];
   for (const result of evaluations) for (const item of residentContributions(result)) contributions.push({ resident: result.id, ...item });
   if (unused > 0) contributions.push({ resident: null, kind: 'unused', id: 'unused', count: unused, points: unusedPoints(unused), reason: 'unused-pieces' });
@@ -35,6 +38,7 @@ export function scoreLayout(evaluations, { unused = 0, par = 0, demolished = 0, 
   if (moved > 0) contributions.push({ resident: null, kind: 'site-move', id: 'site-move', count: moved, points: moved * POINTS.siteMove, reason: 'site-move' });
   // Milk and cookies cost a little score (Frost Line)
   if (festive > 0) contributions.push({ resident: null, kind: 'festive', id: 'festive', count: festive, points: festive * POINTS.festivePiece, reason: 'festive-piece' });
+  for (const special of specials) if ((SPECIAL_POINTS[special.level] || 0) > 0) contributions.push({ resident: null, kind: 'special', id: special.fv, module: special.id, level: special.level, points: SPECIAL_POINTS[special.level], reason: `special-${special.level}` });
   const raw = contributions.reduce((sum, item) => sum + item.points, 0);
   const points = Math.max(0, raw);
   return { points, raw, percent: percentOf(points, par), happy: evaluations.filter((result) => result.happy).length, contributions };

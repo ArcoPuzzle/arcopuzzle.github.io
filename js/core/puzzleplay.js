@@ -6,6 +6,7 @@ import { scorePuzzleLayout, scoreArcologyLoose, layoutModules, unusedTrayPieces,
 import { mapWiring, wiringEmpty, baseFrom, emptyWiring } from './wiring.js';
 import { residentExtras, structureResults, evaluateResidents } from './residents.js';
 import { scoreLayout } from './scoring.js';
+import { specialLevels, withSpecialBonus } from './frostspecials.js';
 
 export const DAILY_FIRST_DATE = '2026-11-19'; // daily number 1
 const DAY_MS = 86400000; // one day in milliseconds
@@ -153,18 +154,20 @@ function looseScore(puzzle, layout, cache) {
     results = structureResults(modules, puzzle.seed, extra, { wiring: layout.wires || null, base: layout.wires ? baseFrom(cache, structureKey(layout), modules) : null, auto: autoFor(puzzle), decor: false, oldPower: oldPowerFor(puzzle), oneFeed: oneFeedFor(puzzle) });
     cache.set(key, results);
   }
-  const evaluations = evaluateResidents(modules, results, scoringResidents(puzzle), assignments, null, { needShare: sharesNeeds(puzzle), glareSight: glareSightOn(puzzle), cableClutter: cableClutterOn(puzzle), floorRule: floorRuleOf(puzzle) });
-  return { score: scoreLayout(evaluations, { unused: unusedTrayPieces(puzzle, layout), par: puzzle.par ? puzzle.par.points : 0, demolished: demolishedCount(puzzle, layout), moved: movedSiteCount(puzzle, layout) }), evaluations };
+  const judged = evaluateResidents(modules, results, scoringResidents(puzzle), assignments, null, { needShare: sharesNeeds(puzzle), glareSight: glareSightOn(puzzle), cableClutter: cableClutterOn(puzzle), floorRule: floorRuleOf(puzzle) });
+  const specials = specialLevels({ modules, residents: puzzle.residents, assignments, services: results.services, lights: results.lights });
+  const evaluations = specials.length > 0 ? withSpecialBonus(judged, specials, modules) : judged;
+  return { score: scoreLayout(evaluations, { unused: unusedTrayPieces(puzzle, layout), par: puzzle.par ? puzzle.par.points : 0, demolished: demolishedCount(puzzle, layout), moved: movedSiteCount(puzzle, layout), specials }), evaluations, ...(specials.length > 0 ? { specials } : {}) };
 }
 
 // Live score for play: validity, score, evaluations, and raw points per candidate home
 export function playScore(puzzle, layout, { preview = null, cache = new Map() } = {}) {
   const checked = scorePuzzleLayout(puzzle, layout, { cache });
-  let { score, evaluations } = checked;
+  let { score, evaluations, specials = [], frozen = [] } = checked;
   // The Arcology never leaves its rules; blocked lines carry nothing
   const arcology = !!(puzzle.effects && puzzle.effects.arcology);
   let blocked = [];
-  if (!checked.valid && !checked.problems.some((problem) => BLOCKING.includes(problem))) ({ score, evaluations, blocked = [] } = arcology ? scoreArcologyLoose(puzzle, layout, { cache }) : looseScore(puzzle, layout, cache));
+  if (!checked.valid && !checked.problems.some((problem) => BLOCKING.includes(problem))) ({ score, evaluations, blocked = [], specials = [], frozen = [] } = arcology ? scoreArcologyLoose(puzzle, layout, { cache }) : looseScore(puzzle, layout, cache));
   const previews = {};
   if (preview && score) {
     for (const home of preview.homes) {
@@ -173,7 +176,7 @@ export function playScore(puzzle, layout, { preview = null, cache = new Map() } 
     }
   }
   const lines = blocked.map((line) => ({ index: line.index, type: line.type, reason: line.reason, points: line.points }));
-  return { valid: checked.valid, problems: checked.problems, details: checked.details || {}, score, evaluations, previews, ...(arcology ? { blocked: lines } : {}) };
+  return { valid: checked.valid, problems: checked.problems, details: checked.details || {}, score, evaluations, previews, ...(arcology ? { blocked: lines } : {}), ...(specials.length > 0 ? { specials } : {}), ...(frozen.length > 0 ? { frozen } : {}) };
 }
 
 // What a Daily sends: score and meters from one fresh scoring of the layout itself

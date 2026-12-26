@@ -4,9 +4,12 @@ import { FESTIVE_MODULES, FESTIVE_MODULE_ODDS, FESTIVE_RESIDENTS, FROST_TAG, WAR
 export const FESTIVE_IDS = Object.keys(FESTIVE_RESIDENTS);
 export const FESTIVE_MODULE_IDS = Object.keys(FESTIVE_MODULES);
 export const DAILY_FESTIVE_IDS = FESTIVE_MODULE_IDS.filter((id) => FESTIVE_MODULES[id].daily);
-export const TRAY_FESTIVE_IDS = FESTIVE_MODULE_IDS.filter((id) => !FESTIVE_MODULES[id].daily);
+export const TRAY_FESTIVE_IDS = FESTIVE_MODULE_IDS.filter((id) => !FESTIVE_MODULES[id].daily && !FESTIVE_MODULES[id].special);
+// Special modules (Run E3): signed like residents, never rolled in a Delivery
+export const SPECIAL_IDS = FESTIVE_MODULE_IDS.filter((id) => FESTIVE_MODULES[id].special);
 
 export const festiveModule = (fv) => (typeof fv === 'string' && Object.hasOwn(FESTIVE_MODULES, fv) ? FESTIVE_MODULES[fv] : null);
+export const isSpecial = (fv) => !!festiveModule(fv) && !!festiveModule(fv).special;
 // Festive id of a placed piece or variant, or null
 export const festiveOf = (instance) => (instance && festiveModule(instance.fv) ? instance.fv : null);
 // A festive id is kept only on its own base family

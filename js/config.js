@@ -503,6 +503,8 @@ export const POINTS = {
   demolition: -3, // each site piece returned to the tray, placed back or not
   siteMove: -1, // each site piece moved or turned, even back to its spot
   festivePiece: -4, // draft: placing the optional milk or cookies piece in a Daily (Frost Line)
+  specialRunning: 10, // draft: a Frost Line special module at Running
+  specialFull: 25, // draft: a Frost Line special module at Full, in place of Running's points
 };
 
 // Puzzles: content rules, site split, tray, par search
@@ -1166,7 +1168,42 @@ export const FESTIVE_MODULES = {
   treeplaza: { family: 'terrace', fp: '2x2', h: 1, rarity: 'landmark', role: 'plaza', happy: 0.5, reach: 3, light: 2.5, glare: true },
   cookies: { family: 'barber', fp: '1x1', h: 1, rarity: 'common', role: 'daily', power: 0.5, amenity: null, daily: true },
   milk: { family: 'foodstall', fp: '1x1', h: 1, rarity: 'common', role: 'daily', water: 0.5, amenity: null, daily: true },
-}; // draft: the last two are the only festive pieces a normal Daily ever offers
+  // Special modules (Run E3): signed like residents, never in a Delivery roll; levels in FROST_SPECIALS
+  toystore: { family: 'shop', fp: '1x2', h: 1, rarity: 'rare', role: 'special', special: true, power: 0.5 },
+  snowglobe: { family: 'terrace', fp: '1x1', h: 1, rarity: 'rare', role: 'special', special: true },
+  candycane: { family: 'farm', fp: '1x2', h: 1, rarity: 'rare', role: 'special', special: true, water: 0.25 },
+  grinchcave: { family: 'housing', fp: '1x2', h: 1, rarity: 'landmark', role: 'special', special: true, capacity: 1 },
+  skilodge: { family: 'hall', fp: '1x2', h: 2, rarity: 'landmark', role: 'special', special: true },
+  nutcracker: { family: 'housing', fp: '2x2', h: 1, rarity: 'landmark', role: 'special', special: true, capacity: 1, power: 0.5 },
+  gingerbreadmansion: { family: 'housing', fp: '2x2', h: 1, rarity: 'landmark', role: 'special', special: true },
+  icepalace: { family: 'housing', fp: '1x2', h: 2, rarity: 'landmark', role: 'special', special: true },
+  toyfactory: { family: 'tankfarm', fp: '2x2', h: 1, rarity: 'landmark', role: 'special', special: true, power: 0.5 },
+  workshop: { family: 'housing', fp: '2x2', h: 2, rarity: 'exotic', role: 'special', special: true, power: 0.5 },
+}; // draft: milk and cookies are the only festive pieces a normal Daily ever offers
+// Special module levels (Run E3): Running needs, then Full needs on top; a starter kit comes with a signing
+// Needs: power, water, lit (a light reaches it), warm, cold (no warmth), snow, edge (on the plinth edge), nolights (no festive light near),
+// floor (this floor or higher), near (a festive piece within SPECIAL_NEAR_CELLS), crowd (housed residents near), inside (a kind living in it),
+// kind (a kind living in it or near), grows (a crop growing in it), planted (a crop growing in a plot near)
+export const FROST_SPECIALS = {
+  toystore: { serves: 'leisure', running: [{ id: 'power' }, { id: 'lit' }], full: [{ id: 'near', fv: 'toyassembly' }], kit: { fv: 'toyassembly' } },
+  snowglobe: { serves: 'lookout', running: [{ id: 'lit' }], full: [{ id: 'snow' }], kit: { fv: 'snowfence' } },
+  candycane: { serves: 'park', running: [{ id: 'water' }], full: [{ id: 'grows', crop: 'candycane' }], kit: { seed: 'candycane' } },
+  grinchcave: { serves: 'lookout', running: [{ id: 'edge' }, { id: 'nolights' }], full: [{ id: 'inside', kind: 'grinch' }], kit: { fv: 'snowfence' } },
+  skilodge: { serves: 'social', running: [{ id: 'floor', floor: 4 }, { id: 'near', fv: 'hearth' }], full: [{ id: 'snow' }, { id: 'near', fv: 'icerink' }], kit: { fv: 'icerink' } },
+  nutcracker: { serves: 'leisure', running: [{ id: 'power' }, { id: 'crowd' }], full: [{ id: 'inside', kind: 'nutcracker' }], kit: { fv: 'hearth' } },
+  gingerbreadmansion: { serves: 'social', running: [{ id: 'near', fv: 'hearth' }], full: [{ id: 'planted', crop: 'candycane' }, { id: 'planted', crop: 'gingerbreadroot' }, { id: 'inside', kind: 'gingerbread' }], kit: { seed: 'gingerbreadroot' } },
+  icepalace: { serves: 'leisure', running: [{ id: 'cold' }], full: [{ id: 'snow' }, { id: 'inside', kind: 'skater' }], kit: { fv: 'icerink' } },
+  toyfactory: { serves: 'leisure', running: [{ id: 'power' }], full: [{ id: 'near', fv: 'elfbunkhouse' }, { id: 'near', fv: 'postoffice' }], kit: { fv: 'elfbunkhouse' } },
+  workshop: { serves: 'social', running: [{ id: 'power' }, { id: 'warm' }, { id: 'kind', kind: 'elf' }], full: [{ id: 'near', fv: 'reindeerstable' }, { id: 'near', fv: 'elfbunkhouse' }, { id: 'near', fv: 'toyassembly' }, { id: 'inside', kind: 'santa' }], kit: { fv: 'reindeerstable' } },
+}; // draft: serves is the PERK_AMENITY_GROUPS group a running special stands in for
+export const SPECIAL_NEAR_CELLS = 3; // draft: a companion piece counts as nearby within this many cells
+export const SPECIAL_KIND_CELLS = 2; // draft: a resident of the named kind counts within this many cells
+export const SPECIAL_CROWD = { cells: 2, count: 2 }; // draft: "residents within 2": at least this many housed within these cells
+export const SPECIAL_BONUS = {
+  running: { reach: 2, happy: 0.25, serves: 2 },
+  full: { reach: 3, happy: 0.5, serves: 4 },
+}; // draft: by level, residents within reach get happy as a boost and the nearest serves of them count it as their group's amenity; points in POINTS
+export const SPECIAL_SIGN = { placed: 0, running: 0.05, full: 0.1 }; // draft: signing chance a special adds by its level, where a resident adds happiness
 export const FESTIVE_MODULE_ODDS = { common: 1, rare: 0.35, landmark: 0.1 }; // draft: a festive module roll's odds by the module's rarity
 export const WARMTH_SOURCES = { generator: 1.5, bathhouse: 1.5 }; // draft: warmth radius in cells of existing heat sources
 export const FESTIVE_DAILY_SHARE = 3; // draft: about 1 Daily in this many during the event offers milk or cookies
