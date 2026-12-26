@@ -2,6 +2,7 @@ import { ladderOrder, rungStates, RUNG_ID_TEXT, indexPath, rungPath, playable } 
 import { scorePuzzleLayout } from '../../js/core/puzzle.js';
 import { parsePuzzle } from '../../js/core/daily.js';
 import { weatherOf } from '../../js/core/weather.js';
+import { isSpecial } from '../../js/core/festive.js';
 
 // Frost Line Ladder on the Worker (Run E2): SQL, the pool, an account's rungs and the rung score
 export const LADDER_DONE_SQL = 'SELECT rung, points, percent, flakes FROM ladder_results WHERE user_id = ?1 AND event = ?2';
@@ -49,4 +50,15 @@ export function rescoreRung(puzzle, layout, claimed, score = scorePuzzleLayout) 
   }
   if (!result.valid) return { valid: false, reason: result.problems[0] || 'bad-layout' };
   return { valid: true, points: result.score.points, percent: result.score.percent, differs: result.score.points !== claimed.points || result.score.percent !== claimed.percent };
+}
+
+// Special modules a finished rung placed, with their levels from the rung's own scoring (Run E3); none on a rung without one in its tray
+export function rungSpecials(puzzle, layout, score = scorePuzzleLayout) {
+  if (!puzzle.tray.some((entry) => entry.variant && isSpecial(entry.variant.fv))) return [];
+  try {
+    const result = score(puzzle, layout);
+    return result.valid ? (result.specials || []).map(({ id, fv, level }) => ({ id, fv, level })) : [];
+  } catch {
+    return [];
+  }
 }

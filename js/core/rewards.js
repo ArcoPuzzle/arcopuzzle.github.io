@@ -118,6 +118,8 @@ export function rewardView(rolls, { date, expires, picked = null, now = Date.now
   return {
     date, expires, picked, expired: !picked && now >= expires, percent: rolls.percent,
     residents: rolls.residents.map(({ temperament, ...row }) => row),
+    // Special modules on a rung's form, after the residents; the piece and kit seeds stay here (Run E3)
+    ...(rolls.specials ? { specials: rolls.specials.map(({ seed, kit, ...row }) => ({ ...row, kit: kit.fv ? { fv: kit.fv } : { crop: kit.crop } })) } : {}),
     delivery: { ...(({ contents, ...rest }) => rest)(rolls.delivery), ...(granted ? { id: granted.id, opened: !!granted.opened } : {}) },
     choices: rolls.choices.filter((choice) => choice !== DELIVERY_CHOICE),
     ...(rolls.frost ? { frost: frostView(rolls.frost, frost) } : {}),

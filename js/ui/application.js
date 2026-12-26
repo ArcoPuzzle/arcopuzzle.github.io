@@ -44,11 +44,15 @@ const fill = (template, values) => template.replace(/\{(\w+)\}/g, (match, name) 
 export function termText(term) {
   if (term.kind === 'base') return fill(COPY.applicationBase, { value: percentText(term.value) });
   if (term.kind === 'happy') return fill(COPY.applicationHappy, { value: percentText(term.value) });
+  if (term.kind === 'level') return fill(COPY.applicationLevel, { level: COPY.specialLevels[term.level] || term.level, value: percentText(term.value) });
   if (term.kind === 'perk' && term.id) return fill(COPY.applicationPerkNamed, { name: COPY.perkNameOf[term.id] || COPY.amenityFunctionNames[term.id] || term.id, value: percentText(term.value) });
   if (term.kind === 'perk') return fill(COPY.applicationPerk, { value: percentText(term.value) });
   if (term.kind === 'times') return timesText(term.value);
   return `= ${percentText(term.value)}`;
 }
+
+// A starter kit's name: the companion piece, or the seed packet
+const kitName = (kit) => (kit && kit.fv ? COPY.festiveModuleNames[kit.fv] || kit.fv : kit && kit.crop ? fill(COPY.specialKitSeed, { crop: COPY.crops[kit.crop] ? COPY.crops[kit.crop].name : kit.crop }) : '');
 
 // Handwritten VOID, drawn one stroke after another
 function voidMark(at) {
@@ -143,7 +147,7 @@ export function openApplication(reward, { points = null, hooks, envelope = null 
     const line = node('button', `app-sign${signed ? ' is-signed' : ''}${open || signed ? '' : ' is-greyed'}`);
     line.type = 'button';
     line.disabled = !open;
-    line.setAttribute('aria-label', fill(COPY.applicationSignFor, { name: row.name }));
+    line.setAttribute('aria-label', fill(COPY.applicationSignFor, { name: row.kind === 'special' ? COPY.festiveModuleNames[row.fv] || row.fv : row.name }));
     line.append(node('span', 'app-sign-label', COPY.applicationSignHere), node('span', 'app-sign-rule'));
     if (signed) line.append(signatureMark(player, true).mark);
     return line;
@@ -155,7 +159,7 @@ export function openApplication(reward, { points = null, hooks, envelope = null 
     box.style.setProperty('--at', `${at}ms`);
     if (!row.approved) return box;
     if (state.picked === row.id) {
-      box.append(signLine(row, { open: false, signed: true }), node('span', 'app-moved', COPY.applicationMovedIn));
+      box.append(signLine(row, { open: false, signed: true }), node('span', 'app-moved', row.kind === 'special' ? COPY.specialDelivered : COPY.applicationMovedIn));
       return box;
     }
     const open = state.acceptable.includes(row.id);
@@ -179,6 +183,12 @@ export function openApplication(reward, { points = null, hooks, envelope = null 
         }
         state.picked = row.id;
         greyOthers(line);
+        // A special module arrives with its starter kit; no move-in moment
+        if (row.kind === 'special') {
+          status.textContent = fill(COPY.specialSigned, { name: COPY.festiveModuleNames[row.fv] || row.fv, kit: kitName(row.kit) });
+          box.append(node('span', 'app-moved', COPY.specialDelivered));
+          return;
+        }
         status.textContent = fill(COPY.rewardTaken, { name: row.name });
         await hooks.moveIn(row);
         box.append(node('span', 'app-moved', COPY.applicationMovedIn));
@@ -194,10 +204,14 @@ export function openApplication(reward, { points = null, hooks, envelope = null 
     const line = node('li', `app-row ${row.approved ? 'is-approved' : 'is-void'}`);
     line.style.animation = shakeList(at);
     const who = node('span', 'app-who');
-    const image = node('img', 'app-portrait');
-    image.alt = '';
-    image.src = hooks.portrait(row);
-    who.append(image, node('strong', 'app-name', row.name), rarityTag(row.rarity));
+    // A special module (Run E3): a plain mark for its portrait, the module's name
+    if (row.kind === 'special') who.append(node('span', 'app-portrait app-special', COPY.specialFormMark), node('strong', 'app-name', COPY.festiveModuleNames[row.fv] || row.fv), rarityTag(row.rarity));
+    else {
+      const image = node('img', 'app-portrait');
+      image.alt = '';
+      image.src = hooks.portrait(row);
+      who.append(image, node('strong', 'app-name', row.name), rarityTag(row.rarity));
+    }
     const { terms, result } = lineParts(row, at);
     line.append(who, terms, result, actions(row, at.done));
     if (!row.approved) {

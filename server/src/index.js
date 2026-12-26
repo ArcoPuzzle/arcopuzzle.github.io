@@ -8,7 +8,7 @@ import {
 import { rollRewards, rewardView, cleanHappiness, DELIVERY_CHOICE } from '../../js/core/rewards.js';
 import { NEIGHBOUR_POOL_SQL, OWNED_RESIDENTS_SQL, OWNED_PIECES_SQL, OPEN_DELIVERIES_SQL, OWNED_COUNTS_SQL, INSERT_RESIDENT_SQL, GRANT_DELIVERY_SQL, DELIVERY_OF_SQL, INSERT_PIECE_SQL, ownedResidentView, pieceView, deliveryView, offerRecords, offerRow, rewardOrigin, frostOrigin, frostResidentRow, SANTA_OWNED_SQL, FROST_RESIDENT_OF_SQL, SEED_PACKET_SQL } from './owned.js';
 import { withFestivePiece, festivePlaced, frostRolls } from '../../js/core/festivedaily.js';
-import { festiveFits } from '../../js/core/festive.js';
+import { festiveFits, festiveModule } from '../../js/core/festive.js';
 import { WINTER_SEED_IDS } from '../../js/core/crops.js';
 import { layoutHomeFamily } from '../../js/core/puzzlehome.js';
 import { neighbourPool } from '../../js/core/nextto.js';
@@ -26,9 +26,9 @@ import { planSync, itemView, SYNCED_ROW_SQL } from './sync.js';
 import { ADD_RESULT_SQL, rebuildStatsSql, STATS_SQL, RECENT_SQL, BADGES_SQL, badgesJsonSql, boardStatements, BOARD_TOP, statsView, orderBadges, firstBadge, showcaseBadges, avatarOf, badgeStyle, boardView, releaseOpen, GRANT_BADGE_SQL, badgeAllowed } from './stats.js';
 import { formatPlayerId, parsePlayerId } from '../../js/core/playerid.js';
 import { PUZZLE_BASE_HEADER, OLD_FLOOR_SETTING, FROST_LINE_SETTING, FROST_LINE, LADDER } from '../../js/config.js';
-import { ladderRolls, ladderKey, LADDER_KEY } from '../../js/core/ladderrewards.js';
+import { ladderRolls, ladderKey, LADDER_KEY, isSpecialChoice } from '../../js/core/ladderrewards.js';
 import { withoutWeather } from '../../js/core/ladder.js';
-import { LADDER_DONE_SQL, LADDER_ROW_SQL, LADDER_FIRST_SQL, LADDER_BEST_SQL, SNOWFLAKES_ADD_SQL, SNOWFLAKES_SQL, poolIds, parseRung, accountLadder, rungOpen, rescoreRung, indexPath, rungPath, RUNG_ID_TEXT } from './ladder.js';
+import { LADDER_DONE_SQL, LADDER_ROW_SQL, LADDER_FIRST_SQL, LADDER_BEST_SQL, SNOWFLAKES_ADD_SQL, SNOWFLAKES_SQL, poolIds, parseRung, accountLadder, rungOpen, rescoreRung, indexPath, rungPath, RUNG_ID_TEXT, rungSpecials } from './ladder.js';
 import { frostSwitch, eventView, frostPhase, PHASES } from '../../js/core/frostline.js';
 import { floorRuleOn } from '../../js/core/residents.js';
 import { usernameProblem, usernameKey } from '../../js/core/username.js';
@@ -510,7 +510,8 @@ async function submitRung(request, env) {
   const skinIds = skinIdsOf(arcologyRow.results[0]);
   const designRows = skinIds.length > 0 ? (await env.DB.prepare(DESIGNS_SQL).bind(user.id, JSON.stringify(skinIds)).all()).results : [];
   const luck = arcologyLuck(arcologyRow.results[0], arcologyResidents.results, arcologyPieces.results, designsOf(designRows), now.getTime(), arcologyFloorRule(env, user.id), frostLiveToday(env));
-  const rolls = ladderRolls({ residents: puzzle.residents, happiness: cleanHappy, percent: kept.percent, seed, luck });
+  // Special modules placed roll by their level, from the rung's own scoring (Run E3)
+  const rolls = ladderRolls({ residents: puzzle.residents, happiness: cleanHappy, percent: kept.percent, seed, luck, specials: rungSpecials(puzzle, layout) });
   // A signed resident leaves the weather's traits on the rung
   const offers = offerRecords({ ...puzzle, residents: puzzle.residents.map(withoutWeather) }, rolls, layout);
   const key = ladderKey(LADDER.event, rung);
@@ -805,6 +806,7 @@ async function pickReward(request, env) {
   if (now >= row.expires) throw new Refusal(410, 'reward-expired');
   const rolls = JSON.parse(row.rolls);
   if (choice === DELIVERY_CHOICE || !rolls.choices.includes(choice)) throw new Refusal(400, 'bad-choice');
+  if (isSpecialChoice(choice)) return pickSpecial(env, user, date, rolls, choice, counts.results[0], now);
   if (counts.results[0].residents >= OWNED_CAPS.residents) throw new Refusal(409, 'collection-full');
   const offers = JSON.parse(row.offers);
   const lived = 'homeFamily' in (offers[choice] || {}) ? null : await livedIn(env, request, user.id, date, choice);
@@ -815,6 +817,25 @@ async function pickReward(request, env) {
       grant,
     ]);
     return { status: 201, body: { resident: ownedResidentView(granted.results[0]) } };
+  } catch {
+    throw new Refusal(409, 'already-picked');
+  }
+}
+
+// A special module signed on a rung (Run E3): the piece and its starter kit, a companion piece or a seed packet, as the one pick
+async function pickSpecial(env, user, date, rolls, choice, counts, now) {
+  const row = (rolls.specials || []).find((entry) => entry.id === choice && entry.offered);
+  if (!row) throw new Refusal(400, 'bad-choice');
+  if (counts.pieces + (row.kit.fv ? 2 : 1) > OWNED_CAPS.pieces) throw new Refusal(409, 'collection-full');
+  const own = festiveModule(row.fv);
+  const kitOwn = row.kit.fv ? festiveModule(row.kit.fv) : null;
+  try {
+    const [, piece, kit] = await env.DB.batch([
+      env.DB.prepare('INSERT INTO reward_picks (user_id, puzzle_date, choice, picked) VALUES (?1, ?2, ?3, ?4)').bind(user.id, date, choice, now),
+      env.DB.prepare(INSERT_PIECE_SQL).bind(user.id, own.family, own.fp, own.rarity, row.seed, null, now, null, row.fv),
+      kitOwn ? env.DB.prepare(INSERT_PIECE_SQL).bind(user.id, kitOwn.family, kitOwn.fp, kitOwn.rarity, row.kit.seed, null, now, null, row.kit.fv) : env.DB.prepare(SEED_PACKET_SQL).bind(user.id, row.kit.crop, now),
+    ]);
+    return { status: 201, body: { piece: pieceView(piece.results[0]), kit: kitOwn ? { piece: pieceView(kit.results[0]) } : { seed: row.kit.crop } } };
   } catch {
     throw new Refusal(409, 'already-picked');
   }

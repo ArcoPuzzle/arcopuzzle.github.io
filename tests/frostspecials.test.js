@@ -143,3 +143,18 @@ test('special levels join the score: Running and Full points, nothing for Placed
   assert.deepEqual(scored.contributions.map((item) => [item.kind, item.id, item.level]), [['special', 'snowglobe', 'running'], ['special', 'workshop', 'full']]);
   assert.deepEqual(specialsIn([place('workshop', 1, 0, 0), place('hearth', 2, 2, 0)]).map((instance) => instance.id), [1]);
 });
+
+test('a puzzle without a special scores exactly as before: no levels, no special points', async () => {
+  const { readdirSync, readFileSync } = await import('node:fs');
+  const { parsePuzzle } = await import('../js/core/daily.js');
+  const { scorePuzzleLayout } = await import('../js/core/puzzle.js');
+  const folder = new URL('./fixtures/puzzles/', import.meta.url);
+  for (const name of readdirSync(folder).filter((file) => file.endsWith('.json'))) {
+    const puzzle = parsePuzzle(readFileSync(new URL(name, folder), 'utf8'));
+    if (!puzzle || !puzzle.par) continue;
+    const scored = scorePuzzleLayout(puzzle, puzzle.par.layout);
+    assert.equal(scored.specials, undefined, name);
+    assert.ok(!scored.score.contributions.some((row) => row.kind === 'special'), name);
+    assert.equal(scored.score.points, puzzle.par.points, `${name} par`);
+  }
+});

@@ -8,7 +8,8 @@ import { FROST_LINE, FROST_LINE_SETTING, LADDER } from '../../js/config.js';
 import { scorePuzzleLayout } from '../../js/core/puzzle.js';
 import { percentOf } from '../../js/core/scoring.js';
 import { ladderOrder, rungPath, indexPath, snowflakesFor } from '../../js/core/ladder.js';
-import { ladderKey } from '../../js/core/ladderrewards.js';
+import { ladderKey, ladderRolls } from '../../js/core/ladderrewards.js';
+import { rungSpecials } from '../src/ladder.js';
 import { parsePlayerId } from '../../js/core/playerid.js';
 
 const PUZZLES = new URL('../../puzzles/', import.meta.url); // the files the Worker fetches
@@ -145,4 +146,48 @@ test('during the grace week the Ladder stays open, and after it closes', async (
   const late = await player(over);
   assert.equal((await serveFiles(() => call(over, 'GET', '/ladder', { token: late.token }))).status, 403);
   assert.ok(FROST_LINE.grace < '2027-02-09');
+});
+
+// A stored rung reward with a signed special module, as a submit writes it (Run E3)
+function signedSpecial(env, userId, rung, fv, level) {
+  for (let seed = 1; seed < 2000; seed += 1) {
+    const rolls = ladderRolls({ residents: [], happiness: {}, percent: 100, seed, specials: [{ id: 'm1', fv, level }] });
+    if (!rolls.specials[0].offered) continue;
+    const key = ladderKey(LADDER.event, rung);
+    env.DB.db.prepare('INSERT INTO daily_rewards (user_id, puzzle_date, puzzle_id, seed, percent, happiness, rolls, offers, granted, expires) VALUES (?, ?, ?, ?, 100, ?, ?, ?, ?, ?)')
+      .run(userId, key, rung, seed, '{}', JSON.stringify(rolls), '{}', Date.parse('2027-01-10'), Date.parse('2027-03-01'));
+    return key;
+  }
+  throw new Error('no seed signs the special');
+}
+
+test('a signed special module joins the Collection with its starter kit, once per rung', async () => {
+  const env = makeEnv('2027-01-10', true);
+  const { token, id } = await player(env);
+  const key = signedSpecial(env, id, 'r52', 'workshop', 'full');
+  const picked = await call(env, 'POST', '/rewards/pick', { token, body: { date: key, choice: 'special:workshop' } });
+  assert.equal(picked.status, 201, JSON.stringify(picked.body));
+  const pieces = env.DB.db.prepare('SELECT festive, family, fp FROM owned_pieces WHERE user_id = ? ORDER BY id').all(id);
+  assert.deepEqual(pieces.map((row) => row.festive), ['workshop', 'reindeerstable']);
+  const again = await call(env, 'POST', '/rewards/pick', { token, body: { date: key, choice: 'special:workshop' } });
+  assert.equal(again.status, 409);
+  assert.equal(count(env, 'SELECT COUNT(*) AS count FROM owned_pieces WHERE user_id = ?', id), 2);
+  // A seed packet kit makes its crop known
+  const seedKey = signedSpecial(env, id, 'r45', 'candycane', 'running');
+  const seeded = await call(env, 'POST', '/rewards/pick', { token, body: { date: seedKey, choice: 'special:candycane' } });
+  assert.equal(seeded.status, 201, JSON.stringify(seeded.body));
+  assert.equal(seeded.body.kit.seed, 'candycane');
+  assert.equal(count(env, "SELECT COUNT(*) AS count FROM crop_discoveries WHERE user_id = ? AND crop = 'candycane' AND found_at IS NOT NULL", id), 1);
+  // A special that never signed cannot be picked
+  const unsigned = await call(env, 'POST', '/rewards/pick', { token, body: { date: key, choice: 'special:icepalace' } });
+  assert.ok(unsigned.status >= 400);
+});
+
+test('the Worker works out a special module\'s level from the rung\'s own scoring', () => {
+  const index = JSON.parse(readFileSync(new URL(indexPath(), PUZZLES), 'utf8'));
+  const entry = index.rungs.find((rung) => rung.special === 'workshop');
+  const puzzle = readRung(entry.id);
+  const specials = rungSpecials(puzzle, puzzle.par.layout);
+  assert.deepEqual(specials.map((row) => [row.fv, row.level]), [['workshop', puzzle.special.level]]);
+  assert.deepEqual(rungSpecials(readRung(ids.find((rid) => !index.rungs.find((rung) => rung.id === rid).special)), puzzle.par.layout), []);
 });

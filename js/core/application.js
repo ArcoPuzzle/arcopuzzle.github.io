@@ -30,9 +30,22 @@ export const deliveryTerms = (delivery) => [
   { kind: 'equals', value: delivery.chance },
 ];
 
+// Terms of a special module line (Run E3): base, its level in place of happiness, perks, multiplier, final chance
+export function specialTerms(row) {
+  return [
+    { kind: 'base', value: row.base },
+    { kind: 'level', level: row.level, value: row.bonus },
+    ...perkTerms(row),
+    { kind: 'times', value: row.multiplier },
+    { kind: 'equals', value: row.chance },
+  ];
+}
+
 // Rows of the form in order; the rolled number never leaves here
 export function applicationRows(reward) {
-  const residents = reward.residents.map((row) => ({ kind: 'resident', id: row.id, name: row.name, looks: row.looks, rarity: row.rarity, terms: residentTerms(row), approved: !!row.offered }));
+  const people = reward.residents.map((row) => ({ kind: 'resident', id: row.id, name: row.name, looks: row.looks, rarity: row.rarity, terms: residentTerms(row), approved: !!row.offered }));
+  const specials = (reward.specials || []).map((row) => ({ kind: 'special', id: row.id, fv: row.fv, rarity: row.rarity, level: row.level, kit: row.kit, terms: specialTerms(row), approved: !!row.offered }));
+  const residents = [...people, ...specials];
   return { residents, delivery: { kind: 'delivery', terms: deliveryTerms(reward.delivery), approved: !!reward.delivery.won, id: reward.delivery.id ?? null, opened: !!reward.delivery.opened } };
 }
 
@@ -61,7 +74,8 @@ export function applicationTimeline(rows) {
 export function pickState(reward, now = Date.now()) {
   const expired = !reward.picked && now >= reward.expires;
   const open = !reward.picked && !expired;
-  return { picked: reward.picked || null, expired, acceptable: open ? reward.choices.filter((id) => reward.residents.some((row) => row.id === id && row.offered)) : [] };
+  const rows = [...reward.residents, ...(reward.specials || [])];
+  return { picked: reward.picked || null, expired, acceptable: open ? reward.choices.filter((id) => rows.some((row) => row.id === id && row.offered)) : [] };
 }
 
 // The application waits while a resident can still be accepted or the slip is unopened

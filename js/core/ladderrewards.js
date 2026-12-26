@@ -1,10 +1,13 @@
-import { LADDER_SEED_CHANCE, LADDER_SEED_TIERS, WINTER_CROP_ROWS } from '../config.js';
+import { LADDER_SEED_CHANCE, LADDER_SEED_TIERS, WINTER_CROP_ROWS, OFFER_BASE, SPECIAL_SIGN, FESTIVE_MODULES, FROST_SPECIALS, DEFAULT_RESIDENT_RARITY } from '../config.js';
 import { makeRng, mixSeed } from './rng.js';
 import { rollRewards, offerMultiplier } from './rewards.js';
 import { snowflakesFor } from './ladder.js';
 
 // Ladder rung rewards (Frost Line, Run E2): the Daily's rolls, a winter seed roll and snowflakes, all from one stored seed
 const SEED_SALT = 0x5eed1e; // keeps the seed roll apart from the Daily's rolls
+const SPECIAL_SALT = 0x5bec1a; // keeps the special module rolls apart (Run E3)
+const PIECE_SEED_MAX = 0x7fffffff; // largest look seed of a granted piece
+export const SPECIAL_CHOICE = 'special:'; // choice id prefix of a special module on the form
 export const LADDER_KEY = 'ladder:'; // reward key prefix, beside Daily dates in the reward tables
 
 // The reward key of a rung: ladder:<event>:<rung>
@@ -22,7 +25,35 @@ export function seedRoll(seed, percent) {
   return { chance, roll, won: true, tier, crop };
 }
 
+export const specialChoice = (fv) => `${SPECIAL_CHOICE}${fv}`;
+export const isSpecialChoice = (choice) => typeof choice === 'string' && choice.startsWith(SPECIAL_CHOICE);
+
+// Special modules in a finished rung (Run E3): each applies like a resident, its level in place of happiness, on its own stream
+// specials: [{id, fv, level}] from the rung's own scoring; the starter kit is a companion piece or a seed from its Full needs
+export function specialRolls(specials, percent, seed, luck = null) {
+  const rng = makeRng(mixSeed(seed >>> 0, SPECIAL_SALT));
+  const multiplier = offerMultiplier(percent);
+  const extra = luck ? luck.offer || 0 : 0;
+  return specials.map((special) => {
+    const rarity = FESTIVE_MODULES[special.fv].rarity;
+    const base = OFFER_BASE[rarity] ?? OFFER_BASE[DEFAULT_RESIDENT_RARITY];
+    const bonus = SPECIAL_SIGN[special.level] || 0;
+    const chance = Math.min(1, (base + bonus + extra) * multiplier);
+    const roll = rng.next();
+    const kit = FROST_SPECIALS[special.fv].kit;
+    const pieceSeed = rng.int(1, PIECE_SEED_MAX);
+    const kitSeed = rng.int(1, PIECE_SEED_MAX);
+    return {
+      id: specialChoice(special.fv), fv: special.fv, module: special.id, level: special.level, rarity, base, bonus, ...(extra > 0 ? { luck: extra } : {}), multiplier, chance, roll, offered: roll < chance, seed: pieceSeed,
+      kit: kit.fv ? { fv: kit.fv, rarity: FESTIVE_MODULES[kit.fv].rarity, seed: kitSeed } : { crop: kit.seed },
+    };
+  });
+}
+
 // Every roll of a finished rung: residents and the Permit Delivery as in the Daily, then the seed and snowflakes
-export function ladderRolls({ residents, happiness, percent, seed, luck = null }) {
-  return { ...rollRewards({ residents, happiness, percent, seed, luck }), seedPacket: seedRoll(seed, percent), flakes: snowflakesFor(percent) };
+// Visitors (Santa on a Special build rung) never apply; special modules apply after the residents (Run E3)
+export function ladderRolls({ residents, happiness, percent, seed, luck = null, specials = [] }) {
+  const base = rollRewards({ residents: residents.filter((resident) => !resident.visit), happiness, percent, seed, luck });
+  const own = specials.length > 0 ? specialRolls(specials, percent, seed, luck) : [];
+  return { ...base, seedPacket: seedRoll(seed, percent), flakes: snowflakesFor(percent), ...(own.length > 0 ? { specials: own, choices: [...base.choices, ...own.filter((row) => row.offered).map((row) => row.id)] } : {}) };
 }
