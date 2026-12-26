@@ -21,6 +21,7 @@ import { LAMP_RECIPES, addBeacon } from './lamps.js';
 import { basicSourceId, isBasicPump } from './fx.js';
 import { joinedPumpLayout } from './mainjoin.js';
 import { SALVAGE_RECIPES } from './salvage.js';
+import { FESTIVE_RECIPES } from './festiverecipes.js';
 import { STAIR_SEAM_LEFT, STAIR_SEAM_RIGHT, STAIR_RUN_UP, STAIR_RUN_DOWN, BRIDGE_RAIL, RAIL_ON_HIGH, RAIL_ON_LOW, RAIL_RING, railJoinBit, ringOpenBit } from './amenityfit.js';
 
 const SINK_MM = 0.25; // parts sunk into what holds them
@@ -1578,9 +1579,12 @@ export function buildRecipe(worn, clearance, options = {}) {
   // Basic Home and Studio: the legacy style an older look wears, null for the made-over shape
   kit.legacyStyle = kit.basicLook ? legacyStyleOf(worn) : null;
   const body = SOURCE_BODIES[basicSourceId(worn)];
-  if (!gardenDecor(kit)) (body ? SALVAGE_RECIPES[body] : RECIPES[variant.family])(kit);
+  // A festive module wears its own look over the base family's ports (Run E1)
+  const festive = FESTIVE_RECIPES[worn.fv];
+  if (festive) festive(kit, RECIPES[variant.family]);
+  else if (!gardenDecor(kit)) (body ? SALVAGE_RECIPES[body] : RECIPES[variant.family])(kit);
   // Amenity forms only in meshes; ports read the plain body
-  if (options.forms && AMENITY_IDS.includes(variant.family)) {
+  if (!festive && options.forms && AMENITY_IDS.includes(variant.family)) {
     formAmenity(kit, options.ports);
     // Printed windows and recesses make way for the printed forms (Run M5)
     if (!CAP_KINDS.includes(variant.family)) settlePrinted(kit);
@@ -1589,10 +1593,10 @@ export function buildRecipe(worn, clearance, options = {}) {
   if (options.forms && variant.family === ARCH_FAMILY) bridgeRails(kit);
   addBalconies(kit);
   addJetties(kit);
-  if (options.dress) dressAmenity(kit);
+  if (options.dress && !festive) dressAmenity(kit);
   // Owned utility looks and trait marks, drawn only
-  if (options.dress) dressUtility(kit);
-  if (AMENITY_IDS.includes(variant.family)) dropFloatingProps(kit);
+  if (options.dress && !festive) dressUtility(kit);
+  if (AMENITY_IDS.includes(variant.family) && !festive) dropFloatingProps(kit);
   if (isDocked(variant)) lift(kit.ops, DOCK_LIP_MM);
   return { ops: kit.ops, anchors: kit.anchors, kit };
 }

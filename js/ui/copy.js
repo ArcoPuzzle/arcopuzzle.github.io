@@ -656,6 +656,7 @@ export const COPY = {
   scoreUnused: 'unused pieces',
   scoreDemolition: 'demolition',
   scoreSiteMove: 'site piece moved',
+  scoreFestive: 'festive piece placed',
   resultsTitle: 'Results',
   resultsPoints: 'points',
   resultsPar: 'Par',
@@ -680,6 +681,11 @@ export const COPY = {
   resultsUnusedLine: 'Unused pieces',
   resultsDemolitionLine: 'Site pieces removed (demolition)',
   resultsSiteMoveLine: 'Site pieces moved',
+  resultsFestiveLine: 'Festive pieces placed',
+  frostRewardCookies: '{name} came for the cookies and is in your Collection.',
+  frostRewardMilk: 'The Pool of Milk brought a festive Delivery. It is in your Collection.',
+  seedPacketNote: 'There was a seed packet in the box: {crop}. It is in your seed tin.', // draft (Run E1)
+  frostRewardFull: 'Your Collection was full, so the festive extra could not be added.',
   boardTitle: "Today's board",
   boardYou: 'You: #{rank} of {total}',
   boardEmpty: 'No results yet.',
@@ -796,6 +802,8 @@ export const COPY = {
   arcologyHelpExample: { name: 'Ada Vance', perk: 'lucky', value: 2, from: 'From Ada Vance' }, // draft: the perks card's example
   arcologyHelpSkinDrawer: 'Skins', // draft
   arcologyBricks: '{count} Bricks',
+  // Frost Line festive module names (Run E1, draft)
+  festiveModuleNames: { hearth: 'Hearth', stringlights: 'String lights', snowfence: 'Snow fence', cocoastand: 'Hot cocoa stand', chimneystack: 'Chimney stack', igloo: 'Igloo', gingerbreadhouse: 'Gingerbread house', elfbunkhouse: 'Elf bunkhouse', icerink: 'Ice rink', postoffice: 'Post office', boilerroom: 'Boiler room', reindeerstable: 'Reindeer stable', toyassembly: 'Toy assembly line', treeplaza: 'Christmas tree plaza', cookies: 'Mountain of Cookies', milk: 'Pool of Milk' },
   arcologyBasicNames: { home: 'Home', studio: 'Studio', farm: 'Planter', plot: 'Farm plot', hydro: 'Scrappy hydroponic', hydrofull: 'Hydroponic', block: 'Block', slab: 'Slab', stair: 'Stair', pump: 'Pump', relay: 'Relay', power: 'Generator room', water: 'Water main', scrapsolar: 'Scrappy solar panel', scrapwater: 'Scrappy water catcher', solararray: 'Solar array', cistern: 'Rain cistern', scraplamp: 'Scrappy lamp',
     bridge1: 'Bridge, 1 cell', bridge2: 'Bridge, 2 cells', bridge3: 'Bridge, 3 cells', arch1: 'Arch, 1 cell', arch2: 'Arch, 2 cells', arch3: 'Arch, 3 cells', steps: 'Stairs', fins: 'Concrete fins', curve: 'Curved support', brise: 'Brise-soleil', panel: 'Textured panel', pilotis: 'Pilotis',
     pergola: 'Pergola', trellis: 'Trellis fin', gardenstairs: 'Garden stairs' },
@@ -939,6 +947,9 @@ export const COPY = {
   journalRecipe: 'Grown from {parents}',
   journalAnd: 'and',
   journalLight: { open: 'in open light', partial: 'in partial shade', shade: 'in shade' },
+  journalWinterTier: 'Winter seed · {name}', // draft (Run E1)
+  winterTierNames: { 1: 'Common', 2: 'Rare', 3: 'Top', 4: 'Legend' }, // draft (Run E1)
+  journalWinter: { warm: 'in the warmth of a heat source', lights: 'near string lights', snow: 'near snow (a snow fence, igloo or ice rink)' }, // draft: winter cross conditions (Run E1)
   journalHeight: { ground: 'on the ground', low: 'low up', high: 'high up' },
   journalPlot: { planter: 'in a planter', farmplot: 'in a farm plot', hydro: 'in a hydroponic', soil: 'in a planter or farm plot' }, // soil: draft, a cross whose twin grows in a hydroponic (Run M8)
   cropGrows: { soil: 'Soil only', water: 'Water only', both: 'Water or soil' }, // draft: where a crop grows, in the Field Journal (Run M8)
@@ -1009,6 +1020,18 @@ export const COPY = {
     dragonfruit: { name: 'Dragon fruit' },
     starfruit: { name: 'Star fruit' },
     giantlily: { name: 'Giant water lily', about: 'Pads with turned-up rims, wide enough to rest a bucket on.' }, // draft
+    // Frost Line winter seeds (Run E1, draft)
+    holly: { name: 'Holly', about: 'Glossy spiked leaves and clusters of red berries.' },
+    peppermint: { name: 'Peppermint', about: 'A cool herb that spreads wherever it is let.' },
+    snowdrop: { name: 'Snowdrop', about: 'Small white bells that open while the ground is still cold.' },
+    wintercabbage: { name: 'Winter cabbage', about: 'Tight blue-green heads that sweeten after a frost.' },
+    poinsettia: { name: 'Poinsettia', about: 'Red leaves round a small yellow flower, happiest somewhere warm.' },
+    mistletoe: { name: 'Mistletoe', about: 'Pale berries in a round green clump, hung under the lights.' },
+    chestnut: { name: 'Chestnut', about: 'A broad tree whose nuts come in spiny cases.' },
+    cranberry: { name: 'Cranberry', about: 'A low vine with tart red berries, grown in water.' },
+    candycane: { name: 'Candy cane', about: 'Striped stems that hook over at the top.' },
+    gingerbreadroot: { name: 'Gingerbread root', about: 'A brown root that smells of spice when it is pulled.' },
+    sugarplum: { name: 'Sugarplum tree', about: 'Purple fruit dusted white, as if it had been out in the snow.' },
   },
   arcologyOwnedPrice: '{perCell} a cell',
   arcologyOwnedPriceBase: '{base} plus {perCell} a cell',

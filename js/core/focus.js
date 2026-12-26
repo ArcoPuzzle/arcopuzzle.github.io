@@ -53,6 +53,8 @@ export const TRAIT_VISUALS = {
   'dream:hermittower': ['sphere', 'plane'], 'dream:hermitretreat': ['sphere'], 'dream:alchemistsprings': ['sphere'], 'dream:alchemistbaths': ['sphere'],
   'dream:mayorhomes': ['sphere'], 'dream:mayornightlife': ['sphere'], 'dream:ratundercroft': ['sphere', 'plane'], 'dream:ratshanties': ['sphere'],
   'dream:cartovista': ['sphere', 'view'], 'dream:cartosummit': ['plane'],
+  // Frost Line traits point at the home for now (Run E1)
+  'want:warm': [], 'want:cocoa': [], 'hate:warm': [], 'hate:carolers': [], 'hate:stringlights': [], 'hate:plaza': [],
 };
 export const traitVisuals = (kind, id) => TRAIT_VISUALS[`${kind}:${id}`];
 

@@ -61,7 +61,7 @@ function node(tag, className, text) {
 // Shown name: an Arcology source's own, else its family's
 // A basic piece by its fixed family, size and seed, so plots and Decor pieces show their own names
 const basicIdOf = (variant) => (ARCOLOGY_BASIC.find((entry) => ['family', 'fp', 'h', 'seed'].every((field) => entry[field] === variant[field])) || {}).id;
-export const pieceName = (variant) => COPY.arcologyBasicNames[basicSourceId(variant) || basicIdOf(variant)] || FAMILIES[variant.family].label;
+export const pieceName = (variant) => (variant.fv && COPY.festiveModuleNames[variant.fv]) || COPY.arcologyBasicNames[basicSourceId(variant) || basicIdOf(variant)] || FAMILIES[variant.family].label;
 
 // Fixed module card: rarity tag, picture, name, one info row, cost and output line; empty parts keep their room
 const CARD_NAME_LONG = 13; // characters before a module card name steps down a size

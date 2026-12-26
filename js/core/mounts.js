@@ -560,7 +560,13 @@ function withService(rules, flag) {
   return byFlag[flag];
 }
 // Port rules of a variant: the Core's own, an Arcology source's or plot's, else its family's; plus Arcology service ports
-export const portRulesOf = (variant) => withService(variant.hub ? HUB_PORTS : (variant.pe === 0 && OLD_SOURCE_PORTS[basicSourceId(variant)]) || SOURCE_PORTS[basicSourceId(variant)] || PLOT_PORTS[(basicPlotOf(variant) || {}).id] || MOUNT_PORTS[variant.family] || NO_PORTS, variant.sv | 0);
+// Festive modules that need a service the base family never had (Run E1)
+const FESTIVE_PORTS = {
+  cookies: MACHINE(4, 10),
+  milk: [{ type: 'water-in', sides: 'any', each: 'module', zMm: [4, 9], along: [0.35, 0.65] }],
+};
+
+export const portRulesOf = (variant) => withService(variant.hub ? HUB_PORTS : (variant.fv && FESTIVE_PORTS[variant.fv]) || (variant.pe === 0 && OLD_SOURCE_PORTS[basicSourceId(variant)]) || SOURCE_PORTS[basicSourceId(variant)] || PLOT_PORTS[(basicPlotOf(variant) || {}).id] || MOUNT_PORTS[variant.family] || NO_PORTS, variant.sv | 0);
 
 // String ports of a variant in its local mesh frame, from its seed
 export function variantMounts(variant, rules = portRulesOf(variant)) {

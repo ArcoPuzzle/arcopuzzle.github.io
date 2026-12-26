@@ -15,6 +15,8 @@ import { bricksText } from './arcologyhelp.js';
 import { pieceFunction, pieceExtras, pieceRolls } from '../core/piecefacts.js';
 import { cardFacts, amenityInfo, pieceLines } from './functiontext.js';
 import { variantKey } from '../core/grid.js';
+import { showNote } from './toast.js';
+import { cropName } from './garden.js';
 
 const DATE_STYLE = { month: 'short', day: 'numeric', year: 'numeric' }; // Delivery arrival date
 const THUMB_BATCH = 12; // owned piece pictures built per worker call
@@ -39,7 +41,7 @@ export function emptyNote(list, text, empty) {
   note.hidden = !empty;
 }
 const countText = (count, cap) => (cap ? fill(COPY.sectionCount, { count, cap }) : '');
-export const pieceName = (piece) => (FAMILIES[piece.family] ? FAMILIES[piece.family].label : piece.family);
+export const pieceName = (piece) => (piece.fv && COPY.festiveModuleNames[piece.fv]) || (FAMILIES[piece.family] ? FAMILIES[piece.family].label : piece.family);
 
 // Owned piece card: the fixed module card
 export function pieceCard(piece, onPress, thumb = '') {
@@ -169,6 +171,8 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
     await load();
     if (hooks.received) hooks.received();
     reveal(result.data.piece);
+    // A winter seed packet came with it (Frost Line)
+    if (result.data.seed) showNote(fill(COPY.seedPacketNote, { crop: cropName(result.data.seed) }));
     return result;
   }
 

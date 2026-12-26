@@ -86,6 +86,14 @@ export const GROUPS = {
   waterStub: [0x6c94a6, KIND_DETAIL, false], // water drawn but not printed
   solarStub: [0x1a2540, KIND_DETAIL, false], // solar panel drawn but not printed
   solarFaded: [0x4a5d7a, KIND_DETAIL, true], // sun-faded old panel cells
+  // Frost Line festive modules (Run E1)
+  snow: [0xeef2f5, KIND_CONCRETE, true], // packed snow and icing, printed
+  snowStub: [0xeef2f5, KIND_CONCRETE, false], // snow caps and drifts, drawn only
+  ice: [0xbcdcec, KIND_DETAIL, true], // rink ice and ice blocks
+  cookie: [0xa8693a, KIND_DETAIL, true], // gingerbread and cookies
+  milk: [0xf4f1e8, KIND_DETAIL, true], // the pool of milk
+  festiveRed: [0xb5342b, KIND_DETAIL, false], // ribbons, post boxes, candy, drawn only
+  festiveGreen: [0x2f6b46, KIND_DETAIL, false], // wreaths and trees, drawn only
   // Amenity life layer by category, render only
   ...Object.fromEntries(Object.entries(AMENITY_COLOURS).map(([name, colour]) => [name, [colour, KIND_DETAIL, false]])),
   // Seeded tone shifts of the same colours

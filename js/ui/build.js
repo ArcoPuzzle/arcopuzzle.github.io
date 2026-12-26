@@ -5,6 +5,7 @@ import { renderBuildCards, CATEGORY_COPY, pieceName } from './cards.js';
 import { confirmAt } from './confirm.js';
 import { letterOf, historyOf } from './keys.js';
 import { FAMILIES } from '../core/catalog.js';
+import { festiveFirst } from '../core/festive.js';
 import { variantKey, cellInPlinth, footprintSize, worldFromModules } from '../core/grid.js';
 import { spanHolds } from '../core/placement.js';
 import { WALL_SPAN_FAMILIES } from '../core/supports.js';
@@ -73,7 +74,8 @@ export function setupBuild(app, canvas, moduleView, collectionPanel, hooks) {
     const filtered = app.mode !== 'puzzle';
     const text = filtered ? search.value.trim().toLowerCase() : '';
     const tab = trayTab();
-    return cards().filter((entry) => {
+    // Festive modules sit at the top of every tray (Run E1)
+    return festiveFirst(cards(), (entry) => entry.variant).filter((entry) => {
       const family = FAMILIES[entry.variant.family];
       if (entry.tab && entry.tab !== tab) return false;
       if (filtered && category.value !== ALL && family.category !== category.value) return false;
