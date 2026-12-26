@@ -113,3 +113,29 @@ test('the joined pump: tank toward the main, the main pipe run into it drawn onl
     assert.ok(meshStats(built.solid).watertight, `${x},${y} turn ${rot}: watertight print`);
   }
 });
+
+test('the joined housing is centred on the tank, its grille and power port face away from it', async () => {
+  const { joinedPumpLayout } = await import('../js/core/mainjoin.js');
+  for (const side of [0, 2, 3]) {
+    for (const along of [8, 11.7, 13.3, 17]) {
+      const layout = joinedPumpLayout([side, along, 5.8]);
+      const [x0, y0, x1, y1] = layout.housing.box;
+      const [tx, ty] = layout.tank.at;
+      const power = layout.ports.find((port) => port.type === 'power');
+      const face = layout.housing.face;
+      assert.equal(power.side, face, 'the port sits on the grille face');
+      if (side === 3) {
+        assert.ok(Math.abs((y0 + y1) / 2 - ty) < 1e-9, 'centred on the tank across');
+        assert.ok(face === 0 ? x0 >= tx : x1 <= tx, 'grille faces away from the tank');
+        assert.equal(power.position[0], face === 0 ? x1 : x0, 'port touches the box');
+        assert.ok(power.position[1] > y0 && power.position[1] < y1);
+      } else {
+        assert.equal(face, 3, 'grille south, opposite the outlet');
+        assert.ok(Math.abs((x0 + x1) / 2 - tx) < 1e-9, 'centred on the tank');
+        assert.ok(y1 <= ty, 'box on the tank side away from the outlet');
+        assert.equal(power.position[1], y0, 'port touches the outer face');
+      }
+      assert.ok(power.position[2] > 0 && power.position[2] < layout.housing.top, 'port within the box height');
+    }
+  }
+});

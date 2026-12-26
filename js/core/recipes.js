@@ -1510,15 +1510,29 @@ function pumpFittings(kit, centerX, centerY, radius, housingStart) {
   pumpHousing(kit, [housingStart, feedY - plate, 0], [kit.W - kit.clear, centerY + halfWidth, CURB_MM + motor]);
 }
 
-// Pump housing: a dark box, with a lid line and a vent on drawn builds only
-function pumpHousing(kit, low, high) {
+// Pump housing: a dark box, with a lid line and a vent on drawn builds only; face: the grille's side when not north
+function pumpHousing(kit, low, high, face = 1) {
   kit.add('soot', box(...low, ...high));
   if (!kit.forms) return;
   const [lidOver, lidTall, lidDrop, ventTall, ventGap, ventInset] = PUMP_HOUSING_MM;
+  if (face !== 1) return facedHousing(kit, low, high, face);
   kit.add('darkStub', box(low[0] + ventInset, low[1] - lidOver, high[2] - lidDrop - lidTall, high[0] + lidOver, high[1] + lidOver, high[2] - lidDrop));
   for (let slat = 0; slat < PUMP_VENT_SLATS; slat++) {
     const top = high[2] - lidDrop - lidTall - ventGap * (slat + 1);
     kit.add('steelStub', box(low[0] + ventInset, high[1] - SINK_MM, top - ventTall, high[0] - ventInset, high[1] + lidOver, top));
+  }
+}
+
+// Lid all round and a grille on one outward face
+function facedHousing(kit, low, high, face) {
+  const [lidOver, lidTall, lidDrop, ventTall, ventGap, ventInset] = PUMP_HOUSING_MM;
+  kit.add('darkStub', box(low[0] - lidOver, low[1] - lidOver, high[2] - lidDrop - lidTall, high[0] + lidOver, high[1] + lidOver, high[2] - lidDrop));
+  for (let slat = 0; slat < PUMP_VENT_SLATS; slat++) {
+    const top = high[2] - lidDrop - lidTall - ventGap * (slat + 1);
+    const span = face === 3
+      ? [low[0] + ventInset, low[1] - lidOver, high[0] - ventInset, low[1] + SINK_MM]
+      : face === 0 ? [high[0] - SINK_MM, low[1] + ventInset, high[0] + lidOver, high[1] - ventInset] : [low[0] - lidOver, low[1] + ventInset, low[0] + SINK_MM, high[1] - ventInset];
+    kit.add('steelStub', box(span[0], span[1], top - ventTall, span[2], span[3], top));
   }
 }
 
@@ -1534,7 +1548,7 @@ function joinedPump(kit, layout) {
   const outletFrom = outlet.from - SINK_MM;
   kit.add('steel', prismY(octagon(outlet.at[0], outlet.height, outlet.radius), outletFrom, outlet.to));
   const [x0, y0, x1, y1] = housing.box;
-  pumpHousing(kit, [x0, y0, 0], [x1, y1, housing.top]);
+  pumpHousing(kit, [x0, y0, 0], [x1, y1, housing.top], housing.face);
 }
 
 const SOURCE_BODIES = { scrapsolar: 'scrapsolar', scrapwater: 'scrapwater', water: 'waterworks', solararray: 'solararray', cistern: 'cistern', scraplamp: 'scraplamp' }; // Arcology sources and the Scrappy lamp, with their own body

@@ -132,22 +132,24 @@ export function joinedPumpLayout(mj) {
   const tankV = Math.min(far - radius, Math.max(CLEAR_MM + radius, along));
   const tankAt = at(tankU, tankV);
   const inletEnd = tankU - Math.sqrt(Math.max(0, radius * radius - (along - tankV) ** 2));
-  // Housing opposite the outlet: along the south face, or beside the tank when the main is south
-  const wide = halfWidth * 2;
-  const east = tankAt[0] <= CELL_MM / 2;
+  // Housing centred on the tank, opposite the outlet, grille outward; beside the tank when the main is south (Run E1)
+  const roomEast = far - (tankAt[0] + radius);
+  const roomWest = tankAt[0] - radius - CLEAR_MM;
+  const beside = roomEast >= roomWest ? 0 : 2;
   const housing = side === 3
-    ? [tankAt[0] + radius - overlap, CLEAR_MM, far, CLEAR_MM + wide]
-    : [east ? tankAt[0] : tankAt[0] - wide, CLEAR_MM, east ? tankAt[0] + wide : tankAt[0], tankAt[1] - radius + overlap];
+    ? (beside === 0 ? [tankAt[0] + radius - overlap, tankAt[1] - halfWidth, far, tankAt[1] + halfWidth] : [CLEAR_MM, tankAt[1] - halfWidth, tankAt[0] - radius + overlap, tankAt[1] + halfWidth])
+    : [tankAt[0] - halfWidth, CLEAR_MM, tankAt[0] + halfWidth, tankAt[1] - radius + overlap];
+  const face = side === 3 ? beside : 3;
   const power = side === 3
-    ? { side: 0, position: [far, (housing[1] + housing[3]) / 2, powerZ] }
-    : { side: 3, position: [(housing[0] + housing[2]) / 2, CLEAR_MM, powerZ] };
+    ? { side: beside, position: [beside === 0 ? far : CLEAR_MM, tankAt[1], powerZ] }
+    : { side: 3, position: [tankAt[0], CLEAR_MM, powerZ] };
   return {
     side,
     alongU,
     tank: { at: tankAt, radius, base, top: base + body, cap },
     inlet: { from: -CLEAR_MM, to: inletEnd, along, height, radius: MAIN_JOIN_PIPE_MM },
     outlet: { at: tankAt, from: tankAt[1] + radius, to: far, height: outletZ, radius: pipe },
-    housing: { box: housing, top: base + housingTall },
+    housing: { box: housing, top: base + housingTall, face },
     ports: [
       { type: 'water-in', side, position: [...at(CLEAR_MM, along), height], joined: true },
       { type: 'water-out', side: PUMP_OUTLET_SIDE, position: [tankAt[0], far, outletZ] },
