@@ -3,6 +3,7 @@ import {
   HAPPY_SCORE_START, HAPPY_SCORE_WANT, HAPPY_SCORE_HATE, RENT_DROP_PER_POINT, RENT_FLOOR_PERCENT, RENT_BONUS_PERCENT, PERK_CHANCE,
   OFFER_BASE, DELIVERY_CHANCE, OWNED_CAPS, SYNC_CAPS, SERVICE_RANGE, AMENITY_NEAR_CELLS, PLOT_TYPES, CROP_PITY_TRIES, CROP_CHANCE,
   RESIDENT_LIKE_BOOST, FAVOURITE_AMENITY_BOOST, ARCOLOGY_SLOT_DEMAND, ARCOLOGY_SOURCE_BRICKS, ARCOLOGY_WATER_SUPPLY,
+  WEATHER_RULES, SNOWFLAKE_STEPS, FESTIVE_MODULES,
 } from '../config.js';
 
 // Help pages as data: each section can later become one tutorial card. All text is draft.
@@ -29,6 +30,9 @@ export const helpValues = () => ({
   planterSlots: PLOT_TYPES.planter.slots, plotSlots: PLOT_TYPES.farmplot.slots, hydroSlots: PLOT_TYPES.hydro.slots, hydroUnlock: PLOT_TYPES.hydro.unlock,
   hydrofullUnlock: PLOT_TYPES.hydrofull.unlock, rareChance: percent(CROP_CHANCE[4]), pityTries: CROP_PITY_TRIES,
   likeBoost: RESIDENT_LIKE_BOOST, favouriteBoost: FAVOURITE_AMENITY_BOOST,
+  coldWater: percent(WEATHER_RULES.lightsnow.coldWater), windShare: percent(WEATHER_RULES.snowstorm.wind - 1), nightSolar: percent(WEATHER_RULES.longnight.solar),
+  blizzardFloor: WEATHER_RULES.blizzard.above, shelterCells: WEATHER_RULES.blizzard.shelter, floodFloor: WEATHER_RULES.thaw.floor, thawRain: WEATHER_RULES.thaw.rain,
+  hearthWarmth: FESTIVE_MODULES.hearth.warmth, flakeOne: SNOWFLAKE_STEPS.at(-1)[0], flakeTwo: SNOWFLAKE_STEPS[1][0], flakeThree: SNOWFLAKE_STEPS[0][0],
 });
 
 export const HELP_PAGES = [
@@ -193,6 +197,40 @@ export const HELP_PAGES = [
       { id: 'print', heading: 'Printing', text: [
         'Export STL writes the selected pieces or the whole structure as parts packed on 180 mm plates, with pegs so they lock together. Print the fit test coupon first and set the clearance to suit your printer.',
         'Print files leave out drawn-only details such as pipes and lettering.',
+      ] },
+    ],
+  },
+  {
+    id: 'ladder', title: 'The Ladder', event: 'frostline', words: 'frost line winter event rung rungs weather card snow snowflakes warmth heat',
+    sections: [
+      { id: 'climb', heading: 'Climbing the Ladder', text: [
+        'While the Frost Line runs, one rung of the Ladder opens each day. Rungs are winter puzzles, often with festive residents and more residents than a Daily. You find the Ladder on the clipboard on the Frost Line desk.',
+        'Climb them in order: finishing a rung opens the next one that is open by date straight away. Every opened rung stays playable until the event ends, and each player gets the rungs in their own order.',
+      ] },
+      { id: 'rewards', heading: 'Rewards and snowflakes', text: [
+        'A finished rung rewards you like a [[daily#signing|Daily]]: residents apply by happiness and you sign one, there is a Permit Delivery roll and a roll for a winter seed packet. Each rung rewards you once.',
+        'A rung also pays snowflakes: 1 at par ({flakeOne}%), 2 at {flakeTwo}% and 3 at {flakeThree}%, once per rung. Replaying for a better score keeps your best, but pays no more. Snowflakes are counted on the Exchange order form.',
+      ] },
+      { id: 'warmth', heading: 'Warmth', text: [
+        'Warmth spreads from heat sources: a hearth warms cells within {hearthWarmth} cells, a chimney stack and a boiler room further, and the generator room and bathhouse a little. A piece is warm when warmth reaches any of its cells.',
+      ] },
+      { id: 'lightsnow', heading: 'Light snow', text: [
+        'Some residents want a warm home. Wells and rain catchers that are not warm make {coldWater} of their water.',
+      ] },
+      { id: 'snowstorm', heading: 'Snowstorm', text: [
+        'Solar panels are snowed over and make nothing unless they are warm. Wind turbines make {windShare} more.',
+      ] },
+      { id: 'coldsnap', heading: 'Cold snap', text: [
+        'Water lines freeze. A drawn water line carries nothing unless one of its end pieces is warm or one of its bend points sits in a warm cell.',
+      ] },
+      { id: 'longnight', heading: 'Long night', text: [
+        'Solar panels make {nightSolar} of their power. Some residents want a lit outdoor area, and string lights count as a light.',
+      ] },
+      { id: 'blizzard', heading: 'Blizzard', text: [
+        'Every home that reaches above floor {blizzardFloor} is exposed. Its residents need warmth or a snow fence within {shelterCells} cell. Homes at floor {blizzardFloor} or lower are out of the wind.',
+      ] },
+      { id: 'thaw', heading: 'Thaw', text: [
+        'Rain catchers make {thawRain} times their water. Meltwater collects on floor {floodFloor}: residents whose home starts there count it as a hate.',
       ] },
     ],
   },

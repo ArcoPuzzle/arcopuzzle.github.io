@@ -4,6 +4,7 @@ import { FESTIVE_MODULE_IDS } from '../core/festive.js';
 import { WINTER_CROP_IDS } from '../core/crops.js';
 import { cropIcon, cropName } from './garden.js';
 import { badgeSvg, pinLight } from './badgeart.js';
+import { clipboardRows } from './ladderplay.js';
 
 // The Frost Line shelf of magazine files and its desk (Run E1)
 const FADE_MS = 420; // shelf to desk cross-fade
@@ -75,8 +76,46 @@ function deskItem(className, title, index) {
   return item;
 }
 
+// The clipboard: every rung with its state; play(row) for an open or finished one
+export function clipboardList(view, play) {
+  const out = [];
+  if (!view || view.error) return [node('p', 'frost-placeholder', view && view.error === 'closed' ? COPY.ladderClosed : COPY.ladderFailed)];
+  if (view.signedOut) return [node('p', 'frost-placeholder', COPY.ladderSignIn)];
+  if (view.test) out.push(node('p', 'frost-note', COPY.ladderTestNote));
+  const list = node('ol', 'frost-rungs');
+  for (const row of clipboardRows(view.states)) {
+    const item = node('li', `frost-rung is-${row.state}`);
+    item.append(node('span', 'frost-rung-number', row.title), node('span', 'frost-rung-weather', row.weather));
+    if (row.line) item.append(node('span', 'frost-rung-line', row.line));
+    if (row.action) {
+      const button = node('button', 'plain frost-rung-play', row.action);
+      button.type = 'button';
+      button.addEventListener('click', () => play(row));
+      item.append(button);
+    }
+    list.append(item);
+  }
+  out.push(list);
+  return out;
+}
+
+// The order form's count: snowflakes only show here; the explainer the first time
+export function orderLines(view, explain) {
+  const out = [];
+  if (explain) out.push(node('p', 'frost-explainer', COPY.snowflakesExplainer));
+  const count = !view || view.signedOut ? COPY.snowflakesSignIn : view.test ? COPY.snowflakesTest : view.error ? null : String(view.snowflakes || 0);
+  if (count !== null) {
+    const line = node('p', 'frost-flakes');
+    line.append(node('span', 'frost-flakes-label', COPY.snowflakesLabel), node('span', 'frost-flakes-count', count));
+    out.push(line);
+  }
+  out.push(node('p', 'frost-placeholder', COPY.frostExchangeSoon));
+  return out;
+}
+
 // load(): {residents, pieces, crops} or null; reducedMotion(): no fade when true
-export function setupFrostShelf({ load, reducedMotion = () => false }) {
+// ladder: {load() the clipboard's view, play(row), explain() true the first time the order form shows}
+export function setupFrostShelf({ load, reducedMotion = () => false, ladder = null }) {
   const room = node('div', 'frost-room');
   room.hidden = true;
   room.setAttribute('role', 'dialog');
@@ -133,12 +172,15 @@ export function setupFrostShelf({ load, reducedMotion = () => false }) {
   }
 
   // The desk from above: clipboard, order form, contact sheet, seed tin, gift tags and the badge
-  function drawDesk(found) {
+  function drawDesk(found, view = null, explain = false) {
     const items = node('div', 'frost-items');
-    const ladder = deskItem('frost-clipboard', COPY.frostLadderTitle, 0);
-    ladder.append(node('p', 'frost-placeholder', COPY.frostLadderSoon));
+    const clipboard = deskItem('frost-clipboard', COPY.frostLadderTitle, 0);
+    clipboard.append(...(ladder ? clipboardList(view, (row) => {
+      close();
+      ladder.play(row);
+    }) : [node('p', 'frost-placeholder', COPY.frostLadderSoon)]));
     const order = deskItem('frost-order', COPY.frostExchangeTitle, 1);
-    order.append(node('p', 'frost-placeholder', COPY.frostExchangeSoon));
+    order.append(...(ladder ? orderLines(view, explain) : [node('p', 'frost-placeholder', COPY.frostExchangeSoon)]));
     const sheet = deskItem('frost-contact', COPY.frostContactTitle, 2);
     const people = node('ul', 'frost-frames');
     for (const [id, kind] of Object.entries(FESTIVE_RESIDENTS)) people.append(frame(found.residents.has(id), kind.label, found.residents.get(id)));
@@ -167,7 +209,7 @@ export function setupFrostShelf({ load, reducedMotion = () => false }) {
       if (box.width > 0) pinLight(art, Math.min(1, Math.max(0, (event.clientX - box.left) / box.width)), Math.min(1, Math.max(0, (event.clientY - box.top) / box.height)));
     });
     badge.append(art, node('p', 'frost-placeholder', COPY.frostBadgeNote));
-    items.append(ladder, order, sheet, tin, tags, badge);
+    items.append(clipboard, order, sheet, tin, tags, badge);
     const back = node('button', 'plain frost-back', COPY.frostBack);
     back.type = 'button';
     back.addEventListener('click', () => showShelf());
@@ -196,13 +238,9 @@ export function setupFrostShelf({ load, reducedMotion = () => false }) {
   }
 
   async function showDesk() {
-    let data = null;
-    try {
-      data = await load();
-    } catch {
-      data = null;
-    }
-    drawDesk(foundOf(data));
+    const safely = (work) => Promise.resolve().then(work).catch(() => null);
+    const [data, view] = await Promise.all([safely(load), ladder ? safely(() => ladder.load()) : null]);
+    drawDesk(foundOf(data), view || (ladder ? { error: 'failed' } : null), !!ladder && !!view && !view.error && ladder.explain());
     swap(shelf, desk);
   }
 

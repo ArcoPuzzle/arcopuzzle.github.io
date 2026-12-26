@@ -120,6 +120,9 @@ export function createApi(storage, base = apiBase(), puzzleBase = base === API_B
     leaderboard: (puzzleId, { offset = 0, scope = null } = {}) => request('GET', `/leaderboard?${puzzleId ? `puzzle=${encodeURIComponent(puzzleId)}&` : ''}offset=${offset}${scope ? `&scope=${scope}` : ''}`),
     // The event switch and dates; no account needed
     event: () => request('GET', '/event'),
+    // The Frost Line Ladder: this account's rungs, and a finished rung with the browser's own score
+    ladder: () => request('GET', '/ladder'),
+    ladderSubmit: (entry) => request('POST', '/ladder/submit', entry, puzzleBase ? { [PUZZLE_BASE_HEADER]: puzzleBase } : {}),
     profile: (playerId) => request('GET', `/profile?id=${encodeURIComponent(playerId)}`),
     board: (kind, { offset = 0 } = {}) => request('GET', `/boards?kind=${encodeURIComponent(kind)}&offset=${offset}`),
     friends: () => request('GET', '/friends'),

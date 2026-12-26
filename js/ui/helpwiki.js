@@ -15,7 +15,11 @@ function node(tag, className, text) {
 }
 
 // A page by id, or the first page
-export const helpPage = (id) => HELP_PAGES.find((page) => page.id === id) || HELP_PAGES[0];
+// Event pages show only while their event is open (Frost Line)
+let eventPages = false;
+export const showEventPages = (on) => { eventPages = !!on; };
+export const shownPages = () => HELP_PAGES.filter((page) => !page.event || eventPages);
+export const helpPage = (id) => shownPages().find((page) => page.id === id) || HELP_PAGES[0];
 
 // Numbers filled in, links left as markers
 export const helpFill = (text, values = helpValues()) => withArticles(text.replace(/\{(\w+)\}/g, (match, name) => (values[name] === undefined ? match : String(values[name]))));
@@ -44,7 +48,7 @@ export function searchHelp(query) {
   const words = String(query || '').toLowerCase().split(/\s+/).filter(Boolean);
   if (words.join('').length < SEARCH_MIN) return [];
   const found = [];
-  for (const page of HELP_PAGES) {
+  for (const page of shownPages()) {
     for (const section of page.sections) {
       const body = section.text.map(plainOf).join(' ');
       const head = `${page.title} ${section.heading} ${page.words || ''}`.toLowerCase();
@@ -90,7 +94,7 @@ export function openHelp(target = 'start', { opener = null } = {}) {
   contents.setAttribute('aria-label', COPY.helpContents);
   const list = node('ol', 'help-contents-list');
   const tabs = new Map();
-  for (const page of HELP_PAGES) {
+  for (const page of shownPages()) {
     const item = node('li');
     const button = node('button', 'plain help-contents-item', page.title);
     button.type = 'button';

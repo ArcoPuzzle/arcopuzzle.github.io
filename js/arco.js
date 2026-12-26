@@ -19,7 +19,7 @@ import { createCoreSite, POND_VIEW_AZIMUTH_DEG } from './render/coresite.js';
 import { createStrings } from './render/strings.js';
 import { createPicker } from './render/picking.js';
 import { STATE_NORMAL, STATE_SELECTED, STATE_HIGHLIGHT, STATE_GARDEN_FOCUS, STATE_GARDEN_PLOT, STATE_GARDEN_REST, sharedUniforms } from './render/materials.js';
-import { setupGarden } from './ui/garden.js';
+import { setupGarden, cropName } from './ui/garden.js';
 import { setupJournal } from './ui/journal.js';
 import { setupFarmCorner } from './ui/farmcorner.js';
 import { setupTagTips } from './ui/tagtips.js';
@@ -65,6 +65,7 @@ import { streamFrom } from './core/stream.js';
 import { createWaterworks } from './render/waterworks.js';
 import { createNightLights } from './render/nightlights.js';
 import { createParticles } from './render/particles.js';
+import { createWeather } from './render/weatherfx.js';
 import { warmUp } from './render/warmup.js';
 import { growLimits, placeCap } from './core/budget.js';
 import { setupDrawers, setDrawer, storedOpen } from './ui/drawers.js';
@@ -87,7 +88,7 @@ import { GUEST_SCOPE, UNCLAIMED_SCOPE, PLAYER_SETTINGS, scopeOf, scopedKey, sess
 import { setupResidentArchive, visitorsOf } from './ui/residentarchive.js';
 import { setupOwnedArchive } from './ui/ownedarchive.js';
 import { darkenScreen, REVEAL_DARK_MS } from './ui/revealview.js';
-import { setupPuzzle } from './ui/puzzle.js';
+import { setupPuzzle, LADDER_WORLD } from './ui/puzzle.js';
 import { setupScoreTab } from './ui/scoretab.js';
 import { setupResults } from './ui/results.js';
 import { createPuzzleStore } from './core/puzzlestore.js';
@@ -97,13 +98,15 @@ import { oldPowerFor, oneFeedFor } from './core/puzzle.js';
 import { unitScaleFor, NO_SCALE } from './core/units.js';
 import { residentExtras, floorRuleOn, FLOOR_RULES } from './core/residents.js';
 import { createFirstDaily } from './ui/firstdaily.js';
-import { setupHelpButtons, openHelp } from './ui/helpwiki.js';
+import { setupHelpButtons, openHelp, showEventPages } from './ui/helpwiki.js';
 import { useOldFloorWords } from './ui/perktext.js';
 import { uiScale } from './core/uiscale.js';
 import { setupLoadingCard } from './ui/loadingcard.js';
 import { createApi } from './ui/api.js';
-import { loadFrostState, useFrostTest } from './ui/frostevent.js';
+import { loadFrostState, useFrostTest, onFrostChange, frostState } from './ui/frostevent.js';
 import { setupFrostShelf } from './ui/frostshelf.js';
+import { createLadder, openWeatherCard } from './ui/ladderplay.js';
+import { frostOpen } from './core/frostline.js';
 import { createErrorReporter, browserOf } from './core/errorreport.js';
 import { setupRecoveryCodes } from './ui/recoverycode.js';
 import { openFeedback } from './ui/feedback.js';
@@ -1110,6 +1113,16 @@ app.structureListeners.push((result, phase) => {
 query('#physicsToggle').addEventListener('change', refreshParticles);
 toggles.watch('effects', refreshParticles);
 view.onFrame(() => particles.moving());
+// Ladder weather particles: the rung's card, its own setting, never in Drawing or with reduced motion (Run E2)
+const weather = createWeather(view, toggles.light, query('#weatherShade'));
+bindToggle(toggles, query('#weatherToggle'), { id: 'weather', on: true, lightOn: true, remember: true, apply: () => refreshWeather() });
+function refreshWeather() {
+  const card = app.world === LADDER_WORLD && app.puzzle ? app.puzzle.weather || null : null;
+  weather.set(card);
+  weather.setShown(!!card && toggles.get('weather') && !reducedMotion && app.mode === 'puzzle');
+}
+app.modeListeners.push(refreshWeather);
+view.onFrame(() => weather.moving());
 
 // Home resets the view, like a double click on empty space
 window.addEventListener('keydown', (event) => {
@@ -1248,6 +1261,8 @@ let accountDailies = null;
 const dailyDone = () => !!puzzleStore.daily(easternDate()) || (!!accountDailies && accountDailies.lastDaily === easternDate());
 const accountListeners = [];
 function puzzleStats(game) {
+  // A Ladder rung keeps no counts here; snowflakes show only on the Exchange form
+  if (game.kind === LADDER_WORLD) return [];
   if (game.kind === 'infinite') {
     const { played, best } = puzzleStore.infiniteStats();
     return [[COPY.resultsPlayed, played], [COPY.resultsBest, best ? `${best.percent}%` : '0%']];
@@ -1664,6 +1679,11 @@ puzzle.submit.addEventListener('click', () => {
   if (!app.game || !report || !report.valid || report.puzzle !== app.puzzle) return;
   residentPanel.cancel();
   const game = app.game;
+  if (game.kind === LADDER_WORLD) {
+    results.open(report, game, '');
+    sendRung(game, report);
+    return;
+  }
   const saved = game.kind === 'daily' ? puzzleStore.recordDaily(game.date, report.score, game.ranked) : puzzleStore.recordInfinite(game.seed, report.score);
   // Signed in stats wait for the server's answer
   if (game.kind === 'daily' && api.user()) accountDailies = null;
@@ -1673,6 +1693,7 @@ puzzle.submit.addEventListener('click', () => {
   if (game.kind === 'daily') board.post(game, report);
 });
 puzzle.onGame(() => {
+  refreshWeather();
   results.close();
   board.clear();
 });
@@ -1723,13 +1744,62 @@ setupDrawerFit(query('#leftColumn'), ['#residentsDrawer', '#buildDrawer'], { kee
 // Title screen on every fresh load, except profile and boards links
 let afterSignIn = null;
 // The Frost Line shelf and desk: what the Arcology data says the player has found (Run E1)
+// The Ladder (Run E2): rung files from this site's puzzles folder; the test page saves nothing
+const readSiteText = async (path) => {
+  const response = await fetch(new URL(`puzzles/${path}`, document.baseURI));
+  return response.ok ? response.text() : null;
+};
+const ladder = createLadder({ api, readText: readSiteText, today: () => easternDate(), test: frostTestRoute });
+// An open or finished rung from the clipboard: the puzzle tab, the rung's world, then its weather card
+async function playRung(row) {
+  const rungPuzzle = await ladder.rung(row.id).catch(() => null);
+  if (!rungPuzzle) {
+    showToast(COPY.ladderFailed);
+    return;
+  }
+  goTo('daily');
+  puzzle.playGame({ kind: LADDER_WORLD, puzzle: rungPuzzle, rung: row.id, number: row.number, date: null, seed: rungPuzzle.seed, ranked: false });
+  openWeatherCard(rungPuzzle.weather);
+}
+// A finished rung goes to the account; the first finish brings the Tenancy Application
+async function sendRung(game, report) {
+  const fresh = await scorer.call({ kind: 'submission', puzzle: game.puzzle, layout: report.layout }).catch(() => null);
+  const entry = fresh || { layout: report.layout, points: report.score.points, percent: report.score.percent, happiness: {} };
+  const sent = await ladder.submit(game, entry).catch(() => ({ ok: false, error: 'offline' }));
+  if (!results.isOpen()) return;
+  if (!sent.ok) return results.note(sent.error === 'rung-locked' ? COPY.ladderLockedNow : COPY.ladderRefused);
+  if (sent.test) return results.note(COPY.ladderTestSaved);
+  if (!sent.data.first) return results.note(COPY.ladderReplayNote.replace('{points}', String(sent.data.best.points)).replace('{percent}', String(sent.data.best.percent)));
+  results.note(sent.data.seed ? `${COPY.ladderFirstNote} ${COPY.ladderSeedNote.replace('{crop}', cropName(sent.data.seed))}` : COPY.ladderFirstNote);
+  if (sent.data.reward) results.showReward(sent.data.reward, game);
+}
 const frostShelf = setupFrostShelf({
   load: async () => {
     const result = api.user() ? await api.arcology() : null;
     return result && result.ok ? result.data : null;
   },
   reducedMotion: () => reducedMotion,
+  ladder: {
+    load: () => ladder.load(),
+    play: (row) => playRung(row),
+    // The snowflake explainer once per account; signed out and on the test page every time
+    explain() {
+      const user = api.user();
+      if (frostTestRoute || !user) return true;
+      if (user.settings && user.settings.snowflakesSeen === true) return false;
+      api.saveSettings({ snowflakesSeen: true });
+      return true;
+    },
+  },
 });
+// Event pages in the Handbook only while the Frost Line is open
+const showFrostPages = (state) => {
+  const open = frostOpen(state) || !!state.test;
+  showEventPages(open);
+  query('#weatherRow').hidden = !open;
+};
+onFrostChange(showFrostPages);
+showFrostPages(frostState());
 const titleScreen = setupTitleScreen(api, {
   screen: query('#titleScreen'),
   reducedMotion: () => reducedMotion,

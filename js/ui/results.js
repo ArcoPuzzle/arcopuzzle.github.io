@@ -18,6 +18,7 @@ const signed = (value) => (value > 0 ? `+${value}` : String(value));
 
 // Title of the share text, before the share of par
 export function shareTitle(game) {
+  if (game.kind === 'ladder') return `${COPY.resultsShareTitle} ${COPY.ladderShareTitle} ${game.number}`;
   return game.kind === 'daily' ? `${COPY.resultsShareTitle} ${COPY.puzzleDaily} #${dailyNumber(game.date)}` : `${COPY.resultsShareTitle} ${COPY.puzzleInfinite} ${game.seed}`;
 }
 
@@ -25,6 +26,7 @@ const SHARE_DATE = { month: 'short', day: 'numeric', year: 'numeric', timeZone: 
 
 // Title of the short share: the Daily's date, or the Infinite seed
 export function shortShareTitle(game) {
+  if (game.kind === 'ladder') return `${COPY.resultsShareTitle} ${COPY.ladderShareTitle} ${game.number}`;
   return game.kind === 'daily' ? `${COPY.resultsShareTitle} ${COPY.puzzleDaily} ${new Date(`${game.date}T00:00:00Z`).toLocaleDateString('en-US', SHARE_DATE).replace(',', '')}` : `${COPY.resultsShareTitle} ${COPY.puzzleInfinite} ${game.seed}`;
 }
 
@@ -219,6 +221,10 @@ export function setupResults(app, hooks) {
     close,
     refreshStats,
     showReward,
+    // A line under the result, such as what a Ladder submit saved
+    note(text) {
+      status.textContent = text;
+    },
     // A pick or opening elsewhere updates the shown note
     rewardChanged(reward) {
       if (shown && shown.reward && reward && shown.reward.date === reward.date) showReward(reward, shown.game);

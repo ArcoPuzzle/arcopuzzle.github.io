@@ -23,6 +23,7 @@ import { variantKey } from '../core/grid.js';
 import { meshKey } from '../core/amenityfit.js';
 
 const KINDS = ['daily', 'infinite']; // puzzle worlds beside the sandbox
+export const LADDER_WORLD = 'ladder'; // a Frost Line rung, opened from the desk (Run E2)
 const KIND_SETTING = 'arco.puzzle.kind'; // remembered puzzle type
 const SPARE_DELAY_MS = 4000; // wait after boot before making spare puzzles
 const SANDBOX = 'sandbox'; // the Generate world
@@ -116,7 +117,7 @@ export function setupPuzzle(app, hooks) {
   let progress = readProgress();
   function saveProgress() {
     const game = app.game;
-    if (!game || app.showingPar || app.world !== game.kind) return;
+    if (!game || app.showingPar || app.world !== game.kind || game.kind === LADDER_WORLD) return;
     const build = hooks.builder.snapshot();
     const { layout } = layoutOf(build.modules, assignmentsOf(hooks.residents.list()), game.puzzle.site, build.wiring);
     progress = { ...progress, [game.kind]: progressRecord(game, layout) };
@@ -167,7 +168,7 @@ export function setupPuzzle(app, hooks) {
 
   // Info card: date or Infinite, seed, weekday line, description
   function renderIntro() {
-    const kind = kindNow();
+    const kind = app.world === LADDER_WORLD ? LADDER_WORLD : kindNow();
     const game = games.get(kind);
     intro.replaceChildren();
     newButton.hidden = kind !== 'infinite' || loading.has(kind);
@@ -452,8 +453,8 @@ export function setupPuzzle(app, hooks) {
     // Another player signed in or out: their own layouts in progress replace the last player's
     switchPlayer() {
       progress = readProgress();
-      const onShow = KINDS.includes(app.world);
-      for (const kind of KINDS) {
+      const onShow = KINDS.includes(app.world) || app.world === LADDER_WORLD;
+      for (const kind of [...KINDS, LADDER_WORLD]) {
         games.delete(kind);
         parked.delete(kind);
       }
@@ -464,6 +465,18 @@ export function setupPuzzle(app, hooks) {
       if (app.mode === 'puzzle') enter();
       parked.delete(null);
       renderIntro();
+    },
+    // A Ladder rung: its own world, started fresh unless the same rung is already parked
+    playGame(game) {
+      const before = games.get(LADDER_WORLD);
+      games.set(LADDER_WORLD, game);
+      if (!before || before.puzzle.id !== game.puzzle.id || !parked.has(LADDER_WORLD)) {
+        const start = puzzleStart(game.puzzle);
+        parked.set(LADDER_WORLD, { build: startBuild(game.puzzle, start.modules, siteWiring(game.puzzle)), records: start.records, stream: game.puzzle.stream });
+      }
+      if (app.world === LADDER_WORLD && !app.showingPar) apply(LADDER_WORLD);
+      else show(LADDER_WORLD);
+      prepareThumbs(game.puzzle);
     },
     // Back to the player's own layout
     hidePar() {
