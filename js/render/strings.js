@@ -28,6 +28,9 @@ const TARP_OPACITY = 0.9; // tarps let a little light through
 const TARP_LIGHT = 2; // most tarps on weak devices
 const PIPE_TILT_COLORS = { down: 0x5f87a6, side: 0x737d82 }; // pipe tint by cost; climbs are striped
 const PIPE_PLAIN_COLOR = 0x737d82; // every pipe piece with plain lines on
+const PIPE_FROZEN_COLOR = 0xcfe6f5; // a frozen water line on a Cold snap rung: frosted pale blue (Run E3)
+const FROST_RING_MM = [0.35, 1.1]; // frost rings on a frozen pipe: past the pipe, length along it
+const FROST_RING_COLOR = 0xf4f8fb; // frost ring tint
 const ARROW_EVERY_MM = 0.9 * CELL_MM; // flow arrow spacing along a pipe
 const ARROW_MM = [0.75, 1.5]; // flow arrow radius and length, past the pipe
 const ARROW_COLOR = 0xf4f1ea; // flow arrow tint
@@ -118,7 +121,7 @@ export function createStrings(view) {
         const from = points[index - 1];
         const to = points[index];
         if (Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]) < 1e-6) continue;
-        pieces.push([from, to]);
+        pieces.push([from, to, !!string.frozen]);
         if (type !== 'pipe' || light) continue;
         // A gap span hangs from a bracket on each wall, nothing between
         if (spans.has(index - 1)) {
@@ -136,19 +139,36 @@ export function createStrings(view) {
       }
     }
     // Pipe pieces that climb get caution stripes
-    const climbs = type === 'pipe' && !plain ? pieces.filter(([from, to]) => segmentTilt(from, to) === 'up') : [];
-    const level = type === 'pipe' && !plain ? pieces.filter(([from, to]) => segmentTilt(from, to) !== 'up') : pieces;
-    addMesh(tube, looks[type], level.length, (mesh) => level.forEach(([from, to], order) => {
+    // Frozen pipe pieces are never striped: frost covers them
+    const climbs = type === 'pipe' && !plain ? pieces.filter(([from, to, frozen]) => !frozen && segmentTilt(from, to) === 'up') : [];
+    const level = type === 'pipe' && !plain ? pieces.filter(([from, to, frozen]) => frozen || segmentTilt(from, to) !== 'up') : pieces;
+    addMesh(tube, looks[type], level.length, (mesh) => level.forEach(([from, to, frozen], order) => {
       mesh.setMatrixAt(order, tubeMatrix(from, to, radius));
-      if (type === 'pipe') mesh.setColorAt(order, tint.setHex(plain ? PIPE_PLAIN_COLOR : PIPE_TILT_COLORS[segmentTilt(from, to)]));
+      if (type === 'pipe') mesh.setColorAt(order, tint.setHex(frozen ? PIPE_FROZEN_COLOR : plain ? PIPE_PLAIN_COLOR : PIPE_TILT_COLORS[segmentTilt(from, to)]));
     }));
+    // Frost rings along a frozen pipe, so it reads at a glance
+    if (type === 'pipe') {
+      const rings = [];
+      for (const [from, to, frozen] of pieces) {
+        if (!frozen) continue;
+        const length = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
+        for (let at = ARROW_EVERY_MM / 2; at < length; at += ARROW_EVERY_MM) rings.push({ from, to, share: at / length, length });
+      }
+      addMesh(tube, looks[type], rings.length, (mesh) => rings.forEach((ring, order) => {
+        const middle3 = [0, 1, 2].map((axis) => ring.from[axis] + (ring.to[axis] - ring.from[axis]) * ring.share);
+        const step = [0, 1, 2].map((axis) => ((ring.to[axis] - ring.from[axis]) / ring.length) * FROST_RING_MM[1] / 2);
+        mesh.setMatrixAt(order, tubeMatrix(middle3.map((value, axis) => value - step[axis]), middle3.map((value, axis) => value + step[axis]), radius + FROST_RING_MM[0]));
+        mesh.setColorAt(order, tint.setHex(FROST_RING_COLOR));
+      }));
+    }
     addMesh(tube, climbing, climbs.length, (mesh) => climbs.forEach(([from, to], order) => mesh.setMatrixAt(order, tubeMatrix(from, to, radius))));
     // Small arrows show which way the water runs
     if (type === 'pipe' && !light && !plain) {
       const arrows = [];
-      for (const [from, to] of pieces) {
+      for (const [from, to, frozen] of pieces) {
         const length = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
-        if (length < ARROW_MIN_MM) continue;
+        // No water runs in a frozen line
+        if (frozen || length < ARROW_MIN_MM) continue;
         for (let at = ARROW_EVERY_MM / 2; at < length; at += ARROW_EVERY_MM) arrows.push({ from, to, share: at / length, length });
       }
       addMesh(cone, metal, arrows.length, (mesh) => arrows.forEach((arrow, order) => {

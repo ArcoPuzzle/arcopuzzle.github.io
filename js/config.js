@@ -530,7 +530,7 @@ export const FROST_LINE_ON = 'on'; // the setting value that means on
 export const FROST_TEST_HASH = '#winter26-test'; // the one route to the event test page, linked from nowhere
 // Frost Line Ladder (Run E2): weather cards, rung pool, unlocks and snowflakes
 export const WEATHER_CARDS = ['lightsnow', 'snowstorm', 'coldsnap', 'longnight', 'blizzard', 'thaw']; // cards the rung pool uses, in pool order
-export const WEATHER_LATER = ['special']; // slot kept for the Special build card (Run E3)
+export const WEATHER_LATER = []; // slots kept for later cards; Special build came in Run E3
 export const WEATHER_RULES = {
   lightsnow: { mark: 'warm', markShare: 0.34, coldWater: 0.5 }, // a third of residents want warmth; wells and rain catchers make half unless warm
   snowstorm: { coldSolar: 0, wind: 1.5 }, // solar makes nothing unless warm; turbines make half again
@@ -538,12 +538,14 @@ export const WEATHER_RULES = {
   longnight: { solar: 0.5, mark: 'lit', markShare: 0.34 }, // solar makes half; a third of residents want a lit home
   blizzard: { all: { kind: 'want', id: 'sheltered' }, above: 3, shelter: 1 }, // homes reaching above floor 3 need warmth or a snow fence within 1 cell
   thaw: { rain: 2, all: { kind: 'hate', id: 'flood' }, floor: 1 }, // rain catchers make double; a home on floor 1 floods
+  special: {}, // Special build (Run E3): no weather rule, the rung is built around one special module
 }; // draft numbers
 export const WEATHER_TRAY = { lightsnow: ['hearth'], snowstorm: ['hearth'], coldsnap: ['hearth', 'chimneystack'], longnight: ['stringlights'], blizzard: ['hearth', 'snowfence'], thaw: [] }; // draft: festive pieces each card adds to the tray
 export const WEATHER_ROUND = 0.25; // weather-scaled supply rounded down to this
 export const LADDER = { event: 'frostline', folder: 'frostline', index: 'ladder', spare: 5, salt: 'frostline-rung', testAccount: 0 }; // rung files under puzzles/, index file name, spare rungs past one a day, seed prefix, the test page's account
 export const LADDER_ROW = { residents: 5, hates: [1, 2], dream: 0.6, shareRow: 5, rarityWeek: 5 }; // draft: rung size (a Daily has at most 4), par share and rarity as a Saturday
 export const LADDER_FESTIVE_SHARE = [0.4, 1]; // draft: share of a rung's residents who are festive (at least one)
+export const SPECIAL_RUNG = { residents: 8, rerolls: 12, tries: 160, reach: 3, floors: 4, from: '2027-01-03' }; // draft: special build rungs: most residents, seeds tried, placement tries per piece, companion reach in cells, highest z tried, first day one may open
 export const SNOWFLAKE_STEPS = [[150, 3], [125, 2], [100, 1]]; // par percent and the snowflakes it pays, best first
 export const LADDER_SEED_CHANCE = 0.35; // draft: chance a rung brings a winter seed packet at par, scaled by par like a Delivery
 export const LADDER_SEED_TIERS = { 1: 0.65, 2: 0.25, 3: 0.08, 4: 0.02 }; // draft: odds of each winter seed tier: Common, Rare, Top, Legend

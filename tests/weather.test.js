@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { WEATHER_CARDS, WEATHER_RULES, WEATHER_LATER, CELL_MM, STORY_MM } from '../js/config.js';
-import { weatherOf, weatherScale, weatherFx, weatherUnits, frozenLines, thawedWiring, weatherTrait } from '../js/core/weather.js';
+import { weatherOf, weatherScale, weatherFx, weatherUnits, frozenLines, thawedWiring, weatherTrait, markFrozen } from '../js/core/weather.js';
 import { festiveVariant } from '../js/core/festive.js';
 import { normalizeVariant } from '../js/core/catalog.js';
 import { attachFx, fxOf } from '../js/core/fx.js';
@@ -15,11 +15,12 @@ const plain = (family, id, x, y, z = 0) => ({ ...normalizeVariant({ family, fp: 
 const scored = (modules, fx) => attachFx(modules.map((instance) => ({ ...instance })), { fx, rules: { heads: {}, budget: null } });
 const at = (x, y, z) => [(x + 0.5) * CELL_MM, (y + 0.5) * CELL_MM, (z + 0.5) * STORY_MM];
 
-test('six cards play now and the Special build card has its slot kept for later', () => {
+test('six weather cards deal the pool, and the Special build card (Run E3) plays its own rungs', () => {
   assert.deepEqual(WEATHER_CARDS, ['lightsnow', 'snowstorm', 'coldsnap', 'longnight', 'blizzard', 'thaw']);
-  assert.deepEqual(WEATHER_LATER, ['special']);
+  assert.deepEqual(WEATHER_LATER, []);
   for (const card of WEATHER_CARDS) assert.ok(WEATHER_RULES[card], card);
-  assert.equal(weatherOf({ weather: 'special' }), null, 'the later card has no rule yet');
+  assert.equal(weatherOf({ weather: 'special' }), 'special', 'Special build has its card now');
+  assert.deepEqual(weatherFx('special', [plain('solar', 1, 0, 0), plain('well', 2, 1, 0)]), {}, 'and scales no source');
   assert.equal(weatherOf({ date: '2027-01-04' }), null, 'a Daily has no weather');
 });
 
@@ -108,4 +109,20 @@ test('the pool covers every live day plus spares, spread evenly across the cards
   const counts = {};
   for (let index = 0; index < rungCount(); index++) counts[cardOf(index)] = (counts[cardOf(index)] || 0) + 1;
   assert.deepEqual(Object.values(counts), [7, 7, 7, 7, 7, 7]);
+});
+
+test('Cold snap marks its frozen water lines in the scene and leaves the rest alone', () => {
+  const connections = [
+    { type: 'water', a: { module: 'm1', index: 0 }, b: { module: 'm2', index: 1 } },
+    { type: 'water', a: { module: 'm2', index: 2 }, b: { module: 'm3', index: 0 } },
+    { type: 'power', a: { module: 'm1', index: 1 }, b: { module: 'm3', index: 1 } },
+  ];
+  const pipes = [
+    { from: { module: 'm2', index: 1 }, to: { module: 'm1', index: 0 } },
+    { from: { module: 'm2', index: 2 }, to: { module: 'm3', index: 0 } },
+  ];
+  const marked = markFrozen(pipes, connections, [0, 2]);
+  assert.deepEqual(marked.map((pipe) => !!pipe.frozen), [true, false]);
+  assert.equal(markFrozen(pipes, connections, []), pipes);
+  assert.equal(markFrozen(pipes, connections, null), pipes);
 });

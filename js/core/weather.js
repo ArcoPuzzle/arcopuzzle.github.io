@@ -69,3 +69,12 @@ export function weatherTrait(card) {
   if (rule.all.id === 'flood') return { kind: 'hate', trait: { id: 'flood', floor: rule.floor } };
   return null;
 }
+
+// Frozen lines in the scene (Run E3): the drawn pipes of frozen connections, marked by their two ends
+const endKey = (end) => `${end.module}:${end.index}`;
+const endsKey = (first, second) => [endKey(first), endKey(second)].sort().join('|');
+export function markFrozen(pipes, connections, frozen) {
+  if (!Array.isArray(frozen) || frozen.length === 0 || !Array.isArray(connections)) return pipes;
+  const ends = new Set(frozen.map((index) => connections[index]).filter((connection) => connection && connection.type === 'water').map((connection) => endsKey(connection.a, connection.b)));
+  return pipes.map((pipe) => (pipe.from && pipe.to && ends.has(endsKey(pipe.from, pipe.to)) ? { ...pipe, frozen: true } : pipe));
+}

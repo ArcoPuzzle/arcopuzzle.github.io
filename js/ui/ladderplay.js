@@ -13,16 +13,17 @@ const fill = (template, values) => template.replace(/\{(\w+)\}/g, (match, name) 
 const shortDate = (date) => new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', DATE_PARTS);
 
 // A card's rule lines with its numbers from config
-export function weatherLines(card) {
+// special: a Special build rung's module id (Run E3)
+export function weatherLines(card, special = null) {
   const rule = WEATHER_RULES[card] || {};
-  return (COPY.weatherRules[card] || []).map((line) => fill(line, { above: rule.above, shelter: rule.shelter, floor: rule.floor }));
+  return (COPY.weatherRules[card] || []).map((line) => fill(line, { above: rule.above, shelter: rule.shelter, floor: rule.floor, special: special ? COPY.festiveModuleNames[special] || special : undefined }));
 }
 
 // The paper weather card a rung opens with; onStart when it closes
-export function openWeatherCard(card, { onStart = null, opener = null } = {}) {
+export function openWeatherCard(card, { onStart = null, opener = null, special = null } = {}) {
   const sheet = openNoteSheet({
     title: COPY.weatherNames[card] || card,
-    lines: weatherLines(card),
+    lines: weatherLines(card, special),
     link: { label: COPY.weatherCardHandbook, onClick: () => openHelp(`ladder#${card}`) },
     close: COPY.weatherCardStart,
     opener,

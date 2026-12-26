@@ -97,7 +97,12 @@ export function setupPuzzle(app, hooks) {
   app.game = null;
   app.showingPar = false;
 
-  const kindNow = () => query('input[name="puzzleKind"]:checked').value;
+  // The picked kind lives here, so the switch can show neither while a rung is open (Run E3)
+  let pickedKind = 'daily';
+  const kindNow = () => pickedKind;
+  const markKind = () => {
+    for (const input of document.querySelectorAll('input[name="puzzleKind"]')) input.checked = app.world !== LADDER_WORLD && input.value === pickedKind;
+  };
   // Infinite weekday picker: any, or one weekday's difficulty
   const weekPick = query('#puzzleWeek');
   const weekWrap = query('#puzzleWeekWrap');
@@ -128,7 +133,8 @@ export function setupPuzzle(app, hooks) {
     }
   }
   const saved = hooks.readSetting(KIND_SETTING, 'daily');
-  if (KINDS.includes(saved)) query(`input[name="puzzleKind"][value="${saved}"]`).checked = true;
+  if (KINDS.includes(saved)) pickedKind = saved;
+  markKind();
 
   // Worlds other screens keep here, like the Arcology: {puzzle, tray(modules)}
   const externals = new Map();
@@ -227,6 +233,7 @@ export function setupPuzzle(app, hooks) {
   function apply(world, only = null) {
     const state = parked.get(world) || { build: EMPTY_BUILD, records: [], stream: null };
     app.world = world;
+    markKind();
     const external = externals.get(world);
     app.game = external ? null : games.get(world) || null;
     app.puzzle = external ? external.puzzle : app.game ? app.game.puzzle : null;
@@ -387,6 +394,7 @@ export function setupPuzzle(app, hooks) {
   });
   for (const input of document.querySelectorAll('input[name="puzzleKind"]')) {
     input.addEventListener('change', () => {
+      pickedKind = input.value;
       hooks.writeSetting(KIND_SETTING, input.value);
       if (app.mode === 'puzzle') pickKind();
       else renderIntro();

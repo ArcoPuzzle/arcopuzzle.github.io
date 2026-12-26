@@ -3,7 +3,7 @@ import {
   HAPPY_SCORE_START, HAPPY_SCORE_WANT, HAPPY_SCORE_HATE, RENT_DROP_PER_POINT, RENT_FLOOR_PERCENT, RENT_BONUS_PERCENT, PERK_CHANCE,
   OFFER_BASE, DELIVERY_CHANCE, OWNED_CAPS, SYNC_CAPS, SERVICE_RANGE, AMENITY_NEAR_CELLS, PLOT_TYPES, CROP_PITY_TRIES, CROP_CHANCE,
   RESIDENT_LIKE_BOOST, FAVOURITE_AMENITY_BOOST, ARCOLOGY_SLOT_DEMAND, ARCOLOGY_SOURCE_BRICKS, ARCOLOGY_WATER_SUPPLY,
-  WEATHER_RULES, SNOWFLAKE_STEPS, FESTIVE_MODULES,
+  WEATHER_RULES, SNOWFLAKE_STEPS, FESTIVE_MODULES, SPECIAL_BONUS,
 } from '../config.js';
 
 // Help pages as data: each section can later become one tutorial card. All text is draft.
@@ -33,6 +33,7 @@ export const helpValues = () => ({
   coldWater: percent(WEATHER_RULES.lightsnow.coldWater), windShare: percent(WEATHER_RULES.snowstorm.wind - 1), nightSolar: percent(WEATHER_RULES.longnight.solar),
   blizzardFloor: WEATHER_RULES.blizzard.above, shelterCells: WEATHER_RULES.blizzard.shelter, floodFloor: WEATHER_RULES.thaw.floor, thawRain: WEATHER_RULES.thaw.rain,
   hearthWarmth: FESTIVE_MODULES.hearth.warmth, flakeOne: SNOWFLAKE_STEPS.at(-1)[0], flakeTwo: SNOWFLAKE_STEPS[1][0], flakeThree: SNOWFLAKE_STEPS[0][0],
+  specialRunning: POINTS.specialRunning, specialFull: POINTS.specialFull, runningReach: SPECIAL_BONUS.running.reach, runningServes: SPECIAL_BONUS.running.serves, fullReach: SPECIAL_BONUS.full.reach, fullServes: SPECIAL_BONUS.full.serves,
 });
 
 export const HELP_PAGES = [
@@ -231,6 +232,14 @@ export const HELP_PAGES = [
       ] },
       { id: 'thaw', heading: 'Thaw', text: [
         'Rain catchers make {thawRain} times their water. Meltwater collects on floor {floodFloor}: residents whose home starts there count it as a hate.',
+      ] },
+      { id: 'special', heading: 'Special build', text: [
+        'A Special build rung is built around one special module, with its companion pieces in the tray and the residents it needs. Running it scores points, but it takes room and residents that others may want.',
+      ] },
+      { id: 'specials', heading: 'Special modules', text: [
+        'A special module works at three levels. Placed, it is decoration with its Frost Line tag. Running, its core needs are met: it adds {specialRunning} points, residents within {runningReach} cells get a little happier, and the nearest {runningServes} count it as an amenity. Full, its whole chain is met: {specialFull} points, a reach of {fullReach} cells and {fullServes} residents served.',
+        'The card and the inspector list each need as met or missing; hover a need to see the pieces and residents behind it.',
+        'A special module in a finished rung applies like a resident: its chance comes from its level instead of happiness, and par counts as usual. Signing one also brings one companion piece from its Full needs, its starter kit.',
       ] },
     ],
   },

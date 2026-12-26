@@ -95,7 +95,7 @@ export function setupBuild(app, canvas, moduleView, collectionPanel, hooks) {
     const empty = query('#buildEmpty');
     empty.hidden = (emptyText ? list : cards()).length > 0;
     empty.textContent = emptyText || COPY.buildEmpty;
-    renderBuildCards(palette, list, { onPick: (entry) => allowed({ kind: 'pick', key: entry.key }) && pick(entry), onDrag: (entry) => allowed({ kind: 'pick', key: entry.key }) && pick(entry, true), onRefuse: (entry) => refuse(entry.refused), pressedKey: picked ? picked.key : '' });
+    renderBuildCards(palette, list, { onPick: (entry) => allowed({ kind: 'pick', key: entry.key }) && pick(entry), onDrag: (entry) => allowed({ kind: 'pick', key: entry.key }) && pick(entry, true), onRefuse: (entry) => refuse(entry.refused), pressedKey: picked ? picked.key : '', special: hooks.specialOf || null });
   }
 
   // A card that cannot be placed now says why
@@ -489,6 +489,8 @@ export function setupBuild(app, canvas, moduleView, collectionPanel, hooks) {
 
   return {
     grow,
+    // Tray cards drawn again, for a special module's level (Run E3)
+    refreshCards: () => refreshPalette(),
     // Listener gets true while a grow runs
     onGrowing(listener) {
       growListeners.push(listener);

@@ -1,6 +1,8 @@
 import { FAMILIES } from '../core/catalog.js';
 import { footprintSize } from '../core/grid.js';
 import { COPY } from './copy.js';
+import { isSpecial } from '../core/festive.js';
+import { specialBlock } from './specialview.js';
 import { withTip } from './tagtips.js';
 import { floorOf, topFloorOf } from '../core/residents.js';
 import { confirmAt } from './confirm.js';
@@ -130,7 +132,8 @@ function pressable(card, onPress) {
 
 // Build drawer cards: entries carry count (Infinity in the sandbox)
 // Arcology entries may carry countLabel (Bricks in place of a count), note, and refused (why it cannot go now)
-export function renderBuildCards(list, entries, { onPick, onDrag, onRefuse = null, pressedKey = '' }) {
+// special(entry): a Frost Line special's judged state and hover for its card, or null (Run E3)
+export function renderBuildCards(list, entries, { onPick, onDrag, onRefuse = null, pressedKey = '', special = null }) {
   list.replaceChildren();
   for (const entry of entries) {
     const { card, family } = cardShell(entry);
@@ -157,6 +160,9 @@ export function renderBuildCards(list, entries, { onPick, onDrag, onRefuse = nul
       card.append(lock);
       card.title = entry.locked;
     }
+    // A special module: its level and needs, compact
+    const own = special && isSpecial(entry.variant.fv) ? special(entry) : null;
+    if (own) card.append(specialBlock(own.special, { hover: own.hover, compact: true }));
     // A returned site piece still off the plinth shows its demolition cost
     if (entry.site > 0) card.append(withTip(node('span', 'card-site', COPY.siteCard), COPY.tagTips.siteCard));
     // A locked card stays readable and says nothing on press: its tooltip tells when it opens

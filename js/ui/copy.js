@@ -687,6 +687,22 @@ export const COPY = {
   frostRewardMilk: `The Pool of Milk brought a festive ${DELIVERY}. It is in your Collection.`,
   seedPacketNote: 'There was a seed packet in the box: {crop}. It is in your seed tin.', // draft (Run E1)
   frostRewardFull: 'Your Collection was full, so the festive extra could not be added.',
+  // Frost Line special modules (Run E3, draft)
+  specialTitle: 'Special module', // draft
+  specialLevels: { placed: 'Placed', running: 'Running', full: 'Full' }, // draft
+  specialLevelTips: { placed: 'Decoration with its Frost Line tag.', running: 'Its core needs are met.', full: 'The whole chain is met.' }, // draft
+  specialRunningNeeds: 'Running needs', // draft
+  specialFullNeeds: 'Full needs', // draft
+  specialNotPlaced: 'Not placed', // draft
+  specialBonus: '{level}: residents within {reach} cells get +{happy} happiness; the nearest {serves} count it as {group}.', // draft
+  specialGroups: { leisure: 'a leisure amenity', social: 'a social amenity', park: 'a playground', lookout: 'a lookout' }, // draft
+  specialNeeds: {
+    power: 'Power', water: 'Water', lit: 'A light reaches it', warm: 'Warmth from a heat source', cold: 'No heat source in range', snow: 'Snow within {cells} cells',
+    edge: 'On the plinth edge', nolights: 'No festive lights within {cells} cells', floor: 'Floor {floor} or higher', near: '{piece} within {cells} cells',
+    crowd: '{count} residents living within {cells} cells', inside: 'A {kind} living inside', kind: 'A {kind} living in it or within {cells} cells', grows: '{crop} growing in it', planted: '{crop} growing within {cells} cells',
+  }, // draft
+  specialMet: 'Met', // draft
+  specialMissing: 'Missing', // draft
   boardTitle: "Today's board",
   boardYou: 'You: #{rank} of {total}',
   boardEmpty: 'No results yet.',
@@ -1358,6 +1374,7 @@ export const COPY = {
   reasons: {
     'no-home': 'Not placed yet.',
     'perk-served': 'A neighbour stands in for it.',
+    'special-served': 'A special module nearby stands in for it.', // draft (Run E3)
     'sun-terrace': 'A sun terrace next door.',
     'perk-met': 'Done.',
     'perk-unmet': 'Not done.',
@@ -1610,7 +1627,7 @@ export const COPY = {
   weatherCardStart: 'Start the rung',
   weatherCardHandbook: 'Weather cards in the Handbook',
   weatherCardKicker: 'Weather card',
-  weatherNames: { lightsnow: 'Light snow', snowstorm: 'Snowstorm', coldsnap: 'Cold snap', longnight: 'Long night', blizzard: 'Blizzard', thaw: 'Thaw' },
+  weatherNames: { lightsnow: 'Light snow', snowstorm: 'Snowstorm', coldsnap: 'Cold snap', longnight: 'Long night', blizzard: 'Blizzard', thaw: 'Thaw', special: 'Special build' },
   weatherRules: {
     lightsnow: ['Some residents want a warm home.', 'Wells and rain catchers make half their water unless they are warm.'],
     snowstorm: ['Solar panels are snowed over and make nothing unless they are warm.', 'Wind turbines make half again.'],
@@ -1618,6 +1635,7 @@ export const COPY = {
     longnight: ['Solar panels make half their power.', 'Some residents want a lit outdoor area. String lights count.'],
     blizzard: ['Homes that reach above floor {above} are exposed.', 'Their residents need warmth or a snow fence within {shelter} cell.'],
     thaw: ['Rain catchers make double.', 'Meltwater collects on floor {floor}: residents there hate it.'],
+    special: ['This rung is built around one special module: {special}.', 'Running it scores points and helps its neighbours, but it needs room, pieces and residents of its own. You may not please everyone.'], // draft (Run E3)
   },
   snowflakesLabel: 'Snowflakes',
   snowflakesTest: 'Unlimited on the test page',
@@ -1851,6 +1869,11 @@ export const COPY = {
   applicationPrint: 'Each line shows the chance a resident agrees to move in: their base chance, plus happiness and any Arcology perks, times your score against par. Results are final and kept on file. One resident may move in per Daily; the rest lapse at midnight Eastern.', // draft
   applicationBase: 'Base {value}', // draft
   applicationHappy: '+ happiness {value}', // draft
+  applicationLevel: '+ {level} {value}', // draft (Run E3): a special module's level on the form
+  specialFormMark: 'FL', // draft: the mark in a special module's portrait box on the form
+  specialSigned: '{name} is in your Collection, with its starter kit: {kit}.', // draft
+  specialDelivered: 'Delivered', // draft
+  specialKitSeed: 'a {crop} seed packet', // draft
   applicationPerk: '+ perks {value}', // draft
   applicationPerkNamed: '+ {name} {value}', // draft: one perk's luck on the form
   applicationApproved: 'Approved', // draft

@@ -29,6 +29,8 @@ import { createBedClutter } from './render/bedclutter.js';
 import { createHydroLights } from './render/hydrolights.js';
 import { bridgeBeds, withBridgeFields } from './core/archbridge.js';
 import { isPlot, basicPlotOf } from './core/plots.js';
+import { markFrozen } from './core/weather.js';
+import { isSpecial } from './core/festive.js';
 import * as THREE from '../vendor/three/three.module.min.js';
 import { setupLines } from './ui/lines.js';
 import { withCut, cutLine } from './core/wiring.js';
@@ -352,6 +354,8 @@ const occupantsOf = (id) => residents.list().filter((record) => record.home === 
 });
 // Residents a piece makes hate a line, by name
 const hatedBy = (id) => residents.list().filter((record) => record.home !== null && effectHates(residents.evaluation(record.id)).some((group) => group.triggered && group.modules.includes(id))).map((record) => record.name);
+// A selected special module's level and needs from the last score, or its needs alone (Run E3)
+const specialStateOf = (variant) => (isSpecial(variant.fv) ? (app.specials || []).find((special) => special.id === variant.id) || { fv: variant.fv } : null);
 function showInspector() {
   const selected = selectedModule();
   const preview = !selected && previewEntry && arcology && app.mode === 'arcology' ? arcology.previewOf(previewEntry.variant) : null;
@@ -359,7 +363,7 @@ function showInspector() {
   const serveHover = (id) => { for (const instance of app.structure ? app.structure.modules : []) modules.setState(instance.id, instance.id === id ? STATE_HIGHLIGHT : app.selection.includes(instance.id) ? STATE_SELECTED : STATE_NORMAL); };
   // Range N cells while hovered: the range shape round the selected amenity, like a resident's ranges
   const rangeHover = (cells) => traitHighlight.set(cells && selected ? rangeFocus(selected, cells) : null);
-  inspector.render({ units: unitsNow(), wanted: wantedNow(), anchored: !!selected && app.mode === 'puzzle' && builder.isLocked(selected.id), site: !!selected && app.mode === 'puzzle' && !!app.puzzle && app.puzzle.site.some((instance) => instance.id === selected.id), structure: app.structure, checks: app.checks, flows: app.analysis && app.analysis.flows, walking: app.analysis && app.analysis.walking, lights: app.analysis && app.analysis.lights, printOf, socketsOf, fit: app.fit, wire: app.mode === 'generate' || app.mode === 'puzzle' ? wireHooks : null, bricks: arcology ? arcology.bricksOf(selected) : null, pieceLines: arcology ? arcology.pieceLines(selected) : null, serveHover, rangeHover, preview, plotBlock: garden && arcology && arcology.here() ? garden.block : null, play: playing(), arcology: app.mode === 'arcology', isPlot: (id) => !!app.structure && app.structure.modules.some((instance) => instance.id === id && isPlot(instance)), occupantsOf, hatedBy, counts: arcology && app.mode === 'arcology' ? arcology.counts() : null, printDrawer: query('#printDrawer') }, selected);
+  inspector.render({ specialOf: specialStateOf, specialHover: (focus) => showFocus(focus), units: unitsNow(), wanted: wantedNow(), anchored: !!selected && app.mode === 'puzzle' && builder.isLocked(selected.id), site: !!selected && app.mode === 'puzzle' && !!app.puzzle && app.puzzle.site.some((instance) => instance.id === selected.id), structure: app.structure, checks: app.checks, flows: app.analysis && app.analysis.flows, walking: app.analysis && app.analysis.walking, lights: app.analysis && app.analysis.lights, printOf, socketsOf, fit: app.fit, wire: app.mode === 'generate' || app.mode === 'puzzle' ? wireHooks : null, bricks: arcology ? arcology.bricksOf(selected) : null, pieceLines: arcology ? arcology.pieceLines(selected) : null, serveHover, rangeHover, preview, plotBlock: garden && arcology && arcology.here() ? garden.block : null, play: playing(), arcology: app.mode === 'arcology', isPlot: (id) => !!app.structure && app.structure.modules.some((instance) => instance.id === id && isPlot(instance)), occupantsOf, hatedBy, counts: arcology && app.mode === 'arcology' ? arcology.counts() : null, printDrawer: query('#printDrawer') }, selected);
   query('#saveModule').disabled = !selected || !!selected.hub;
   // Arcology: Save skin and Place another are for basic pieces only
   const ownedHere = app.mode === 'arcology' && !!selected && !selected.hub && !isBasicPiece(selected);
@@ -572,6 +576,8 @@ const builder = setupBuild(app, canvas, modules, collectionPanel, {
   moved: (id, instance) => residents.follow(id, instance),
   rewire: () => rewire(),
   allow: (action) => !app.tutorial || app.tutorial.allow(action),
+  // A special module's card: the placed one's level and needs, else its needs alone (Run E3)
+  specialOf: (entry) => ({ special: (app.specials || []).find((special) => special.fv === entry.variant.fv) || { fv: entry.variant.fv }, hover: (focus) => showFocus(focus) }),
 });
 setupSlideovers(app);
 const growTool = setupGrowTool(app, canvas, { pointAt: (event, back) => picker.pointAt(event, back), zone: createZone(view), builder });
@@ -702,13 +708,26 @@ function stemOf(port) {
   return stemCache.stems.get(key);
 }
 
+// Special module levels and frozen lines from the last score (Run E3); cards, inspector and lines follow a change
+function showSpecials(specials, frozen) {
+  const before = JSON.stringify([app.specials || [], app.frozenLines || []]);
+  app.specials = specials;
+  app.frozenLines = frozen;
+  if (JSON.stringify([specials, frozen]) === before) return;
+  builder.refreshCards();
+  showInspector();
+  refreshFlows();
+}
+
 // Strings show on a finished, still structure only
 function refreshFlows() {
   const still = app.structure && builtResult === app.structure && app.analysis && app.analysis.flows;
   const services = still ? app.analysis.flows.services : null;
   const { pipes, wires, lines, sheets, laundry, tarps } = services || {};
   const tipped = (list) => (list || []).map((string) => tipEnds(string, stemOf));
-  strings.set(services ? { pipes: tipped(pipes), wires: tipped(wires), lines: tipped(lines), sheets, laundry, tarps } : {}, toggles.light, plainLines());
+  // Cold snap: frozen water lines look frosted
+  const frosted = markFrozen(pipes || [], app.frozenLines && app.frozenLines.length > 0 ? builder.wiring().connections : [], app.frozenLines);
+  strings.set(services ? { pipes: tipped(frosted), wires: tipped(wires), lines: tipped(lines), sheets, laundry, tarps } : {}, toggles.light, plainLines());
   strings.setShown(linesShown() && app.mode !== 'drawing' && !query('#physicsToggle').checked);
 }
 bindToggle(toggles, query('#flowsToggle'), { id: 'flows', on: false, remember: false });
@@ -808,7 +827,11 @@ async function scoreResidents(payload) {
   const hatesBack = (hates) => hates.map((hate) => (hate.modules ? { ...hate, modules: hate.modules.map(back) } : hate));
   const evaluations = report.evaluations.map((entry) => ({ ...entry, home: back(entry.home), hates: entry.hates ? hatesBack(entry.hates) : entry.hates }));
   const details = Object.fromEntries(Object.entries(report.details || {}).map(([problem, detail]) => [problem, detail.module !== undefined ? { ...detail, module: back(detail.module) } : detail]));
-  return { ...report, details, puzzle, layout, evaluations, previews, points: report.score ? report.score.points : 0, raw: report.score ? report.score.raw : 0 };
+  // Special module levels and the frozen lines, in scene ids (Run E3)
+  const needBack = (need) => ({ ...need, modules: (need.modules || []).map(back) });
+  const specials = (report.specials || []).map((special) => ({ ...special, id: back(special.id), running: special.running.map(needBack), full: special.full.map(needBack) }));
+  showSpecials(specials, report.frozen || []);
+  return { ...report, details, puzzle, layout, evaluations, previews, specials, points: report.score ? report.score.points : 0, raw: report.score ? report.score.raw : 0 };
 }
 // The Arcology's homes take wards and packed rooms
 const fitsHome = (instance, occupants) => (arcology ? arcology.fits(instance, occupants) : null);
@@ -1760,7 +1783,7 @@ async function playRung(row) {
   // The rung goes on show first, so the Puzzle tab keeps it and loads no Daily
   puzzle.playGame({ kind: LADDER_WORLD, puzzle: rungPuzzle, rung: row.id, number: row.number, date: null, seed: rungPuzzle.seed, ranked: false });
   goTo('puzzle');
-  openWeatherCard(rungPuzzle.weather);
+  openWeatherCard(rungPuzzle.weather, { special: rungPuzzle.special ? rungPuzzle.special.fv : null });
 }
 // A finished rung goes to the account; the first finish brings the Tenancy Application
 async function sendRung(game, report) {

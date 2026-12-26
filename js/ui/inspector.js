@@ -23,6 +23,7 @@ import { powerRole } from '../core/power.js';
 import { NO_SCALE, shownUnits, exactUnits } from '../core/units.js';
 import { wantedSupply } from '../core/residents.js';
 import { serveBar, amenityBlock, functionRow } from './servebar.js';
+import { specialBlock } from './specialview.js';
 
 const PASS_COPY = { [PT_POWER]: 'passPower', [PT_WATER]: 'passWater' }; // copy key per pass-through kind
 
@@ -707,6 +708,9 @@ export function createInspector(body, prefix = 'arco.inspector', { fresh = () =>
     // Arcology function, boost and service lines; an unmet requirement in red
     for (const line of (state.pieceLines || []).filter((item) => !item.amenity)) top.append(fnLine(line, state.serveHover));
     body.append(top);
+    // A Frost Line special module: its level, needs and bonuses, each need lit on hover (Run E3)
+    const special = state.specialOf ? state.specialOf(variant) : null;
+    if (special) section(COPY.specialTitle).append(specialBlock(special, { hover: state.specialHover || null }));
     // An amenity's Service, Function and Output sections sit under the header
     for (const line of (state.pieceLines || []).filter((item) => item.amenity)) body.append(fnLine(line, state.serveHover, state.rangeHover));
     const plot = state.plotBlock ? state.plotBlock(variant) : null;

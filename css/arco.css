@@ -2109,3 +2109,19 @@ body.is-garden .farm-corner { right: calc(var(--gap) + var(--book-drawer-width) 
 .weather-shade[hidden] { display: none; }
 .time-weather { margin-top: 8px; font-size: 13px; }
 .time-weather[hidden] { display: none; }
+
+/* Frost Line special modules: level and needs on the tray card and in the inspector (Run E3) */
+.special-block { display: grid; gap: 4px; margin-top: 4px; font-size: 12px; }
+.special-level { margin: 0; }
+.special-chip { display: inline-block; padding: 1px 6px; border: 1px solid #3d6f99; border-radius: 3px; font: 600 12px/1.5 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: #3d6f99; }
+.special-chip.is-running { background: #e6f0f8; }
+.special-chip.is-full { background: #3d6f99; color: #fff; }
+.special-needs-title { margin: 2px 0 0; font: 600 12px/1.4 var(--font-mono); color: var(--ink-soft); }
+.special-needs { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.special-need { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+.special-need[tabindex] { cursor: default; }
+.special-need[tabindex]:hover, .special-need[tabindex]:focus-visible { background: #eef4f9; outline: none; }
+.special-bonus { margin: 2px 0 0; color: var(--ink-soft); }
+.special-bonus.is-now { color: var(--ink); }
+.special-block.is-compact { font-size: 12px; }
+.special-block.is-compact .chip { padding: 0 4px; }
