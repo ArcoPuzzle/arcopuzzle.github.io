@@ -533,6 +533,8 @@ export const FROST_LINE = { id: 'frostline', start: FROST_LINE_START, end: daysA
 export const FROST_LINE_SETTING = 'FROST_LINE'; // Worker setting: 'on' switches the event on; unset or anything else is off
 export const FROST_LINE_ON = 'on'; // the setting value that means on
 export const FROST_TEST_HASH = '#winter26-test'; // the one route to the event test page, linked from nowhere
+export const DESK_ITEMS = ['ladder', 'badge', 'gifts', 'exchange', 'contact', 'tin']; // things on the Frost Line desk, wrapped until first opened (Run FL2)
+export const deskSetting = (id) => `desk.${id}`; // account setting that keeps an item unwrapped
 // Frost Line Ladder (Run E2): weather cards, rung pool, unlocks and snowflakes
 export const WEATHER_CARDS = ['lightsnow', 'snowstorm', 'coldsnap', 'longnight', 'blizzard', 'thaw']; // cards the rung pool uses, in pool order
 export const WEATHER_LATER = []; // slots kept for later cards; Special build came in Run E3

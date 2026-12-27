@@ -26,7 +26,7 @@ import { ADD_RESULT_SQL, rebuildStatsSql, STATS_SQL, RECENT_SQL, BADGES_SQL, bad
 import { formatPlayerId, parsePlayerId } from '../../js/core/playerid.js';
 import { isAdmin, seenDue, SEEN_SQL, ACTIVE_DAY_SQL, overview, players, player } from './admin.js';
 import { bridgeTrialTray } from '../../js/core/bridgerest.js';
-import { PUZZLE_BASE_HEADER, OLD_FLOOR_SETTING, FROST_LINE_SETTING, FROST_LINE, LADDER, SNOW_MACHINE } from '../../js/config.js';
+import { PUZZLE_BASE_HEADER, OLD_FLOOR_SETTING, FROST_LINE_SETTING, FROST_LINE, LADDER, SNOW_MACHINE, DESK_ITEMS, deskSetting } from '../../js/config.js';
 import { ladderRolls, ladderKey, LADDER_KEY, isSpecialChoice } from '../../js/core/ladderrewards.js';
 import { withoutWeather, rungFlakes } from '../../js/core/ladder.js';
 import { LADDER_DONE_SQL, LADDER_ROW_SQL, LADDER_FIRST_SQL, LADDER_BEST_SQL, SNOWFLAKES_ADD_SQL, SNOWFLAKES_SQL, poolIds, parseRung, accountLadder, rungOpen, rescoreRung, indexPath, rungPath, RUNG_ID_TEXT, rungSpecials } from './ladder.js';
@@ -315,7 +315,7 @@ async function deleteAccount(request, env) {
 
 // How to play seen on the account
 // Game settings on the account: known names only, each true or false
-const ACCOUNT_SETTINGS = ['onscreenControls', 'firstDailySeen', 'snowflakesSeen']; // settings the account keeps
+const ACCOUNT_SETTINGS = ['onscreenControls', 'firstDailySeen', 'snowflakesSeen', ...DESK_ITEMS.map(deskSetting)]; // settings the account keeps
 function settingsOf(text) {
   try {
     const stored = text ? JSON.parse(text) : {};
@@ -447,8 +447,6 @@ async function submit(request, env) {
       ...(date === today(env) ? [env.DB.prepare(ADD_RESULT_SQL).bind(user.id, date, kept.percent, dayBefore(date))] : rebuildStatsSql([user.id]).split(';\n').map((sql) => env.DB.prepare(sql))),
       env.DB.prepare('INSERT INTO daily_rewards (user_id, puzzle_date, puzzle_id, seed, percent, happiness, rolls, offers, granted, expires) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)')
         .bind(user.id, date, puzzleId, seed, kept.percent, JSON.stringify(cleanHappy), JSON.stringify(rolls), JSON.stringify(offerRecords(puzzle, rolls, layout)), now.getTime(), expires),
-      // Playing while the Frost Line is live earns its badge, once
-      ...(frostLiveToday(env) ? [env.DB.prepare(GRANT_BADGE_SQL).bind(user.id, now.getTime(), FROST_BADGE)] : []),
     ]);
     const granted = await grantDelivery(env, user.id, date, rolls, now.getTime());
     const frost = await grantFrost(env, user.id, date, rolls, now.getTime());
@@ -466,7 +464,10 @@ async function loadSiteFile(env, path, request) {
 }
 
 // The Ladder is open while the Frost Line is live and through its grace week
-const TOOK_PART_SQL = 'SELECT (EXISTS (SELECT 1 FROM user_badges WHERE user_id = ?1 AND badge_id = ?2) OR EXISTS (SELECT 1 FROM ladder_results WHERE user_id = ?1 AND event = ?3)) AS took';
+// A badge, a rung, or a ranked Daily dated inside the event
+const TOOK_PART_SQL = `SELECT EXISTS (SELECT 1 FROM user_badges WHERE user_id = ?1 AND badge_id = ?2) AS claimed,
+  (EXISTS (SELECT 1 FROM ladder_results WHERE user_id = ?1 AND event = ?3) OR EXISTS (SELECT 1 FROM results WHERE user_id = ?1 AND ranked = 1 AND puzzle_date BETWEEN ?4 AND ?5)) AS played`;
+const tookPart = (env, userId) => env.DB.prepare(TOOK_PART_SQL).bind(userId, FROST_BADGE, LADDER.event, FROST_LINE.start, FROST_LINE.end).first();
 const ladderOpenNow = (env) => [PHASES.live, PHASES.grace].includes(frostPhase(today(env), frostOn(env)));
 
 // The pool from its index and this account's rungs
@@ -483,8 +484,31 @@ async function readEvent(request, env) {
   const view = eventView(frostOn(env), today(env));
   if (view.phase !== PHASES.ended) return { status: 200, body: view };
   const user = await sessionUser(request, env);
-  const row = user ? await env.DB.prepare(TOOK_PART_SQL).bind(user.id, FROST_BADGE, LADDER.event).first() : null;
-  return { status: 200, body: { ...view, ...(row && row.took ? { tookPart: true } : {}) } };
+  const row = user ? await tookPart(env, user.id) : null;
+  return { status: 200, body: { ...view, ...(row && (row.claimed || row.played) ? { tookPart: true } : {}) } };
+}
+
+// The desk's badge: claimed, or ready for anyone who played a Daily or a rung during the event (Run FL2)
+async function readFrostBadge(request, env) {
+  const user = await needUser(request, env);
+  if (!frostOn(env)) throw new Refusal(403, 'event-closed');
+  const row = await tookPart(env, user.id);
+  return { status: 200, body: { claimed: !!row.claimed, ready: !!row.played } };
+}
+
+async function claimFrostBadge(request, env) {
+  const user = await needUser(request, env);
+  if (!frostOn(env)) throw new Refusal(403, 'event-closed');
+  const row = await tookPart(env, user.id);
+  if (!row.claimed && !row.played) throw new Refusal(409, 'not-earned');
+  if (!row.claimed) await env.DB.prepare(GRANT_BADGE_SQL).bind(user.id, nowOf(env).getTime(), FROST_BADGE).run();
+  return { status: row.claimed ? 200 : 201, body: { claimed: true, ready: true } };
+}
+
+// Beta file counts (Run FL2): accounts and ranked Dailies, nothing about anyone
+async function betaStats(request, env) {
+  const row = await env.DB.prepare('SELECT (SELECT COUNT(*) FROM users) AS players, (SELECT COUNT(*) FROM results WHERE ranked = 1 AND verified >= 0) AS dailies').first();
+  return { status: 200, body: { players: row.players, dailies: row.dailies } };
 }
 
 // After the event the clipboard keeps the finished rungs, read only
@@ -1297,6 +1321,9 @@ const ROUTES = {
   'GET /admin/player': adminPlayer,
   'GET /health': async () => ({ status: 200, body: { ok: true } }),
   'GET /event': readEvent,
+  'GET /beta': betaStats,
+  'GET /frost/badge': readFrostBadge,
+  'POST /frost/badge': claimFrostBadge,
   'GET /ladder': readLadder,
   'POST /ladder/submit': submitRung,
   'GET /exchange': readExchange,

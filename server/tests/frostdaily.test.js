@@ -66,7 +66,7 @@ async function submitAs(env, date, layout, puzzle) {
   const own = scorePuzzleLayout(puzzle, layout);
   const happiness = Object.fromEntries(puzzle.residents.map((resident) => [resident.id, 5]));
   const body = { puzzleId: puzzle.id, layout, points: own.score.points, percent: percentOf(own.score.points, puzzle.par.points), happiness };
-  return { result: await servePuzzles(() => call(env, 'POST', '/submit', { token: player.token, body })), own };
+  return { token: player.token, result: await servePuzzles(() => call(env, 'POST', '/submit', { token: player.token, body })), own };
 }
 
 const count = (env, sql) => env.DB.db.prepare(sql).get().count;
@@ -122,21 +122,42 @@ test('not placing it: no festive roll, same score as the plain Daily; switch off
   assert.equal(normal.result.body.reward.frost, undefined, 'switch off: exactly as now');
 });
 
-test('the Frost Line badge: granted for a Daily played while the event is live, never with the switch off or outside its dates', async () => {
-  const badgeOf = (env) => count(env, "SELECT COUNT(*) AS count FROM user_badges WHERE badge_id = 'frost-line'");
+test('the Frost Line badge: claimed on the desk by anyone who played a Daily while the event runs, once (Run FL2)', async () => {
+  const badges = (env) => count(env, "SELECT COUNT(*) AS count FROM user_badges WHERE badge_id = 'frost-line'");
   const date = firstWith('cookies');
   const plain = read(date);
   const on = makeEnv(date, true);
-  await submitAs(on, date, plain.par.layout, withFestivePiece(plain, true));
-  assert.equal(badgeOf(on), 1, 'granted once, festive piece or not');
+  const idle = (await call(on, 'POST', '/signup', { body: { username: 'idleplayer', password: PASSWORD } })).body.token;
+  assert.deepEqual((await call(on, 'GET', '/frost/badge', { token: idle })).body, { claimed: false, ready: false });
+  const early = await call(on, 'POST', '/frost/badge', { token: idle, body: {} });
+  assert.deepEqual([early.status, early.body.error], [409, 'not-earned']);
+  assert.equal((await call(on, 'POST', '/frost/badge', { body: {} })).status, 401, 'signed out');
+  const { token } = await submitAs(on, date, plain.par.layout, withFestivePiece(plain, true));
+  assert.equal(badges(on), 0, 'a Daily alone grants nothing now');
+  assert.deepEqual((await call(on, 'GET', '/frost/badge', { token })).body, { claimed: false, ready: true });
+  assert.equal((await call(on, 'POST', '/frost/badge', { token, body: {} })).status, 201);
+  assert.equal((await call(on, 'POST', '/frost/badge', { token, body: {} })).status, 200, 'a second claim changes nothing');
+  assert.equal(badges(on), 1);
+  assert.deepEqual((await call(on, 'GET', '/frost/badge', { token })).body, { claimed: true, ready: true });
   const style = on.DB.db.prepare("SELECT style, art FROM badges WHERE id = 'frost-line'").get();
   assert.deepEqual([style.style, style.art], ['pin', 'frost-line']);
   const off = makeEnv(date, false);
-  await submitAs(off, date, plain.par.layout, plain);
-  assert.equal(badgeOf(off), 0, 'switch off');
-  const early = '2026-12-26';
-  const before = makeEnv(early, true);
-  const ahead = read(early);
-  await submitAs(before, early, ahead.par.layout, ahead);
-  assert.equal(badgeOf(before), 0, 'before the event starts');
+  const played = await submitAs(off, date, plain.par.layout, plain);
+  assert.equal((await call(off, 'POST', '/frost/badge', { token: played.token, body: {} })).body.error, 'event-closed', 'switch off');
+  const before = '2026-12-26';
+  const ahead = makeEnv(before, true);
+  const own = await submitAs(ahead, before, read(before).par.layout, read(before));
+  assert.equal((await call(ahead, 'POST', '/frost/badge', { token: own.token, body: {} })).body.error, 'not-earned', 'a Daily before the event');
+});
+
+test('the Beta file counts players and ranked Dailies; the desk keeps its unwrapped items on the account', async () => {
+  const date = firstWith('cookies');
+  const plain = read(date);
+  const env = makeEnv(date, true);
+  const { token } = await submitAs(env, date, plain.par.layout, withFestivePiece(plain, true));
+  assert.deepEqual((await call(env, 'GET', '/beta', {})).body, { players: 1, dailies: 1 });
+  const kept = await call(env, 'POST', '/account/settings', { token, body: { settings: { 'desk.ladder': true, 'desk.tin': true } } });
+  assert.equal(kept.status, 200);
+  assert.deepEqual(kept.body.user.settings, { 'desk.ladder': true, 'desk.tin': true });
+  assert.equal((await call(env, 'POST', '/account/settings', { token, body: { settings: { 'desk.lamp': true } } })).status, 400, 'known items only');
 });
