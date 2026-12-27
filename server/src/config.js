@@ -72,3 +72,10 @@ export {
   RESIDENT_LIKE_CHANCE, RESIDENT_LIKE_TIERS, RESIDENT_LIKE_BOOST,
 } from '../../js/config.js';
 export const VISITOR_SOURCES = ['infinite', 'sandbox']; // synced residents that stay visitors; Daily ones are owned
+
+export const ADMIN_PLAYER_ID = 2; // the only account the admin routes answer (#000-002)
+export const ADMIN_PAGE_SIZE = 50; // accounts per admin list page
+export const ADMIN_DAYS = 30; // days in the admin per-day series
+export const ADMIN_PLAYER_DAILIES = 60; // newest Dailies listed on an admin player page
+export const LAST_SEEN_STEP_MS = 900000; // last seen is written at most this often per account
+export const RETURN_WINDOW_DAYS = 7; // a returning player came back within this many days

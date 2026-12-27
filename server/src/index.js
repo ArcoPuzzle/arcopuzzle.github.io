@@ -24,6 +24,7 @@ import { lightProblems, rescoreDaily } from './checks.js';
 import { planSync, itemView, SYNCED_ROW_SQL } from './sync.js';
 import { ADD_RESULT_SQL, rebuildStatsSql, STATS_SQL, RECENT_SQL, BADGES_SQL, badgesJsonSql, boardStatements, BOARD_TOP, statsView, orderBadges, firstBadge, showcaseBadges, avatarOf, badgeStyle, boardView, releaseOpen, GRANT_BADGE_SQL, badgeAllowed } from './stats.js';
 import { formatPlayerId, parsePlayerId } from '../../js/core/playerid.js';
+import { isAdmin, seenDue, SEEN_SQL, ACTIVE_DAY_SQL, overview, players, player } from './admin.js';
 import { PUZZLE_BASE_HEADER, OLD_FLOOR_SETTING, FROST_LINE_SETTING, FROST_LINE, LADDER, SNOW_MACHINE } from '../../js/config.js';
 import { ladderRolls, ladderKey, LADDER_KEY, isSpecialChoice } from '../../js/core/ladderrewards.js';
 import { withoutWeather } from '../../js/core/ladder.js';
@@ -109,7 +110,20 @@ async function sessionUser(request, env) {
   if (!token) return null;
   const row = await env.DB.prepare('SELECT users.* FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token = ?1 AND sessions.expires > ?2')
     .bind(await tokenKey(token), Date.now()).first();
+  if (row) await markSeen(env, row);
   return row || null;
+}
+
+// Last seen and today's activity, at most once per step; never blocks a request
+async function markSeen(env, row) {
+  const now = nowOf(env).getTime();
+  if (!seenDue(row, now)) return;
+  try {
+    await env.DB.batch([env.DB.prepare(SEEN_SQL).bind(row.id, now), env.DB.prepare(ACTIVE_DAY_SQL).bind(row.id, today(env))]);
+    row.last_seen = now;
+  } catch (error) {
+    console.error(error);
+  }
 }
 
 async function needUser(request, env) {
@@ -126,6 +140,7 @@ async function startSession(env, userId) {
     env.DB.prepare('DELETE FROM sessions WHERE user_id = ?1 AND expires <= ?2').bind(userId, Date.now()),
     env.DB.prepare('INSERT INTO sessions (token, user_id, expires) VALUES (?1, ?2, ?3)').bind(await tokenKey(token), userId, expires),
   ]);
+  await markSeen(env, { id: userId, last_seen: null });
   return { token, expires };
 }
 
@@ -288,7 +303,7 @@ async function deleteAccount(request, env) {
   // One batch, so a failure leaves nothing half deleted
   await env.DB.batch([
     env.DB.prepare('DELETE FROM stats_overrides WHERE result_id IN (SELECT id FROM results WHERE user_id = ?1)').bind(user.id),
-    ...['sessions', 'results', 'user_stats', 'sync_items', 'user_badges', 'owned_residents', 'owned_pieces', 'deliveries', 'daily_rewards', 'reward_picks', 'arcologies', 'crop_discoveries', 'ladder_results', 'snowflakes', 'exchange_orders', 'users'].map((table) =>
+    ...['sessions', 'results', 'user_stats', 'sync_items', 'user_badges', 'owned_residents', 'owned_pieces', 'deliveries', 'daily_rewards', 'reward_picks', 'arcologies', 'crop_discoveries', 'ladder_results', 'snowflakes', 'exchange_orders', 'activity_days', 'users'].map((table) =>
       env.DB.prepare(`DELETE FROM ${table} WHERE ${table === 'users' ? 'id' : 'user_id'} = ?1`).bind(user.id)),
     env.DB.prepare('DELETE FROM friends WHERE user_id = ?1 OR friend_id = ?1').bind(user.id),
     env.DB.prepare('DELETE FROM gifts WHERE sender_id = ?1 OR receiver_id = ?1').bind(user.id),
@@ -1213,6 +1228,31 @@ async function arcologySeen(request, env) {
   return { status: 200, body: { ok: true } };
 }
 
+// Admin routes (Run M14): read only, and only for #000-002
+async function needAdmin(request, env) {
+  const user = await needUser(request, env);
+  if (!isAdmin(user)) throw new Refusal(403, 'not-admin');
+  return user;
+}
+async function adminOverview(request, env) {
+  await needAdmin(request, env);
+  return { status: 200, body: await overview(env.DB, today(env), ladderOpenNow(env) ? LADDER.event : null) };
+}
+async function adminPlayers(request, env) {
+  await needAdmin(request, env);
+  const url = new URL(request.url);
+  return { status: 200, body: await players(env.DB, url.searchParams.get('q'), url.searchParams.get('offset')) };
+}
+async function adminPlayer(request, env) {
+  await needAdmin(request, env);
+  const text = new URL(request.url).searchParams.get('id') || '';
+  const id = parsePlayerId(text) ?? (/^\d{1,6}$/.test(text) ? Number(text) : null);
+  if (!id) throw new Refusal(400, 'bad-id');
+  const found = await player(env.DB, id, LADDER.event);
+  if (!found) throw new Refusal(404, 'no-player');
+  return { status: 200, body: { player: found } };
+}
+
 const ROUTES = {
   'POST /signup': signUp,
   'POST /signin': signIn,
@@ -1249,6 +1289,9 @@ const ROUTES = {
   'GET /me': async (request, env) => ({ status: 200, body: { user: userView(await needUser(request, env), env) } }),
   'POST /submit': submit,
   'GET /leaderboard': leaderboard,
+  'GET /admin/overview': adminOverview,
+  'GET /admin/players': adminPlayers,
+  'GET /admin/player': adminPlayer,
   'GET /health': async () => ({ status: 200, body: { ok: true } }),
   'GET /event': readEvent,
   'GET /ladder': readLadder,

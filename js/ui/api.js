@@ -130,6 +130,8 @@ export function createApi(storage, base = apiBase(), puzzleBase = base === API_B
     giftSend: (to, kind) => request('POST', '/gifts/send', { to, kind }),
     giftsSeen: () => request('POST', '/gifts/seen', {}),
     giftOpen: (id) => request('POST', '/gifts/open', { id }),
+    // Admin page reads; the Worker refuses every account but one
+    adminGet: (path) => request('GET', path.startsWith('/admin/') ? path : '/admin/overview'),
     profile: (playerId) => request('GET', `/profile?id=${encodeURIComponent(playerId)}`),
     board: (kind, { offset = 0 } = {}) => request('GET', `/boards?kind=${encodeURIComponent(kind)}&offset=${offset}`),
     friends: () => request('GET', '/friends'),
