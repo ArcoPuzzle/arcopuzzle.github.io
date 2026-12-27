@@ -2,6 +2,19 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.4.65 (Dec 27, 2026)
+
+- The main menu: Daily Puzzle, then How to play and Handbook side by side, then Arcology and the account. The Collection is a fan of cards on the left, and Events a magazine on the right that turns into the Frost Line edition while the event is open. A red dot shows when a gift is waiting.
+- The events shelf is a lit warehouse shelf with three files: the Beta, the Frost Line in its block of ice, and Competitions, which comes later. A file rises when you point at it.
+- The Beta file opens a page with the beta's milestones, two live counts and a thank-you note.
+- The Frost Line desk is a wooden desk under a lamp. Everything on it starts wrapped and stays unwrapped once opened. The Ladder is a clipboard, the Exchange a magazine, gifts an open envelope, and the festive finds and seeds a photo envelope and a tin.
+- The Frost Line badge is claimed on the desk by anyone who played a Daily or a rung during the event. It has a proper snowflake and steadier ice.
+- A waiting gift greets you in the Collection and sits there as a small present to unwrap.
+- Every weather card has its own look: frost and glints in a Cold snap, haze in a Blizzard, puddles and drips in a Thaw. A Long night rung stays at night.
+- Ladder par is softer, so snowflakes come at 111%, 139% and 167% of it.
+- Rent above 125% keeps rising in smaller steps instead of stopping.
+- Later Dailies and 24 rungs were made again so residents who dream of a bridge get their pier.
+
 ## 0.4.64 (Dec 27, 2026)
 
 - Pieces drawn lower than a full story (cocoa stand, snow fence, Post office and the like) no longer take anything on top. The cocoa stand's awning stays inside its own cell, and the Hearth's roof sits square on its walls.

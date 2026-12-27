@@ -16,6 +16,7 @@ const MARK_SALT = 0x3a7c; // weather marks per rung
 const LOOK_SALT = 'rung-look'; // festive tray piece looks
 const SIZE_SALT = 0x51ce; // resident count per rung
 const RUNG_REROLLS = 24; // seeds tried per rung before giving up
+const RUNG_LEAST_RESIDENTS = Math.min(...RUNG_RESIDENTS.map(([size]) => size)); // smallest rung a failed size steps down to
 
 // Card needs: a piece the rule acts on must be in the puzzle
 const CARD_NEEDS = {
@@ -116,7 +117,7 @@ export const cardBite = (puzzle, layout) => ({ under: scorePuzzleLayout(puzzle, 
 export const cardMatters = (puzzle, card) => !CARD_NEEDS[card] || puzzleParts(puzzle).some((part) => CARD_NEEDS[card].includes(part.family));
 
 // One rung: the generated puzzle under its card, par searched again; throws when no seed passes
-export function makeRung(index, { onTry = null } = {}) {
+export function makeRung(index, { onTry = null, residents: size = rungResidents(rungId(index)) } = {}) {
   const id = rungId(index);
   const card = cardOf(index);
   const tried = [];
@@ -125,7 +126,7 @@ export function makeRung(index, { onTry = null } = {}) {
     const seed = `${LADDER.salt}-${id}${reroll === 0 ? '' : `#${reroll}`}`;
     let base;
     try {
-      base = generatePuzzle(seed, { id: `${LADDER.event}-${id}`, row: { ...LADDER_ROW, residents: rungResidents(id), ...(CARD_NEEDS[card] ? { needs: CARD_NEEDS[card] } : {}) } });
+      base = generatePuzzle(seed, { id: `${LADDER.event}-${id}`, row: { ...LADDER_ROW, residents: size, ...(CARD_NEEDS[card] ? { needs: CARD_NEEDS[card] } : {}) } });
     } catch {
       tried.push({ seed, problems: ['generator'] });
       continue;
@@ -150,5 +151,7 @@ export function makeRung(index, { onTry = null } = {}) {
     }
     return { ...puzzle, par: softPar(restated.par), start: restated.start, plain: { layout: base.par.layout, points: bite.plain }, rerolls: base.rerolls + reroll };
   }
+  // No seed builds this size: one resident fewer, as special rungs do
+  if (size > RUNG_LEAST_RESIDENTS) return makeRung(index, { onTry, residents: size - 1 });
   throw new Error(`no rung ${id}: ${JSON.stringify(tried)}`);
 }
