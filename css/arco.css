@@ -596,7 +596,7 @@ body[data-mode='collection'] .stage,
 body[data-mode='collection'] .column,
 body[data-mode='collection'] .legend { display: none; }
 body[data-mode='arcology'] .legend { left: auto; right: var(--gap); bottom: var(--gap); width: var(--panel-right-width); } /* Arcology: Controls bottom right, as wide as the inspector */
-body[data-mode='arcology'] .column-left { bottom: var(--gap); } /* left drawers run to the bottom */
+body[data-mode='arcology'] .column-left, body[data-mode='puzzle'] .column-left { bottom: var(--gap); } /* left drawers run to the bottom; Controls sit right */
 body[data-mode='puzzle'] .legend { left: auto; right: var(--gap); bottom: var(--gap); width: var(--panel-right-width); } /* puzzles: Controls as wide as the right panel */
 body[data-mode='puzzle'] .column-right { bottom: calc(var(--gap) + var(--legend-height, 40px) + var(--panel-gap)); scrollbar-width: thin; } /* right panel runs down to Controls */
 body[data-mode='arcology'] .column-right { bottom: calc(var(--gap) + var(--legend-height, 40px) + var(--panel-gap)); scrollbar-width: thin; } /* inspector ends just above Controls and scrolls inside */
