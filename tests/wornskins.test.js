@@ -83,3 +83,24 @@ test('a recessed roof fills flat while something stands on it and opens when it 
   build.replace([worn]);
   assert.equal(build.place({ ...HOME, x: 0, y: 0, z: 1, rot: 0 }).ok, true, 'a piece may stand on its roof');
 });
+
+// Ken, Run FL3: a saved design changes a stair tower's look like any other piece's
+test('a stair tower wears a saved design: its window pattern follows the design, its key and ports stay', () => {
+  const stair = basicById('stair').variant;
+  const at = { ...stair, id: PIECE_ID_BASE + 1, x: 0, y: 0, z: 0, rot: 0, look: 3 };
+  const [plain] = withLooks([at]);
+  const bodies = new Set();
+  for (let seed = 1; seed <= 24; seed++) {
+    const design = normalizeVariant({ ...stair, seed, mask: 15 });
+    assert.equal(skinProblem(stair, design), '');
+    const [shown] = withLooks([{ ...at, skin: variantKey(design), ws: seed, wd: wornShape(stair, design) }]);
+    // A tower saved in the Arcology shows the same windows when worn
+    assert.equal(opsOf(shown), opsOf({ ...stair, lk: seed }), `design ${seed} as the tower it was saved from`);
+    assert.equal(variantKey(shown), variantKey(stair));
+    assert.deepEqual(variantMounts(shown), variantMounts(plain));
+    bodies.add(opsOf(shown));
+  }
+  assert.ok(bodies.size >= 4, `${bodies.size} looks`);
+  const [bare] = withLooks([at]);
+  assert.equal(opsOf(bare), opsOf(plain), 'back to Default');
+});

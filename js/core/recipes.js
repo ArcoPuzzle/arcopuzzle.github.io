@@ -857,7 +857,7 @@ const RECIPES = {
   stair(kit) {
     mass(kit);
     // Basic and skinned towers take a seeded window pattern; others keep the classic slits
-    const pattern = kit.looked ? kit.rng.pick(STAIR_LOOKS) : 'slits';
+    const pattern = kit.looked || kit.worn ? kit.rng.pick(STAIR_LOOKS) : 'slits';
     if (pattern !== 'slits') stairWindows(kit, pattern);
     if (pattern !== 'slits') {
       if (kit.roof) roofGear(kit);
@@ -1569,6 +1569,8 @@ export function buildRecipe(worn, clearance, options = {}) {
   // Port spots of the plain body, for looks that dress them
   kit.ports = options.ports || [];
   kit.looked = look !== undefined && !worn.wd;
+  // A worn design: a stair tower takes its window pattern from the design's seed
+  kit.worn = look !== undefined && !!worn.wd;
   // Look era: which entries of a growing look list this look may pick
   kit.lookEra = worn.lk !== undefined ? worn.le || 0 : 0;
   // Port era 0: a source keeps the body its old ports sit on

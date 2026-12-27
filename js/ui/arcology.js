@@ -888,7 +888,7 @@ export function setupArcology(app, hooks) {
     SLAB_SKINS.forEach((name, index) => {
       if (slabLook) items.push(card(COPY.arcologySlabSkins[name], lookThumb({ ...group.plain, lk: shown.lk, le: shown.le, lg: index + 1 }), slabPick === index + 1, () => wearLegacy(selected.id, index + 1)));
     });
-    if (designsFit) choices.forEach((entry, index) => items.push(card(fill(COPY.arcologySkinDesign, { number: index + 1 }), entry.thumb, selected.skin === entry.key, () => wear(selected.id, entry.key))));
+    if (designsFit) choices.forEach((entry, index) => items.push(card(fill(COPY.arcologySkinDesign, { number: index + 1 }), wornThumb(selected, entry), selected.skin === entry.key, () => wear(selected.id, entry.key))));
     const legacy = homeLook && legacyHeld() ? legacyCards({ count: LEGACY_STYLES[selected.family].length, open: legacyOpen, chosen: worn }) : [];
     for (const entry of legacy) {
       const item = card('', lookThumb(lookOf(entry.index)), entry.chosen, () => wearLegacy(selected.id, entry.index), 'card-legacy');
@@ -910,6 +910,13 @@ export function setupArcology(app, hooks) {
     }
     list.replaceChildren(...items);
     if (designsFit && choices.length === 0) list.append(node('li', 'hint', COPY.arcologySkinNone));
+  }
+
+  // A stair design's card shows the tower wearing it, since its windows come from its seed
+  function wornThumb(selected, entry) {
+    if (selected.family !== 'stair' || skinProblem(selected, designs()[entry.key])) return entry.thumb;
+    const [shown] = withLooks([dressed(selected, entry.key)]);
+    return lookThumb(shown) || entry.thumb;
   }
 
   // A card picture of a look, built once; the drawer draws again when it arrives
