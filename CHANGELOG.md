@@ -2,6 +2,16 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.4.66 (Dec 28, 2026)
+
+- Every festive resident is redrawn, and each kind now rolls its own outfit, so two snowmen or two elves rarely look alike. Snowmen have stick arms instead of white hands.
+- Every festive module is redrawn. The igloo, Hearth, Boiler room, Snow machine, Humbug's Cave, cookies, milk, toy assembly line and elf bunkhouse are new designs, and the big ones, from Santa's Workshop to the Ski lodge, are brighter and busier. What they do is unchanged.
+- Promotional codes: Redeem promotional code in the account menu. A code works once per account.
+- The Arcology Core can wear a skin. The first is Frost Line: string lights, a wreath, a little snow and a small tree. Select the Core to put it on or go back to Default.
+- A few spots along the edge of the Arcology plinth that looked free but refused pieces can now be built on.
+- A stair tower wearing a saved design now shows that design.
+- Three Special build rungs were made again for the new module shapes.
+
 ## 0.4.65 (Dec 27, 2026)
 
 - The main menu: Daily Puzzle, then How to play and Handbook side by side, then Arcology and the account. The Collection is a fan of cards on the left, and Events a magazine on the right that turns into the Frost Line edition while the event is open. A red dot shows when a gift is waiting.
