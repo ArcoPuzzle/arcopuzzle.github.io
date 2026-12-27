@@ -1,5 +1,6 @@
 import { FROST_LINE } from '../config.js';
 import { isFestiveResident } from '../core/festive.js';
+import { snowflakeIcon } from './snowflake.js';
 import { frostLive } from '../core/frostline.js';
 import { frostState } from './frostevent.js';
 import { isWeirdo } from '../core/wantpairs.js';
@@ -210,7 +211,8 @@ export function editionStamp() {
 // Frost Line stamp: its bonus while the event runs, dormant otherwise
 function frostStamp() {
   const tip = frostLive(frostState()) ? COPY.frostTagLive : COPY.frostTagDormant;
-  const stamp = node('span', 'rid-frost', COPY.frostStamp);
+  const stamp = node('span', 'rid-frost');
+  stamp.append(snowflakeIcon(14));
   stamp.title = tip;
   stamp.tabIndex = 0;
   stamp.setAttribute('aria-label', tip);

@@ -1,5 +1,6 @@
 import { sketchRng, inkCircle, sketchWeight } from '../core/sketch.js';
 import { bagSvg } from './bagart.js';
+import { snowflakePath } from './snowflake.js';
 import { JELLY_TENTACLES, JELLY_FRILLS, JELLY_BELL, JELLY_HEART, JELLY_RIBS, JELLY_DOTS, JELLY_SHINES, JELLY_EDGE, JELLY_LINE, JELLY_RIB, JELLY_RIB_OPACITY, JELLY_ENAMELS, JELLY_SPECKLE } from './jellyfishart.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -303,7 +304,9 @@ function plainPin(group, defs, badge, small) {
 const FROST_CAP = [60, 52, 40]; // cap centre x, y and crimp radius
 const FROST_WATERLINE = 56; // the ice's top surface across the cap
 const FROST_CRIMPS = 21; // teeth round the cap's edge
-const FROST_REFRACT = 7; // furthest the frozen half shifts against the tilt, units
+const FROST_REFRACT = 1.6; // furthest the frozen half shifts against the tilt, units
+const FROST_LETTER_ARC = [26.4, 12]; // cap lettering: arc radius, degrees its ends rise above the cap's middle
+const FROST_FLAKE = [9.5, 4]; // snowflake arm length and how far it sits above the cap's middle
 const FROST_ICE = 'M14 57C30 54 44 59 60 56C76 53 90 58 106 56L111 69L103 82L98 97L86 102L77 116L64 107L52 114L41 101L29 96L21 83L10 70Z'; // ice block, iceberg underside
 const FROST_FACETS = ['M24 66L34 88', 'M88 64L96 84', 'M56 104L66 92L74 104', 'M42 70L50 92'];
 
@@ -342,17 +345,16 @@ function frostLineArt(group, defs, small) {
   const top = svgNode('g', { 'clip-path': `url(#${ids.above})` });
   cap(top, false);
   if (!small) {
-    defs.append(svgNode('path', { id: ids.arc, d: `M${cx - 25} ${cy}A25 25 0 0 1 ${cx + 25} ${cy}` }));
-    const label = svgNode('text', { class: 'badge-ring-text', 'font-size': 8.4, fill: '#24435e', stroke: 'none', textLength: 74, lengthAdjust: 'spacing' });
-    label.append(svgNode('textPath', { href: `#${ids.arc}` }, 'THE FROST LINE'));
+    // The words sit centred on the upper arc, clear of the ice
+    const [reach, rise] = FROST_LETTER_ARC;
+    const [across, up] = [Math.cos((rise * Math.PI) / 180) * reach, Math.sin((rise * Math.PI) / 180) * reach];
+    defs.append(svgNode('path', { id: ids.arc, d: `M${(cx - across).toFixed(2)} ${(cy - up).toFixed(2)}A${reach} ${reach} 0 0 1 ${(cx + across).toFixed(2)} ${(cy - up).toFixed(2)}` }));
+    const label = svgNode('text', { class: 'badge-ring-text is-frost', 'font-size': 8, fill: '#24435e', stroke: 'none' });
+    label.append(svgNode('textPath', { href: `#${ids.arc}`, startOffset: '50%', 'text-anchor': 'middle' }, 'THE FROST LINE'));
     top.append(label);
-    const flake = svgNode('g', { stroke: '#3d6f99', 'stroke-width': 1.3, 'stroke-linecap': 'round', fill: 'none' });
-    for (let arm = 0; arm < 3; arm++) {
-      const angle = (arm / 3) * Math.PI;
-      flake.append(svgNode('path', { d: `M${(cx - Math.cos(angle) * 6).toFixed(1)} ${(cy - 6 - Math.sin(angle) * 6).toFixed(1)}L${(cx + Math.cos(angle) * 6).toFixed(1)} ${(cy - 6 + Math.sin(angle) * 6).toFixed(1)}` }));
-    }
-    top.append(flake);
   }
+  // Six branched arms in the middle of the cap; the plain form at small sizes
+  top.append(svgNode('path', { d: snowflakePath(cx, cy - FROST_FLAKE[1], small ? FROST_FLAKE[0] * 1.6 : FROST_FLAKE[0], { plain: small }), stroke: '#3d6f99', 'stroke-width': small ? 3 : 1.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', fill: 'none' }));
   // Bottom half seen through the ice, shifted against the tilt
   const frozen = svgNode('g', { 'clip-path': `url(#${ids.below})` });
   const refract = svgNode('g', { class: 'pin-refract' });
@@ -371,7 +373,7 @@ function frostLineArt(group, defs, small) {
     const held = svgNode('g', { 'clip-path': `url(#${ids.below})` });
     const words = svgNode('g', { class: 'pin-refract' });
     held.append(words);
-    words.append(svgNode('text', { x: cx, y: 86, class: 'badge-ring-text', 'font-size': 12, 'text-anchor': 'middle', fill: '#173d5f', stroke: '#eef7fc', 'stroke-width': 2.2, 'paint-order': 'stroke' }, 'WINTER 26'));
+    words.append(svgNode('text', { x: cx, y: 82, class: 'badge-ring-text is-frost', 'font-size': 13, 'text-anchor': 'middle', fill: '#173d5f', style: 'stroke:#eef7fc', 'stroke-width': 2.6, 'stroke-linejoin': 'round', 'paint-order': 'stroke' }, 'WINTER 26'));
     group.append(held);
   }
 }

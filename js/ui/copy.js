@@ -1720,7 +1720,6 @@ export const COPY = {
   moduleTestShelf: 'Open the Frost Line shelf',
   frostTagLive: 'Frost Line: a small bonus while the event runs',
   frostTagDormant: 'Frost Line, returns next winter',
-  frostStamp: '\u2744\uFE0E',
   // Perks (0.4, Run F4a): all draft
   perkTitle: 'Perks',
   perkNameOf: {
