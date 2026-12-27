@@ -238,7 +238,7 @@ function place(ctx, spec) {
   }
   // Grow here: new modules only inside the zone sphere
   if (ctx.opts.zone && !instanceInZone(instance, ctx.opts.zone)) return null;
-  if (!checkPlacement(ctx.world, instance, { cap: Math.max(MAX_MODULES, ctx.limit), stream: ctx.stream, strictCaps: true }).ok) return null;
+  if (!checkPlacement(ctx.world, instance, { cap: Math.max(MAX_MODULES, ctx.limit), stream: ctx.stream, strictCaps: true, penthouseTops: !ctx.opts.freeTops }).ok) return null;
   return addModule(ctx.world, instance);
 }
 
@@ -1056,6 +1056,14 @@ function intoArch(spec, port, level) {
 }
 
 // Arches across 1 to 3 cell gaps between two buildings on one floor, kept where all still stands
+// A railed piece beside the arch showing it a facade (Run FL1)
+function facadeBeside(world, arch) {
+  return instanceCells(arch).some(([cellX, cellY]) => SIDES.some(([stepX, stepY], side) => {
+    const other = moduleAt(world, cellX + stepX, cellY + stepY, arch.z);
+    return other && other.id !== arch.id && FAMILIES[other.family].rails && sideType(other, (side + 2) & 3) === 'facade';
+  }));
+}
+
 function arches(ctx) {
   const { world, opts } = ctx;
   let left = (ARCH_TRIES[opts.scale] || [])[opts.density] || 0;
@@ -1132,7 +1140,7 @@ function arches(ctx) {
       restore();
       continue;
     }
-    if (!quickStable(bodiesOf(world)) || validateStructure(world).length > 0) {
+    if (!quickStable(bodiesOf(world)) || validateStructure(world).length > 0 || facadeBeside(world, placed)) {
       removeModule(world, placed.id);
       restore();
       continue;
@@ -1678,6 +1686,8 @@ export function normalizeOptions(options = {}) {
     ...(options.waterRule ? { waterRule: true } : {}),
     // Puzzles never place arches
     ...(options.noArches ? { noArches: true } : {}),
+    // Puzzles keep their old tops; validation checks penthouses there
+    ...(options.freeTops ? { freeTops: true } : {}),
   };
 }
 

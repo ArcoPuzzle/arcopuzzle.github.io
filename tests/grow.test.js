@@ -99,7 +99,8 @@ test('grow extends a hand built start where it stands', () => {
 test('grow opens the sides of kept platforms beside new modules, as Build edits do', () => {
   // Seeds where Grow builds against a kept terrace or balcony
   // Run E4: climbs claim spots first, so beton block and barbican mega joined the list
-  const cases = [['nakagin', 'mega'], ['trellick', 'mega'], ['arco', 'mega'], ['golden', 'block'], ['habitat', 'mega'], ['beton', 'mega'], ['beton', 'block'], ['barbican', 'mega']];
+  // Run FL1: penthouses carry only tops, so rotunda and x9 blocks joined
+  const cases = [['nakagin', 'mega'], ['trellick', 'mega'], ['arco', 'mega'], ['golden', 'block'], ['habitat', 'mega'], ['beton', 'mega'], ['beton', 'block'], ['barbican', 'mega'], ['rotunda', 'block'], ['x9', 'block']];
   let opened = 0;
   for (const [seed, scale] of cases) {
     const base = generate({ seed, scale, ...CHOICES });
@@ -151,7 +152,8 @@ test('lookouts stand on support, attach to walls beside the deck and rail only t
   for (let h = 1; h <= 2; h++) for (let mask = 0; mask < 16; mask++) assertLookoutShape(normalizeVariant({ family: 'lookout', fp: '1x1', h, seed: 1, mask, roof: false }), `h${h} mask ${mask}`);
   // Generate and Grow: on support, mask from the walls at the deck
   let seen = 0;
-  for (const seed of ['arco', 'habitat', 'barbican', 'nakagin', 'golden', 'brunswick', 'quarry', 'beton', 'lumen', 'hulme', 'trellick', 'rotunda', 'alton', 'byker', 'park', 'robin']) {
+  for (const seed of ['arco', 'habitat', 'barbican', 'nakagin', 'golden', 'brunswick', 'quarry', 'beton', 'lumen', 'hulme', 'trellick', 'rotunda', 'alton', 'byker', 'park', 'robin', 'tricorn', 'blacksburg']) {
+    // Run FL1: tricorn and blacksburg joined, since lookouts no longer stand on penthouses
     for (const [scale, level] of [['block', 1], ['mega', 1], ['mega', 2]]) {
       const choices = { density: level, height: level, daring: level, theme: level };
       const base = generate({ seed, scale, ...choices });
