@@ -67,13 +67,17 @@ export function instanceInZone(instance, zone) {
 
 // Plinth on show: width in cells and cells kept clear; the Arcology's is wider
 let plinthWide = PLINTH_DIAMETER_CELLS;
+let plinthLip = null; // edge past the grid, mm; null for the usual one
 let keptClear = new Set();
 export function setPlinth(spec = null) {
   plinthWide = spec && spec.diameter ? spec.diameter : PLINTH_DIAMETER_CELLS;
+  plinthLip = spec && Number.isFinite(spec.lip) ? spec.lip : null;
   keptClear = new Set(spec && Array.isArray(spec.clear) ? spec.clear.map(([cellX, cellY]) => `${cellX},${cellY}`) : []);
 }
 // The plinth on show as a message field; null for the usual one
-export const plinthSpec = () => (plinthWide === PLINTH_DIAMETER_CELLS && keptClear.size === 0 ? null : { diameter: plinthWide, clear: [...keptClear].map((key) => key.split(',').map(Number)) });
+export const plinthSpec = () => (plinthWide === PLINTH_DIAMETER_CELLS && keptClear.size === 0 ? null : { diameter: plinthWide, ...(plinthLip === null ? {} : { lip: plinthLip }), clear: [...keptClear].map((key) => key.split(',').map(Number)) });
+// A plinth's own edge past the grid in mm, or null for the usual one
+export const plinthLipMm = () => plinthLip;
 // Plinth radius in mm to the last cell corners, lip not included
 export const plinthReachMm = () => (plinthWide * CELL_MM) / 2;
 

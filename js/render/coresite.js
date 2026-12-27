@@ -2,13 +2,12 @@ import * as THREE from '../../vendor/three/three.module.min.js';
 import { instanceMounts } from '../core/mounts.js';
 import { coreInstance } from '../core/arcology.js';
 import { sectionPlanes } from './materials.js';
-import { ARCOLOGY_PLINTH_CELLS, CELL_MM } from '../config.js';
+import { ARCOLOGY_PLINTH_CELLS, ARCOLOGY_PLINTH_LIP_MM, CELL_MM } from '../config.js';
 
 // The starting scene sits east of the cells, in the free ring at the plinth edge, the same for everyone
 const LAID_OUT_RADIUS_MM = 151; // outer edge the positions below were laid out for
-const RIM_LIP_MM = 7; // plinth lip past the cells, as js/render/scene.js
 const RIM_GAP_MM = 6; // grass outer edge this far inside the plinth rim
-export const SCENE_RADIUS_MM = (ARCOLOGY_PLINTH_CELLS * CELL_MM) / 2 + RIM_LIP_MM - RIM_GAP_MM; // outer edge, inside the plinth's bevel
+export const SCENE_RADIUS_MM = (ARCOLOGY_PLINTH_CELLS * CELL_MM) / 2 + ARCOLOGY_PLINTH_LIP_MM - RIM_GAP_MM; // outer edge, inside the plinth's bevel
 const SCENE_SHIFT_MM = SCENE_RADIUS_MM - LAID_OUT_RADIUS_MM; // whole scene moved out to the wider rim
 const east = (x) => x + SCENE_SHIFT_MM;
 export const SCENE_EDGE_MM = east(127); // inner edge of the scene

@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { utilityRoutes, laneGap, panelCable, inverterAt, panelLegRoom, bench, linePath, groundAt } from '../js/render/coresite.js';
 import { ARCOLOGY_CORE } from '../js/config.js';
 import { plinthCells, setPlinth } from '../js/core/grid.js';
-import { CELL_MM, ARCOLOGY_PLINTH_CELLS } from '../js/config.js';
+import { CELL_MM, ARCOLOGY_PLINTH_CELLS, ARCOLOGY_PLINTH_LIP_MM } from '../js/config.js';
 import { arcologyPlinth } from '../js/core/arcology.js';
 
-const RIM_LIP_MM = 7; // plinth lip past the cells, as js/render/scene.js
+const RIM_LIP_MM = ARCOLOGY_PLINTH_LIP_MM; // the Arcology plinth's edge past the cells
 const RIM_GAP_MM = 6; // grass outer edge inside the rim, as js/render/coresite.js
 
 const LINE_GAP_MM = 2; // least space between the two buried lines

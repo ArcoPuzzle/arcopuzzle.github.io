@@ -1,7 +1,7 @@
 import * as THREE from '../../vendor/three/three.module.min.js';
 import { CELL_MM, PLINTH_DIAMETER_CELLS, DUSK_LIGHT, NIGHT_LIGHT } from '../config.js';
 import { createPlinthMaterial, sharedUniforms } from './materials.js';
-import { plinthReachMm } from '../core/grid.js';
+import { plinthReachMm, plinthLipMm } from '../core/grid.js';
 
 const PLINTH_LIP_MM = 7; // plinth edge beyond the grid
 const PLINTH_THICK_MM = 18; // plinth depth
@@ -37,7 +37,7 @@ const MAX_FRAME_S = 0.1; // longest frame step
 
 export const PLINTH_RADIUS_MM = (PLINTH_DIAMETER_CELLS * CELL_MM) / 2 + PLINTH_LIP_MM;
 // Outer edge of the plinth on show, lip included
-export const plinthEdgeMm = () => plinthReachMm() + PLINTH_LIP_MM;
+export const plinthEdgeMm = () => plinthReachMm() + (plinthLipMm() ?? PLINTH_LIP_MM);
 
 function contactShadowTexture() {
   const size = SHADOW_TEXTURE_PX;

@@ -1,12 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CELL_MM, PLINTH_DIAMETER_CELLS, ARCOLOGY_SCENE_CELLS } from '../js/config.js';
-import { cellInPlinth, plinthCells, setPlinth, plinthSpec, plinthReachMm, worldFromModules } from '../js/core/grid.js';
+import { CELL_MM, PLINTH_DIAMETER_CELLS, ARCOLOGY_SCENE_CELLS, ARCOLOGY_PLINTH_LIP_MM } from '../js/config.js';
+import { cellInPlinth, plinthCells, setPlinth, plinthSpec, plinthReachMm, plinthLipMm, worldFromModules } from '../js/core/grid.js';
 import { arcologyPlinth, basicById } from '../js/core/arcology.js';
 import { checkPlacement } from '../js/core/placement.js';
 import { normalizeVariant } from '../js/core/catalog.js';
 
-const LIP_MM = 7; // plinth lip past the cells, as js/render/scene.js
+const LIP_MM = ARCOLOGY_PLINTH_LIP_MM; // the Arcology plinth's own edge past the cells (Run FL3)
+const HANG_MM = 3; // a refused corner hangs at least this far past the edge
+const OLD_RADIUS_CELLS = 14.57 / 2; // the Arcology plinth before Run FL3
 const TOP_BEVEL_MM = 1; // plinth top bevel, as js/render/scene.js
 const MARGIN_MM = 2; // least room between a cell corner and the plinth's flat top
 const key = ([x, y]) => `${x},${y}`;
@@ -59,6 +61,29 @@ test('every Arcology cell fits on the plinth with a margin, and every cell fully
         else if (far <= flat) assert.ok(inScene([x, y]), `cell ${x},${y} is fully on the plinth, so placeable`);
       }
     }
+  });
+});
+
+// Ken, Run FL3: rim spots whose corner looked like it sat on the plinth were refused
+test('the near-miss spots of each quarter open, every old spot stays, and a refused corner clearly hangs off', () => {
+  withArcology(() => {
+    const cells = plinthCells();
+    const open = new Set(cells.map(key));
+    for (const [x, y] of [[2, 6], [6, 2], [4, 5], [5, 4]]) {
+      for (const cell of [[x, y], [-1 - x, y], [x, -1 - y], [-1 - x, -1 - y]]) if (!inScene(cell)) assert.ok(open.has(key(cell)), `${key(cell)} opens`);
+    }
+    for (let y = -9; y < 9; y++) for (let x = -9; x < 9; x++) {
+      if (farMm([x, y]) <= OLD_RADIUS_CELLS * CELL_MM && !inScene([x, y])) assert.ok(open.has(key([x, y])), `${x},${y} kept`);
+      if (!open.has(key([x, y])) && !inScene([x, y])) assert.ok(farMm([x, y]) >= plinthReachMm() + LIP_MM + HANG_MM, `${x},${y} hangs off`);
+    }
+  });
+});
+
+test('the plinth on show passes its own edge to the workers; the usual one has none', () => {
+  assert.equal(plinthLipMm(), null);
+  withArcology(() => {
+    assert.equal(plinthLipMm(), ARCOLOGY_PLINTH_LIP_MM);
+    assert.equal(plinthSpec().lip, ARCOLOGY_PLINTH_LIP_MM);
   });
 });
 
