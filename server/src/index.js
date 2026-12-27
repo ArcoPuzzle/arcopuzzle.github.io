@@ -14,7 +14,7 @@ import { layoutHomeFamily } from '../../js/core/puzzlehome.js';
 import { neighbourPool } from '../../js/core/nextto.js';
 import { newSalt, newToken, hashPassword, checkPassword, tokenKey, passwordTicket, ticketOk, newRecoveryCode, recoverTicket, recoverTicketOk } from './auth.js';
 import { normalizeRecovery, groupRecovery } from '../../js/core/recovery.js';
-import { cleanPlan, cleanFacts, planProblems, filingOutcome, capacityOf, basicPieces, skinsOk, pieceSkinsOk, planSkinIds, ownedGroups, makeoverPlaced, withoutLegacy, newLooksKept } from '../../js/core/arcology.js';
+import { cleanPlan, cleanFacts, planProblems, filingOutcome, capacityOf, basicPieces, skinsOk, pieceSkinsOk, planSkinIds, ownedGroups, withoutCoreSkin, makeoverPlaced, withoutLegacy, newLooksKept } from '../../js/core/arcology.js';
 import { oldPorts } from '../../js/core/portmigrate.js';
 import { ARCOLOGY_SQL, NEW_ARCOLOGY_SQL, LEAVING_SQL, LIVE_RESIDENTS_SQL, DESIGNS_SQL, parsed, newArcology, arcologyView, designsOf, filingContext, idsOf, arcologyLuck, skinIdsOf, coreKept } from './arcology.js';
 import { DISCOVERIES_SQL, FOUND_SQL, MISSED_SQL, cropsView, gardenCheck, storedPlan, claimOutcome, lockSeedlings } from './farming.js';
@@ -34,6 +34,8 @@ import { lineOf, orderProblem, orderContents, balanceOf } from '../../js/core/ex
 import { giftTagCount, wrapperTags, postOfficePlaced, sendProblem, giftRoll, giftOrigin } from '../../js/core/gifts.js';
 import { perksOfRow } from '../../js/core/perks.js';
 import { ORDER_SQL, SPEND_SQL, ORDER_PIECE_SQL, ORDER_SEED_SQL, ORDER_OF_SQL, TAGS_BOUGHT_SQL, SNOW_MACHINE_OWNED_SQL, SEEDS_KNOWN_SQL, GIFT_SEND_SQL, GIFTS_SENT_SQL, GIFTS_RECEIVED_SQL, GIFT_ROW_SQL, GIFT_OPENED_SQL, GIFTS_NOTED_SQL, USER_BY_ID_SQL, USER_BY_NAME_SQL, receivedView, sentView } from './exchange.js';
+import { normalizeCode, codeProblem, rewardsOf, rollPromo, promoOrigin, CODE_TEXT, SOURCE_PROMO } from '../../js/core/promo.js';
+import { CODE_ROW_SQL, CLAIMED_SQL, CLAIM_SQL, CLAIM_RESULT_SQL, PROMO_PIECE_SQL, CORE_SKIN_SQL, CORE_SKINS_SQL, coreSkinView } from './promo.js';
 import { floorRuleOn } from '../../js/core/residents.js';
 import { usernameProblem, newNameProblem, usernameKey } from '../../js/core/username.js';
 import { cleanChoice, needsSignature } from '../../js/core/playersign.js';
@@ -303,7 +305,7 @@ async function deleteAccount(request, env) {
   // One batch, so a failure leaves nothing half deleted
   await env.DB.batch([
     env.DB.prepare('DELETE FROM stats_overrides WHERE result_id IN (SELECT id FROM results WHERE user_id = ?1)').bind(user.id),
-    ...['sessions', 'results', 'user_stats', 'sync_items', 'user_badges', 'owned_residents', 'owned_pieces', 'deliveries', 'daily_rewards', 'reward_picks', 'arcologies', 'crop_discoveries', 'ladder_results', 'snowflakes', 'exchange_orders', 'activity_days', 'users'].map((table) =>
+    ...['sessions', 'results', 'user_stats', 'sync_items', 'user_badges', 'owned_residents', 'owned_pieces', 'deliveries', 'daily_rewards', 'reward_picks', 'arcologies', 'crop_discoveries', 'ladder_results', 'snowflakes', 'exchange_orders', 'activity_days', 'promo_claims', 'owned_core_skins', 'users'].map((table) =>
       env.DB.prepare(`DELETE FROM ${table} WHERE ${table === 'users' ? 'id' : 'user_id'} = ?1`).bind(user.id)),
     env.DB.prepare('DELETE FROM friends WHERE user_id = ?1 OR friend_id = ?1').bind(user.id),
     env.DB.prepare('DELETE FROM gifts WHERE sender_id = ?1 OR receiver_id = ?1').bind(user.id),
@@ -727,6 +729,55 @@ async function openGift(request, env) {
   return { status: 200, body: { id: row.id, from: row.sender || null, kind: row.kind, result } };
 }
 
+// A promotional code: the Worker checks it, its dates and the account, then rolls and grants once
+const eventPhaseNow = (env) => (id) => (id === FROST_LINE.id ? frostPhase(today(env), frostOn(env)) : PHASES.off);
+const rewardSeed = (env) => (env.TEST_REWARD_SEED ? Number(env.TEST_REWARD_SEED) : crypto.getRandomValues(new Uint32Array(1))[0]);
+async function redeemCode(request, env) {
+  const user = await needUser(request, env);
+  const body = await readBody(request);
+  if (!(await allowAttempt(env.DB, 'code', user.id))) throw new Refusal(429, 'code-slow');
+  const code = normalizeCode(typeof body.code === 'string' ? body.code : '');
+  if (!CODE_TEXT.test(code)) throw new Refusal(404, 'code-wrong');
+  const [found, claimed, counts, mine] = await env.DB.batch([
+    env.DB.prepare(CODE_ROW_SQL).bind(code),
+    env.DB.prepare(CLAIMED_SQL).bind(user.id, code),
+    env.DB.prepare(OWNED_COUNTS_SQL).bind(user.id),
+    env.DB.prepare(NEIGHBOUR_POOL_SQL).bind(user.id),
+  ]);
+  const row = found.results[0];
+  const problem = codeProblem(row, { claimed: claimed.results.length > 0, today: today(env), eventPhase: eventPhaseNow(env) });
+  if (problem) throw new Refusal(problem === 'code-wrong' ? 404 : 409, problem);
+  const rewards = rewardsOf(row.reward);
+  if (!rewards) throw new Refusal(500, 'server');
+  const given = rollPromo(rewards, rewardSeed(env));
+  const have = counts.results[0];
+  if ((given.piece && have.pieces >= OWNED_CAPS.pieces) || (given.resident && have.residents >= OWNED_CAPS.residents)) throw new Refusal(409, 'code-full');
+  const now = nowOf(env).getTime();
+  const origin = promoOrigin(code);
+  // The claim comes first, so a repeat grants nothing
+  const statements = [env.DB.prepare(CLAIM_SQL).bind(user.id, code, now)];
+  const at = {};
+  const grant = (name, statement) => { at[name] = statements.push(statement) - 1; };
+  if (given.piece) grant('piece', env.DB.prepare(PROMO_PIECE_SQL).bind(user.id, given.piece.family, given.piece.fp, given.piece.rarity, given.piece.seed, now, given.piece.fv, origin));
+  if (given.resident) grant('resident', env.DB.prepare(INSERT_RESIDENT_SQL).bind(...frostResidentRow(user.id, given.resident, now, origin, neighbourPool(mine.results), SOURCE_PROMO)));
+  if (given.skin) grant('skin', env.DB.prepare(CORE_SKIN_SQL).bind(user.id, given.skin, origin, now));
+  let made;
+  try {
+    made = await env.DB.batch(statements);
+  } catch (error) {
+    if (await env.DB.prepare(CLAIMED_SQL).bind(user.id, code).first()) throw new Refusal(409, 'code-used');
+    throw error;
+  }
+  const result = {
+    ...(given.piece ? { piece: pieceView(made[at.piece].results[0]) } : {}),
+    ...(given.resident ? { resident: ownedResidentView(made[at.resident].results[0]) } : {}),
+    ...(given.skin ? { skin: given.skin } : {}),
+  };
+  // A note for support only; the rewards are already granted
+  await env.DB.prepare(CLAIM_RESULT_SQL).bind(user.id, code, JSON.stringify({ piece: result.piece ? result.piece.id : null, resident: result.resident ? result.resident.id : null, skin: given.skin || null })).run().catch((error) => console.error(error));
+  return { status: 200, body: { code, ...result } };
+}
+
 // Board page start from ?offset, a whole number from 0
 function offsetOf(url) {
   const value = Number(url.searchParams.get('offset') || 0);
@@ -1040,6 +1091,7 @@ async function pickSpecial(env, user, date, rolls, choice, counts, now) {
 // Everything the player owns, with the caps; never temperaments or Delivery contents
 async function ownedList(request, env) {
   const user = await needUser(request, env);
+  const skins = coreSkinsOf(env, user.id);
   const [, residents, pieces, deliveries] = await env.DB.batch([
     env.DB.prepare(LEAVING_SQL).bind(user.id, nowOf(env).getTime()),
     env.DB.prepare(OWNED_RESIDENTS_SQL).bind(user.id),
@@ -1049,7 +1101,7 @@ async function ownedList(request, env) {
   const all = residents.results.map(ownedResidentView);
   return {
     status: 200,
-    body: { residents: all.filter((entry) => entry.status !== 'former'), former: all.filter((entry) => entry.status === 'former'), pieces: pieces.results.map(pieceView), deliveries: deliveries.results.map(deliveryView), caps: OWNED_CAPS },
+    body: { residents: all.filter((entry) => entry.status !== 'former'), former: all.filter((entry) => entry.status === 'former'), pieces: pieces.results.map(pieceView), deliveries: deliveries.results.map(deliveryView), coreSkins: await skins, caps: OWNED_CAPS },
   };
 }
 
@@ -1088,6 +1140,7 @@ const arcologyRules = () => ({ base: capacityOf([]).base, rent: Object.fromEntri
 async function readArcology(request, env) {
   const user = await needUser(request, env);
   const now = nowOf(env);
+  const skins = coreSkinsOf(env, user.id);
   const [, , found, residents, pieces, crops, held] = await env.DB.batch([
     env.DB.prepare(LEAVING_SQL).bind(user.id, now.getTime()),
     env.DB.prepare(NEW_ARCOLOGY_SQL).bind(...newArcology(user.id, today(env), now.getTime())),
@@ -1097,7 +1150,7 @@ async function readArcology(request, env) {
     env.DB.prepare(DISCOVERIES_SQL).bind(user.id),
     env.DB.prepare(MAKEOVER_HELD_SQL).bind(user.id, MAKEOVER_BADGE),
   ]);
-  return { status: 200, body: { arcology: arcologyView(found.results[0], residents.results), residents: residents.results.map(ownedResidentView), pieces: pieces.results.map(pieceView), rules: arcologyRules(), crops: cropsView(crops.results), now: now.getTime(), legacy: held.results.length > 0 } };
+  return { status: 200, body: { arcology: arcologyView(found.results[0], residents.results), residents: residents.results.map(ownedResidentView), pieces: pieces.results.map(pieceView), rules: arcologyRules(), crops: cropsView(crops.results), now: now.getTime(), legacy: held.results.length > 0, coreSkins: await skins } };
 }
 
 // Home Makeover (Run M7): held, or earned now by a placed made-over Studio or Home while grants are open
@@ -1113,6 +1166,16 @@ async function makeoverFor(env, userId, plan, now) {
 }
 // Legacy looks only for badge holders; everyone else's Studios and Homes wear the new look
 const legacyKept = (plan, makeover) => (makeover.earned ? newLooksKept(plan) : makeover.legacy ? plan : withoutLegacy(plan));
+
+// Core skins an account keeps; a failed read hides them and nothing else
+const coreSkinsOf = (env, userId) => env.DB.prepare(CORE_SKINS_SQL).bind(userId).all().then((rows) => rows.results.map(coreSkinView), () => []);
+// A Core skin stays in a plan only while the account owns it
+async function coreSkinKept(env, userId, plan) {
+  if (!plan.coreSkin) return plan;
+  // A failed read fails the save, so a skin never comes off by accident
+  const owned = await env.DB.prepare(CORE_SKINS_SQL).bind(userId).all();
+  return owned.results.some((row) => row.skin === plan.coreSkin) ? plan : withoutCoreSkin(plan);
+}
 
 // A plan from a body, or a refusal
 function planOf(body) {
@@ -1134,7 +1197,7 @@ function seedlingsLocked(plan, stored, cropRows, pieceRows, designRows, now) {
 // Plants are stamped with server time here; only known crops may be planted
 async function saveDraft(request, env) {
   const user = await needUser(request, env);
-  const plan = planOf(await readBody(request));
+  const plan = await coreSkinKept(env, user.id, planOf(await readBody(request)));
   const now = nowOf(env).getTime();
   const [storedRows, cropRows, pieceRows, designRows] = await env.DB.batch([
     env.DB.prepare('SELECT draft, filed FROM arcologies WHERE user_id = ?1').bind(user.id),
@@ -1159,7 +1222,7 @@ async function saveDraft(request, env) {
 async function claimCrop(request, env) {
   const user = await needUser(request, env);
   const body = await readBody(request);
-  const plan = planOf(body);
+  const plan = await coreSkinKept(env, user.id, planOf(body));
   const [pid, index] = [Number(body.pid), Number(body.index)];
   if (!Number.isInteger(pid) || !Number.isInteger(index)) throw new Refusal(400, 'bad-claim');
   const now = nowOf(env).getTime();
@@ -1191,7 +1254,7 @@ async function claimCrop(request, env) {
 async function filePlans(request, env) {
   const user = await needUser(request, env);
   const body = await readBody(request);
-  const sent = planOf(body);
+  const sent = await coreSkinKept(env, user.id, planOf(body));
   const now = nowOf(env).getTime();
   const [, found, residentRows, pieceRows, designRows, cropRows] = await env.DB.batch([
     env.DB.prepare(LEAVING_SQL).bind(user.id, now),
@@ -1329,6 +1392,7 @@ const ROUTES = {
   'POST /gifts/send': sendGift,
   'POST /gifts/seen': giftsNoted,
   'POST /gifts/open': openGift,
+  'POST /codes/redeem': redeemCode,
 };
 
 export default {

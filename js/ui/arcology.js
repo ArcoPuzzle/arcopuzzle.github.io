@@ -14,7 +14,7 @@ import { openArcologyHelp, bricksText, ownedPriceText } from './arcologyhelp.js'
 import { makeThumb } from './collection.js';
 import {
   arcologyPuzzle, ownedGroups, basicPieces, basicByKey, bricksOfKey, capacityOf, rentOf, planProblems, planServiceRent, planLayout, residentFacts, residentKey, cleanPlan, servedBy,
-  planEffects, bricksBreakdown, effectsSpec, dreamRentOf, payerRent, coreCellOf, knownPart, skinTargetsOf, liftBasicSkins, skinRole, arcologyPlinth, sceneProblem, workingAmenities, paidPercent,
+  coreDressed, coreVariant, isCore, planEffects, bricksBreakdown, effectsSpec, dreamRentOf, payerRent, coreCellOf, knownPart, skinTargetsOf, liftBasicSkins, skinRole, arcologyPlinth, sceneProblem, workingAmenities, paidPercent,
 } from '../core/arcology.js';
 import { liveWants } from '../core/nextto.js';
 import { homeFits } from '../core/perkeffects.js';
@@ -354,6 +354,10 @@ export function setupArcology(app, hooks) {
   // Default on a basic Studio or Home is its made-over look; a design leaves the look pick as it was
   const withDefaultLook = (instance, designKey) => (!designKey && (HOME_LOOK_FAMILIES.includes(instance.family) || slabBasic(instance)) && skinRole(instance, groups) === 'basic' ? { ...instance, lg: 0 } : instance);
 
+  // Core skins the account keeps; the Core wears one only while it is owned (Run FL3)
+  const coreSkinsHeld = () => ((data && data.coreSkins) || []).map((entry) => entry.skin).filter((skin) => COPY.coreSkinNames[skin]);
+  const withCoreSkin = (modules, skin) => modules.map((instance) => (isCore(instance) ? coreDressed(instance, coreSkinsHeld().includes(skin) ? skin : null) : instance));
+
   // The Arcology's basic slab, the piece with built-in skins
   const slabBasic = (instance) => skinRole(instance, groups) === 'basic' && (basicByKey(variantKey(instance)) || {}).id === 'slab';
   // The Arcology's basic relay, the piece with a plain and a tower skin (Run M13)
@@ -386,7 +390,7 @@ export function setupArcology(app, hooks) {
     // Pieces from before port eras get the era that keeps most of their lines, saved at once
     const eras = stampPortEras(knownPart(plan, known), groups);
     const kept = eras.plan;
-    const modules = withPlanLooks(layoutModules(test && test.stream ? { ...puzzle, stream: test.stream } : puzzle, planLayout(kept)), kept.pieces);
+    const modules = withCoreSkin(withPlanLooks(layoutModules(test && test.stream ? { ...puzzle, stream: test.stream } : puzzle, planLayout(kept)), kept.pieces), kept.coreSkin);
     const newPlots = farm.load(modules, kept.pieces, kept.cd);
     const homes = recordsFor(kept);
     // A line on a port a neighbour covers comes out as the plan opens
@@ -424,7 +428,7 @@ export function setupArcology(app, hooks) {
       // Plots carry their id, slots and pause
       Object.assign(piece, farm.pieceFields(instance));
     }
-    return { pieces, residents, wires: layout.wires || emptyWiring(), skins: { ...skins }, core: [...coreCell], ports: ARCOLOGY_PLAN_PORTS, ...farm.planFields() };
+    return { pieces, residents, wires: layout.wires || emptyWiring(), skins: { ...skins }, core: [...coreCell], ...((modulesNow().find(isCore) || {}).cs ? { coreSkin: modulesNow().find(isCore).cs } : {}), ports: ARCOLOGY_PLAN_PORTS, ...farm.planFields() };
   }
 
   // The draft follows every change, a moment after the last one; taken now, so leaving the tab still saves it
@@ -838,11 +842,13 @@ export function setupArcology(app, hooks) {
   // Skin drawer: saved designs of the same family and footprint, plus Default
   function renderSkins() {
     const selected = here() ? hooks.selected() : null;
-    const group = selected ? groupOf(selected) : null;
-    skinPanel.hidden = !group;
-    if (!group) return;
+    const core = isCore(selected);
+    const group = selected && !core ? groupOf(selected) : null;
+    skinPanel.hidden = core ? coreSkinsHeld().length === 0 : !group;
+    if (skinPanel.hidden) return;
     const list = query('#skinCards');
-    const choices = hooks.collection.list().filter((entry) => entry.variant.family === group.plain.family && entry.variant.fp === group.plain.fp);
+    query('#skinNote').textContent = core ? COPY.coreSkinNote : COPY.arcologySkinNote;
+    const choices = core ? [] : hooks.collection.list().filter((entry) => entry.variant.family === group.plain.family && entry.variant.fp === group.plain.fp);
     const card = (label, thumb, chosen, onPick, extra = '') => {
       const item = node('li', `card ${extra}`);
       const image = node('img');
@@ -860,6 +866,16 @@ export function setupArcology(app, hooks) {
       });
       return item;
     };
+    // The Core: Default, then each skin the account keeps
+    if (core) {
+      query('#skinNote').hidden = false;
+      list.replaceChildren(card(COPY.arcologySkinDefault, lookThumb(coreVariant()), !selected.cs, () => wearCoreSkin(null)), ...coreSkinsHeld().map((skin) => {
+        const item = card('', lookThumb(coreVariant(skin)), selected.cs === skin, () => wearCoreSkin(skin), 'card-core');
+        item.querySelector('.card-size').append(node('b', 'frost-mark', COPY.coreSkinNames[skin]));
+        return item;
+      }));
+      return;
+    }
     // A piece with no skins says only that (Run M8); the slab has its built-in skins
     const slabLook = slabBasic(selected);
     const designsFit = skinShows(selected);
@@ -935,6 +951,15 @@ export function setupArcology(app, hooks) {
       if (here()) renderSkins();
     }, () => {});
     return '';
+  }
+
+  // The Core puts on a skin or goes back to Default, as one undo step
+  function wearCoreSkin(skin) {
+    const { id } = modulesNow().find(isCore);
+    hooks.builder.swap(withCoreSkin(modulesNow().map((instance) => ({ ...instance })), skin));
+    hooks.select(id);
+    renderSkins();
+    queueSave();
   }
 
   // Only this Studio or Home takes a legacy look, or this slab a built-in skin; a worn design comes off

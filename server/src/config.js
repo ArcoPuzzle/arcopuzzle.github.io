@@ -16,7 +16,7 @@ export const TOKEN_BYTES = 32; // random session token length
 export const SESSION_DAYS = 60; // session lifetime
 export const DAY_MS = 86400000; // one day in milliseconds
 
-export const RATE_LIMITS = { signup: { count: 5, windowMs: 3600000 }, signin: { count: 10, windowMs: 600000 }, recover: { count: 10, windowMs: 600000 }, feedback: { count: 6, windowMs: 3600000 }, error: { count: 20, windowMs: 3600000 } }; // attempts per window per address
+export const RATE_LIMITS = { signup: { count: 5, windowMs: 3600000 }, signin: { count: 10, windowMs: 600000 }, recover: { count: 10, windowMs: 600000 }, feedback: { count: 6, windowMs: 3600000 }, error: { count: 20, windowMs: 3600000 }, code: { count: 10, windowMs: 600000 } }; // attempts per window per address; codes per account
 export const RECOVER_TICKET_MS = 300000; // a checked recovery code stays good this long
 export const FEEDBACK_MAX = 2000; // longest bug report or idea, characters
 export const FEEDBACK_KINDS = ['bug', 'idea', 'error']; // feedback types; error is sent by the page itself

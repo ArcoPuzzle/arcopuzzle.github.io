@@ -1,4 +1,4 @@
-import { SIDES, instanceCells, moduleAt, variantKey, worldFromModules } from './grid.js';
+import { SIDES, instanceCells, moduleAt, variantKey, worldFromModules, cellInPlinth } from './grid.js';
 import { AMENITY_IDS, CROWN_FAMILIES, ARCH_FAMILY, ARCH_OVER_WATER, ARCH_ON_PLINTH, archForm, canSupport } from './catalog.js';
 import { runMeets } from './climbs.js';
 import { archBridges, bridgeBeds, withBridgeFields, isOpenTop } from './archbridge.js';
@@ -196,9 +196,22 @@ function bridgeRail(world, instance, bridges = null) {
   return bits | railJoins(world, instance);
 }
 
+// A skinned Core's tree side: the first open face with free plinth in front, never the port side
+const TREE_SIDES = [3, 1, 2]; // south, north, west
+const NO_TREE = -1;
+function treeSide(world, instance) {
+  const free = (x, y) => cellInPlinth(x, y) && !moduleAt(world, x, y, instance.z);
+  return TREE_SIDES.find((side) => free(instance.x + SIDES[side][0], instance.y + SIDES[side][1])) ?? NO_TREE;
+}
+
 // Instance with trim sides and crown flag set
 // bridges: arch bridge status by id; left out, an arch keeps its railing bits
 export function fitAmenity(world, instance, bridges = null) {
+  // A Core skin fits its lights, snow and tree to what stands around it; a plain Core stays as it is
+  if (instance.hub) {
+    if (!instance.cs) return instance;
+    return { ...instance, trim: trimOf(world, instance, instance.z), crown: moduleAt(world, instance.x, instance.y, instance.z + instance.h) ? 0 : 1, ct: treeSide(world, instance) };
+  }
   // An arch takes its plinth, water or air look from where it stands
   if (instance.family === ARCH_FAMILY) {
     const av = archOverFull(world, instance) ? ARCH_ON_PLINTH : archForm(instance);
@@ -249,4 +262,4 @@ export function fitModules(modules) {
 }
 
 // Mesh cache key: the variant key plus how an amenity is fitted
-export const meshKey = (variant) => variantKey(variant) + (variant.trim ? `|t${variant.trim}` : '') + (variant.sj ? `|s${variant.sj}` : '') + (variant.av ? `|a${variant.av}${variant.av === 1 && variant.wx ? '.' + variant.wx : ''}` : '') + (variant.crown === 0 ? '|flat' : '') + (variant.br ? `|r${variant.br}` : '') + (variant.bp ? `|p${variant.bp}.${variant.bj || 0}.${variant.bw}.${variant.bq || 0}` : '') + (variant.wf === -1 ? '|wb' : '') + (variant.lk !== undefined ? `|l${variant.lk}${variant.le ? `.${variant.le}` : ''}` : '') + (Number.isInteger(variant.lg) ? `|y${variant.lg}` : '') + (variant.jn ? `|j${variant.jn}.${variant.js}` : '') + (variant.bs !== undefined ? `|b${variant.bm}.${variant.bs}.${variant.bg}.${variant.bz}` : '') + (variant.pe === 0 ? '|pe0' : '') + (variant.fl ? `|f${variant.fl}` : '') + (Number.isInteger(variant.ent) ? `|e${variant.ent}` : '') + (variant.tr ? `|g${variant.tr}` : '') + (Array.isArray(variant.wd) ? `|w${variant.wd.join('.')}` : '') + (variant.ms ? `|m${variant.ms}` : '') + (variant.hl ? `|h${variant.hl}` : '') + (variant.hq !== undefined ? `|q${variant.hq}` : '') + (Array.isArray(variant.mj) ? `|n${variant.mj.join('.')}` : '');
+export const meshKey = (variant) => variantKey(variant) + (variant.trim ? `|t${variant.trim}` : '') + (variant.sj ? `|s${variant.sj}` : '') + (variant.av ? `|a${variant.av}${variant.av === 1 && variant.wx ? '.' + variant.wx : ''}` : '') + (variant.crown === 0 ? '|flat' : '') + (variant.cs ? `|c${variant.cs}.${variant.ct ?? ''}` : '') + (variant.br ? `|r${variant.br}` : '') + (variant.bp ? `|p${variant.bp}.${variant.bj || 0}.${variant.bw}.${variant.bq || 0}` : '') + (variant.wf === -1 ? '|wb' : '') + (variant.lk !== undefined ? `|l${variant.lk}${variant.le ? `.${variant.le}` : ''}` : '') + (Number.isInteger(variant.lg) ? `|y${variant.lg}` : '') + (variant.jn ? `|j${variant.jn}.${variant.js}` : '') + (variant.bs !== undefined ? `|b${variant.bm}.${variant.bs}.${variant.bg}.${variant.bz}` : '') + (variant.pe === 0 ? '|pe0' : '') + (variant.fl ? `|f${variant.fl}` : '') + (Number.isInteger(variant.ent) ? `|e${variant.ent}` : '') + (variant.tr ? `|g${variant.tr}` : '') + (Array.isArray(variant.wd) ? `|w${variant.wd.join('.')}` : '') + (variant.ms ? `|m${variant.ms}` : '') + (variant.hl ? `|h${variant.hl}` : '') + (variant.hq !== undefined ? `|q${variant.hq}` : '') + (Array.isArray(variant.mj) ? `|n${variant.mj.join('.')}` : '');

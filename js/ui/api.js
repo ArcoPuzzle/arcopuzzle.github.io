@@ -134,6 +134,8 @@ export function createApi(storage, base = apiBase(), puzzleBase = base === API_B
     gifts: () => request('GET', '/gifts'),
     giftSend: (to, kind) => request('POST', '/gifts/send', { to, kind }),
     giftsSeen: () => request('POST', '/gifts/seen', {}),
+    // A promotional code; the Worker checks it and grants what it gives (Run FL3)
+    redeemCode: (code) => request('POST', '/codes/redeem', { code }),
     giftOpen: (id) => request('POST', '/gifts/open', { id }),
     // Admin page reads; the Worker refuses every account but one
     adminGet: (path) => request('GET', path.startsWith('/admin/') ? path : '/admin/overview'),

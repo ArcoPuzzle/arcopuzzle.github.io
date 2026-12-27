@@ -118,6 +118,8 @@ import { frostOpen } from './core/frostline.js';
 import { createErrorReporter, browserOf } from './core/errorreport.js';
 import { setupRecoveryCodes } from './ui/recoverycode.js';
 import { openFeedback } from './ui/feedback.js';
+import { openRedeem } from './ui/redeem.js';
+import { createPromo } from './ui/promoplay.js';
 import { setupPhoneCard, isSmallTouch } from './ui/phonecard.js';
 import { setupTutorial } from './ui/tutorial.js';
 import { setupAccount } from './ui/account.js';
@@ -1473,7 +1475,7 @@ setupRecoveryCodes(api);
 // Feedback names the part of the site the player was on
 const feedbackTab = () => (titleScreen.isOpen() ? 'title' : app.mode);
 const reportFeedback = () => openFeedback(api, { tab: feedbackTab() });
-const account = setupAccount(api, { button: query('#profileButton'), panel: query('#accountPanel'), feedback: reportFeedback });
+const account = setupAccount(api, { button: query('#profileButton'), panel: query('#accountPanel'), feedback: reportFeedback, redeem: () => redeemCode() });
 // First Daily result: a once-per-account note on signing residents
 const firstDaily = createFirstDaily(api, deviceStore, () => (accountDailies ? accountDailies.stats.played : null));
 // The explainer waits for the fresh count: a submit clears it, and the reward arrives before it is read again
@@ -1848,6 +1850,22 @@ const ladder = createLadder({ api, readText: readSiteText, today: () => easternD
 const exchange = createExchange({ api, test: frostTestRoute });
 const gifts = createGifts({ api, test: frostTestRoute });
 const frostBadge = createFrostBadge({ api, test: frostTestRoute });
+// Promotional codes (Run FL3), opened from the account menu
+const promo = createPromo({ api, test: frostTestRoute });
+function redeemCode() {
+  openRedeem({
+    promo,
+    signIn: () => account.open('signin'),
+    received: () => {
+      ownedArchive.load();
+      arcology.ownedChanged();
+    },
+    pictureOf: ({ piece, skin }) => ({ piece: piece ? ownedArchive.piecePicture(piece) : null, skin: skin ? ownedArchive.coreSkinThumb(skin) : null }),
+    goCollection: () => setMode('collection'),
+    goArcology: () => setMode('arcology'),
+    reducedMotion: () => reducedMotion,
+  });
+}
 // An open or finished rung from the clipboard: the puzzle tab, the rung's world, then its weather card
 async function playRung(row) {
   const rungPuzzle = await ladder.rung(row.id).catch(() => null);

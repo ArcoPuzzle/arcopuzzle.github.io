@@ -1,5 +1,6 @@
 import { FAMILIES } from '../core/catalog.js';
-import { footprintSize, variantKey } from '../core/grid.js';
+import { footprintSize } from '../core/grid.js';
+import { meshKey } from '../core/amenityfit.js';
 import { SYNC_CAPS } from '../config.js';
 import { COPY } from './copy.js';
 import { renderCollectionCards, categoryLabel } from './cards.js';
@@ -165,7 +166,7 @@ export function setupArchive(app, { collectionPanel, moduleView, showroom, expor
     if (app.mode !== 'collection') return;
     await moduleView.prepare([variant]);
     if (shownKey !== '') return;
-    showroom.show(moduleView.partOf(variantKey(variant)), variant);
+    showroom.show(moduleView.partOf(meshKey(variant)), variant);
   }
 
   return {

@@ -3,7 +3,7 @@ import { ARCOLOGY_CORE, ARCOLOGY_PLAN_PORTS, DELIVERY_FAMILIES, RESIDENT_RARITIE
 import { FAMILIES } from '../core/catalog.js';
 import { CROP_IDS, WINTER_CROP_IDS, isStarter } from '../core/crops.js';
 import { emptyWiring } from '../core/wiring.js';
-import { FESTIVE_MODULES, FESTIVE_RESIDENTS } from '../config.js';
+import { FESTIVE_MODULES, FESTIVE_RESIDENTS, CORE_SKINS } from '../config.js';
 import { FESTIVE_MODULE_IDS } from '../core/festive.js';
 import { rollFestiveResident, rollCategory, withFestivePerk } from '../core/festiveresidents.js';
 import { rollPerks } from '../core/perks.js';
@@ -82,6 +82,7 @@ export function testArcology(now = Date.now(), { frost = false } = {}) {
     // The winter test page knows every winter seed too
     crops: { found: [...CROP_IDS, ...(frost ? WINTER_CROP_IDS : [])].filter((crop) => !isStarter(crop)).map((crop) => ({ crop, at: now })), tries: {} },
     legacy: true, // the page shows the legacy Studio and Home looks
+    coreSkins: Object.keys(CORE_SKINS).map((skin) => ({ skin, acquired: now })), // and every Core skin
     now,
   };
 }

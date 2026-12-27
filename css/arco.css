@@ -1280,6 +1280,7 @@ body[data-mode='arcology'] :is(#buildReturn, #duplicateModule, #saveModule) { di
 .account-avatar { width: 76px; height: 76px; border: 1px solid var(--frame-colour, var(--hairline)); background: var(--field-bg); }
 .account-menu { display: grid; }
 .account-menu-link { display: block; padding: 8px 4px; border-bottom: 1px dashed var(--hairline); color: var(--ink); font-size: 13px; text-decoration: none; }
+.account-menu button.account-menu-link { width: 100%; min-height: 0; border-width: 0 0 1px; background: none; font-family: inherit; text-align: left; cursor: pointer; }
 .account-menu-link:hover, .account-menu-link:focus-visible { background: var(--paper-deep); }
 .account-signout { margin-top: 10px; }
 .account-link { justify-self: start; padding: 2px 0; border: 0; background: none; color: var(--ink-soft); font-size: 12px; text-decoration: underline; text-underline-offset: 2px; }
@@ -1697,6 +1698,7 @@ body.has-reveal > :not(.reveal-page):not(.toast):not(.debug-page):not(.reveal-co
 :is(.served-chip, .serve-bar, .card-cat)[data-category='spirit'] { --chip-colour: #d8432a; }
 .skin-cards { --card-min: 74px; grid-template-columns: repeat(3, var(--card-min)); justify-content: space-between; column-gap: 0; } /* three a row at the cards' own size (Run M7) */
 .skin-cards .legacy-mark { color: var(--warn); font-weight: 700; }
+.frost-mark { color: #2f6fa8; font-weight: 700; } /* Frost Line names, the event's icy blue (Run FL3) */
 .skin-cards .card-toggle { position: absolute; top: 3px; right: 3px; width: 18px; height: 18px; min-height: 0; padding: 0; font: 600 12px/1 var(--font-mono); background: var(--paper); }
 .skin-cards .card[aria-pressed='true'] { box-shadow: inset 0 0 0 1px var(--ink); }
 .skin-cards .card-default img { visibility: hidden; }

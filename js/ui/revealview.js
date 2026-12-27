@@ -103,7 +103,7 @@ export function revealDetails(piece) {
 }
 
 // Confetti in the rarity colour, more for rarer; a Common gets a dust puff
-function burst(rarity, seed) {
+export function burst(rarity, seed) {
   const layer = node('div', 'reveal-confetti');
   const rng = makeRng(mixSeed(seed >>> 0, CONFETTI_SALT));
   const count = CONFETTI[rarity] || 0;

@@ -20,6 +20,9 @@ import { cropName } from './garden.js';
 import { presentArt } from './deskart.js';
 import { giftText } from './frostforms.js';
 import { createGiftGreeting } from './giftgreeting.js';
+import { coreSkinLines } from './redeem.js';
+import { coreVariant } from '../core/arcology.js';
+import { meshKey } from '../core/amenityfit.js';
 
 const DATE_STYLE = { month: 'short', day: 'numeric', year: 'numeric' }; // Delivery arrival date
 const THUMB_BATCH = 12; // owned piece pictures built per worker call
@@ -76,7 +79,8 @@ export function pieceInfo(piece) {
   const rarity = pieceRarity(piece);
   const fn = pieceFunction(piece);
   const amenity = amenityInfo(fn, piece.family, rarity, piece.fp, null, pieceRolls(piece));
-  return amenity ? [{ amenity }] : pieceLines(fn, piece.family, rarity, pieceExtras(piece).special, piece.fp);
+  const about = [...(piece.fv ? [{ text: COPY.frostTag, frost: true }] : []), ...(piece.from ? [{ text: fill(COPY.fromLine, { source: COPY.sourceNames[piece.from] }) }] : [])];
+  return [...about, ...(amenity ? [{ amenity }] : pieceLines(fn, piece.family, rarity, pieceExtras(piece).special, piece.fp))];
 }
 
 // Owned residents' data, Deliveries, owned pieces, former residents and open offers, all from the server
@@ -85,7 +89,7 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
   const query = (selector) => document.querySelector(selector);
   const stage = query('#showroomStage');
   const note = query('#ownedNote');
-  const empty = () => ({ residents: [], former: [], pieces: [], deliveries: [], caps: null, reward: null });
+  const empty = () => ({ residents: [], former: [], pieces: [], deliveries: [], coreSkins: [], caps: null, reward: null });
   let state = empty();
   let shownPiece = null;
   let revealing = null;
@@ -124,6 +128,57 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
     }
     building = false;
     fillThumbs();
+  }
+
+  // Core skins the account keeps, first among the saved skins (Run FL3)
+  const skinThumbs = new Map();
+  function coreSkinThumb(skin) {
+    if (!skinThumbs.has(skin)) {
+      const variant = coreVariant(skin);
+      skinThumbs.set(skin, moduleView ? moduleView.prepare([variant]).then(() => {
+        const part = moduleView.partOf(meshKey(variant));
+        return part ? makeThumb(part) : '';
+      }).catch(() => '') : Promise.resolve(''));
+    }
+    return skinThumbs.get(skin);
+  }
+  // An owned piece's picture, built when it is not there yet
+  async function piecePicture(piece) {
+    const variant = pieceVariant(piece);
+    if (!moduleView || !variant) return '';
+    await moduleView.prepare([variant]);
+    const part = moduleView.partOf(variantKey(variant));
+    return part ? makeThumb(part) : '';
+  }
+  function showCoreSkin(entry) {
+    clearReveal();
+    hooks.leaveResident();
+    shownPiece = `core:${entry.skin}`;
+    render();
+    return archive.showPiece(coreVariant(entry.skin), coreSkinLines(entry));
+  }
+  function coreSkinCard(entry) {
+    const card = node('li', 'card core-skin-card');
+    card.tabIndex = 0;
+    card.setAttribute('role', 'button');
+    card.classList.toggle('is-shown', shownPiece === `core:${entry.skin}`);
+    const image = node('img');
+    image.alt = '';
+    coreSkinThumb(entry.skin).then((src) => { if (src) image.src = src; });
+    card.append(image, node('strong', 'card-name frost-mark', COPY.coreSkinNames[entry.skin]), node('span', 'card-size', COPY.coreSkinKind));
+    card.addEventListener('click', () => showCoreSkin(entry));
+    card.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      showCoreSkin(entry);
+    });
+    return card;
+  }
+  // Skins this page knows; pictures are built only while the Collection is open
+  const coreSkins = () => (state.coreSkins || []).filter((entry) => COPY.coreSkinNames[entry.skin]);
+  function renderCoreSkins() {
+    if (app.mode === 'collection') query('#coreSkinList').replaceChildren(...coreSkins().map(coreSkinCard));
+    else if (coreSkins().length === 0) query('#coreSkinList').replaceChildren();
   }
 
   function clearReveal() {
@@ -262,6 +317,7 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
     }));
     emptyNote(query('#pieceList'), COPY.emptyPieces, !!api.user() && state.pieces.length === 0);
     renderOffers();
+    renderCoreSkins();
     fillThumbs();
   }
 
@@ -280,10 +336,10 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
 
   // A press on any other card ends the reveal
   query('.archive-inventory').addEventListener('click', (event) => {
-    if (event.target.closest('#pieceList, #deliveryList, #ownedOffers')) return;
+    if (event.target.closest('#pieceList, #deliveryList, #ownedOffers, #coreSkinList')) return;
     shownPiece = null;
     clearReveal();
-    for (const card of query('#pieceList').children) card.classList.remove('is-shown');
+    for (const card of [...query('#pieceList').children, ...query('#coreSkinList').children]) card.classList.remove('is-shown');
   }, true);
   // Open next: the oldest waiting Permit Delivery
   query('#deliveryNext').addEventListener('click', async (event) => {
@@ -313,6 +369,8 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
     openDelivery: (id) => openDelivery(id),
     reveal: (piece) => reveal(piece),
     state: () => state,
-    count: () => state.residents.length + state.pieces.length + state.deliveries.length,
+    count: () => state.residents.length + state.pieces.length + state.deliveries.length + coreSkins().length,
+    piecePicture,
+    coreSkinThumb,
   };
 }

@@ -1,4 +1,5 @@
 import { box } from './kit.js';
+import { coreSkinLook } from './coreskins.js';
 
 const SINK_MM = 0.25; // parts sunk into what holds them
 const CUT_PAST_MM = 1; // cuts run past the face they open
@@ -71,4 +72,6 @@ export function coreLook(kit) {
   kit.cut(box(DOOR_MM.from, south - CUT_PAST_MM, -CUT_PAST_MM, DOOR_MM.to, back + DOOR_MM.deep, DOOR_MM.high));
   kit.add('steel', box(DOOR_MM.from, back + DOOR_MM.deep - DOOR_LEAF_MM, 0, DOOR_MM.to, back + DOOR_MM.deep + SINK_MM, DOOR_MM.high));
   kit.add('concrete', box(DOOR_MM.from - LINTEL_MM[1], back - LINTEL_MM[1], DOOR_MM.high, DOOR_MM.to + LINTEL_MM[1], back + SINK_MM, DOOR_MM.high + LINTEL_MM[0]));
+  // A Core skin adds drawn details only; the lintel and bay tops hold its snow
+  coreSkinLook(kit, { back, ledges: [[DOOR_MM.from - LINTEL_MM[1], DOOR_MM.to + LINTEL_MM[1], back - LINTEL_MM[1], back, DOOR_MM.high + LINTEL_MM[0]], [BAY_MM.from, BAY_MM.to, south, back, BAY_MM.high]] });
 }

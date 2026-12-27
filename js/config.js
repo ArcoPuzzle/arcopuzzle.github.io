@@ -547,6 +547,7 @@ const daysAfter = (date, days) => new Date(Date.parse(`${date}T12:00:00Z`) + day
 export const FROST_LINE = { id: 'frostline', start: FROST_LINE_START, end: daysAfter(FROST_LINE_START, FROST_LINE_DAYS.live - 1), grace: daysAfter(FROST_LINE_START, FROST_LINE_DAYS.live - 1 + FROST_LINE_DAYS.grace), edition: 'winter26' }; // first day, last live day, last grace day
 export const FROST_LINE_SETTING = 'FROST_LINE'; // Worker setting: 'on' switches the event on; unset or anything else is off
 export const FROST_LINE_ON = 'on'; // the setting value that means on
+export const CORE_SKINS = { frostline: { event: 'frostline' } }; // Arcology Core skins by id, each kept for good once given
 export const FROST_TEST_HASH = '#winter26-test'; // the one route to the event test page, linked from nowhere
 export const DESK_ITEMS = ['ladder', 'badge', 'gifts', 'exchange', 'contact', 'tin']; // things on the Frost Line desk, wrapped until first opened (Run FL2)
 export const deskSetting = (id) => `desk.${id}`; // account setting that keeps an item unwrapped
@@ -1434,7 +1435,7 @@ export const SERVICE_NEEDS = {
 
 // Release
 export const ARCH_TRIES = { unit: [0, 0, 0], block: [2, 3, 4], mega: [1, 1, 2] }; // draft: arches the generator adds across gaps, by scale and density
-export const VERSION = "0.4.65"; // shown on the title stamp and the profile menu
+export const VERSION = "0.4.66"; // shown on the title stamp and the profile menu
 export const FEEDBACK_URL = ''; // feedback form address for the About sheet; empty shows a placeholder (Ken to fill in)
 export const SITE_URL = 'https://kenchollacoop2005.github.io/Arco/'; // public address; share tags in index.html follow it (tools/site-address.js)
 export const PHONE_SHORT_SIDE_MAX = 760; // touch screens this short or shorter get the phone card

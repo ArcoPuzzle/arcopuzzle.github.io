@@ -167,7 +167,7 @@ export function createSignInForm(api, { tab: first = 'signin', withTabs = true, 
 }
 
 // Profile button and its panel: sign in and sign up, or who you are
-export function setupAccount(api, { button, panel, feedback = null }) {
+export function setupAccount(api, { button, panel, feedback = null, redeem = null }) {
   const signIn = createSignInForm(api);
   const status = node('p', 'account-status');
   status.setAttribute('role', 'status');
@@ -179,6 +179,16 @@ export function setupAccount(api, { button, panel, feedback = null }) {
     ['friends', COPY.accountFriends, () => friendsHash()],
     ['settings', COPY.accountSettings, () => settingsHash()],
   ];
+
+  // Opens the promotional code sheet, signed in or not
+  function redeemLink(className) {
+    const link = makeButton(className, COPY.accountRedeem);
+    link.addEventListener('click', () => {
+      close();
+      redeem();
+    });
+    return link;
+  }
 
   function signedInView(user) {
     const head = node('div', 'account-head');
@@ -192,6 +202,7 @@ export function setupAccount(api, { button, panel, feedback = null }) {
     head.append(avatar, who);
     const menu = node('nav', 'account-menu');
     for (const [which, label, hash] of MENU) {
+      if (which === 'settings' && redeem) menu.append(redeemLink('account-menu-link account-redeem'));
       const link = node('a', `account-menu-link account-${which}`, label);
       link.href = hash(user);
       link.addEventListener('click', () => close());
@@ -208,6 +219,7 @@ export function setupAccount(api, { button, panel, feedback = null }) {
     const element = node('div', 'account-foot');
     // Settings hold game options too, so signed out players reach them here
     if (!api.user()) {
+      if (redeem) element.append(redeemLink('account-link account-redeem-link'));
       const settings = node('a', 'account-link account-settings-link', COPY.settingsKicker);
       settings.href = settingsHash();
       settings.addEventListener('click', () => close());

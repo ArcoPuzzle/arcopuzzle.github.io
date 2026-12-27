@@ -10,6 +10,7 @@ import {
   ARCOLOGY_PLINTH_CELLS, ARCOLOGY_PLINTH_LIP_MM, ARCOLOGY_SCENE_CELLS, LOOK_ERA, LOOK_SPAN, PORT_ERA, AMENITY_PRICE_MIN, SERVICE_RENT, SIGNATURE_SOURCES,
 } from '../config.js';
 import { FAMILIES, normalizeVariant, residentCapacity } from './catalog.js';
+import { isCoreSkin } from './promo.js';
 import { variantKey, FOOTPRINTS, cellInPlinth, worldFromModules } from './grid.js';
 import { checkPlacement } from './placement.js';
 import { pieceVariant, acceptingFaces, perkSize } from './owned.js';
@@ -50,7 +51,7 @@ export const starterSeed = (playerId, date) => mixSeed(hashString(String(playerI
 // Volume in cells: footprint cells times stories
 export const cellsOf = (variant) => (FOOTPRINTS[variant.fp] || [[0, 0]]).length * Math.max(1, variant.h | 0);
 
-// The Arcology Core: a fixed piece at its cell, never moved, removed or skinned
+// The Arcology Core: a fixed piece at its cell, never moved or removed
 export function coreInstance(cell = ARCOLOGY_CORE.cell) {
   const variant = normalizeVariant({ family: ARCOLOGY_CORE.family, fp: ARCOLOGY_CORE.fp, h: ARCOLOGY_CORE.h, seed: ARCOLOGY_CORE.seed, mask: FULL_FACADE, hub: 1, ps: ARCOLOGY_CORE.ports });
   return { ...variant, id: ARCOLOGY_CORE.id, x: cell[0], y: cell[1], z: 0, rot: ARCOLOGY_CORE.rot };
@@ -65,6 +66,15 @@ export function sceneProblem({ mode, world, shown, own, modules, user, owner, se
   if (own.id !== 'arcology' || own.seed !== arcologySeedText(seed)) return 'the plan on show has another seed';
   if (!Array.isArray(modules) || modules.filter(isCore).length !== 1) return 'the scene has no Arcology Core';
   return null;
+}
+// The Core wearing a skin, or none; its ports and work never change
+export const coreDressed = ({ cs, ...core }, skin) => (isCoreSkin(skin) ? { ...core, cs: skin } : core);
+const CARD_TREE_SIDE = 3; // a card's Core has its tree on the south, by the door
+// The Core as a loose variant wearing a skin, for its card and the showroom
+export function coreVariant(skin = null) {
+  const { id, x, y, z, rot, ...variant } = coreInstance([0, 0]);
+  const dressed = coreDressed(variant, skin);
+  return dressed.cs ? { ...dressed, ct: CARD_TREE_SIDE } : dressed;
 }
 // Cell of a plan's Core; plans from before the Core have none
 export const coreCellOf = (plan) => (plan && Array.isArray(plan.core) ? plan.core : null);
@@ -405,6 +415,9 @@ export const makeoverPlaced = (plan) => plan.pieces.some((piece) => homeLookPiec
 // Without the Home Makeover badge no Studio or Home keeps a legacy pick (lg 1 and up becomes 0)
 export const withoutLegacy = (plan) => ({ ...plan, pieces: plan.pieces.map((piece) => (homeLookPiece(piece) && piece.lg > 0 ? { ...piece, lg: 0 } : piece)) });
 
+// A plan with the Core in its Default look
+export const withoutCoreSkin = ({ coreSkin, ...plan }) => plan;
+
 // When the badge is earned, Studios and Homes it never showed as legacy keep the new look (lg 0)
 const olderLook = (piece) => !Number.isInteger(piece.look) || Math.floor(piece.look / LOOK_SPAN) < MAKEOVER_ERA;
 export const newLooksKept = (plan) => ({ ...plan, pieces: plan.pieces.map((piece) => (homeLookPiece(piece) && piece.lg === undefined && olderLook(piece) ? { ...piece, lg: 0 } : piece)) });
@@ -429,6 +442,8 @@ export function cleanPlan(raw) {
     wires,
     skins: { ...skins },
     ...(core ? { core: [...core] } : {}),
+    // The Core's skin, only while one is worn
+    ...(isCoreSkin(raw.coreSkin) ? { coreSkin: raw.coreSkin } : {}),
     ...(Number.isInteger(raw.ports) && raw.ports >= ARCOLOGY_FIRST_PORTS && raw.ports <= ARCOLOGY_PLAN_PORTS ? { ports: raw.ports } : {}),
     // Growth conditions the player has seen on a plot
     ...(cleanConditions(raw.cd).length > 0 ? { cd: cleanConditions(raw.cd) } : {}),

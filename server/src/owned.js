@@ -8,6 +8,7 @@ import { rollLike, likeOf } from '../../js/core/likes.js';
 import { layoutHomeFamily, puzzleHomeOf } from '../../js/core/puzzlehome.js';
 import { aimNextTo } from '../../js/core/nextto.js';
 import { isLadderKey } from '../../js/core/ladderrewards.js';
+import { isPromoOrigin, SOURCE_PROMO } from '../../js/core/promo.js';
 
 export const OWNED_RESIDENTS_SQL = 'SELECT * FROM owned_residents WHERE user_id = ?1 ORDER BY acquired, id';
 export const NEIGHBOUR_POOL_SQL = 'SELECT id, status FROM owned_residents WHERE user_id = ?1 ORDER BY id'; // residents a next-to want may name
@@ -41,13 +42,13 @@ export const FROST_RESIDENT_OF_SQL = 'SELECT id FROM owned_residents WHERE user_
 const FROST_TRAIT_SALT = 0x2b7d41; // perk placeholder and temperament of the cookies resident
 
 // Bind values for INSERT_RESIDENT_SQL from the cookies' festive resident, granted on its own like the Permit Delivery
-export function frostResidentRow(userId, resident, now, origin, pool = []) {
-  const record = aimNextTo({ ...residentRecord(resident, null), start: null, home: null, rarity: resident.rarity, source: OWNED_SOURCE_DAILY, collected: now }, pool);
+export function frostResidentRow(userId, resident, now, origin, pool = [], source = OWNED_SOURCE_DAILY) {
+  const record = aimNextTo({ ...residentRecord(resident, null), start: null, home: null, rarity: resident.rarity, source, collected: now }, pool);
   const rng = makeRng(mixSeed(resident.looks >>> 0, FROST_TRAIT_SALT));
   const perk = rollPerk(rng, resident.rarity);
   const temperament = rollTemperament(rng, resident.rarity);
   const perks = withFestivePerk(rollPerks(record.looks, resident.rarity, null, { values: freshRng() }), { ...record, rarity: resident.rarity }, record.looks);
-  return [userId, JSON.stringify(record), record.looks, resident.rarity, OWNED_SOURCE_DAILY, JSON.stringify(perk), temperament, now, origin, JSON.stringify(perks), puzzleHomeOf(null, record.looks), rollLike(record.looks)];
+  return [userId, JSON.stringify(record), record.looks, resident.rarity, source, JSON.stringify(perk), temperament, now, origin, JSON.stringify(perks), puzzleHomeOf(null, record.looks), rollLike(record.looks)];
 }
 
 // Owned resident as the browser sees it: a Common's rule stays hidden; a rarer one's temperament word shows, its rule once revealed
@@ -61,7 +62,7 @@ export function ownedResidentView(row) {
   };
 }
 
-export const pieceView = (row) => ({ id: row.id, family: row.family, fp: row.fp, rarity: row.rarity, seed: row.seed, quirk: row.quirk ?? null, skin: row.skin_id ?? null, acquired: row.acquired, ...(row.festive ? { fv: row.festive } : {}) });
+export const pieceView = (row) => ({ id: row.id, family: row.family, fp: row.fp, rarity: row.rarity, seed: row.seed, quirk: row.quirk ?? null, skin: row.skin_id ?? null, acquired: row.acquired, ...(row.festive ? { fv: row.festive } : {}), ...(isPromoOrigin(row.origin) ? { from: SOURCE_PROMO } : {}) });
 
 // Unopened Delivery: only its id and date
 export const deliveryView = (row) => ({ id: row.id, granted: row.granted });

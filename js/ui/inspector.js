@@ -406,7 +406,7 @@ function printLines(list, print) {
 export function createInspector(body, prefix = 'arco.inspector', { fresh = () => false } = {}) {
   const held = new Map();
   // One function line: text, an unmet requirement in red, or a serving bar
-  const fnLine = (line, hover, rangeHover) => (line.amenity ? amenityBlock(line.amenity, hover, rangeHover) : line.fn ? functionRow(line.fn) : line.bar ? serveBar(line.bar, hover) : node('p', line.unmet ? 'inspector-fn is-unmet' : 'inspector-fn', typeof line === 'string' ? line : line.text));
+  const fnLine = (line, hover, rangeHover) => (line.amenity ? amenityBlock(line.amenity, hover, rangeHover) : line.fn ? functionRow(line.fn) : line.bar ? serveBar(line.bar, hover) : node('p', `inspector-fn${line.unmet ? ' is-unmet' : ''}${line.frost ? ' frost-mark' : ''}`, typeof line === 'string' ? line : line.text));
   let heldFor = null;
   function drawer(name, title, fallback = 'closed', parent = body) {
     const section = node('details', 'drawer');

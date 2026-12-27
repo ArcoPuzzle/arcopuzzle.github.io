@@ -174,7 +174,7 @@ export const COPY = {
   tagTips: { // draft: short hover tips on tags
     site: 'Part of the starting site. Moving or turning it costs 1 point; returning it to the tray costs 3.',
     anchor: 'Holds the site up, so it cannot be moved, turned or returned.',
-    core: 'Part of the plinth. It cannot be moved, removed or skinned.',
+    core: 'Part of the plinth. It cannot be moved or removed.',
     manual: 'A line you drew yourself, not one laid automatically.',
     siteCard: 'A site piece you returned to the tray. Returning it cost 3 points.',
   },
@@ -753,6 +753,33 @@ export const COPY = {
   accountBoards: 'Leaderboards',
   accountFriends: 'Friends',
   accountSettings: 'Settings',
+  accountRedeem: 'Redeem promotional code', // draft (Run FL3): account menu
+  codeKicker: 'Promotional code', // draft
+  codeTitle: 'Redeem a code', // draft
+  codeIntro: 'Type your code. Capitals and spaces do not matter.', // draft
+  codeLabel: 'Promotional code', // draft
+  codeRedeem: 'Redeem', // draft
+  codeWorking: 'Checking the code.', // draft
+  codeSignIn: 'Sign in first. What a code gives is kept on your account.', // draft
+  codeDoneTitle: 'Code redeemed', // draft
+  codeDone: 'These are yours to keep.', // draft
+  codeSample: 'A sample from the test page. Nothing is saved.', // draft
+  codeModule: 'Festive module', // draft
+  codeResident: 'Festive resident', // draft
+  codeErrors: { // draft: why a code gave nothing
+    'code-wrong': 'That code does not match any we know. Check the spelling and try again.',
+    'code-used': 'You have already redeemed this code. Each one works once per account.',
+    'code-ended': 'This code has ended and can no longer be redeemed.',
+    'code-early': 'This code is not open yet. Try again a little later.',
+    'code-slow': 'That is a lot of tries. Wait ten minutes, then try again.',
+    'code-full': 'Your Collection is full. Make room, then redeem the code. It is still unused.',
+  },
+  coreSkinKind: 'Core skin', // draft: a skin for the Arcology Core
+  coreSkinNames: { frostline: 'Frost Line' }, // draft: shown bold in the event's blue
+  coreSkinAbout: { frostline: 'A skin for your Arcology Core: string lights, a wreath over the door, a little snow and a small tree beside it. Select the Core in your Arcology to put it on.' }, // draft
+  coreSkinNote: 'Changes the look of the Core only; its ports and supply stay.', // draft: under the Core's skin cards
+  fromLine: 'From a {source}', // draft: where a piece or skin came from
+  sourceNames: { promo: 'promotional code' }, // draft
   settingsKicker: 'Settings',
   settingsGame: 'Game', // draft
   settingsControls: 'On-screen controls', // draft
@@ -852,7 +879,7 @@ export const COPY = {
   arcologyUpdatingPorts: 'Updating the ports on your Arcology',
   arcologyCoreName: 'Arcology Core',
   arcologyCoreChip: 'Fixed',
-  arcologyCoreNote: 'The Core is part of the plinth. It cannot be moved, removed or skinned. The pump and solar panels at the east edge feed it.',
+  arcologyCoreNote: 'The Core is part of the plinth. It cannot be moved or removed. The pump and solar panels at the east edge feed it.',
   arcologySupplyingWater: 'Supplying {sent} of {supply} water',
   arcologySupplyingPower: 'Supplying {sent} of {supply} power',
   arcologyGetsWater: 'Gets {got} of {need} water',
@@ -1496,7 +1523,7 @@ export const COPY = {
     'dream-not-yet': 'Not all of it yet. Check each part of the description above.',
   },
   rarityNames: { common: 'Common', rare: 'Rare', landmark: 'Landmark', exotic: 'Exotic', event: 'Event' },
-  residentSources: { daily: 'Daily puzzle', infinite: 'Infinite', sandbox: 'Sandbox' },
+  residentSources: { promo: 'Promotional code', daily: 'Daily puzzle', infinite: 'Infinite', sandbox: 'Sandbox' },
   cardPersonality: 'Personality',
   cardBuild: 'Build',
   cardBars: { head: 'Head size', height: 'Height', build: 'Build' },
