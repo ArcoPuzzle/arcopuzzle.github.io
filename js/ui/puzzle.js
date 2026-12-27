@@ -1,6 +1,7 @@
 import { PIECE_ID_BASE, PUZZLE_WEEK } from '../config.js';
 import { COPY } from './copy.js';
 import { introLines } from './puzzleintro.js';
+import { weatherLines } from './ladderplay.js';
 import { makeThumb } from './collection.js';
 import { confirmAt } from './confirm.js';
 import { puzzleStart, trayLeft, submitStatus, layoutOf } from '../core/puzzleplay.js';
@@ -179,6 +180,8 @@ export function setupPuzzle(app, hooks) {
     intro.replaceChildren();
     newButton.hidden = kind !== 'infinite' || loading.has(kind);
     weekWrap.hidden = kind !== 'infinite';
+    // A rung has no Daily or Infinite to switch to
+    query('#puzzleKindSwitch').hidden = kind === LADDER_WORLD;
     if (loading.has(kind)) {
       intro.append(node('p', 'puzzle-intro-note', kind === 'daily' ? COPY.puzzleLoadingDaily : COPY.puzzleLoadingInfinite));
       return;
@@ -197,7 +200,15 @@ export function setupPuzzle(app, hooks) {
     }
     if (!game) return;
     const lines = introLines(game);
-    intro.append(node('strong', 'puzzle-intro-title', lines.title), node('span', 'puzzle-intro-line', lines.seed), node('span', 'puzzle-intro-line', lines.line));
+    intro.append(node('strong', 'puzzle-intro-title', lines.title));
+    if (lines.seed) intro.append(node('span', 'puzzle-intro-line', lines.seed));
+    intro.append(node('span', 'puzzle-intro-line', lines.line));
+    // A rung's weather card under its title
+    if (kind === LADDER_WORLD && game.puzzle.weather) {
+      const card = node('ul', 'puzzle-intro-card');
+      for (const line of weatherLines(game.puzzle.weather, game.puzzle.special ? game.puzzle.special.fv : null)) card.append(node('li', '', line));
+      intro.append(card);
+    }
     if (lines.description) {
       const text = node('span', 'puzzle-intro-description', lines.description);
       text.title = lines.description;

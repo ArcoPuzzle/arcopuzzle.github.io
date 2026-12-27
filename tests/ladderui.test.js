@@ -118,6 +118,7 @@ test('a rung on the puzzle card and in the share title', () => {
   const lines = introLines(game);
   assert.equal(lines.title, 'RUNG 4 · COLD SNAP');
   assert.equal(lines.line, 'FROST LINE LADDER · 5 RESIDENTS');
+  assert.equal(lines.seed, null, 'no seed line on a rung');
   assert.ok(shareTitle(game).endsWith(`${COPY.ladderShareTitle} 4`));
   assert.equal(rungId(8), 'r09');
 });

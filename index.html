@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Arco: brutalist buildings on a round plinth</title>
+  <title>🧱 Arco · brutalist puzzle</title>
   <meta name="description" content="Stack brutalist modules on a round plinth, give residents water and power, play a new Daily puzzle each day, and print what you build as interlocking STLs.">
   <meta name="theme-color" content="#f2f0eb">
   <link rel="icon" href="favicon.ico" sizes="32x32">
@@ -45,6 +45,7 @@
       <nav class="tabs" role="tablist" aria-label="Modes">
         <button role="tab" data-mode="generate" aria-selected="true" data-copy="tabGenerate"></button>
         <button role="tab" data-mode="puzzle" aria-selected="false" data-copy="tabPuzzle"></button>
+        <button type="button" class="tab-event" id="frostTab" data-copy="tabFrost" hidden></button>
         <button role="tab" data-mode="drawing" aria-selected="false" data-copy="tabDrawing"></button>
       </nav>
     </div>
@@ -145,7 +146,7 @@
             <span class="tip" id="puzzleCheck" role="tooltip"></span>
           </span>
           <button type="button" class="primary danger" id="puzzleReset" data-copy="resetPuzzle"></button>
-          <fieldset class="seg pair" aria-label="Puzzle type">
+          <fieldset class="seg pair" id="puzzleKindSwitch" aria-label="Puzzle type">
             <label><input type="radio" name="puzzleKind" value="daily" checked><span data-copy="puzzleDaily"></span></label>
             <label><input type="radio" name="puzzleKind" value="infinite"><span data-copy="puzzleInfinite"></span></label>
           </fieldset>
@@ -153,10 +154,6 @@
           <div class="puzzle-intro" id="puzzleIntro" aria-live="polite"></div>
           <button type="button" class="plain puzzle-howto" id="puzzleHowTo" data-copy="tutorialOpen"></button>
           <button type="button" class="plain" id="puzzleNew" data-copy="puzzleNew" hidden></button>
-          <details class="sub" id="puzzleAdvanced" data-drawer-key="arco.puzzleAdvanced">
-            <summary data-copy="advanced"></summary>
-            <div class="sub-body section-slot" data-section-slot="puzzle"></div>
-          </details>
         </div>
       </section>
 
@@ -531,7 +528,7 @@
     </div>
     <dl class="results-stats" id="resultsStats" hidden></dl>
     <section class="results-board" id="resultsBoard" aria-live="polite" hidden></section>
-    <div class="button-grid">
+    <div class="button-grid results-actions">
       <button type="button" class="primary" id="resultsShareButton" data-copy="resultsShareButton"></button>
       <button type="button" class="plain" id="resultsCopy" data-copy="resultsShare"></button>
       <button type="button" class="plain" id="resultsPar" data-copy="resultsShowPar"></button>

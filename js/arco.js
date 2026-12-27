@@ -1,6 +1,6 @@
 import { GARDEN_TICK_MS, GARDEN_FOCUS, TUTOR_FOCUS, CONNECTOR_CLEARANCE_MM, STORY_MM, TIMES, WINDOW_GLOW, WALKING_ENABLED, RARITY_COLOURS, VERSION, SYNC_CAPS, DEBUG_HASH, DEBUG_OFFLINE, MODULE_TEST_HASH, FROST_TEST_HASH, SNOW_MACHINE } from './config.js';
 import { quickClick } from './core/pointer.js';
-import { rangeFocus, perkFocus } from './core/focus.js';
+import { rangeFocus, perkFocus, warmthFocus } from './core/focus.js';
 import { perkReach } from './core/perkeffects.js';
 import { rarityOf } from './core/rarity.js';
 import { cardPortraitOf } from './ui/portrait.js';
@@ -52,6 +52,7 @@ import { withLooks, savedLook } from './core/basiclooks.js';
 import { meshKey } from './core/amenityfit.js';
 import { setupSync } from './ui/sync.js';
 import { openApplication } from './ui/application.js';
+import { sampleRewards } from './core/ladderrewards.js';
 import { openSignaturePicker } from './ui/signpicker.js';
 import { avatarFigure } from './core/avatar.js';
 import { playMoveIn as playMoveInMoment } from './ui/movein.js';
@@ -590,7 +591,7 @@ export function setMode(next) {
   setCategoryStandIn(mode === 'arcology');
   writeSetting(MODE_SETTING, mode);
   document.body.dataset.mode = mode;
-  for (const tab of document.querySelectorAll('.tabs button')) {
+  for (const tab of document.querySelectorAll('.tabs button[data-mode]')) {
     tab.setAttribute('aria-selected', String(tab.dataset.mode === mode));
   }
   // Every listener runs, so a switch never stops half way; a fault is still reported
@@ -600,7 +601,7 @@ export function setMode(next) {
 
 // Tabs go through the one screen switch; Drawing is a view of the Sandbox
 const TAB_SCREENS = { generate: 'sandbox', collection: 'collection', arcology: 'arcology' }; // tab mode to its screen
-for (const tab of document.querySelectorAll('.tabs button')) {
+for (const tab of document.querySelectorAll('.tabs button[data-mode]')) {
   tab.addEventListener('click', () => {
     const mode = tab.dataset.mode;
     if (mode === 'drawing') setMode(mode);
@@ -884,6 +885,24 @@ function perkHoverAt(target) {
 document.addEventListener('pointerover', (event) => perkHoverAt(event.target));
 document.addEventListener('focusin', (event) => perkHoverAt(event.target));
 document.addEventListener('pointerleave', () => perkHoverAt(null));
+
+// Hovering a heat source's card or warmth line shows its warmth round the placed pieces (Run FL1)
+let warmthHovered = null;
+function warmthHoverAt(target) {
+  const element = target && target.closest ? target.closest('[data-warmth-id],[data-warmth-kind]') : null;
+  if (element === warmthHovered) return;
+  if (warmthHovered) showFocus(null);
+  warmthHovered = null;
+  if (!element) return;
+  const placed = app.structure ? app.structure.modules : [];
+  const shown = element.dataset.warmthId ? placed.filter((instance) => String(instance.id) === element.dataset.warmthId) : placed.filter((instance) => (instance.fv || instance.family) === element.dataset.warmthKind);
+  if (shown.length === 0) return;
+  showFocus(warmthFocus(shown));
+  warmthHovered = element;
+}
+document.addEventListener('pointerover', (event) => warmthHoverAt(event.target));
+document.addEventListener('focusin', (event) => warmthHoverAt(event.target));
+document.addEventListener('pointerleave', () => warmthHoverAt(null));
 
 const ragdoll = createRagdoll(reducedMotion);
 const residentPanel = setupResidentPanel(app, residents, {
@@ -1673,6 +1692,8 @@ function openTenancy(reward, game = null, points = null, envelope = null) {
       },
       portrait: (row) => residentPanel.portrait(puzzleRecord(row.id) || { looks: row.looks, name: row.name, rarity: row.rarity }),
       async accept(id) {
+        // A sample form signs on the page only
+        if (current.test) return { ok: true, test: true };
         const result = await api.pickReward(current.date, id);
         if (result.ok) {
           current = { ...current, picked: id };
@@ -1685,6 +1706,7 @@ function openTenancy(reward, game = null, points = null, envelope = null) {
       moveIn: (row) => playMoveIn(row, puzzleRecord(row.id)).done,
       // Fades to black over the form, then opens the reveal
       openDelivery(id, closeForm) {
+        if (current.test) return showToast(COPY.testRewardsDelivery);
         darkenScreen();
         setTimeout(() => {
           if (closeForm) closeForm();
@@ -1728,6 +1750,11 @@ puzzle.submit.addEventListener('click', async () => {
   if (game.kind === LADDER_WORLD) {
     results.open(report, game, '');
     sendRung(game, report);
+    return;
+  }
+  if (frostTestRoute && game.kind === 'daily') {
+    results.open(report, game, '');
+    showSample(game, report);
     return;
   }
   const saved = game.kind === 'daily' ? puzzleStore.recordDaily(game.date, report.score, game.ranked) : puzzleStore.recordInfinite(game.seed, report.score);
@@ -1811,6 +1838,12 @@ async function playRung(row) {
   goTo('puzzle');
   openWeatherCard(rungPuzzle.weather, { special: rungPuzzle.special ? rungPuzzle.special.fv : null });
 }
+// Test page: sample rewards after a rung or Daily, nothing saved (Run FL1)
+function showSample(game, report) {
+  const sample = sampleRewards({ residents: game.puzzle.residents, percent: report.score.percent, date: game.date || easternDate() });
+  results.note(COPY.testRewardsNote.replace('{crop}', cropName(sample.seedPacket)));
+  results.showReward(sample, game);
+}
 // A finished rung goes to the account; the first finish brings the Tenancy Application
 async function sendRung(game, report) {
   const fresh = await scorer.call({ kind: 'submission', puzzle: game.puzzle, layout: report.layout }).catch(() => null);
@@ -1818,7 +1851,7 @@ async function sendRung(game, report) {
   const sent = await ladder.submit(game, entry).catch(() => ({ ok: false, error: 'offline' }));
   if (!results.isOpen()) return;
   if (!sent.ok) return results.note(sent.error === 'rung-locked' ? COPY.ladderLockedNow : COPY.ladderRefused);
-  if (sent.test) return results.note(COPY.ladderTestSaved);
+  if (sent.test) return showSample(game, report);
   if (!sent.data.first) return results.note(COPY.ladderReplayNote.replace('{points}', String(sent.data.best.points)).replace('{percent}', String(sent.data.best.percent)));
   results.note(sent.data.seed ? `${COPY.ladderFirstNote} ${COPY.ladderSeedNote.replace('{crop}', cropName(sent.data.seed))}` : COPY.ladderFirstNote);
   if (sent.data.reward) results.showReward(sent.data.reward, game);
@@ -1868,7 +1901,10 @@ const showFrostPages = (state) => {
   const open = frostOpen(state) || !!state.test;
   showEventPages(open);
   refreshWeather();
+  query('#frostTab').hidden = !open;
 };
+// The Frost Line tab opens the desk while the event is open (Run FL1)
+query('#frostTab').addEventListener('click', (event) => frostShelf.open({ from: event.currentTarget, desk: true }));
 onFrostChange(showFrostPages);
 showFrostPages(frostState());
 const titleScreen = setupTitleScreen(api, {

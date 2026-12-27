@@ -19,7 +19,7 @@ export function introLines(game) {
   const puzzle = game.puzzle;
   const description = typeof puzzle.description === 'string' && puzzle.description.trim() ? puzzle.description.trim() : null;
   if (game.kind === 'daily') return { title: capsDate(game.date), seed: `${COPY.puzzleSeed} ${puzzle.seed}`, line: weekLine(puzzle), description };
-  // A Ladder rung: its number and weather card (Frost Line)
-  if (game.kind === 'ladder') return { title: COPY.ladderIntroTitle.replace('{number}', String(game.number)).replace('{weather}', (COPY.weatherNames[puzzle.weather] || '').toUpperCase()), seed: `${COPY.puzzleSeed} ${puzzle.seed}`, line: COPY.ladderIntroLine.replace('{residents}', String(puzzle.residents.length)), description };
+  // A Ladder rung: its number, weather card and residents, no seed (Frost Line, Run FL1)
+  if (game.kind === 'ladder') return { title: COPY.ladderIntroTitle.replace('{number}', String(game.number)).replace('{weather}', (COPY.weatherNames[puzzle.weather] || '').toUpperCase()), seed: null, line: COPY.ladderIntroLine.replace('{residents}', String(puzzle.residents.length)), description };
   return { title: COPY.puzzleInfinite.toUpperCase(), seed: `${COPY.puzzleSeed} ${game.seed}`, line: `${COPY.puzzlePlaysAs.toUpperCase()} ${weekLine(puzzle)}`, description };
 }

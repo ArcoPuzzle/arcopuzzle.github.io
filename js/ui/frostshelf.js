@@ -264,7 +264,8 @@ export function setupFrostShelf({ load, reducedMotion = () => false, ladder = nu
     swap(desk, shelf);
   }
 
-  function open({ from = null } = {}) {
+  // desk: straight to the desk, as the top bar tab does
+  function open({ from = null, desk: toDesk = false } = {}) {
     opener = from || document.activeElement;
     drawShelf();
     shelf.hidden = false;
@@ -273,6 +274,7 @@ export function setupFrostShelf({ load, reducedMotion = () => false, ladder = nu
     document.addEventListener('keydown', onKey);
     const file = shelf.querySelector('.frost-file.is-frost');
     if (file) file.focus();
+    if (toDesk) showDesk();
   }
 
   return { open, close, isOpen: () => !room.hidden, showDesk };

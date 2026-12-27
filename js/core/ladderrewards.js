@@ -1,6 +1,6 @@
 import { LADDER_SEED_CHANCE, LADDER_SEED_TIERS, WINTER_CROP_ROWS, OFFER_BASE, SPECIAL_SIGN, FESTIVE_MODULES, FROST_SPECIALS, DEFAULT_RESIDENT_RARITY } from '../config.js';
 import { makeRng, mixSeed } from './rng.js';
-import { rollRewards, offerMultiplier } from './rewards.js';
+import { rollRewards, offerMultiplier, rewardView } from './rewards.js';
 import { snowflakesFor } from './ladder.js';
 
 // Ladder rung rewards (Frost Line, Run E2): the Daily's rolls, a winter seed roll and snowflakes, all from one stored seed
@@ -8,6 +8,8 @@ const SEED_SALT = 0x5eed1e; // keeps the seed roll apart from the Daily's rolls
 const SPECIAL_SALT = 0x5bec1a; // keeps the special module rolls apart (Run E3)
 const PIECE_SEED_MAX = 0x7fffffff; // largest look seed of a granted piece
 export const SPECIAL_CHOICE = 'special:'; // choice id prefix of a special module on the form
+const SAMPLE_SEED = 0x7e57; // the test page's sample rewards
+const SAMPLE_HOURS = 24; // a sample form stays open this long
 export const LADDER_KEY = 'ladder:'; // reward key prefix, beside Daily dates in the reward tables
 
 // The reward key of a rung: ladder:<event>:<rung>
@@ -56,4 +58,14 @@ export function ladderRolls({ residents, happiness, percent, seed, luck = null, 
   const base = rollRewards({ residents: residents.filter((resident) => !resident.visit), happiness, percent, seed, luck });
   const own = specials.length > 0 ? specialRolls(specials, percent, seed, luck) : [];
   return { ...base, seedPacket: seedRoll(seed, percent), flakes: snowflakesFor(percent), ...(own.length > 0 ? { specials: own, choices: [...base.choices, ...own.filter((row) => row.offered).map((row) => row.id)] } : {}) };
+}
+
+// Test page sample rewards (Run FL1): one resident approved, a Delivery and a seed packet, saved nowhere
+export function sampleRewards({ residents, happiness = {}, percent = 100, date, now = Date.now() }) {
+  const rolls = rollRewards({ residents: residents.filter((resident) => !resident.visit), happiness, percent, seed: SAMPLE_SEED });
+  rolls.residents = rolls.residents.map((row, index) => ({ ...row, offered: index === 0 }));
+  rolls.delivery = { ...rolls.delivery, won: true };
+  rolls.choices = rolls.residents.filter((row) => row.offered).map((row) => row.id);
+  const packet = seedRoll(SAMPLE_SEED, percent);
+  return { ...rewardView(rolls, { date, expires: now + SAMPLE_HOURS * 3600e3, now }), test: true, seedPacket: packet.won ? packet.crop : WINTER_CROP_ROWS[0][0] };
 }

@@ -207,6 +207,16 @@ export function editionStamp() {
   return stamp;
 }
 
+// Frost Line stamp: its bonus while the event runs, dormant otherwise
+function frostStamp() {
+  const tip = frostLive(frostState()) ? COPY.frostTagLive : COPY.frostTagDormant;
+  const stamp = node('span', 'rid-frost', COPY.frostStamp);
+  stamp.title = tip;
+  stamp.tabIndex = 0;
+  stamp.setAttribute('aria-label', tip);
+  return stamp;
+}
+
 // Signature in the resident's own hand over a line, its small label below
 function signatureEl(signature) {
   const { box, hand } = signature;
@@ -261,10 +271,10 @@ function residentIdCard(record, origin, id, notice = false, perks = null) {
   field(fields, COPY.idSource, nameIn(COPY.residentSources, origin.source));
   field(fields, COPY.idClass, COPY.rarityNames[origin.rarity] || origin.rarity);
   field(fields, COPY.idSex, record.sex || sexOfName(record.name), 'rid-sex');
-  // Frost Line tag: its bonus while the event runs, dormant otherwise
-  if (isFestiveResident(record)) field(fields, COPY.idTag, frostLive(frostState()) ? COPY.frostTagLive : COPY.frostTagDormant, 'rid-frost');
   const side = node('div', 'rid-side');
   side.append(fields);
+  // A festive kind's own line, the Humbug's (Run FL1)
+  if (COPY.festiveKindNotes[record.festive]) side.append(node('p', 'rid-note', COPY.festiveKindNotes[record.festive]));
   // Perks at a glance on the front: a small name tag each
   const perkIds = perks && Array.isArray(perks.perks) ? perks.perks.map((perk) => perk.id) : [];
   if (perkIds.length > 0) {
@@ -285,6 +295,8 @@ function residentIdCard(record, origin, id, notice = false, perks = null) {
   }
   if (isWeirdo(record)) photo.append(weirdoStamp());
   if (record.edition === FROST_LINE.edition) photo.append(editionStamp());
+  // Frost Line tag: a small snowflake stamp, its note on hover (Run FL1)
+  if (isFestiveResident(record)) photo.append(frostStamp());
   return card;
 }
 
