@@ -1060,6 +1060,8 @@ export const COPY = {
   happyBoostOwn: '{source}: {points}', // draft
   happyFavourite: 'Their favourite: {points}', // draft: the named amenity itself meets a want (Arcology)
   happyLike: 'Grown {crop} nearby: {points}', // draft
+  happySnow: { igloo: 'Living in an igloo in the snow (Snow machine): {points}', snowman: 'A snowman in the snow (Snow machine): {points}' }, // draft: a running Snow machine's boosts
+  snowMachineOff: 'No power, so the snow is off. It needs {power} power to snow.', // draft: inspector, an unpowered Snow machine
   happyScore: 'Happiness: {score}', // draft
   happyRent: 'Rent: {percent}%', // draft
   happyRentPaid: 'Paying {percent}% until the next filing', // draft
@@ -1614,6 +1616,8 @@ export const COPY = {
   ladderLoading: 'Unclipping the rungs...',
   ladderFailed: 'The Ladder could not be loaded. Try again in a moment.',
   ladderClosed: 'The Ladder is closed.',
+  ladderEnded: 'The Frost Line has ended. Your rungs are kept here.', // draft: the clipboard after the event
+  ladderEndedNone: 'The Frost Line has ended. No rungs were climbed.', // draft
   ladderTestNote: 'Test page: every rung is open and nothing is saved.',
   ladderIntroTitle: 'RUNG {number} · {weather}',
   ladderIntroLine: 'FROST LINE LADDER · {residents} RESIDENTS',
@@ -1651,7 +1655,7 @@ export const COPY = {
   frostTagsSoon: 'Gift tags come later. Each one will send a festive roll to another player.',
   // The Exchange and gift tags (Run E4), all draft
   exchangeGroups: { headline: 'Headline', special: 'Special modules', companion: 'Companions', festive: 'Festive modules', seeds: 'Winter seed packets', tag: 'Gift tags' },
-  exchangeHeadlineNote: 'Covers your Arcology in snow. Igloos and snowmen do better, and everything counts as in the snow.',
+  exchangeHeadlineNote: 'Covers your Arcology in snow while it has power. Igloos and snowmen do much better, and everything counts as in the snow.',
   exchangeServes: 'For {specials}',
   exchangeSeed: '{crop} seed packet',
   exchangeTag: 'One more gift tag',

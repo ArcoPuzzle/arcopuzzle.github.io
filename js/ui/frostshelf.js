@@ -83,8 +83,9 @@ export function clipboardList(view, play) {
   if (!view || view.error) return [node('p', 'frost-placeholder', view && view.error === 'closed' ? COPY.ladderClosed : COPY.ladderFailed)];
   if (view.signedOut) return [node('p', 'frost-placeholder', COPY.ladderSignIn)];
   if (view.test) out.push(node('p', 'frost-note', COPY.ladderTestNote));
+  if (view.closed) out.push(node('p', 'frost-note', view.states.length > 0 ? COPY.ladderEnded : COPY.ladderEndedNone));
   const list = node('ol', 'frost-rungs');
-  for (const row of clipboardRows(view.states)) {
+  for (const row of clipboardRows(view.states, !!view.closed)) {
     const item = node('li', `frost-rung is-${row.state}`);
     item.append(node('span', 'frost-rung-number', row.title), node('span', 'frost-rung-weather', row.weather));
     if (row.line) item.append(node('span', 'frost-rung-line', row.line));

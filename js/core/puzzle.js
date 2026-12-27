@@ -25,7 +25,7 @@ import { rollResident, evaluateResidents, structureResults, residentExtras, trai
 import { impossiblePairs } from './wantpairs.js';
 import { scoreLayout } from './scoring.js';
 import { specialLevels, withSpecialBonus } from './frostspecials.js';
-import { withSnowBonus } from './snow.js';
+import { withSnowBonus, machinesOn } from './snow.js';
 import { parseWiring, wiringEmpty, wiringProblems, serviceBase, baseFrom, emptyWiring, mapWiring } from './wiring.js';
 import { prewire, keepPassing } from './prewire.js';
 
@@ -326,8 +326,8 @@ function scoreChecked(puzzle, given, effects, { cache, par }) {
   const judged = evaluateResidents(modules, results, scoringResidents(puzzle), assignments, effects, { needShare: sharesNeeds(puzzle), glareSight: glareSightOn(puzzle), cableClutter: cableClutterOn(puzzle), floorRule: floorRuleOf(puzzle) });
   // Frost Line special modules: levels from the same results, their bonuses on the residents (Run E3)
   const specials = specialLevels({ modules, residents: puzzle.residents, assignments, services: results.services, lights: results.lights, warm: effects ? effects.warm : [], crops: effects ? effects.crops || null : null });
-  // A snowy Arcology: igloo homes and snowmen do better (Run E4); no change without a Snow machine
-  const evaluations = withSnowBonus(specials.length > 0 ? withSpecialBonus(judged, specials, modules) : judged, modules, puzzle.residents);
+  // A snowy Arcology: igloo homes and snowmen do better (Run E4); no change without a powered Snow machine
+  const evaluations = withSnowBonus(specials.length > 0 ? withSpecialBonus(judged, specials, modules) : judged, modules, puzzle.residents, machinesOn(modules, results.services));
   const score = scoreLayout(evaluations, { unused: unusedTrayPieces(puzzle, layout), par, demolished: demolishedCount(puzzle, layout), moved: movedSiteCount(puzzle, layout), festive: festiveCount(puzzle, layout), specials });
   return { score, evaluations, ...(thawed.frozen.length > 0 ? { frozen: thawed.frozen } : {}), ...(specials.length > 0 ? { specials } : {}) };
 }

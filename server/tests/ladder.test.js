@@ -138,14 +138,34 @@ test('a score that disagrees with the Worker is refused; the Worker\'s own score
   assert.equal(wrong.body.points, entry.points, 'stored as the Worker scores it');
 });
 
-test('during the grace week the Ladder stays open, and after it closes', async () => {
+test('during the grace week the Ladder stays open, and after it closes to a read-only list of finished rungs', async () => {
   const grace = makeEnv('2027-02-05', true);
   const { token } = await player(grace);
   assert.equal((await serveFiles(() => call(grace, 'GET', '/ladder', { token }))).status, 200);
   const over = makeEnv('2027-02-09', true);
   const late = await player(over);
-  assert.equal((await serveFiles(() => call(over, 'GET', '/ladder', { token: late.token }))).status, 403);
+  const order = ladderOrder(late.id, ids);
+  over.DB.db.prepare('INSERT INTO ladder_results (user_id, event, rung, puzzle_id, first_points, first_percent, points, percent, flakes, layout, finished, updated) VALUES (?, ?, ?, ?, 120, 110, 120, 110, 1, ?, ?, ?)').run(late.id, LADDER.event, order[0], order[0], '{}', Date.parse('2027-01-02'), Date.parse('2027-01-02'));
+  const ended = await serveFiles(() => call(over, 'GET', '/ladder', { token: late.token }));
+  assert.equal(ended.status, 200);
+  assert.equal(ended.body.closed, true);
+  assert.deepEqual(ended.body.states.map((entry) => [entry.id, entry.state, entry.result.points]), [[order[0], 'done', 120]], 'only finished rungs, with their scores');
+  const submit = await serveFiles(() => call(over, 'POST', '/ladder/submit', { token: late.token, body: entryFor(order[1]) }));
+  assert.equal(submit.status, 403, 'nothing can be climbed after the grace week');
   assert.ok(FROST_LINE.grace < '2027-02-09');
+});
+
+test('after the event, /event says whether the signed-in player took part', async () => {
+  const over = makeEnv('2027-02-09', true);
+  const climber = await player(over);
+  const idle = await player(over);
+  over.DB.db.prepare('INSERT INTO ladder_results (user_id, event, rung, puzzle_id, first_points, first_percent, points, percent, flakes, layout, finished, updated) VALUES (?, ?, ?, ?, 120, 110, 120, 110, 1, ?, ?, ?)').run(climber.id, LADDER.event, 'r01', 'r01', '{}', Date.parse('2027-01-02'), Date.parse('2027-01-02'));
+  const took = await call(over, 'GET', '/event', { token: climber.token });
+  assert.deepEqual([took.body.phase, took.body.tookPart], ['ended', true]);
+  assert.equal((await call(over, 'GET', '/event', { token: idle.token })).body.tookPart, undefined);
+  assert.equal((await call(over, 'GET', '/event', {})).body.tookPart, undefined, 'signed out');
+  const live = makeEnv('2027-01-10', true);
+  assert.equal((await call(live, 'GET', '/event', {})).body.phase, 'live');
 });
 
 // A stored rung reward with a signed special module, as a submit writes it (Run E3)

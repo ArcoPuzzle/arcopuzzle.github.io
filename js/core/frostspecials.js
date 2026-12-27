@@ -2,7 +2,7 @@ import { FROST_SPECIALS, SPECIAL_NEAR_CELLS, SPECIAL_KIND_CELLS, SPECIAL_CROWD, 
 import { festiveOf, isSpecial, warmthOf } from './festive.js';
 import { instanceCells, cellInPlinth, SIDES } from './grid.js';
 import { warmthPlan, isWarm } from './warmth.js';
-import { snowNear, voxelGap } from './snow.js';
+import { snowNear, voxelGap, machinesOn } from './snow.js';
 import { residentPoints } from './scoring.js';
 
 // Frost Line special modules (Run E3): Placed, Running and Full worked out live, like wants and needs; shared by browser, par search and Worker
@@ -36,7 +36,7 @@ function judge(need, instance, ctx) {
       return { met: need.id === 'warm' ? warm : !warm, modules: ids(heat), residents: [] };
     }
     case 'snow': {
-      const snowy = snowNear(ctx.modules, instance);
+      const snowy = snowNear(ctx.modules, instance, ctx.snowOn());
       return { met: snowy.length > 0, modules: ids(snowy), residents: [] };
     }
     case 'edge': {
@@ -92,6 +92,7 @@ export function specialLevels({ modules, residents = [], assignments = {}, servi
     lights,
     litKeys: new Set(((lights && lights.cells) || []).map(([x, y, level]) => `${x},${y},${level}`)),
     warmth: () => plan || (plan = warmthPlan(modules, warm)),
+    snowOn: () => machinesOn(modules, services),
     crops,
   };
   return placed.map((instance) => {

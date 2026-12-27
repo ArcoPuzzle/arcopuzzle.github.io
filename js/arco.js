@@ -109,7 +109,7 @@ import { loadFrostState, useFrostTest, onFrostChange, frostState } from './ui/fr
 import { setupFrostShelf } from './ui/frostshelf.js';
 import { createLadder, openWeatherCard } from './ui/ladderplay.js';
 import { createExchange, createGifts } from './ui/exchangeplay.js';
-import { snowyLayout } from './core/snow.js';
+import { snowyLayout, machinesOn } from './core/snow.js';
 import { frostOpen } from './core/frostline.js';
 import { createErrorReporter, browserOf } from './core/errorreport.js';
 import { setupRecoveryCodes } from './ui/recoverycode.js';
@@ -1142,8 +1142,12 @@ view.onFrame(() => particles.moving());
 const weather = createWeather(view, toggles.light, query('#weatherShade'));
 bindToggle(toggles, query('#weatherToggle'), { id: 'weather', on: true, lightOn: true, remember: true, apply: () => refreshWeather() });
 // A placed Snow machine (Run E4): snow on the plinth and every top, and a gentle snowfall under the same setting
+let snowShown = false; // last snow state, kept while the flows are worked out again
 function refreshWeather() {
-  const snowy = app.mode !== 'drawing' && !!app.structure && snowyLayout(app.structure.modules);
+  const services = app.analysis && app.analysis.flows ? app.analysis.flows.services : null;
+  if (app.structure && services) snowShown = snowyLayout(app.structure.modules, machinesOn(app.structure.modules, services));
+  else if (!app.structure) snowShown = false;
+  const snowy = app.mode !== 'drawing' && snowShown;
   sharedUniforms.uSnow.value = snowy ? 1 : 0;
   const rung = app.world === LADDER_WORLD && app.puzzle ? app.puzzle.weather || null : null;
   const card = rung || (snowy ? SNOW_MACHINE.fv : null);
@@ -1155,6 +1159,7 @@ function refreshWeather() {
 }
 app.modeListeners.push(refreshWeather);
 app.structureListeners.push(() => refreshWeather());
+app.analysisListeners.push(() => refreshWeather());
 view.onFrame(() => weather.moving());
 
 // Home resets the view, like a double click on empty space
@@ -1841,6 +1846,14 @@ async function noteGifts() {
   if (fresh.length > 0) showToast(COPY.giftArrived.replace('{sender}', fresh[0].from || fresh[0].fromId));
 }
 api.onChange(() => noteGifts());
+// After the event, ask again on sign in or out whether this player took part, so the shelf entry follows
+let endedAskedFor = null;
+api.onChange(() => {
+  const who = api.user() ? api.user().playerId : null;
+  if (frostTestRoute || frostState().phase !== 'ended' || endedAskedFor === who) return;
+  endedAskedFor = who;
+  loadFrostState(api);
+});
 onFrostChange(() => noteGifts());
 // Event pages in the Handbook only while the Frost Line is open
 const showFrostPages = (state) => {

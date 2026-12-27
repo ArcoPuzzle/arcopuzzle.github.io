@@ -24,6 +24,8 @@ import { NO_SCALE, shownUnits, exactUnits } from '../core/units.js';
 import { wantedSupply } from '../core/residents.js';
 import { serveBar, amenityBlock, functionRow } from './servebar.js';
 import { specialBlock } from './specialview.js';
+import { isSnowMachine, machinesOn } from '../core/snow.js';
+import { festiveDemand } from '../core/festive.js';
 
 const PASS_COPY = { [PT_POWER]: 'passPower', [PT_WATER]: 'passWater' }; // copy key per pass-through kind
 
@@ -716,6 +718,8 @@ export function createInspector(body, prefix = 'arco.inspector', { fresh = () =>
     const plot = state.plotBlock ? state.plotBlock(variant) : null;
     if (plot) body.append(plot);
     const { flows } = state;
+    // A Snow machine without full power stands placed, with its snow off
+    if (isSnowMachine(variant) && flows && flows.services && !machinesOn([variant], flows.services).has(variant.id)) top.append(node('p', 'output-note snow-off', fillIn(COPY.snowMachineOff, { power: festiveDemand(variant, 'power') })));
     const capacity = residentCapacity(variant);
     const own = state.lights && state.lights.modules[variant.id];
     const radius = own ? own.radius : lightRadius(variant);

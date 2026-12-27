@@ -8,6 +8,7 @@ import {
 import { AMENITY_IDS } from './catalog.js';
 import { instanceCells } from './grid.js';
 import { makeRng, mixSeed } from './rng.js';
+import { isCleanFestive } from './festive.js';
 import { cellDistance, INDUSTRY_FAMILIES } from './residents.js';
 
 const FUNCTION_SALT = 0x6d0f; // keeps function rolls apart from other rolls
@@ -209,7 +210,7 @@ export function missingNeeds(instance, rarity, ctx, extra = [], mod = null, fn =
     if (need === 'staff') return ctx.homes.filter((home) => cellDistance(instance, home.at) <= serviceRange(serviceCategory(instance.family), mod, fn, rarity)).length < SERVICE_STAFF;
     if (need === 'ground') return instance.z !== 0 && !ctx.modules.some((other) => DOG_TERRACE_FAMILIES.includes(other.family) && touches(instance, other));
     if (need === 'open') return somethingAbove(instance, ctx.modules);
-    if (need === 'quiet') return near(instance, ctx.modules.filter((other) => !(ctx.calm && ctx.calm.has(other.id))), INDUSTRY_FAMILIES, EXTRA_NEED_CELLS.quiet);
+    if (need === 'quiet') return near(instance, ctx.modules.filter((other) => !isCleanFestive(other) && !(ctx.calm && ctx.calm.has(other.id))), INDUSTRY_FAMILIES, EXTRA_NEED_CELLS.quiet);
     if (need === 'farm') return !near(instance, ctx.modules, SERVICE_FARM_FAMILIES, EXTRA_NEED_CELLS.farm);
     if (need === 'lit') return !lightNear(instance, ctx, EXTRA_NEED_CELLS.lit);
     if (need === 'high') return instance.z + 1 < EXTRA_NEED_HIGH_FLOOR;

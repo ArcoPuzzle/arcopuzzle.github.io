@@ -66,7 +66,7 @@ export function lockSeedlings({ plan, stored, times, groups, rows, now }) {
   });
   if (fresh.size === 0) return { plan, times, cleared: [] };
   const pieces = new Map(plan.pieces.filter((piece) => piece.pid !== undefined).map((piece) => [piece.pid, piece]));
-  const facts = plotFacts(gardenModules(plan, groups));
+  const facts = plotFacts(gardenModules(plan, groups), null);
   const slotAt = (pid, index) => ((pieces.get(pid) || {}).plot || [])[index] || null;
   const grownBy = (slot, pid) => growthOf(slot, now, (pieces.get(pid) || {}).pa ?? null) >= 1;
   const view = cropsView(rows);

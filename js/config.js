@@ -1183,7 +1183,7 @@ export const FESTIVE_MODULES = {
   toyfactory: { family: 'tankfarm', fp: '2x2', h: 1, rarity: 'landmark', role: 'special', special: true, power: 0.5 },
   workshop: { family: 'housing', fp: '2x2', h: 2, rarity: 'exotic', role: 'special', special: true, power: 0.5 },
   // The Snow machine (Run E4): only from the Exchange, never in a Delivery, Daily or rung
-  snowmachine: { family: 'tankfarm', fp: '2x2', h: 2, rarity: 'exotic', role: 'snow', exchange: true },
+  snowmachine: { family: 'tankfarm', fp: '2x2', h: 2, rarity: 'exotic', role: 'snow', exchange: true, power: 0.5, ownDemand: true, clean: true },
 }; // draft: milk and cookies are the only festive pieces a normal Daily ever offers
 // Special module levels (Run E3): Running needs, then Full needs on top; a starter kit comes with a signing
 // Needs: power, water, lit (a light reaches it), warm, cold (no warmth), snow, edge (on the plinth edge), nolights (no festive light near),
@@ -1220,7 +1220,8 @@ export const EXCHANGE_PRICES = {
   seed: 3, // a common winter seed packet
   tag: 8, // one more gift tag
 }; // draft
-export const SNOW_MACHINE = { fv: 'snowmachine', igloo: 0.25, snowman: 0.25 }; // draft: its festive id; happiness a home in an igloo and a snowman get in a snowy Arcology
+export const SNOW_MACHINE = { fv: 'snowmachine', igloo: 1.5, snowman: 1.5 }; // draft: its festive id; happiness a home in an igloo and a snowman get in a snowy Arcology
+// Festive flags: ownDemand replaces the base family's demand; clean never counts as industry, smoke or noise
 export const GIFT_TAGS = { base: 3, santa: 1, postoffice: 1 }; // draft: tags every player has, one for owning Santa, one for a placed Post office; Gift wrappers add their perk's tags
 export const GIFT_KINDS = ['resident', 'delivery']; // a gift is one festive roll of either kind
 export const FESTIVE_MODULE_ODDS = { common: 1, rare: 0.35, landmark: 0.1 }; // draft: a festive module roll's odds by the module's rarity

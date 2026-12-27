@@ -40,14 +40,15 @@ export function openWeatherCard(card, { onStart = null, opener = null, special =
 }
 
 // Clipboard rows from the ladder's states: number, weather name, state and its line
-export function clipboardRows(states) {
+// closed: after the event, results only, nothing to play
+export function clipboardRows(states, closed = false) {
   return states.map((entry) => {
     const number = entry.position + 1;
     const weather = COPY.weatherNames[entry.weather] || '';
     const line = entry.state === 'done' ? fill(COPY.ladderDone, { points: entry.result.points, percent: entry.result.percent })
       : entry.state === 'locked' ? fill(COPY.ladderLocked, { date: shortDate(entry.opens) })
         : entry.state === 'waiting' ? COPY.ladderWaiting : '';
-    const action = entry.state === 'open' ? COPY.ladderPlay : entry.state === 'done' ? COPY.ladderReplay : null;
+    const action = closed ? null : entry.state === 'open' ? COPY.ladderPlay : entry.state === 'done' ? COPY.ladderReplay : null;
     return { id: entry.id, number, title: fill(COPY.ladderRung, { number }), weather, state: entry.state, line, action };
   });
 }
@@ -78,7 +79,7 @@ export function createLadder({ api, readText, today, test = false }) {
     if (!api.user()) return { signedOut: true };
     const result = await api.ladder();
     if (!result.ok) return { error: result.error === 'event-closed' ? 'closed' : 'failed' };
-    return { states: result.data.states, snowflakes: result.data.snowflakes };
+    return { states: result.data.states, snowflakes: result.data.snowflakes, ...(result.data.closed ? { closed: true } : {}) };
   }
 
   // A rung's puzzle, checked, or null

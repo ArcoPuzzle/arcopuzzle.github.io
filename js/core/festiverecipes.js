@@ -550,6 +550,8 @@ export const FESTIVE_RECIPES = {
     for (let layer = 0; layer < 4; layer++) kit.add('snow', cyl(heap[0], heap[1], house - SINK_MM + layer * 1.1, house + (layer + 1) * 1.1, 5.5 - layer * 1.3, 5.5 - layer * 1.3, ROUND));
     kit.add('darkStub', box(x1 - 7, y1 - 0.3, CURB_MM + 3, x1 - 3, y1 + SINK_MM, CURB_MM + 7));
     kit.add('glow', box(x1 - 6, y1 - 0.2, CURB_MM + 5, x1 - 4, y1 + SINK_MM + 0.1, CURB_MM + 6));
+    // Power intake panel set into the wall around the port
+    kit.add('darkStub', box(x1 - 16, y1 - 0.3, CURB_MM + 2, x1 - 10, y1 + SINK_MM, CURB_MM + 8));
   },
 
   // Mountain of Cookies: a concrete oven with a glowing door, cookies spilling out into a pile

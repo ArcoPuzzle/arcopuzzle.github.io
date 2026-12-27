@@ -376,7 +376,7 @@ export function setupGarden(app, hooks) {
         slots.set(`${member.id}.${index}`, { crop: slot.c, seedling: slot.q === 1, ready: share >= 1, text, title: `${name}, ${share >= 1 ? (slot.q === 1 ? COPY.gardenSeedlingReady : COPY.plotGrown) : fill(COPY.gardenLeft, { time: text })}` });
       });
     }
-    const fact = plotFacts(modules()).find((entry) => entry.pid === plot.pid);
+    const fact = plotFacts(modules(), app.analysis && app.analysis.flows ? app.analysis.flows.services : undefined).find((entry) => entry.pid === plot.pid);
     const type = COPY.plotTypeNames[plotTypeOf(plot)] || COPY.gardenTitle;
     return {
       title: members.length > 1 ? fill(COPY.gardenJoinedTitle, { type, count: members.length }) : type,

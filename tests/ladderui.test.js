@@ -72,6 +72,14 @@ test('clipboard list: plays only open and finished rungs; signed out asks to sig
   assert.deepEqual(texts(clipboardList({ error: 'closed' }, () => {})), [COPY.ladderClosed]);
 });
 
+test('clipboard after the event: finished rungs with their scores, nothing to play', () => {
+  const list = clipboardList({ closed: true, states: [state('r05', 0, 'done', { result: { points: 120, percent: 110 } })] }, () => assert.fail('nothing plays'));
+  assert.equal(list[0].textContent, COPY.ladderEnded);
+  assert.equal(list[1].querySelectorAll('button').length, 0);
+  assert.ok(list[1].textContent.includes('120 pts'));
+  assert.equal(clipboardList({ closed: true, states: [] }, () => {})[0].textContent, COPY.ladderEndedNone);
+});
+
 test('snowflakes show only on the order form, with the explainer the first time', () => {
   const first = orderLines({ states: [], snowflakes: 4 }, true);
   assert.equal(first[0].textContent, COPY.snowflakesExplainer);

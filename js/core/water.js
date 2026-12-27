@@ -1,4 +1,4 @@
-import { festiveDemand } from './festive.js';
+import { festiveDemand, ownDemandOnly } from './festive.js';
 import {
   AXIS_TOL_MM, CELL_MM, STORY_MM, WATER_QUARTERS, WATER_STEP, GRAVITY_HEAD, HEAD_PER_CELL, HEAD_PER_STORY_UP,
   WATER_SOURCES, SOURCE_FAMILIES, STORE_FAMILIES, WATER_SOURCE_FAMILIES, PUMP_KINDS, DEMAND_PER_CELL, DEMAND_PER_MODULE, HUB_INPUTS, BASIN_INPUTS, PIPE_MAX_MM, MAX_PIPES_PER_PAIR, TRICKLE_ON, ARCOLOGY_CORE_SUPPLY,
@@ -294,7 +294,7 @@ export function rolesOf(instance, powered, extra = {}) {
   const perSlot = slotDemand(instance, 'water', residentCapacity(instance));
   const perPlot = plotDemand(instance, 'water');
   const ownBase = perPlot !== null ? perPlot : (DEMAND_PER_CELL[instance.family] || 0) * cells + (DEMAND_PER_MODULE[instance.family] || 0);
-  const demand = demandWith((perSlot !== null ? perSlot : ownBase) + festiveDemand(instance, 'water'), extra[instance.id] || 0);
+  const demand = demandWith((ownDemandOnly(instance) ? 0 : perSlot !== null ? perSlot : ownBase) + festiveDemand(instance, 'water'), extra[instance.id] || 0);
   if (demand > 0) roles.push({ kind: 'consumer', supply: 0, head: null, demand });
   // A water pass-through carries water on and never refills head
   if (instance.pt === PT_WATER) roles.push({ kind: 'main', supply: 0, head: null, pass: true });

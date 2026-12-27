@@ -1,5 +1,5 @@
 import { frostState, onFrostChange } from './frostevent.js';
-import { frostOpen } from '../core/frostline.js';
+import { frostShelfShown } from '../core/frostline.js';
 import { COPY } from './copy.js';
 import { titleStrokes, TITLE_VIEW } from '../core/titleart.js';
 import { capsDate } from './puzzleintro.js';
@@ -126,12 +126,12 @@ export function setupTitleScreen(api, { screen, reducedMotion, hooks }) {
   help.addEventListener('click', () => openHelp('start', { opener: help }));
   const account = node('div', 'title-account');
   menu.append(daily, howTo, help, collection, arcology, account);
-  // The Frost Line entry, only while the event is open or on its test page (Run E1)
+  // The Frost Line entry while the event is open or on its test page (Run E1), and after it for anyone who took part
   const frost = button('title-frost', COPY.titleFrost);
   frost.append(node('span', 'title-button-note', COPY.titleFrostNote));
   frost.addEventListener('click', () => hooks.frost && hooks.frost(frost));
   const showFrost = (state) => {
-    if (frostOpen(state) && hooks.frost) {
+    if (frostShelfShown(state) && hooks.frost) {
       if (!frost.parentNode) account.before(frost);
     } else frost.remove();
   };

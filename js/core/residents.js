@@ -8,7 +8,7 @@ import {
   EXOTIC_DREAM_RULES, DREAM_WATER_FAMILIES, POWER_RELAYS, CABLE_CLUTTER_CELLS, CABLE_CLUTTER_MIN, OLD_FLOOR_UNTIL, OLD_LOW_ALL_FROM,
   FAVOURITE_AMENITY_BOOST, EVENT_WARM_CELLS, GRINCH_PLAZA_CELLS,
 } from '../config.js';
-import { amenityTypeOf, festiveOf } from './festive.js';
+import { amenityTypeOf, festiveOf, isCleanFestive } from './festive.js';
 import { warmthPlan, isWarm } from './warmth.js';
 import { FAMILIES, residentCapacity } from './catalog.js';
 import { instanceCells } from './grid.js';
@@ -134,8 +134,8 @@ function cablesNear(ctx, home) {
 }
 
 const within = (ctx, home, families, cells) => ctx.modules.some((other) => other.id !== home.id && families.includes(other.family) && cellGap(home, other) <= cells);
-// Industry near a home, leaving out pieces whose trait keeps them clean (Run M2)
-const industryWithin = (ctx, home, families, cells) => within({ ...ctx, modules: ctx.calm && ctx.calm.size > 0 ? ctx.modules.filter((other) => !ctx.calm.has(other.id)) : ctx.modules }, home, families, cells);
+// Industry near a home, leaving out pieces whose trait keeps them clean (Run M2) and clean festive pieces
+const industryWithin = (ctx, home, families, cells) => within({ ...ctx, modules: ctx.modules.filter((other) => !isCleanFestive(other) && !(ctx.calm && ctx.calm.has(other.id))) }, home, families, cells);
 const walkOf = (ctx, home) => ctx.walking.modules[home.id] || { reached: false, stepFree: false, plinthSteps: Infinity, nearest: {} };
 const amenitySteps = (ctx, home, type) => (walkOf(ctx, home).nearest[type] || { steps: Infinity }).steps;
 // Fewest straight-line cells between two modules' voxels

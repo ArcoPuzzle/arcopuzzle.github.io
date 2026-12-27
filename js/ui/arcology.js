@@ -1175,7 +1175,7 @@ export function setupArcology(app, hooks) {
   function growTick() {
     if (!here() || !data) return;
     const grew = farm.tick(modulesNow(), hooks.flows ? hooks.flows() : null);
-    if (farm.noteConditions(modulesNow()) || grew) queueSave();
+    if (farm.noteConditions(modulesNow(), hooks.flows ? hooks.flows() : null) || grew) queueSave();
   }
   setInterval(growTick, GARDEN_TICK_MS);
 

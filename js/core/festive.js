@@ -18,6 +18,10 @@ export const festiveOf = (instance) => (instance && festiveModule(instance.fv) ?
 export const festiveFits = (fv, family) => !!festiveModule(fv) && festiveModule(fv).family === family;
 // Own demand of a festive piece for water or power
 export const festiveDemand = (instance, need) => (festiveModule(instance && instance.fv) || {})[need] || 0;
+// A festive piece whose own demand replaces its base family's
+export const ownDemandOnly = (instance) => !!(festiveModule(instance && instance.fv) || {}).ownDemand;
+// A festive piece that never counts as industry, smoke or noise
+export const isCleanFestive = (instance) => !!(festiveModule(instance && instance.fv) || {}).clean;
 // Amenity a piece serves: a festive one may serve none
 export function amenityTypeOf(instance, familyAmenity) {
   const own = festiveModule(instance && instance.fv);

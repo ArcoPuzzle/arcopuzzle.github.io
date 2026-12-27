@@ -4,6 +4,7 @@ import { EMITTER_FAMILIES } from './emitters.js';
 import { INDUSTRY_FAMILIES, cellGap, FIRST_FLOOR, EXOTIC_DREAM_FAMILIES } from './residents.js';
 import { instanceCells } from './grid.js';
 import { bridgeArchIds } from './archbridge.js';
+import { isCleanFestive } from './festive.js';
 import { isNoisy } from './fx.js';
 
 const NEAREST_SHOWN = 3; // most modules shown when none is in range
@@ -158,7 +159,7 @@ export function traitFocus(kind, trait, ctx) {
     const other = modules.find((instance) => instance.id === id);
     return other && residentCapacity(other) > 0;
   });
-  if (tagText === 'want:calm' || tagText === 'hate:industry') focus.modules = near(modules, home, kind === 'hate' ? [...new Set([...INDUSTRY_FAMILIES, ...EMITTER_FAMILIES])] : INDUSTRY_FAMILIES, trait.cells);
+  if (tagText === 'want:calm' || tagText === 'hate:industry') focus.modules = near(modules.filter((other) => !isCleanFestive(other)), home, kind === 'hate' ? [...new Set([...INDUSTRY_FAMILIES, ...EMITTER_FAMILIES])] : INDUSTRY_FAMILIES, trait.cells);
   else if (tagText === 'hate:disposal') focus.modules = near(modules, home, ['disposal'], trait.cells);
   else if (tagText === 'hate:noise') focus.modules = neighbours(analysis, home.id).filter((id) => isNoisy(modules.find((instance) => instance.id === id)));
   else if (tagText === 'want:farm') focus.modules = byFamily(FARM_FAMILIES);

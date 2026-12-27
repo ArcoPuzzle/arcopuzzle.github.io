@@ -11,7 +11,7 @@ import { isBasicTank } from './fx.js';
 import { utilityBoost, supplyNeeds, functionValue, serviceDemand, assignServices, serviceCategory, calmIds, lightIds } from './modfunctions.js';
 import { cellDistance, floorRule, coversFloor, FIRST_FLOOR, FLOOR_RULES } from './residents.js';
 import { isPlot, plotTypeOf, PLANTER_BOX } from './plots.js';
-import { festiveOf, festiveModule, frostTagLuck } from './festive.js';
+import { festiveOf, festiveModule, frostTagLuck, isCleanFestive } from './festive.js';
 
 const PERCENT = 100; // perk shares are stored in percent
 const CROWD_REACH = 2; // cells a crowd hate or company want counts residents in
@@ -48,7 +48,7 @@ function geometry(modules) {
 const isPump = (instance) => !!PUMP_KINDS[instance.family] && hasPump(instance);
 const isRelay = (instance) => !!POWER_RELAYS[instance.family];
 const isWaterSource = (instance) => !!SOURCE_FAMILIES[instance.family] || !!instance.hub || isBasicTank(instance);
-const isIndustry = (instance) => !!FAMILIES[instance.family] && FAMILIES[instance.family].categories.includes('industrial');
+const isIndustry = (instance) => !!FAMILIES[instance.family] && FAMILIES[instance.family].categories.includes('industrial') && !isCleanFestive(instance);
 // Structural: houses, serves and supplies nothing; the Core supplies, so never
 export const isStructural = (instance) => !!instance && !instance.hub && STRUCTURE_FAMILIES.includes(instance.family);
 const isFarm = (instance) => FARM_FAMILIES.includes(instance.family);

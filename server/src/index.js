@@ -449,6 +449,7 @@ async function loadSiteFile(env, path, request) {
 }
 
 // The Ladder is open while the Frost Line is live and through its grace week
+const TOOK_PART_SQL = 'SELECT (EXISTS (SELECT 1 FROM user_badges WHERE user_id = ?1 AND badge_id = ?2) OR EXISTS (SELECT 1 FROM ladder_results WHERE user_id = ?1 AND event = ?3)) AS took';
 const ladderOpenNow = (env) => [PHASES.live, PHASES.grace].includes(frostPhase(today(env), frostOn(env)));
 
 // The pool from its index and this account's rungs
@@ -460,9 +461,25 @@ async function ladderOf(env, request, userId) {
   return accountLadder(userId, pool, rows, today(env), FROST_LINE);
 }
 
+// The event state; after the event, whether the signed-in player took part (a badge or a rung)
+async function readEvent(request, env) {
+  const view = eventView(frostOn(env), today(env));
+  if (view.phase !== PHASES.ended) return { status: 200, body: view };
+  const user = await sessionUser(request, env);
+  const row = user ? await env.DB.prepare(TOOK_PART_SQL).bind(user.id, FROST_BADGE, LADDER.event).first() : null;
+  return { status: 200, body: { ...view, ...(row && row.took ? { tookPart: true } : {}) } };
+}
+
+// After the event the clipboard keeps the finished rungs, read only
+async function endedLadder(request, env, user) {
+  const ladder = await ladderOf(env, request, user.id);
+  return { status: 200, body: { states: ladder.states.filter((entry) => entry.state === 'done'), closed: true, snowflakes: 0 } };
+}
+
 // The clipboard: the account's order, each rung's state and the snowflakes earned so far
 async function readLadder(request, env) {
   const user = await needUser(request, env);
+  if (frostPhase(today(env), frostOn(env)) === PHASES.ended) return endedLadder(request, env, user);
   if (!ladderOpenNow(env)) throw new Refusal(403, 'event-closed');
   const ladder = await ladderOf(env, request, user.id);
   const flakes = await env.DB.prepare(SNOWFLAKES_SQL).bind(user.id, LADDER.event).first();
@@ -1234,7 +1251,7 @@ const ROUTES = {
   'POST /submit': submit,
   'GET /leaderboard': leaderboard,
   'GET /health': async () => ({ status: 200, body: { ok: true } }),
-  'GET /event': async (request, env) => ({ status: 200, body: eventView(frostOn(env), today(env)) }),
+  'GET /event': readEvent,
   'GET /ladder': readLadder,
   'POST /ladder/submit': submitRung,
   'GET /exchange': readExchange,

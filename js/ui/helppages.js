@@ -3,7 +3,7 @@ import {
   HAPPY_SCORE_START, HAPPY_SCORE_WANT, HAPPY_SCORE_HATE, RENT_DROP_PER_POINT, RENT_FLOOR_PERCENT, RENT_BONUS_PERCENT, PERK_CHANCE,
   OFFER_BASE, DELIVERY_CHANCE, OWNED_CAPS, SYNC_CAPS, SERVICE_RANGE, AMENITY_NEAR_CELLS, PLOT_TYPES, CROP_PITY_TRIES, CROP_CHANCE,
   RESIDENT_LIKE_BOOST, FAVOURITE_AMENITY_BOOST, ARCOLOGY_SLOT_DEMAND, ARCOLOGY_SOURCE_BRICKS, ARCOLOGY_WATER_SUPPLY,
-  WEATHER_RULES, SNOWFLAKE_STEPS, FESTIVE_MODULES, SPECIAL_BONUS,
+  WEATHER_RULES, SNOWFLAKE_STEPS, FESTIVE_MODULES, SPECIAL_BONUS, SNOW_MACHINE,
 } from '../config.js';
 
 // Help pages as data: each section can later become one tutorial card. All text is draft.
@@ -34,6 +34,7 @@ export const helpValues = () => ({
   blizzardFloor: WEATHER_RULES.blizzard.above, shelterCells: WEATHER_RULES.blizzard.shelter, floodFloor: WEATHER_RULES.thaw.floor, thawRain: WEATHER_RULES.thaw.rain,
   hearthWarmth: FESTIVE_MODULES.hearth.warmth, flakeOne: SNOWFLAKE_STEPS.at(-1)[0], flakeTwo: SNOWFLAKE_STEPS[1][0], flakeThree: SNOWFLAKE_STEPS[0][0],
   specialRunning: POINTS.specialRunning, specialFull: POINTS.specialFull, runningReach: SPECIAL_BONUS.running.reach, runningServes: SPECIAL_BONUS.running.serves, fullReach: SPECIAL_BONUS.full.reach, fullServes: SPECIAL_BONUS.full.serves,
+  snowPower: FESTIVE_MODULES[SNOW_MACHINE.fv].power, snowIgloo: SNOW_MACHINE.igloo, snowSnowman: SNOW_MACHINE.snowman,
 });
 
 export const HELP_PAGES = [
@@ -240,6 +241,10 @@ export const HELP_PAGES = [
         'A special module works at three levels. Placed, it is decoration with its Frost Line tag. Running, its core needs are met: it adds {specialRunning} points, residents within {runningReach} cells get a little happier, and the nearest {runningServes} count it as an amenity. Full, its whole chain is met: {specialFull} points, a reach of {fullReach} cells and {fullServes} residents served.',
         'The card and the inspector list each need as met or missing; hover a need to see the pieces and residents behind it.',
         'A special module in a finished rung applies like a resident: its chance comes from its level instead of happiness, and par counts as usual. Signing one also brings one companion piece from its Full needs, its starter kit.',
+      ] },
+      { id: 'snowmachine', heading: 'The Snow machine', text: [
+        'The Snow machine comes from the Exchange, one per player. While it has {snowPower} power it covers your Arcology in snow: every piece counts as in the snow, anyone living in an igloo gets +{snowIgloo} happiness, and so does a snowman (+{snowSnowman}, so a snowman in an igloo gets both).',
+        'It needs no water. It is not industry and makes no smoke or noise, so nobody minds living next to it. Without power it stays placed, but the snow and its effects are off.',
       ] },
     ],
   },

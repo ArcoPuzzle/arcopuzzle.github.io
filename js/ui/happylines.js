@@ -17,6 +17,7 @@ const lowerFirst = (text) => text.charAt(0).toLowerCase() + text.slice(1);
 function boostLine(boost, { nameOf, pieceName }) {
   const points = pointsText(boost.value);
   if (boost.source === FAVOURITE_SOURCE) return fill(COPY.happyFavourite, { points });
+  if (boost.why && (COPY.happySnow || {})[boost.why]) return fill(COPY.happySnow[boost.why], { points });
   if (boost.source === 'like') return fill(COPY.happyLike, { crop: ((COPY.crops || {})[boost.by] || {}).name || boost.by, points });
   const pieceSource = COPY.moduleFunctionNames[boost.source] || COPY.amenityFunctionNames[boost.source] || COPY.festiveModuleNames[boost.source];
   if (pieceSource) return fill(COPY.happyBoost, { source: pieceSource, by: pieceName(boost.by), points });

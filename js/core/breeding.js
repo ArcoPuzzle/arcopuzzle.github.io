@@ -4,7 +4,7 @@ import { plotTypeOf, slotsAcross, slotCells, heightOf, recipeTypeOf } from './pl
 import { CROPS, ALL_CROP_IDS, cropById, chanceOf, growsIn } from './crops.js';
 import { warmthPlan, isWarm } from './warmth.js';
 import { warmthOf } from './festive.js';
-import { snowNear } from './snow.js';
+import { snowNear, machinesOn } from './snow.js';
 import { hashString, mixSeed } from './rng.js';
 
 // Breeding: plot light, slot neighbours across touching plots, recipe matches and the seeded chance; pure, shared with the Worker
@@ -64,7 +64,8 @@ function slotUnits(instance) {
 }
 
 // Every plot on the plinth: type, height, light, slot spots; gardens by plot id give the slots' plants
-export function plotFacts(modules) {
+// services: structure results for a Snow machine's power; null counts every placed one (the Worker)
+export function plotFacts(modules, services) {
   const world = worldFromModules(modules);
   const lamps = modules.filter((instance) => instance.tr === GROW_LIGHTS);
   const plots = modules.filter((instance) => instance.pid !== undefined && plotTypeOf(instance));
@@ -72,9 +73,10 @@ export function plotFacts(modules) {
   const strings = modules.filter((instance) => instance.fv === 'stringlights');
   const warmth = plots.length > 0 && modules.some((instance) => warmthOf(instance) > 0) ? warmthPlan(modules) : null;
   const near = (list, instance) => list.some((other) => voxelGap(other, instance) <= WINTER_CROSS_CELLS);
+  const snowOn = machinesOn(modules, services);
   return plots.map((instance) => ({
     instance, pid: instance.pid, type: plotTypeOf(instance), height: heightOf(instance), light: lamps.some((lamp) => voxelGap(lamp, instance) <= MODULE_FUNCTIONS[GROW_LIGHTS].cells) ? 'open' : lightOf(world, instance), units: slotUnits(instance), z: instance.z,
-    warm: !!warmth && isWarm(warmth, instance), lights: near(strings, instance), snow: snowNear(modules, instance).length > 0,
+    warm: !!warmth && isWarm(warmth, instance), lights: near(strings, instance), snow: snowNear(modules, instance, snowOn).length > 0,
   }));
 }
 

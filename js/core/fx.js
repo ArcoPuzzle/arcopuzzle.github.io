@@ -1,3 +1,4 @@
+import { isCleanFestive } from './festive.js';
 import { NOISY_FAMILIES, WATER_SOURCES, WIRE_BUDGET_CELLS, WIRE_BENDS, PIPE_BENDS, GRAVITY_HEAD, ARCOLOGY_SOURCE_LINES, HOME_DEMAND_FLOOR, ARCOLOGY_BASIC, ARCOLOGY_SCRAPPY_SUPPLY, ARCOLOGY_MID_SUPPLY, ARCOLOGY_HIGH_SUPPLY, PLOT_TYPES, ARCOLOGY_CORE_SUPPLY, MODULE_TEST_SUPPLY,
   ARCOLOGY_HEIGHT_PER_FLOOR, ARCOLOGY_HEIGHT_MAX, ARCOLOGY_MAIN_LIFT, ARCOLOGY_HEIGHT_ROUND, MODULE_UTILITY_STEP, POWER_RELAYS, WEATHER_ROUND } from '../config.js';
 import { basicPlotOf } from './plots.js';
@@ -67,7 +68,7 @@ export const isBasicPump = (instance) => !!instance && ['family', 'fp', 'h', 'se
 // The Scrappy lamp, a basic light with its own body
 export const isScrapLamp = (instance) => basicSourceId(instance) === 'scraplamp';
 // Noisy for hates about noise: the noisy rooms and the Scrappy lamp's generator
-export const isNoisy = (instance) => !!instance && (NOISY_FAMILIES.includes(instance.family) || isScrapLamp(instance));
+export const isNoisy = (instance) => !!instance && !isCleanFestive(instance) && (NOISY_FAMILIES.includes(instance.family) || isScrapLamp(instance));
 const BASIC_RELAY = ARCOLOGY_BASIC.find((entry) => entry.id === 'relay'); // the Arcology's basic relay
 // The Arcology's basic relay, by its fixed family, size and seed
 export const isBasicRelay = (instance) => !!instance && ['family', 'fp', 'h', 'seed'].every((field) => instance[field] === BASIC_RELAY[field]);
