@@ -12,6 +12,7 @@ import { VERSION, FEEDBACK_URL } from '../config.js';
 import { openNoteSheet } from './notesheet.js';
 import { createDailyClock } from './dailyclock.js';
 import { openHelp } from './helpwiki.js';
+import { cardFan, eventsMagazine } from './menuicons.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const LOCK_PATH = 'M5 7V5a3 3 0 0 1 6 0v2M3.5 7h9v7h-9z'; // small padlock, 16 unit box
@@ -107,7 +108,9 @@ export function setupTitleScreen(api, { screen, reducedMotion, hooks }) {
   const about = node('button', 'title-about', COPY.titleAbout);
   about.type = 'button';
   about.addEventListener('click', () => openAbout(about));
-  screen.replaceChildren(art, tagline, menu, about);
+  // The column between its two side icons (Run FL2)
+  const row = node('div', 'title-row');
+  screen.replaceChildren(art, tagline, row, about);
 
   const button = (className, label) => {
     const element = node('button', `title-button ${className}`);
@@ -120,23 +123,39 @@ export function setupTitleScreen(api, { screen, reducedMotion, hooks }) {
   const dailyStatus = node('span', 'title-button-status');
   daily.append(dailyDate, dailyStatus);
   const arcology = button('title-arcology', COPY.titleArcology);
-  const collection = button('title-collection', COPY.titleCollection);
+  // A side icon: its drawing over a small label
+  const sideIcon = (className, label, drawing) => {
+    const element = node('button', `title-side ${className}`);
+    element.type = 'button';
+    element.append(drawing, node('span', 'title-side-label', label));
+    return element;
+  };
+  const collection = sideIcon('title-collection', COPY.titleCollection, cardFan());
   const howTo = button('title-howto', COPY.tutorialOpen);
   const help = button('title-help', COPY.titleHelp);
   help.addEventListener('click', () => openHelp('start', { opener: help }));
   const account = node('div', 'title-account');
-  // Events after How to play and Handbook: Frost Line while it is open, Events otherwise, the shelf either way (Run FL1)
-  const frost = button('title-frost', COPY.titleFrost);
-  const frostLabel = frost.querySelector('.title-button-label');
-  const frostNote = node('span', 'title-button-note', COPY.titleFrostNote);
+  // The Events magazine: the Frost Line edition while it is open, the shelf either way
+  const frost = sideIcon('title-frost', COPY.titleEvents, eventsMagazine(false));
+  const frostLabel = frost.querySelector('.title-side-label');
+  const giftDot = node('span', 'title-gift-dot');
+  giftDot.setAttribute('role', 'img');
+  giftDot.setAttribute('aria-label', COPY.titleGiftWaiting);
+  giftDot.title = COPY.titleGiftWaiting;
   frost.addEventListener('click', () => hooks.frost && hooks.frost(frost));
-  menu.append(daily, howTo, help, ...(hooks.frost ? [frost] : []), collection, arcology, account);
+  menu.append(daily, howTo, help, arcology, account);
+  row.append(collection, menu, ...(hooks.frost ? [frost] : []));
   const showFrost = (state) => {
     const open = frostOpen(state) || !!(state && state.test);
     frostLabel.textContent = open ? COPY.titleFrost : COPY.titleEvents;
-    if (open) frost.append(frostNote);
-    else frostNote.remove();
+    frost.classList.toggle('is-frost', open);
+    frost.children[0].replaceWith(eventsMagazine(open));
   };
+  // The red dot while a gift waits to be opened
+  function setGiftWaiting(waiting) {
+    if (waiting) frost.append(giftDot);
+    else giftDot.remove();
+  }
   showFrost(frostState());
   onFrostChange(showFrost);
   // Second line on a finished Daily, counting down to the next one
@@ -260,5 +279,5 @@ export function setupTitleScreen(api, { screen, reducedMotion, hooks }) {
   api.onChange(() => {
     if (shown) render();
   });
-  return { show, hide, render, isOpen: () => shown };
+  return { show, hide, render, setGiftWaiting, isOpen: () => shown };
 }

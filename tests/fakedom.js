@@ -57,6 +57,8 @@ export class FakeElement {
   }
   setAttribute(name, value) {
     this.attributes[name] = String(value);
+    // Like the browser: the class attribute is the class list
+    if (name === 'class') this.className = String(value);
   }
   getAttribute(name) {
     return name in this.attributes ? this.attributes[name] : null;

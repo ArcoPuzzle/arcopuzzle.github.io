@@ -17,6 +17,9 @@ import { cardFacts, amenityInfo, pieceLines } from './functiontext.js';
 import { variantKey } from '../core/grid.js';
 import { showNote } from './toast.js';
 import { cropName } from './garden.js';
+import { presentArt } from './deskart.js';
+import { giftText } from './frostforms.js';
+import { createGiftGreeting } from './giftgreeting.js';
 
 const DATE_STYLE = { month: 'short', day: 'numeric', year: 'numeric' }; // Delivery arrival date
 const THUMB_BATCH = 12; // owned piece pictures built per worker call
@@ -86,6 +89,14 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
   let state = empty();
   let shownPiece = null;
   let revealing = null;
+  // Gifts still wrapped sit first in the Delivery section (Run FL2)
+  let wrapped = [];
+  const greeting = createGiftGreeting({ onShow() {
+    const card = query('#deliveryList').querySelector('.gift-card');
+    if (!card) return;
+    card.scrollIntoView({ block: 'center' });
+    card.querySelector('button').focus();
+  } });
   const thumbs = new Map();
   let building = false;
 
@@ -191,6 +202,33 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
     return card;
   }
 
+  // A gift as a small wrapped present; opening it puts what it held in the Collection
+  function giftCard(gift) {
+    const card = node('li', 'card owned-card delivery-card gift-card');
+    card.dataset.gift = String(gift.id);
+    const open = node('button', 'primary', COPY.giftUnwrap);
+    open.type = 'button';
+    const status = node('span', 'card-meta');
+    status.setAttribute('role', 'status');
+    open.addEventListener('click', async () => {
+      open.disabled = true;
+      const result = await Promise.resolve(hooks.gifts.open(gift)).catch(() => null);
+      if (!result || !result.ok) {
+        open.disabled = false;
+        status.textContent = result && result.error === 'collection-full' ? COPY.giftCollectionFull : COPY.giftOpenFailed;
+        return;
+      }
+      showNote(giftText(result.data.result));
+      await load();
+      if (hooks.received) hooks.received();
+    });
+    card.append(presentArt(), node('strong', 'card-name', COPY.giftCard), node('span', 'card-meta', fill(COPY.giftFrom, { name: gift.from || gift.fromId })), open, status);
+    return card;
+  }
+  async function loadGifts() {
+    wrapped = hooks.gifts ? await Promise.resolve(hooks.gifts.waiting()).catch(() => []) : [];
+  }
+
   // The Tenancy Application waits here until midnight Eastern
   function renderOffers() {
     const section = query('#ownedOffers');
@@ -214,9 +252,9 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
     query('#deliveryCount').textContent = countText(state.deliveries.length, caps && caps.deliveries);
     query('#pieceCount').textContent = countText(state.pieces.length, caps && caps.pieces);
     query('#formerCount').textContent = countText(state.former.length, caps && caps.former);
-    query('#deliveryList').replaceChildren(...state.deliveries.map(deliveryCard));
+    query('#deliveryList').replaceChildren(...wrapped.map(giftCard), ...state.deliveries.map(deliveryCard));
     query('#deliveryNext').hidden = state.deliveries.length < 2;
-    emptyNote(query('#deliveryList'), COPY.emptyDeliveries, !!api.user() && state.deliveries.length === 0);
+    emptyNote(query('#deliveryList'), COPY.emptyDeliveries, !!api.user() && state.deliveries.length + wrapped.length === 0);
     query('#pieceList').replaceChildren(...state.pieces.map((piece) => {
       const card = pieceCard(piece, showPiece, thumbOf(piece));
       card.classList.toggle('is-shown', piece.id === shownPiece);
@@ -231,8 +269,9 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
   async function load() {
     if (!api.user()) {
       state = empty();
+      wrapped = [];
     } else {
-      const [owned, reward] = await Promise.all([api.owned(), api.reward()]);
+      const [owned, reward] = await Promise.all([api.owned(), api.reward(), loadGifts()]);
       state = owned.ok ? { ...owned.data, reward: reward.ok ? reward.data.reward : null } : { ...state, reward: reward.ok ? reward.data.reward : state.reward };
     }
     render();
@@ -256,13 +295,21 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
     button.disabled = false;
   });
   app.modeListeners.push((mode) => {
-    if (mode === 'collection') load();
-    else clearReveal();
+    if (mode === 'collection') load().then(() => app.mode === 'collection' && greeting.greet(wrapped));
+    else {
+      greeting.close();
+      clearReveal();
+    }
   });
   api.onChange(() => load());
   render();
   return {
     load,
+    // Gifts still wrapped, once the desk or the event has changed them
+    refreshGifts: () => loadGifts().then(() => {
+      render();
+      return wrapped.length;
+    }),
     openDelivery: (id) => openDelivery(id),
     reveal: (piece) => reveal(piece),
     state: () => state,

@@ -109,8 +109,10 @@ import { setupLoadingCard } from './ui/loadingcard.js';
 import { createApi } from './ui/api.js';
 import { loadFrostState, useFrostTest, onFrostChange, frostState } from './ui/frostevent.js';
 import { setupFrostShelf } from './ui/frostshelf.js';
+import { createDeskMemory } from './ui/deskmemory.js';
+import { createDeskPictures } from './ui/deskpictures.js';
 import { createLadder, openWeatherCard } from './ui/ladderplay.js';
-import { createExchange, createGifts } from './ui/exchangeplay.js';
+import { createExchange, createFrostBadge, createGifts } from './ui/exchangeplay.js';
 import { snowyLayout, machinesOn } from './core/snow.js';
 import { frostOpen } from './core/frostline.js';
 import { createErrorReporter, browserOf } from './core/errorreport.js';
@@ -1487,7 +1489,7 @@ const board = setupBoard(api, { section: query('#resultsBoard'), openProfile: (t
   results.showReward(reward, game);
   firstDailyAsk = true;
 }, submission: (puzzle, layout) => scorer.call({ kind: 'submission', puzzle, layout }) });
-ownedArchive = setupOwnedArchive(app, { api, archive, showroom, moduleView: modules, hooks: { leaveResident: () => residentArchive.leave(), changed: () => residentArchive.refresh(), openApplication: (reward) => openTenancy(reward), reducedMotion: () => reducedMotion, goArcology: () => setMode('arcology'), received: () => arcology.ownedChanged() } });
+ownedArchive = setupOwnedArchive(app, { api, archive, showroom, moduleView: modules, hooks: { leaveResident: () => residentArchive.leave(), changed: () => residentArchive.refresh(), openApplication: (reward) => openTenancy(reward), reducedMotion: () => reducedMotion, goArcology: () => setMode('arcology'), received: () => arcology.ownedChanged(), gifts: { waiting: () => (frostOpen(frostState()) || frostState().test ? gifts.waiting() : []), open: (gift) => gifts.open(gift).finally(() => noteGifts(true)) } } });
 // Arcology tab: its own world in the puzzle machinery; the starter is laid out in the puzzle worker
 arcology = setupArcology(app, {
   flagLine,
@@ -1848,6 +1850,7 @@ const ladder = createLadder({ api, readText: readSiteText, today: () => easternD
 // The Exchange and gift tags on the desk (Run E4)
 const exchange = createExchange({ api, test: frostTestRoute });
 const gifts = createGifts({ api, test: frostTestRoute });
+const frostBadge = createFrostBadge({ api, test: frostTestRoute });
 // An open or finished rung from the clipboard: the puzzle tab, the rung's world, then its weather card
 async function playRung(row) {
   const rungPuzzle = await ladder.rung(row.id).catch(() => null);
@@ -1897,16 +1900,28 @@ const frostShelf = setupFrostShelf({
     },
   },
   exchange,
-  gifts,
+  gifts: { ...gifts, changed: () => noteGifts(true) },
+  badge: frostBadge,
+  memory: createDeskMemory({ api, test: frostTestRoute }),
+  pictures: createDeskPictures(modules),
+  beta: async () => {
+    const result = await api.beta();
+    return result.ok ? result.data : null;
+  },
 });
-// A gift that arrived since the last visit: one short note, then it waits on the desk
+// Gifts still wrapped: a red dot on the menu's Events icon, a present in the Collection
 let giftsChecked = null;
-async function noteGifts() {
+async function noteGifts(again = false) {
   const user = api.user();
-  if (!user || !frostOpen(frostState()) || giftsChecked === user.playerId) return;
+  const open = frostOpen(frostState()) || frostState().test;
+  if (!user || !open) {
+    giftsChecked = null;
+    titleScreen.setGiftWaiting(false);
+    return;
+  }
+  if (!again && giftsChecked === user.playerId) return;
   giftsChecked = user.playerId;
-  const fresh = await gifts.fresh().catch(() => []);
-  if (fresh.length > 0) showToast(COPY.giftArrived.replace('{sender}', fresh[0].from || fresh[0].fromId));
+  titleScreen.setGiftWaiting((await ownedArchive.refreshGifts().catch(() => 0)) > 0);
 }
 api.onChange(() => noteGifts());
 // After the event, ask again on sign in or out whether this player took part, so the shelf entry follows
@@ -1952,6 +1967,7 @@ const titleScreen = setupTitleScreen(api, {
   },
 });
 accountListeners.push(() => titleScreen.render());
+noteGifts();
 
 // Phones get a paper card instead of the game
 const coarsePointer = window.matchMedia('(pointer: coarse)');

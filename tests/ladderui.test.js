@@ -8,7 +8,7 @@ import { rungId, ladderOrder } from '../js/core/ladder.js';
 
 installFakeDom();
 const { clipboardRows, weatherLines, createLadder } = await import('../js/ui/ladderplay.js');
-const { clipboardList, orderLines } = await import('../js/ui/frostshelf.js');
+const { clipboardList, orderLines } = await import('../js/ui/frostdesk.js');
 const { shownPages, showEventPages, searchHelp } = await import('../js/ui/helpwiki.js');
 const { introLines } = await import('../js/ui/puzzleintro.js');
 const { shareTitle } = await import('../js/ui/results.js');
@@ -61,22 +61,37 @@ test('clipboard rows: done with score and par percent, open to play, waiting, lo
   assert.equal(rows[1].weather, 'Blizzard');
 });
 
-test('clipboard list: plays only open and finished rungs; signed out asks to sign in', () => {
+test('clipboard: every rung a tile, the open one picked; only open and finished rungs play; signed out asks to sign in', () => {
   const played = [];
-  const list = clipboardList({ states: [state('r05', 0, 'done', { result: { points: 1, percent: 100 } }), state('r11', 1, 'open'), state('r02', 2, 'locked')] }, (row) => played.push(row.id));
-  const buttons = list[0].querySelectorAll('button');
-  assert.equal(buttons.length, 2);
-  for (const button of buttons) button.click();
+  const list = document.createElement('div');
+  list.append(...clipboardList({ states: [state('r05', 0, 'done', { result: { points: 1, percent: 100, flakes: 2 } }), state('r11', 1, 'open'), state('r02', 2, 'locked')] }, (row) => played.push(row.id)));
+  const tiles = list.querySelectorAll('.rung-tile');
+  assert.equal(tiles.length, 3);
+  assert.equal(list.querySelector('.rung-title').textContent, 'Rung 2', 'the open rung first');
+  assert.equal(tiles[0].querySelectorAll('.is-earned').length, 2, 'snowflakes earned on a finished rung');
+  for (const tile of tiles) {
+    tile.click();
+    const play = list.querySelector('.rung-play');
+    if (play) play.click();
+  }
   assert.deepEqual(played, ['r05', 'r11']);
-  assert.deepEqual(texts(clipboardList({ signedOut: true }, () => {})), [COPY.ladderSignIn]);
+  assert.equal(clipboardList({ signedOut: true }, () => {})[0].textContent, COPY.ladderSignIn);
   assert.deepEqual(texts(clipboardList({ error: 'closed' }, () => {})), [COPY.ladderClosed]);
 });
 
+test('clipboard notes: snowflakes in shares of a rung par, and the weather has no schedule', () => {
+  const list = document.createElement('div');
+  list.append(...clipboardList({ states: [state('r11', 0, 'open')] }, () => {}));
+  assert.deepEqual(texts(list.querySelectorAll('.rung-flakes')), ['111% of par', '139% of par', '167% of par']);
+  assert.equal(list.querySelector('.rung-schedule').textContent, "The weather doesn't follow a schedule: a gentle first day can be followed by the storm of the season. Rungs stay open until the Frost Line ends, so if one doesn't feel right today, come back to it.");
+});
+
 test('clipboard after the event: finished rungs with their scores, nothing to play', () => {
-  const list = clipboardList({ closed: true, states: [state('r05', 0, 'done', { result: { points: 120, percent: 110 } })] }, () => assert.fail('nothing plays'));
-  assert.equal(list[0].textContent, COPY.ladderEnded);
-  assert.equal(list[1].querySelectorAll('button').length, 0);
-  assert.ok(list[1].textContent.includes('120 pts'));
+  const list = document.createElement('div');
+  list.append(...clipboardList({ closed: true, states: [state('r05', 0, 'done', { result: { points: 120, percent: 110 } })] }, () => assert.fail('nothing plays')));
+  assert.equal(list.children[0].textContent, COPY.ladderEnded);
+  assert.equal(list.querySelector('.rung-play'), null);
+  assert.ok(list.querySelector('.rung-line').textContent.includes('120 pts'));
   assert.equal(clipboardList({ closed: true, states: [] }, () => {})[0].textContent, COPY.ladderEndedNone);
 });
 

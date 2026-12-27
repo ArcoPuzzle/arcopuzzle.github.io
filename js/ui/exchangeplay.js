@@ -19,9 +19,28 @@ export function createExchange({ api, test = false }) {
   return { load, order, test };
 }
 
-export function createGifts({ api, test = false }) {
+// The Frost Line badge on the desk (Run FL2): the Worker says whether it is ready and grants it on the claim
+export function createFrostBadge({ api, test = false }) {
+  let claimedHere = false;
   async function load() {
-    if (test) return { test: true, tags: { total: GIFT_TAGS.base, used: 0 }, sent: [], received: [{ id: 0, from: COPY.giftTestFrom, kind: 'resident', opened: null, result: null }] };
+    if (test) return { test: true, ready: true, claimed: claimedHere };
+    if (!api.user()) return { signedOut: true };
+    const result = await api.frostBadge();
+    return result.ok ? result.data : { error: 'failed' };
+  }
+  async function claim() {
+    if (!test) return api.claimFrostBadge();
+    claimedHere = true;
+    return { ok: true, test: true, data: { claimed: true, ready: true } };
+  }
+  return { load, claim, test };
+}
+
+export function createGifts({ api, test = false }) {
+  // The test page's sample stays opened until a refresh
+  const sample = { id: 0, from: COPY.giftTestFrom, kind: 'resident', opened: null, result: null };
+  async function load() {
+    if (test) return { test: true, tags: { total: GIFT_TAGS.base, used: 0 }, sent: [], received: [{ ...sample }] };
     if (!api.user()) return { signedOut: true };
     const result = await api.gifts();
     if (!result.ok) return { error: result.error === 'event-closed' ? 'closed' : 'failed' };
@@ -32,16 +51,16 @@ export function createGifts({ api, test = false }) {
   async function open(gift) {
     if (!test) return api.giftOpen(gift.id);
     const roll = giftRoll(gift.kind, TEST_GIFT_SEED);
-    return { ok: true, test: true, data: { result: roll.resident ? { resident: { name: roll.resident.name, festive: roll.resident.festive } } : { delivery: 0 } } };
+    const result = roll.resident ? { resident: { name: roll.resident.name, festive: roll.resident.festive } } : { delivery: 0 };
+    Object.assign(sample, { opened: Date.now(), result });
+    return { ok: true, test: true, data: { result } };
   }
-  // Gifts not yet noted, marked noted at once; none on the test page or signed out
-  async function fresh() {
-    if (test || !api.user()) return [];
-    const result = await api.gifts();
-    if (!result.ok) return [];
-    const unseen = result.data.received.filter((gift) => gift.fresh);
-    if (unseen.length > 0) await api.giftsSeen();
-    return unseen;
+  // Gifts still wrapped, for the menu's dot and the Collection; noted as seen once read
+  async function waiting() {
+    const view = await load();
+    if (!view.received) return [];
+    if (!test && view.received.some((gift) => gift.fresh)) await api.giftsSeen();
+    return view.received.filter((gift) => !gift.opened);
   }
-  return { load, send, open, fresh, test };
+  return { load, send, open, waiting, test };
 }

@@ -14,16 +14,16 @@ const THUMB_VIEW_VERSION = '7'; // 7: utility looks by outline
 const THUMB_TURNS_DEG = { solararray: 180 }; // basic pieces drawn from the other side, so panels face the viewer
 
 // Picture of a cached part as a PNG data URL
-export function makeThumb(part, variant = null) {
+export function makeThumb(part, variant = null, px = THUMB_PX) {
   try {
     const { position, color } = part.geometry.attributes;
     const index = part.geometry.index.array;
     const view = { azimuth: doorView(variant) ?? detailAzimuth(position.array, index, color.array) + (THUMB_TURNS_DEG[basicSourceId(variant)] || 0) };
-    const pixels = rasterThumb(position.array, index, color.array, THUMB_PX, { view });
+    const pixels = rasterThumb(position.array, index, color.array, px, { view });
     const canvas = document.createElement('canvas');
-    canvas.width = THUMB_PX;
-    canvas.height = THUMB_PX;
-    canvas.getContext('2d').putImageData(new ImageData(pixels, THUMB_PX, THUMB_PX), 0, 0);
+    canvas.width = px;
+    canvas.height = px;
+    canvas.getContext('2d').putImageData(new ImageData(pixels, px, px), 0, 0);
     return canvas.toDataURL('image/png');
   } catch {
     return '';

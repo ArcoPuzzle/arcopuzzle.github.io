@@ -49,7 +49,7 @@ export function clipboardRows(states, closed = false) {
       : entry.state === 'locked' ? fill(COPY.ladderLocked, { date: shortDate(entry.opens) })
         : entry.state === 'waiting' ? COPY.ladderWaiting : '';
     const action = closed ? null : entry.state === 'open' ? COPY.ladderPlay : entry.state === 'done' ? COPY.ladderReplay : null;
-    return { id: entry.id, number, title: fill(COPY.ladderRung, { number }), weather, state: entry.state, line, action };
+    return { id: entry.id, number, title: fill(COPY.ladderRung, { number }), weather, card: entry.weather, state: entry.state, line, action, flakes: entry.result ? entry.result.flakes || 0 : 0 };
   });
 }
 

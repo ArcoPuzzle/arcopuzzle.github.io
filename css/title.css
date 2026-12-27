@@ -5,6 +5,7 @@
   --title-art-by-height: 70vh; /* title narrows on short screens so Sign up stays in view */
   --title-room: clamp(32px, 9vh, 110px); /* paper above the title */
   --title-button-width: 340px; /* menu column width */
+  --title-side-width: 176px; /* side icons, left and right of the column */
   --title-button-height: 56px; /* menu buttons, easy to hit */
   --title-ink-wash: #1d1e20; /* solid letter ink */
   --title-form-fill: rgba(29, 30, 32, 0.08); /* formwork boards, a pale wash */
@@ -122,8 +123,36 @@ body.has-title .toast { z-index: calc(var(--title-z) + 2); }
 /* How to play and Handbook share one row (Run E1) */
 .title-menu > .title-howto, .title-menu > .title-help { grid-column: auto; }
 .title-menu > .title-howto .title-button-label, .title-menu > .title-help .title-button-label { font-size: 18px; }
-.title-button.title-frost { background: #cfe3f1; border-color: #24435e; color: #24435e; }
-.title-button.title-frost:hover { background: #bcd8ec; }
+/* Collection and Events stand either side of the column (Run FL2) */
+.title-row { display: grid; grid-template-columns: 1fr min(var(--title-button-width), 100%) 1fr; align-items: center; column-gap: 34px; width: min(900px, 100%); }
+.title-row .title-menu { grid-column: 2; width: 100%; }
+.title-side { position: relative; display: grid; justify-items: center; gap: 4px; width: var(--title-side-width); padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; }
+.title-side.title-collection { justify-self: end; }
+.title-side.title-frost { justify-self: start; }
+.title-side:focus-visible { outline: 2px solid var(--blue); outline-offset: 6px; }
+.title-side-label { font: 800 16px/1 var(--font-wordmark); letter-spacing: 0.1em; text-transform: uppercase; }
+.title-side .title-lock { position: static; transform: none; margin-top: 2px; }
+.title-side.is-locked .title-side-label { color: var(--ink-soft); }
+.side-art { display: block; width: 100%; height: auto; overflow: visible; }
+.fan-title { font: 800 9px var(--font-wordmark); letter-spacing: 0.08em; }
+.cover-title { font: 800 25px var(--font-wordmark); letter-spacing: 0.06em; text-transform: uppercase; }
+.cover-title.is-frost { font-size: 17px; letter-spacing: 0.04em; }
+.cover-edition { font: 7px var(--font-mono); letter-spacing: 0.22em; }
+.fan-shadow { fill: rgba(29, 30, 32, 0.2); }
+.fan-glow { fill: #ffd98a; opacity: 0; transition: opacity 260ms ease; }
+/* Each card turns about a point below the fan */
+.fan-card { transform-box: view-box; transform-origin: 100px 210px; transform: rotate(calc((var(--at) - 1) * 17deg)) translate(61px, 36px); transition: transform 320ms cubic-bezier(0.25, 0.9, 0.35, 1.15); }
+.title-collection:hover .fan-card, .title-collection:focus-visible .fan-card { transform: rotate(calc((var(--at) - 1) * 25deg)) translate(61px, 27px); }
+.title-collection:hover .fan-glow, .title-collection:focus-visible .fan-glow { opacity: 0.75; }
+.magazine-body { transform-box: view-box; transform-origin: 100px 170px; transition: transform 320ms cubic-bezier(0.25, 0.9, 0.35, 1.15); }
+.title-frost:hover .magazine-body, .title-frost:focus-visible .magazine-body { transform: translateY(-6px) rotate(-3deg); }
+.title-gift-dot { position: absolute; top: 8%; right: 13%; width: 15px; height: 15px; border: 2px solid var(--sheet-paper); border-radius: 50%; background: #d8332a; }
+@media (max-width: 760px) {
+  .title-row { grid-template-columns: 1fr 1fr; row-gap: 20px; justify-items: center; }
+  .title-row .title-menu { grid-column: 1 / -1; grid-row: 1; width: min(var(--title-button-width), 100%); }
+  .title-side.title-collection, .title-side.title-frost { justify-self: center; }
+}
+@media (prefers-reduced-motion: reduce) { .fan-card, .fan-glow, .magazine-body { transition: none; } }
 .title-button {
   position: relative;
   display: grid;

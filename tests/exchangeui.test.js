@@ -7,13 +7,17 @@ import { exchangeLines, orderProblem, orderContents, balanceOf } from '../js/cor
 import { giftTagCount, sendProblem, giftRoll, postOfficePlaced, wrapperTags } from '../js/core/gifts.js';
 
 installFakeDom();
-const { mountExchange, mountGifts, lineName } = await import('../js/ui/frostforms.js');
+const { mountExchange, mountGifts, lineName, lineText, magazineLines } = await import('../js/ui/frostforms.js');
 const { createExchange, createGifts } = await import('../js/ui/exchangeplay.js');
 const { cutOffApi } = await import('../js/ui/moduletest.js');
 
 const settle = () => new Promise((done) => setTimeout(done, 0));
 const texts = (root, selector) => root.querySelectorAll(selector).map((element) => element.textContent);
-const rowOf = (root, id) => root.querySelectorAll('.frost-line')[exchangeLines().findIndex((line) => line.id === id)];
+// Opens the magazine at a line's spread
+const rowOf = (magazine, root, id) => {
+  magazine.goTo(id);
+  return root.querySelector('.frost-line');
+};
 
 test('the form sells the Snow machine first, every special, companions, festive modules, seeds and a tag', () => {
   const lines = exchangeLines();
@@ -24,6 +28,30 @@ test('the form sells the Snow machine first, every special, companions, festive 
   assert.ok(!lines.some((line) => line.fv === 'milk' || line.fv === 'cookies'), 'milk and cookies stay Daily pieces');
   assert.equal(new Set(lines.map((line) => line.id)).size, lines.length, 'one line per item');
   for (const line of lines) assert.ok(Number.isInteger(line.price) && line.price > 0, line.id);
+});
+
+test('the magazine: Snow machine, then the Workshop; one item a spread, sides swapping, clear page turns', async () => {
+  const lines = magazineLines();
+  assert.deepEqual(lines.slice(0, 2).map((line) => line.fv), [SNOW_MACHINE.fv, 'workshop']);
+  assert.equal(lines.length, exchangeLines().length);
+  for (const line of lines) assert.ok(lineText(line).length > 10 && !/[{}]/.test(lineText(line)), line.id);
+  const container = document.createElement('div');
+  const asked = [];
+  const magazine = mountExchange(container, { snowflakes: 5, seeds: [] }, { order: async () => ({ ok: true }), picture: async (line) => { asked.push(line.id); return 'data:x'; } });
+  const sides = () => container.querySelector('.mag-spread').children.map((page) => page.classList.contains('is-photo'));
+  assert.deepEqual(sides(), [true, false]);
+  assert.equal(container.querySelector('.mag-count').textContent, `1 of ${lines.length}`);
+  assert.ok(container.querySelector('.mag-turn.is-back').disabled);
+  await settle();
+  assert.equal(container.querySelector('.mag-module').src, 'data:x');
+  container.querySelector('.mag-turn.is-on').click();
+  assert.deepEqual(sides(), [false, true]);
+  assert.equal(container.querySelector('.mag-name').textContent, 'Santa\'s Workshop');
+  assert.ok(container.querySelector('.frost-price .snowflake'), 'the price carries the branched snowflake');
+  magazine.goTo(lines.length - 1);
+  assert.ok(container.querySelector('.mag-turn.is-on').disabled);
+  container.querySelectorAll('.mag-tab')[0].click();
+  assert.equal(magazine.page(), 0);
 });
 
 test('orders are refused when closed, short, owned or known; the balance never goes below 0', () => {
@@ -43,7 +71,7 @@ test('orders are refused when closed, short, owned or known; the balance never g
 test('ordering asks first, then spends and shows the new count', async () => {
   const container = document.createElement('div');
   const asked = [];
-  mountExchange(container, { snowflakes: 50, snowMachine: false, seeds: [] }, {
+  const magazine = mountExchange(container, { snowflakes: 50, snowMachine: false, seeds: [] }, {
     order: async (line) => {
       asked.push(line.id);
       return { ok: true, data: { snowflakes: 50 - line.price } };
@@ -51,24 +79,24 @@ test('ordering asks first, then spends and shows the new count', async () => {
     head: (view) => [Object.assign(document.createElement('p'), { className: 'count', textContent: String(view.snowflakes) })],
   });
   assert.equal(container.querySelector('.frost-stamp'), null);
-  rowOf(container, SNOW_MACHINE.fv).querySelector('.frost-order-button').click();
+  rowOf(magazine, container, SNOW_MACHINE.fv).querySelector('.frost-order-button').click();
   assert.deepEqual(asked, [], 'nothing is ordered before the confirm');
   assert.equal(container.querySelector('.frost-confirm-text').textContent, `Order ${lineName(exchangeLines()[0])} for ${EXCHANGE_PRICES.snowmachine} snowflakes?`);
   container.querySelector('.frost-confirm-yes').click();
   await settle();
   assert.deepEqual(asked, [SNOW_MACHINE.fv]);
   assert.equal(container.querySelector('.count').textContent, String(50 - EXCHANGE_PRICES.snowmachine));
-  assert.equal(rowOf(container, SNOW_MACHINE.fv).querySelector('.frost-order-button').textContent, COPY.exchangeOwned);
-  assert.ok(rowOf(container, 'workshop').querySelector('.frost-order-button').disabled, 'too few snowflakes left');
-  rowOf(container, 'stringlights').querySelector('.frost-order-button').click();
+  assert.equal(rowOf(magazine, container, SNOW_MACHINE.fv).querySelector('.frost-order-button').textContent, COPY.exchangeOwned);
+  assert.ok(rowOf(magazine, container, 'workshop').querySelector('.frost-order-button').disabled, 'too few snowflakes left');
+  rowOf(magazine, container, 'stringlights').querySelector('.frost-order-button').click();
   container.querySelector('.frost-confirm-no').click();
   assert.deepEqual(asked, [SNOW_MACHINE.fv], 'cancel orders nothing');
 });
 
 test('a refused order says why; after the grace end the form is stamped CLOSED', async () => {
   const container = document.createElement('div');
-  mountExchange(container, { snowflakes: 10, seeds: [] }, { order: async () => ({ ok: false, error: 'event-closed' }) });
-  rowOf(container, 'stringlights').querySelector('.frost-order-button').click();
+  const magazine = mountExchange(container, { snowflakes: 10, seeds: [] }, { order: async () => ({ ok: false, error: 'event-closed' }) });
+  rowOf(magazine, container, 'stringlights').querySelector('.frost-order-button').click();
   container.querySelector('.frost-confirm-yes').click();
   await settle();
   assert.equal(container.querySelector('.frost-stamp').textContent, COPY.exchangeClosed);
@@ -76,7 +104,8 @@ test('a refused order says why; after the grace end the form is stamped CLOSED',
   const closed = document.createElement('div');
   mountExchange(closed, { error: 'closed' }, { order: async () => ({ ok: true }) });
   assert.equal(closed.querySelector('.frost-stamp').textContent, COPY.exchangeClosed);
-  assert.ok(closed.querySelectorAll('.frost-line').length > 0, 'the closed form stays readable');
+  closed.querySelector('.mag-turn.is-on').click();
+  assert.ok(closed.querySelector('.mag-name').textContent, 'the closed magazine stays readable');
 });
 
 test('the test page: unlimited snowflakes, orders and gifts send nothing', async () => {
@@ -87,20 +116,21 @@ test('the test page: unlimited snowflakes, orders and gifts send nothing', async
   const view = await exchange.load();
   assert.equal(view.test, true);
   const container = document.createElement('div');
-  mountExchange(container, view, { order: (line) => exchange.order(line) });
-  rowOf(container, 'workshop').querySelector('.frost-order-button').click();
+  const magazine = mountExchange(container, view, { order: (line) => exchange.order(line) });
+  rowOf(magazine, container, 'workshop').querySelector('.frost-order-button').click();
   container.querySelector('.frost-confirm-yes').click();
   await settle();
   assert.equal(container.querySelector('.frost-status').textContent, COPY.exchangeTestDone);
   const gifts = createGifts({ api, test: true });
   const tags = await gifts.load();
   assert.equal(tags.tags.total, GIFT_TAGS.base);
-  assert.deepEqual(await gifts.fresh(), []);
+  assert.equal((await gifts.waiting()).length, 1, 'the sample waits, still wrapped');
   const box = document.createElement('div');
   mountGifts(box, tags, { send: (to, kind) => gifts.send(to, kind), open: (gift) => gifts.open(gift) });
   box.querySelector('.frost-envelope-open').click();
   await settle();
   assert.ok(box.querySelector('.frost-envelope-result').textContent.endsWith('is in your Collection.'));
+  assert.deepEqual(await gifts.waiting(), [], 'opened for this visit');
   box.querySelector('.frost-gift-send').click();
   await settle();
   assert.equal(box.querySelector('.frost-status').textContent, COPY.giftTestSent);
@@ -117,8 +147,8 @@ test('gift tags: the count, sending with a kind, a refusal, an envelope opened i
     },
     open: async () => ({ ok: true, data: { result: { delivery: 31 } } }),
   });
-  assert.equal(box.querySelector('.frost-tag-text').textContent, '3 of 4 tags left');
-  assert.equal(box.querySelectorAll('.frost-tag-mark.is-used').length, 1);
+  assert.equal(box.querySelector('.frost-tag-text').textContent, '3 of 4 gifts left');
+  assert.ok(box.querySelector('.is-resident .cutout-art') && box.querySelector('.is-delivery .cutout-art'), 'an elf and a festive module');
   const field = box.querySelector('.frost-gift-to');
   field.value = 'me';
   field.dispatch('input');
@@ -132,7 +162,7 @@ test('gift tags: the count, sending with a kind, a refusal, an envelope opened i
   box.querySelector('.frost-gift-send').click();
   await settle();
   assert.deepEqual(sent, [['me', 'resident'], ['ana', 'delivery']]);
-  assert.equal(box.querySelector('.frost-tag-text').textContent, '2 of 4 tags left');
+  assert.equal(box.querySelector('.frost-tag-text').textContent, '2 of 4 gifts left');
   assert.equal(texts(box, '.frost-sent-row')[0], `${COPY.giftKinds.delivery} to ana`);
   assert.equal(box.querySelector('.frost-envelope-from').textContent, 'From mira');
   box.querySelector('.frost-envelope-open').click();

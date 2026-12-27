@@ -2079,67 +2079,7 @@ body.is-garden .farm-corner { right: calc(var(--gap) + var(--book-drawer-width) 
   .help-search { width: 140px; }
 }
 
-/* Frost Line shelf and desk (Run E1) */
-.frost-room { position: fixed; inset: 0; z-index: 60; overflow: auto; background: var(--paper); color: var(--ink); }
-.frost-room[hidden] { display: none; }
-.frost-shelf, .frost-desk { min-height: 100%; padding: 48px 24px 32px; display: flex; flex-direction: column; align-items: center; gap: 18px; transition: opacity 420ms ease; }
-.frost-shelf[hidden], .frost-desk[hidden] { display: none; }
-.frost-shelf.is-fading, .frost-desk.is-fading, .frost-shelf.is-arriving, .frost-desk.is-arriving { opacity: 0; }
-.frost-heading { margin: 0; font: 800 22px/1 var(--font-wordmark); letter-spacing: 0.08em; text-transform: uppercase; }
-.frost-files { display: flex; align-items: flex-end; gap: 10px; margin-top: 40px; }
-.frost-file { width: 74px; height: 230px; border: 2px solid var(--ink); border-radius: 3px 3px 0 0; background: var(--paper-deep); transform: rotate(var(--tilt, 0deg)); transform-origin: bottom center; }
-.frost-file.is-plain { height: 210px; background: repeating-linear-gradient(180deg, var(--paper-deep) 0 22px, #dcd8ce 22px 23px); }
-.frost-file.is-frost { position: relative; height: 240px; padding: 14px 6px; display: flex; flex-direction: column; align-items: center; gap: 14px; background: #cfe3f1; border-color: #24435e; cursor: pointer; }
-.frost-file.is-frost:hover { background: #bcd8ec; }
-.frost-file.is-frost:focus-visible { outline: 2px solid var(--blue); outline-offset: 4px; }
-.frost-sticker circle { fill: #ffffff; stroke: #3d6f99; stroke-width: 2; }
-.frost-sticker path { stroke: #3d6f99; stroke-width: 2.4; stroke-linecap: round; }
-.frost-file-label { writing-mode: vertical-rl; transform: rotate(180deg); display: flex; gap: 6px; padding: 8px 4px; background: #ffffff; border: 1px solid #24435e; }
-.frost-file-name { font: 800 14px/1 var(--font-wordmark); letter-spacing: 0.08em; text-transform: uppercase; color: #24435e; }
-.frost-file-edition { font: 11px var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: #3d6f99; }
-.frost-plank { width: min(520px, 90vw); height: 12px; margin-top: -18px; border: 2px solid var(--ink); background: #c9b89a; }
-.frost-close, .frost-back { margin-top: 8px; }
-.frost-desk { background: #e6e0d2; }
-.frost-items { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 22px; width: min(1080px, 100%); }
-.frost-item { padding: 16px 18px; background: #fbfaf6; border: 1px solid #c9c2b2; box-shadow: 0 2px 0 #c9c2b2; transform: rotate(var(--tilt, 0deg)); }
-.frost-item-title { margin: 0 0 10px; font: 800 15px/1.1 var(--font-wordmark); letter-spacing: 0.08em; text-transform: uppercase; }
-.frost-placeholder { margin: 0; font-size: 13px; line-height: 1.45; color: var(--ink-soft); }
-.frost-clipboard { border-top: 14px solid #8a7a5c; }
-.frost-order { background: repeating-linear-gradient(180deg, #fbfaf6 0 23px, #d8e3ec 23px 24px); }
-.frost-contact { grid-column: span 2; background: #26282b; color: #f2f0eb; border-color: #111; }
-.frost-contact .frost-item-title { color: #f2f0eb; }
-.frost-count { margin: 6px 0; font: 11px var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; }
-.frost-frames { list-style: none; margin: 0 0 8px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; }
-.frost-frame { display: flex; flex-direction: column; gap: 3px; font-size: 11px; }
-.frost-photo { display: block; aspect-ratio: 1; background: #3a3d41; border: 2px solid #f2f0eb; border-radius: 2px; }
-.frost-frame.is-found .frost-photo { background: radial-gradient(circle at 50% 38%, #f2f0eb 0 18%, transparent 19%), linear-gradient(#8fb4d3, #3d6f99); }
-.frost-frame:not(.is-found) .frost-photo { background: radial-gradient(circle at 50% 38%, #55595e 0 18%, transparent 19%), radial-gradient(ellipse at 50% 100%, #55595e 0 36%, transparent 37%), #3a3d41; }
-.frost-sub { color: #9fc3df; }
-.frost-tin { border-radius: 14px; background: #c7d3da; border-color: #7f9aab; }
-.frost-seeds { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 8px; }
-.frost-seed { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 4px; background: #fbfaf6; border: 1px solid #9fb2bd; font-size: 11px; text-align: center; }
-.frost-seed-unknown { font: 800 18px/28px var(--font-wordmark); color: #9fb2bd; }
-.frost-tags { background: #f4ead2; }
-.frost-badge { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
-.frost-desk-foot { display: flex; gap: 12px; }
-@media (max-width: 640px) { .frost-contact { grid-column: auto; } }
-@media (prefers-reduced-motion: reduce) { .frost-shelf, .frost-desk { transition: none; } }
-
-/* Ladder clipboard, order form and weather card (Run E2) */
-.frost-note { margin: 0 0 8px; font: 11px var(--font-mono); letter-spacing: 0.06em; color: #3d6f99; }
-.frost-rungs { list-style: none; margin: 0; padding: 0 4px 0 0; max-height: 360px; overflow-y: auto; overflow-x: hidden; counter-reset: none; }
-.frost-rung { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; column-gap: 10px; padding: 6px 0; border-bottom: 1px solid #ddd6c6; font-size: 13px; }
-.frost-rung-number { font: 600 11px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; }
-.frost-rung-weather { color: #3d6f99; }
-.frost-rung-line { grid-column: 1 / -1; font-size: 12px; color: var(--ink-soft); }
-.frost-rung-play { grid-row: 1; grid-column: 3; min-height: 0; padding: 2px 10px; font-size: 12px; }
-.frost-rung.is-open { background: #e3eef6; padding: 6px; border-bottom-color: #9fc3df; }
-.frost-rung.is-done .frost-rung-number { text-decoration: line-through; text-decoration-color: #3d6f99; }
-.frost-rung.is-locked, .frost-rung.is-waiting { color: var(--ink-soft); }
-.frost-explainer { margin: 0 0 10px; padding: 8px 10px; font-size: 13px; line-height: 1.45; background: #ffffff; border: 1px dashed #3d6f99; }
-.frost-flakes { display: flex; justify-content: space-between; gap: 12px; margin: 0 0 10px; font: 600 12px/24px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; }
-.frost-flakes-count { text-align: right; }
-.frost-flakes-count { color: #24435e; }
+/* Ladder weather card (Run E2) */
 .note-sheet.is-weather .note-sheet-box { border-color: #24435e; background: #fbfaf6; box-shadow: 3px 3px 0 #9fc3df; border-top: 10px solid #3d6f99; }
 .note-sheet-kicker { margin: 0; font: 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: #3d6f99; }
 .note-sheet.is-weather .note-sheet-title { font: 800 22px/1.1 var(--font-wordmark); letter-spacing: 0.06em; color: #24435e; }
@@ -2149,36 +2089,6 @@ body.is-garden .farm-corner { right: calc(var(--gap) + var(--book-drawer-width) 
 .weather-shade[hidden] { display: none; }
 .time-weather { margin-top: 8px; font-size: 13px; }
 
-/* The Exchange and gift tags on the desk (Run E4) */
-.frost-exchange { position: relative; max-height: 440px; overflow-y: auto; overflow-x: hidden; padding-right: 4px; }
-.frost-group { margin: 12px 0 4px; font: 600 11px var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: #3d6f99; }
-.frost-lines, .frost-sent, .frost-envelopes { list-style: none; margin: 0; padding: 0; }
-.frost-line { display: grid; grid-template-columns: 1fr auto auto; align-items: center; column-gap: 10px; padding: 5px 0; border-bottom: 1px solid #d8e3ec; font-size: 13px; }
-.frost-lines.is-headline .frost-line { padding: 8px; background: #e3eef6; border: 1px solid #9fc3df; }
-.frost-lines.is-headline .frost-line-name { font: 800 15px/1.2 var(--font-wordmark); letter-spacing: 0.04em; color: #24435e; }
-.frost-line-words { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.frost-line-note { font-size: 12px; line-height: 1.35; color: var(--ink-soft); }
-.frost-price { font: 600 13px var(--font-mono); color: #24435e; }
-.frost-price::after { content: ' \2744\FE0E'; color: #3d6f99; }
-.frost-order-button, .frost-confirm-yes, .frost-confirm-no, .frost-gift-send, .frost-envelope-open, .frost-gift-kind { min-height: 0; padding: 2px 10px; font-size: 12px; }
-.frost-line.is-owned, .frost-line.is-known, .frost-line.is-short, .frost-line.is-closed { color: var(--ink-soft); }
-.frost-confirm { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; padding: 6px 8px; background: #ffffff; border: 1px dashed #3d6f99; }
-.frost-confirm-text { flex: 1 1 100%; font-size: 13px; }
-.frost-status { margin: 10px 0 0; padding: 6px 8px; font-size: 13px; line-height: 1.4; background: #ffffff; border-left: 3px solid #3d6f99; }
-.frost-status.is-refused { border-left-color: #b23a2a; }
-.frost-stamp { position: absolute; top: 34px; right: 8px; margin: 0; padding: 2px 12px; font: 800 26px/1.1 var(--font-wordmark); letter-spacing: 0.2em; color: #b23a2a; border: 3px solid #b23a2a; transform: rotate(-8deg); opacity: 0.85; pointer-events: none; }
-.frost-tag-count { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font: 600 12px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
-.frost-tag-marks { display: flex; gap: 4px; }
-.frost-tag-mark { width: 12px; height: 18px; background: #c8a86a; clip-path: polygon(0 22%, 50% 0, 100% 22%, 100% 100%, 0 100%); }
-.frost-tag-mark.is-used { background: #ddd3bc; }
-.frost-gift-form { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 6px; }
-.frost-gift-to { flex: 1 1 100%; min-width: 0; padding: 6px 8px; font: 13px var(--font-mono); border: 1px solid #b9a57c; background: #fffdf6; }
-.frost-gift-kinds { display: flex; gap: 6px; flex: 1 1 auto; }
-.frost-gift-kind.is-picked { background: #24435e; color: #ffffff; border-color: #24435e; }
-.frost-sent-row { padding: 3px 0; font-size: 12px; color: var(--ink-soft); }
-.frost-envelope { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; padding: 8px 10px; background: #ffffff; border: 1px solid #b9a57c; background-image: linear-gradient(160deg, transparent 49%, #e6dcc4 50%, transparent 51%), linear-gradient(20deg, transparent 49%, #e6dcc4 50%, transparent 51%); font-size: 13px; }
-.frost-envelope.is-opened { flex-direction: column; align-items: flex-start; background-image: none; }
-.frost-envelope-result { color: #24435e; }
 .time-weather[hidden] { display: none; }
 
 /* Frost Line special modules: level and needs on the tray card and in the inspector (Run E3) */
