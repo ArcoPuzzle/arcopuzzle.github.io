@@ -1,10 +1,11 @@
 import { festiveCount } from './festivedaily.js';
+import { withBridgeRest, needsBridge } from './bridgerest.js';
 import { weatherOf, weatherFx, thawedWiring } from './weather.js';
 import { joinOf } from './mainjoin.js';
 import {
   PUZZLE_FORMAT_VERSION, PUZZLE_GENERATOR_VERSION, PUZZLE_MAX_PIECES, PUZZLE_ANSWER, PUZZLE_PRESET_RESIDENTS, PUZZLE_REMOVED,
   PUZZLE_SPLIT_TRIES, PUZZLE_SITE, PUZZLE_TRAY_PIECES, PUZZLE_DECOYS, PUZZLE_DECOY_TRIES, PUZZLE_AMENITY_TYPES, PUZZLE_CAPS, PUZZLE_WEEK, PUZZLE_TRAIT_SHARE, PUZZLE_TRAIT_TRIES, PUZZLE_REROLLS, PAR_STEPS, PAR_MAX_BUILDS, PAR_PIECE_SHARE, PAR_PLACE_TRIES, PAR_CLIMB_BUILDS, PAR_RESIDENT_ROUNDS, PAR_PRUNE_ROUNDS, PAR_REPLANS, PAR_NEAR_ROUNDS, PAR_NEAR_BUILDS,
-  PAR_POINTS, PAR_START_SHARE, PAR_SHARE, PAR_HATE_EASE, PAR_SHARE_FLOOR, RARITY_EXTRAS, COMMUNITY_PEOPLE_FROM, PIECE_ID_BASE, WATER_SOURCE_FAMILIES, DAILY_NEED_SHARE_AFTER, DAILY_POWER_FIX_AFTER, DAILY_POWER_SUM_AFTER, DAILY_GLARE_SIGHT_AFTER, DAILY_CABLE_CLUTTER_AFTER, DAILY_NEAR_RULES_AFTER, PENTHOUSE_TOP_FAMILIES, CABLE_CLUTTER_CELLS, CABLE_CLUTTER_OLD_CELLS, BRIDGE_FAMILIES, FARM_FAMILIES, EXOTICS,
+  PAR_POINTS, PAR_START_SHARE, PAR_SHARE, PAR_HATE_EASE, PAR_SHARE_FLOOR, RARITY_EXTRAS, COMMUNITY_PEOPLE_FROM, PIECE_ID_BASE, WATER_SOURCE_FAMILIES, DAILY_NEED_SHARE_AFTER, DAILY_POWER_FIX_AFTER, DAILY_POWER_SUM_AFTER, DAILY_GLARE_SIGHT_AFTER, DAILY_CABLE_CLUTTER_AFTER, DAILY_NEAR_RULES_AFTER, BRIDGE_REST_TRIAL_DAY, PENTHOUSE_TOP_FAMILIES, CABLE_CLUTTER_CELLS, CABLE_CLUTTER_OLD_CELLS, BRIDGE_FAMILIES, FARM_FAMILIES, EXOTICS,
 } from '../config.js';
 import { FAMILIES, FAMILY_IDS, hasPump, normalizeVariant, rollExtraPorts, rollPassThrough, residentCapacity, categoryOn, CATEGORIES, ARCH_FAMILY } from './catalog.js';
 import { archEnds } from './supports.js';
@@ -94,13 +95,16 @@ function returnedKeys(puzzle, layout) {
   return counts;
 }
 
+// Optional tray entries: festive pieces and bridge rests
+const optional = (entry) => !!(entry.festive || entry.rest);
+
 // Tray pieces left unused; placed pieces count first against returned site pieces of their key
 export function unusedTrayPieces(puzzle, layout) {
   const returned = returnedKeys(puzzle, layout);
   const placed = new Map();
   for (const piece of layout.pieces) placed.set(piece.key, (placed.get(piece.key) || 0) + 1);
   let fromTray = 0;
-  const festive = new Set(puzzle.tray.filter((entry) => entry.festive).map((entry) => entry.key));
+  const festive = new Set(puzzle.tray.filter(optional).map((entry) => entry.key));
   for (const [key, count] of placed) if (!festive.has(key)) fromTray += Math.max(0, count - (returned.get(key) || 0));
   return trayTotal(puzzle) - fromTray;
 }
@@ -251,8 +255,8 @@ export function layoutEffects(puzzle, layout, modules) {
 
 // Assignments with every resident listed, unplaced as null
 const assignmentsOf = (puzzle, layout) => Object.fromEntries(puzzle.residents.map((resident) => [resident.id, layout.residents[resident.id] === undefined ? null : layout.residents[resident.id]]));
-// A festive piece is optional, never unused (Frost Line)
-const trayTotal = (puzzle) => puzzle.tray.reduce((sum, entry) => sum + (entry.festive ? 0 : entry.count), 0);
+// A festive piece or a bridge rest is optional, never unused (Frost Line, Run FL1)
+const trayTotal = (puzzle) => puzzle.tray.reduce((sum, entry) => sum + (optional(entry) ? 0 : entry.count), 0);
 
 // Cache key of a structure with its residents' extra demand
 export const layoutKey = (layout, extra) => JSON.stringify([layout.pieces, layout.site || null, extra, layout.wires || null]);
@@ -828,10 +832,10 @@ export const namedExotic = (resident, choice) => ({ ...resident, name: EXOTICS[c
 
 // One try at a puzzle from a seed: {puzzle} or {problems}
 // week: row of the weekly ramp (residents, hates, dream chance); rarityWeek: weekday for Daily rarity, or null
-function tryPuzzle(seed, week, rarityWeek = null, date = null) {
+function tryPuzzle(seed, week, rarityWeek = null, date = null, rests = false) {
   const rng = makeRng(mixSeed(hashString(seed), PUZZLE_SALT));
   const count = week.residents;
-  const generated = generate({ seed, scale: 'block', ...PUZZLE_ANSWER, cap: PUZZLE_MAX_PIECES, noArches: true });
+  const generated = generate({ seed, scale: 'block', ...PUZZLE_ANSWER, cap: PUZZLE_MAX_PIECES, noArches: true, freeTops: true });
   const trimmed = trimToCaps(makeRng(mixSeed(hashString(seed), TRIM_SALT)), generated.modules, count);
   if (!trimmed) return { problems: ['caps'] };
   const answer = { ...generated, modules: trimmed };
@@ -883,7 +887,7 @@ function tryPuzzle(seed, week, rarityWeek = null, date = null) {
   const siteWires = keepPassing(serviceBase(split.site), { connections: wiringEmpty(wires) ? [] : wires.connections.filter((connection) => siteIds.has(connection.a.module) && siteIds.has(connection.b.module)), cuts: [] });
   const base = { format: PUZZLE_FORMAT_VERSION, generator: PUZZLE_GENERATOR_VERSION, seed, site: split.site, stream: answer.stream, wires: siteWires, ...(date ? { date } : {}) };
   const exoticIds = ids.filter((id) => rarities[id] === 'exotic');
-  const tail = (choices, decoyRng) => puzzleTail({ seed, week, ids, rarities, presets, answer, answerLayout, split, removed, base, cache, siteWires, count, choices, rng: decoyRng });
+  const tail = (choices, decoyRng) => puzzleTail({ seed, week, ids, rarities, presets, answer, answerLayout, split, removed, base, cache, siteWires, count, choices, rng: decoyRng, rests });
   if (exoticIds.length === 0) return tail(null, rng);
   // Each Exotic is a named character with a dream par reaches; tried in seeded order
   const lists = exoticIds.map((id) => exoticChoices(seed, id));
@@ -897,7 +901,7 @@ function tryPuzzle(seed, week, rarityWeek = null, date = null) {
 }
 
 // Traits, tray, decoys and par for one try; choices: named Exotics by resident id, or null
-function puzzleTail({ seed, week, ids, rarities, presets, answer, answerLayout, split, removed, base, cache, siteWires, count, choices, rng }) {
+function puzzleTail({ seed, week, ids, rarities, presets, answer, answerLayout, split, removed, base, cache, siteWires, count, choices, rng, rests }) {
   const name = (resident) => (choices && choices[resident.id] ? namedExotic(resident, choices[resident.id]) : resident);
   // Traits roll from amenity types and the week
   let chosen = null;
@@ -911,7 +915,9 @@ function puzzleTail({ seed, week, ids, rarities, presets, answer, answerLayout, 
     // A count want needs enough other residents to be met
     if (residents.some((resident) => resident.wants.some((want) => (WANT_OTHERS[want.id] || 0) > ids.length - 1))) continue;
     const added = missingPieces(makeRng(mixSeed(hashString(seed), attempt + ADDED_SALT)), residents, answer.modules);
-    if (split.rest.length + added.length + PUZZLE_DECOYS[0] > PUZZLE_TRAY_PIECES[1]) continue;
+    // A bridge dream keeps a tray slot for its pier (Run FL1)
+    const reserve = rests && needsBridge({ residents }) ? 1 : 0;
+    if (split.rest.length + added.length + PUZZLE_DECOYS[0] + reserve > PUZZLE_TRAY_PIECES[1]) continue;
     if (overCaps([...answer.modules, ...added], count).length > 0) continue;
     const scored = scorePuzzleLayout({ ...base, tray: removed, residents }, answerLayout, { cache, par: 0 });
     if (!scored.valid) return { problems: ['answer-invalid', ...scored.problems] };
@@ -923,7 +929,8 @@ function puzzleTail({ seed, week, ids, rarities, presets, answer, answerLayout, 
   const tray = removed.map((entry) => ({ ...entry }));
   for (const variant of chosen.added) addToTray(tray, variant);
   const parts = [...answer.modules, ...chosen.added];
-  const trayPieces = () => tray.reduce((sum, entry) => sum + entry.count, 0);
+  const reserve = rests && needsBridge({ residents: chosen.residents }) ? 1 : 0;
+  const trayPieces = () => tray.reduce((sum, entry) => sum + entry.count, 0) + reserve;
   const wanted = Math.min(rng.int(...PUZZLE_DECOYS), PUZZLE_TRAY_PIECES[1] - trayPieces());
   let decoys = 0;
   for (let decoy = 0; decoy < wanted; decoy++) {
@@ -939,7 +946,11 @@ function puzzleTail({ seed, week, ids, rarities, presets, answer, answerLayout, 
   }
   if (decoys < PUZZLE_DECOYS[0]) return { problems: ['decoys'] };
   if (trayPieces() < PUZZLE_TRAY_PIECES[0] || trayPieces() > PUZZLE_TRAY_PIECES[1]) return { problems: ['tray-size'] };
-  const puzzle = { ...base, tray, residents: chosen.residents };
+  // A bridge dream brings a free pier; par is searched with it on the tray (Run FL1)
+  const plain = { ...base, tray, residents: chosen.residents };
+  const puzzle = rests ? withBridgeRest(plain) : plain;
+  const rest = puzzle.tray.find((entry) => entry.rest);
+  if (rest && overCaps([...parts, rest.variant], count).length > 0) return { problems: ['caps'] };
   const searched = findPar(puzzle, answerLayout, cache);
   const best = choices ? dreamPar(puzzle, searched, Object.keys(choices), cache) : searched;
   // Par states a share of the best by weekday, so a strong day is beatable and Monday more so
@@ -983,7 +994,9 @@ export function generatePuzzle(seedText, { id = null, onTry = null, date = null,
   for (let reroll = 0; reroll < PUZZLE_REROLLS; reroll++) {
     if (onTry && reroll > 0) onTry(reroll);
     const seed = reroll === 0 ? String(seedText) : `${seedText}#${reroll}`;
-    const result = row ? tryPuzzle(seed, row, row.rarityWeek ?? null, null) : tryPuzzle(seed, weekRow(week), date ? week : null, date);
+    // Bridge rests on rungs and on Dailies after the trial day; Infinite codes keep their puzzles
+    const rests = !!row || (!!date && date > BRIDGE_REST_TRIAL_DAY);
+    const result = row ? tryPuzzle(seed, row, row.rarityWeek ?? null, null, rests) : tryPuzzle(seed, weekRow(week), date ? week : null, date, rests);
     if (result.puzzle) return { ...result.puzzle, id: id || seed, rerolls: reroll, week, ...(date ? { date } : {}) };
     tried.push({ seed, problems: result.problems });
   }

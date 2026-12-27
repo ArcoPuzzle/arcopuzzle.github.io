@@ -1283,6 +1283,8 @@ const puzzle = setupPuzzle(app, {
     else if (phase === 'arrived') loadingCard.arrived(value);
     else loadingCard.failed();
   },
+  // The account is on the old floor list: today's trial Daily keeps its stored tray (Run FL1)
+  oldFloor: () => !!(floorUser && floorUser.oldFloor),
   readSetting,
   writeSetting,
   storage: browserStore,
@@ -1342,6 +1344,7 @@ useOldFloorWords(floorRuleFor(null) !== FLOOR_RULES.covered);
 api.onChange((user) => {
   floorUser = user;
   useOldFloorWords(floorRuleFor(null) !== FLOOR_RULES.covered);
+  puzzle.accountChanged();
 });
 const controlsSetting = createControlsSetting(api);
 setupScreenControls(app, rig, controlsSetting);

@@ -9,6 +9,7 @@ import { PROGRESS_KEY, progressRecord, parseProgress, progressFor, restoreProgre
 import { assignmentsOf } from '../core/roster.js';
 import { easternDate } from '../core/daily.js';
 import { withFestivePiece } from '../core/festivedaily.js';
+import { bridgeTrialTray, bridgeTrialFits } from '../core/bridgerest.js';
 import { frostReady, frostDailyOn } from './frostevent.js';
 import { staleDaily } from '../core/screens.js';
 import { layoutModules, anchorIds } from '../core/puzzle.js';
@@ -296,7 +297,8 @@ export function setupPuzzle(app, hooks) {
   }
 
   // A stored game and its layout, back as that world's build
-  function install(record) {
+  function install(stored) {
+    const record = trialRecord(stored);
     const { game, modules, homes } = restoreProgress(record, layoutModules);
     if (game.kind === 'infinite' && !game.puzzle.effects) game.puzzle = { ...game.puzzle, effects: { arcology: false } };
     games.set(game.kind, game);
@@ -304,6 +306,17 @@ export function setupPuzzle(app, hooks) {
     parked.set(game.kind, { build: startBuild(game.puzzle, modules, parseWiring(record.layout.wires) || emptyWiring()), records, stream: game.puzzle.stream });
     if (app.world === game.kind) apply(game.kind);
     prepareThumbs(game.puzzle);
+  }
+
+  // The trial Daily's pier follows the account; a dropped pier leaves the layout too (Run FL1)
+  const oldFloor = () => !!(hooks.oldFloor && hooks.oldFloor());
+  function trialRecord(record) {
+    if (record.kind !== 'daily') return record;
+    const puzzle = bridgeTrialTray(record.puzzle, oldFloor());
+    if (puzzle === record.puzzle) return record;
+    const keys = new Set(puzzle.tray.map((entry) => entry.key));
+    const gone = record.puzzle.tray.filter((entry) => !keys.has(entry.key)).map((entry) => entry.key);
+    return { ...record, puzzle, layout: { ...record.layout, pieces: record.layout.pieces.filter((piece) => !gone.includes(piece.key)) } };
   }
 
   // Loads a puzzle in the worker; the start replaces that world's build
@@ -346,7 +359,7 @@ export function setupPuzzle(app, hooks) {
       // A Daily during the Frost Line may offer milk or cookies, as the Worker does
       const frost = kind === 'infinite' ? null : await frostReady();
       if (loading.get(kind) !== token) return;
-      const puzzle = kind === 'infinite' ? { ...result.puzzle, effects: { arcology: false } } : withFestivePiece(result.puzzle, frostDailyOn(frost));
+      const puzzle = kind === 'infinite' ? { ...result.puzzle, effects: { arcology: false } } : bridgeTrialTray(withFestivePiece(result.puzzle, frostDailyOn(frost)), oldFloor());
       games.set(kind, { kind, puzzle, ranked: result.ranked, date: result.date || null, seed: result.seed || null });
       told('arrived', games.get(kind));
       const start = puzzleStart(puzzle);
@@ -448,7 +461,18 @@ export function setupPuzzle(app, hooks) {
   }, SPARE_DELAY_MS);
   renderIntro();
 
+  // An account change on the trial day: the Daily reloads from its saved progress with the right tray
+  function accountChanged() {
+    const game = games.get('daily');
+    if (!game || bridgeTrialFits(game.puzzle, oldFloor())) return;
+    saveProgress();
+    games.delete('daily');
+    parked.delete('daily');
+    if (app.world === 'daily' && app.mode === 'puzzle') enter();
+  }
+
   return {
+    accountChanged,
     submit,
     renderSubmit,
     showPar,

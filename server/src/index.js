@@ -25,6 +25,7 @@ import { planSync, itemView, SYNCED_ROW_SQL } from './sync.js';
 import { ADD_RESULT_SQL, rebuildStatsSql, STATS_SQL, RECENT_SQL, BADGES_SQL, badgesJsonSql, boardStatements, BOARD_TOP, statsView, orderBadges, firstBadge, showcaseBadges, avatarOf, badgeStyle, boardView, releaseOpen, GRANT_BADGE_SQL, badgeAllowed } from './stats.js';
 import { formatPlayerId, parsePlayerId } from '../../js/core/playerid.js';
 import { isAdmin, seenDue, SEEN_SQL, ACTIVE_DAY_SQL, overview, players, player } from './admin.js';
+import { bridgeTrialTray } from '../../js/core/bridgerest.js';
 import { PUZZLE_BASE_HEADER, OLD_FLOOR_SETTING, FROST_LINE_SETTING, FROST_LINE, LADDER, SNOW_MACHINE } from '../../js/config.js';
 import { ladderRolls, ladderKey, LADDER_KEY, isSpecialChoice } from '../../js/core/ladderrewards.js';
 import { withoutWeather } from '../../js/core/ladder.js';
@@ -380,12 +381,14 @@ export function localPuzzleBase(request, env) {
 }
 
 // Today's daily file from the site, cached at the edge
-async function loadPuzzle(env, date, request) {
+// userId: the account it is for, so the trial Daily carries its pier as the browser's does (Run FL1)
+async function loadPuzzle(env, date, request, userId = null) {
   const base = localPuzzleBase(request, env) || env.PUZZLE_BASE;
   const response = await fetch(`${base}${date}.json`, { cf: { cacheTtl: PUZZLE_CACHE_S, cacheEverything: true } });
   if (!response.ok) return null;
   // While the switch is on, a Frost Line Daily carries its milk or cookies, as the browser's does
-  return withFestivePiece(parsePuzzle(await response.text()), frostOn(env));
+  const puzzle = withFestivePiece(parsePuzzle(await response.text()), frostOn(env));
+  return userId === null ? puzzle : bridgeTrialTray(puzzle, oldFloorListed(env, userId));
 }
 
 // The score a Daily submit stores: the Worker's own unless RESCORE_SUBMITS says log or off; a difference is logged
@@ -411,7 +414,7 @@ async function submit(request, env) {
   // Today's Daily, or yesterday's just after midnight
   const date = rankedDailyDate(puzzleId, nowOf(env));
   if (!date) throw new Refusal(400, 'not-today');
-  const puzzle = await loadPuzzle(env, date, request);
+  const puzzle = await loadPuzzle(env, date, request, user.id);
   if (!puzzle || puzzle.id !== puzzleId) throw new Refusal(404, 'no-puzzle');
   const problems = lightProblems(puzzle, layout, { points, percent });
   if (problems.length > 0) throw new Refusal(400, problems[0]);
@@ -952,7 +955,7 @@ async function readReward(request, env) {
 async function livedIn(env, request, userId, date, residentId) {
   try {
     const result = await env.DB.prepare('SELECT layout FROM results WHERE user_id = ?1 AND puzzle_date = ?2 ORDER BY id LIMIT 1').bind(userId, date).first();
-    const puzzle = result ? await loadPuzzle(env, date, request) : null;
+    const puzzle = result ? await loadPuzzle(env, date, request, userId) : null;
     return puzzle ? layoutHomeFamily(puzzle, JSON.parse(result.layout), residentId) : null;
   } catch {
     return null;

@@ -8,7 +8,7 @@ One entry per version. The last number goes up for a run of fixes, the middle on
 - The garden in the browser now counts warmth, string lights and snow from the whole plan, the same way the server does, so winter crosses agree.
 - Special needs name a resident kind in lower case in running text.
 - Cable clutter now counts wires within 1 cell of a home, not 2. Floodlight glare reaches only homes on the light's floor or one floor up or down, never straight above or below it. String lights no longer cause glare. Dailies up to Dec 27 keep their old rules.
-- Only rain catchers and solar panels can sit on a penthouse.
+- Only rain catchers and solar panels can sit on a penthouse, in generated Sandbox builds too. A generated archway no longer stands beside a facade.
 - Heat sources say how far their warmth reaches on the card and in the inspector; hovering that line shows the range.
 - The Humbug replaces the old grump character: one of a kind like Santa, his own Cave, and the Holiday heist perk.
 - Residents no longer wear an event rosette; the Frost Line tag is a small snowflake stamp on the ID card.
@@ -17,6 +17,7 @@ One entry per version. The last number goes up for a run of fixes, the middle on
 - The puzzle panel loses its Advanced drawer. On a Ladder rung it shows the rung, its weather card and residents, with no Daily or Infinite switch and no seed line.
 - A Frost Line tab sits between Puzzle and Drawing while the event is open.
 - The results buttons: Share across the sheet, then Copy result and Show par side by side.
+- A puzzle with a resident who dreams of a bridge now brings a free pier a bridge end can rest on. It is optional and never counts as unused. Today's Daily gets it as a trial for every account except those on the old floor rule; its file and par are unchanged.
 - The browser tab reads "Arco · brutalist puzzle" with a brick. The main menu's event entry sits after How to play and Handbook and reads Events when no event is open.
 
 ## 0.4.63 (Dec 27, 2026)
