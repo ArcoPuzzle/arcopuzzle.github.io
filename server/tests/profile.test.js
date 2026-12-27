@@ -44,7 +44,7 @@ test('usernames: punctuation and short faces are fine, shown back exactly as typ
     assert.equal((await call(env, 'POST', '/signup', { body: { username: name, password: PASSWORD } })).body.error, 'bad-username', name);
   }
   assert.equal((await call(env, 'POST', '/signup', { body: { username: '<IMG>', password: PASSWORD } })).body.error, 'username-taken', 'unique ignoring case');
-  for (const name of ['f.u.c.k', 'a-s-s', 'sh!t', 'D.I.C.K']) assert.equal((await call(env, 'POST', '/signup', { body: { username: name, password: PASSWORD } })).body.error, 'blocked-username', name);
+  for (const name of ['f.u.c.k', 'a-s-s', 'sh!t', 'C.U.N.T']) assert.equal((await call(env, 'POST', '/signup', { body: { username: name, password: PASSWORD } })).body.error, 'blocked-username', name);
 });
 
 test('a username changes once a day and the old one is free at once', async () => {

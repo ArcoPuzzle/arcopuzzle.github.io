@@ -90,6 +90,8 @@
 .shelf-file:is(:hover, :focus-visible) .file-body { transform: translate3d(0, -4.6vh, 90px) scale(1.03); }
 .shelf-file:is(:hover, :focus-visible) .file-art { animation: file-wobble 3.6s ease-in-out 420ms infinite; transform-origin: 50% 100%; }
 .shelf-file:is(:hover, :focus-visible) .file-shadow { transform: scale(1.25, 1.5); opacity: 0.95; }
+/* The pointer wins over an earlier keyboard focus: one file up at a time */
+.frost-shelf:has(.shelf-file:hover) .shelf-file:not(:hover) .file-body { transform: translate3d(0, 0, 0); }
 @keyframes file-wobble {
   0%, 100% { transform: rotateY(0deg) rotateZ(0deg); }
   25% { transform: rotateY(-7deg) rotateZ(-0.7deg); }
