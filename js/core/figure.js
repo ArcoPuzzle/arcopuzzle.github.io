@@ -1,7 +1,7 @@
 import { FIGURE_HEIGHT_M, FIGURE_STORY_M, FIGURE_ACCENTS, FIGURE_BOTTOMS, FIGURE_ITEM_COLORS, FIGURE_PATTERN_COLORS, FIGURE_PATTERN_SHARE, FIGURE_FEATURE_NONE_SHARE, FIGURE_FEATURE_WEIGHTS, FIGURE_ACCESSORY_NONE_SHARE, STORY_MM } from '../config.js';
 import { makeRng } from './rng.js';
 import { tierOf, tierParts, EXOTIC_LOOKS, ACCENT_SLOTS, ACCENT_MATERIALS } from './figuretier.js';
-import { FESTIVE_LOOKS, festiveParts } from './festivelooks.js';
+import { FESTIVE_LOOKS, festiveParams, festiveParts } from './festivelooks.js';
 
 export const PROFILES = { shoulders: [0.17, 0.12], base: [0.11, 0.19], straight: [0.145, 0.145] }; // body radius at top and base, share of height
 export const FEATURES = ['glasses', 'sunglasses', 'cap', 'beanie', 'bun', 'ponytail', 'headphones']; // one head feature
@@ -57,7 +57,7 @@ export function residentParams(record, { events } = {}) {
   const tier = tierOf(record, events);
   const base = figureParams(record.looks);
   // A festive resident wears its category's design; no Exotic look over it
-  if (FESTIVE_LOOKS[record.festive]) return { ...base, ...FESTIVE_LOOKS[record.festive], festive: record.festive, tier: { ...tier, exotic: null, finish: tier.exotic ? null : tier.finish } };
+  if (Object.hasOwn(FESTIVE_LOOKS, record.festive || '')) return { ...base, ...festiveParams(record.festive, record.looks), festive: record.festive, tier: { ...tier, exotic: null, finish: tier.exotic ? null : tier.finish } };
   const design = tier.exotic ? { accessory: 'none', pattern: null, ...EXOTIC_LOOKS[tier.exotic].params } : {};
   return { ...base, ...design, tier };
 }
@@ -143,7 +143,7 @@ function partsInMetres(params, joints) {
   put({ kind: 'bowl', c: [0, 0, footZ], r: footR, h: footZ }, 'hips', 'bottom');
   // Round glossy head and two floating hands
   put({ kind: 'sphere', c: joints.head, r: R, ...(params.headShape ? { squash: params.headShape } : {}) }, 'head', 'skin', { name: 'head', gloss: true });
-  for (const name of ['handL', 'handR']) put({ kind: 'sphere', c: joints[name], r: HAND_R * H }, name, 'skin', { name, gloss: true });
+  if (!params.noHands) for (const name of ['handL', 'handR']) put({ kind: 'sphere', c: joints[name], r: HAND_R * H }, name, 'skin', { name, gloss: true });
   // One head feature
   const c = joints.head;
   const feature = (part, color = 'dark', extra = {}) => put(part, 'head', color, { role: 'feature', ...extra });
@@ -256,9 +256,12 @@ function partsInMetres(params, joints) {
     for (const [from, to] of [[[bikeX, 0.48, wheel], crank], [crank, seat], [seat, [bikeX, -0.32, 0.74]], [[bikeX, -0.48, wheel], bars], [add(bars, [-0.18, 0, 0]), add(bars, [0.18, 0, 0])]]) onGround({ kind: 'capsule', a: from, b: to, r: 0.02 }, 'item');
   }
   // Rare or Landmark accent on one slot they show; Exotic design and event mark
-  if (tier && tier.finish && !tier.exotic) markAccent(parts, params, tier);
+  if (tier && tier.finish && !tier.exotic && !params.festive) markAccent(parts, params, tier);
   parts.push(...tierParts(params, joints, { topR, waistR, baseR, radiusAt: (z) => bodyRadius(params, z, neckZ) }));
-  parts.push(...festiveParts(params, joints, { topR, waistR, baseR, radiusAt: (z) => bodyRadius(params, z, neckZ) }));
+  const festive = festiveParts(params, joints, { topR, waistR, baseR, radiusAt: (z) => bodyRadius(params, z, neckZ) });
+  // A festive resident keeps its coat; the accent goes on one trim piece
+  if (tier && tier.finish) for (const part of festive) if (part.accent) Object.assign(part, { finish: true, hex: ACCENT_MATERIALS[tier.finish].hex });
+  parts.push(...festive);
   return parts;
 }
 
