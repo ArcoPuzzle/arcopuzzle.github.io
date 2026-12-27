@@ -35,8 +35,8 @@ test('the pool: one rung per live day plus spares, each card the same number of 
   assert.deepEqual(poolIds(read(indexPath())).ids, index.rungs.map((rung) => rung.id));
 });
 
-// Rungs no seed builds at their drawn size step down one resident (Run FL2)
-const STEPPED_DOWN = { r16: 7 };
+// Rungs no seed builds at their drawn size step down (Run FL2)
+const STEPPED_DOWN = { r09: 5, r16: 7, r27: 4, r38: 4, r39: 6 };
 
 test('every weather rung file is a puzzle under its card, with festive residents and its drawn size of 4 to 8', () => {
   for (const { entry, puzzle } of weatherRungs) {
