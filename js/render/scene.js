@@ -162,9 +162,18 @@ export function createScene(canvas) {
   }
   fitLight(START_HEIGHT_MM);
 
-  // Light only: key and fill follow the time of day
+  // Light only: key and fill follow the time of day; a weather card's daylight stands in for the plain one
+  let timeNow = 'day';
+  let weatherLight = null;
+  function setWeatherLight(light) {
+    if (light === weatherLight) return;
+    weatherLight = light;
+    setTime(timeNow);
+  }
   function setTime(time) {
-    const [keyColor, keyStrength, direction, sky, ground, fillStrength] = TIME_LIGHTS[time] || TIME_LIGHTS.day;
+    timeNow = time;
+    const plain = time === 'day' || !TIME_LIGHTS[time];
+    const [keyColor, keyStrength, direction, sky, ground, fillStrength] = plain ? weatherLight || TIME_LIGHTS.day : TIME_LIGHTS[time];
     key.color.setHex(keyColor);
     key.intensity = keyStrength;
     fill.color.setHex(sky);
@@ -214,6 +223,7 @@ export function createScene(canvas) {
     fitPlinth,
     fitLight,
     setTime,
+    setWeatherLight,
     now: () => sharedUniforms.uTime.value,
     setCamera(camera) {
       activeCamera = camera;

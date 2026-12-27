@@ -1,4 +1,4 @@
-import { GARDEN_TICK_MS, GARDEN_FOCUS, TUTOR_FOCUS, CONNECTOR_CLEARANCE_MM, STORY_MM, TIMES, WINDOW_GLOW, WALKING_ENABLED, RARITY_COLOURS, VERSION, SYNC_CAPS, DEBUG_HASH, DEBUG_OFFLINE, MODULE_TEST_HASH, FROST_TEST_HASH, SNOW_MACHINE } from './config.js';
+import { GARDEN_TICK_MS, GARDEN_FOCUS, TUTOR_FOCUS, CONNECTOR_CLEARANCE_MM, STORY_MM, TIMES, WINDOW_GLOW, WALKING_ENABLED, RARITY_COLOURS, VERSION, SYNC_CAPS, DEBUG_HASH, DEBUG_OFFLINE, MODULE_TEST_HASH, FROST_TEST_HASH, SNOW_MACHINE, WEATHER_LOOKS } from './config.js';
 import { quickClick } from './core/pointer.js';
 import { rangeFocus, perkFocus, warmthFocus } from './core/focus.js';
 import { perkReach } from './core/perkeffects.js';
@@ -69,6 +69,7 @@ import { createWaterworks } from './render/waterworks.js';
 import { createNightLights } from './render/nightlights.js';
 import { createParticles } from './render/particles.js';
 import { createWeather } from './render/weatherfx.js';
+import { createWeatherLook, roofEdges } from './render/weatherlook.js';
 import { warmUp } from './render/warmup.js';
 import { growLimits, placeCap } from './core/budget.js';
 import { setupDrawers, setDrawer, storedOpen } from './ui/drawers.js';
@@ -749,15 +750,26 @@ const TIME_COPY = { day: COPY.timeDay, dusk: COPY.timeDusk, night: COPY.timeNigh
 const timeSlider = query('#timeOfDay');
 const savedTime = TIMES.indexOf(readSetting(TIME_SETTING, TIMES[0]));
 timeSlider.value = String(Math.max(0, savedTime));
+let nightLocked = false; // the Long night keeps the clock at night
 function applyTime() {
-  timeOfDay = TIMES[Number(timeSlider.value)] || TIMES[0];
+  timeOfDay = nightLocked ? 'night' : TIMES[Number(timeSlider.value)] || TIMES[0];
   document.body.dataset.time = timeOfDay;
   view.setTime(timeOfDay);
   sharedUniforms.uGlow.value = WINDOW_GLOW[timeOfDay];
   nightLights.setTime(timeOfDay);
   if (app.showroom) app.showroom.setTime(timeOfDay);
-  for (const stop of document.querySelectorAll('.time-stop')) stop.classList.toggle('is-current', stop.dataset.stop === timeSlider.value);
+  for (const stop of document.querySelectorAll('.time-stop')) stop.classList.toggle('is-current', stop.dataset.stop === String(TIMES.indexOf(timeOfDay)));
   timeSlider.setAttribute('aria-valuetext', TIME_COPY[timeOfDay]);
+}
+// Locked, the slider waits at night and the player's own time comes back after
+function lockNight(on) {
+  if (on === nightLocked) return;
+  nightLocked = on;
+  timeSlider.value = String(on ? TIMES.indexOf('night') : Math.max(0, TIMES.indexOf(readSetting(TIME_SETTING, TIMES[0]))));
+  timeSlider.disabled = on;
+  for (const stop of document.querySelectorAll('.time-stop')) stop.disabled = on;
+  query('#timeLocked').hidden = !on;
+  applyTime();
 }
 timeSlider.addEventListener('input', () => {
   applyTime();
@@ -1160,6 +1172,8 @@ view.onFrame(() => particles.moving());
 // Ladder weather particles: the rung's card, its own setting, never in Drawing or with reduced motion (Run E2)
 let snowShown = false; // last snow state, kept while the flows are worked out again
 const weather = createWeather(view, toggles.light, query('#weatherShade'));
+const weatherLook = createWeatherLook(view);
+app.onGhost = (level) => weatherLook.keepClear(level);
 bindToggle(toggles, query('#weatherToggle'), { id: 'weather', on: true, lightOn: true, remember: true, apply: () => refreshWeather() });
 // A placed Snow machine (Run E4): snow on the plinth and every top, and a gentle snowfall under the same setting
 function refreshWeather() {
@@ -1170,7 +1184,12 @@ function refreshWeather() {
   sharedUniforms.uSnow.value = snowy ? 1 : 0;
   const rung = app.world === LADDER_WORLD && app.puzzle ? app.puzzle.weather || null : null;
   const card = rung || (snowy ? SNOW_MACHINE.fv : null);
-  weather.set(card);
+  const placed = app.structure ? app.structure.modules : [];
+  // The look stays still under reduced motion; the Long night's clock holds even with the effects off
+  const playing = rung && app.mode === 'puzzle' ? rung : null;
+  lockNight(!!playing && !!(WEATHER_LOOKS[playing] || {}).night);
+  weatherLook.set(playing && toggles.get('weather') ? playing : null, { modules: placed, special: playing && app.puzzle.special ? placed.find((instance) => instance.fv === app.puzzle.special.fv) || null : null });
+  weather.set(card, card === 'thaw' ? roofEdges(placed) : []);
   weather.setShown(!!card && toggles.get('weather') && !reducedMotion && (rung ? app.mode === 'puzzle' : true));
   // The setting shows while the event is open, or while it snows
   query('#weatherRow').hidden = !(frostOpen(frostState()) || frostState().test || snowy);

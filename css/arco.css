@@ -111,6 +111,15 @@ body[data-time='dusk']:not([data-mode='drawing']) .stage {
 body[data-time='night']:not([data-mode='drawing']) .stage {
   background: radial-gradient(ellipse 80% 70% at 50% 52%, #26304a 0%, #171d2e 60%, #0d111b 100%);
 }
+/* Ladder weather backdrops (Run FL2) */
+body[data-weather='lightsnow']:not([data-mode='drawing']) .stage { background: radial-gradient(ellipse 80% 70% at 50% 46%, #dfe8ef 0%, #cdd9e3 60%, #bccad6 100%); }
+body[data-weather='snowstorm']:not([data-mode='drawing']) .stage { background: linear-gradient(to top, #c6d0d9 0%, #aebac6 45%, #8f9dac 100%); }
+body[data-weather='coldsnap']:not([data-mode='drawing']) .stage { background: radial-gradient(ellipse 80% 70% at 50% 46%, #d3e6f7 0%, #a9c9e8 60%, #86abd1 100%); }
+body[data-weather='blizzard']:not([data-mode='drawing']) .stage { background: linear-gradient(to top, #c9d2da 0%, #d3dbe2 40%, #dbe2e8 100%); }
+body[data-weather='thaw']:not([data-mode='drawing']) .stage { background: linear-gradient(to top, #e9e6da 0%, #dfe7e8 45%, #c4d9e6 100%); }
+body[data-weather='special']:not([data-mode='drawing']) .stage { background: radial-gradient(ellipse 60% 60% at 50% 44%, #f7efe2 0%, #ded8cc 55%, #bfbab0 100%); }
+body[data-weather='longnight']:not([data-mode='drawing']) .stage { background: radial-gradient(ellipse 90% 80% at 50% 60%, #1c2f5a 0%, #101d3f 55%, #070d20 100%); }
+.time-locked { margin: 8px 0 0; font-size: 13px; }
 #scene { display: block; width: 100%; height: 100%; touch-action: none; outline: none; }
 .overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .overlay text { font: 12px var(--font-mono); fill: var(--blue); }

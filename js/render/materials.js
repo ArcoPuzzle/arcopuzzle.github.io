@@ -2,7 +2,7 @@ import * as THREE from '../../vendor/three/three.module.min.js';
 import {
   BUILD_MS_PER_MODULE, TURBINE_RPM, TARP_SWAY_MM, WINDOW_WARM, WINDOW_GLOW_STRENGTH, SIGN_GLOW_STRENGTH, LAMP_GLOW_STRENGTH,
   LAMP_DAY_GLOW, LAMP_WARM, LAMP_OFF_SHADE, WINDOW_DAY_GLOW, FLICKER_PERIOD_S, FLICKER_OFF_SHARE, BEACON_PERIOD_S, BEACON_ON_SHARE,
-  GARDEN_FOCUS, TUTOR_FOCUS,
+  GARDEN_FOCUS, TUTOR_FOCUS, WEATHER_LOOK_SLOTS, CELL_MM, STORY_MM, PLINTH_DIAMETER_CELLS,
 } from '../config.js';
 
 const BOARD_MM = 3.2; // board mark spacing
@@ -46,6 +46,20 @@ const SNOW_UP = [0.7, 0.92]; // face upness where snow starts and lies full
 const SNOW_MIX = 0.86; // snow strength on a flat top
 const SNOW_SPECK = 0.14; // patchiness of the snow layer
 const SNOW_SPECK_PER_MM = 1.4; // snow patch cells per mm
+const FROST_EDGE_MM = 3.4; // frost band along a roof edge
+const FROST_TINT = [0.9, 0.95, 1]; // frost and panel snow colour
+const FROST_FACE = 0.18; // light rime over the rest of a roof
+const PUDDLE_MM = 34; // puddle size on the plinth
+const PUDDLE_EDGE = [0.56, 0.64]; // noise where a puddle starts and lies full
+const PUDDLE_TONE = [0.5, 0.62, 0.7]; // sky seen in a puddle
+const PUDDLE_ROUGHNESS = 0.08; // wet shine
+const MELT_MM = 21; // snow patch size while it thaws
+const MELT_EDGE = [0.66, 0.7]; // noise where a melting patch starts
+const TIDE_MM = 7; // wet band up the walls of floor 1
+const KEEP_MM = 30; // half height of the band kept clear of haze
+const HAZE_FROM_MM = STORY_MM * 2; // haze starts this high
+const HAZE_FULL_MM = STORY_MM * 8; // haze is full this high
+const WARM_GLOW = [1, 0.42, 0.1]; // heat range glow, linear
 export const SWAY_SPEED = 1.9; // tarp sway rate, shared with plants
 const BLADE_SPIN_SHARE = 2.5; // blade rotors turn this much faster than drums and wheels
 const SWAY_WAVE_X = 0.45; // tarp ripple along x
@@ -76,6 +90,21 @@ export const sharedUniforms = {
   uEffects: { value: 0 },
   uDrawing: { value: 0 },
   uSnow: { value: 0 }, // 1 while a Snow machine stands in the scene
+  // Weather looks (Run FL2), all 0 without a card
+  uFrost: { value: 0 },
+  uLineFrost: { value: 0 },
+  uPanelSnow: { value: 0 },
+  uWet: { value: 0 },
+  uCandle: { value: 0 },
+  uWarmth: { value: 0 },
+  uHaze: { value: new THREE.Vector2() },
+  uHazeColor: { value: new THREE.Color() },
+  uKeep: { value: new THREE.Vector2() },
+  uSpot: { value: new THREE.Vector4() },
+  uSpotColor: { value: new THREE.Color() },
+  uClearMin: { value: Array.from({ length: WEATHER_LOOK_SLOTS }, () => new THREE.Vector3(1, 1, 1)) },
+  uClearMax: { value: Array.from({ length: WEATHER_LOOK_SLOTS }, () => new THREE.Vector3(-1, -1, -1)) },
+  uWarmAt: { value: Array.from({ length: WEATHER_LOOK_SLOTS }, () => new THREE.Vector4()) },
   uGrid: { value: 0 },
   uSpin: { value: (TURBINE_RPM * Math.PI * 2) / 60 },
   uSway: { value: TARP_SWAY_MM },
@@ -176,8 +205,28 @@ uniform float uFocusReach;
 uniform float uTutor;
 uniform vec3 uTutorMin[${TUTOR_FOCUS.boxes}];
 uniform vec3 uTutorMax[${TUTOR_FOCUS.boxes}];
+uniform float uFrost;
+uniform float uPanelSnow;
+uniform float uWet;
+uniform float uCandle;
+uniform float uWarmth;
+uniform vec2 uHaze;
+uniform vec3 uHazeColor;
+uniform vec2 uKeep;
+uniform vec4 uSpot;
+uniform vec3 uSpotColor;
+uniform vec3 uClearMin[${WEATHER_LOOK_SLOTS}];
+uniform vec3 uClearMax[${WEATHER_LOOK_SLOTS}];
+uniform vec4 uWarmAt[${WEATHER_LOOK_SLOTS}];
 float arcoHash(vec3 point) {
   return fract(sin(dot(point, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+}
+// Smooth noise on a plane, for puddles and melting patches
+float arcoNoise(vec2 at, float salt) {
+  vec2 cell = floor(at);
+  vec2 part = fract(at);
+  part = part * part * (3.0 - 2.0 * part);
+  return mix(mix(arcoHash(vec3(cell, salt)), arcoHash(vec3(cell + vec2(1.0, 0.0), salt)), part.x), mix(arcoHash(vec3(cell + vec2(0.0, 1.0), salt)), arcoHash(vec3(cell + vec2(1.0, 1.0), salt)), part.x), part.y);
 }
 `;
 
@@ -230,6 +279,42 @@ if (uSnow > 0.5) {
   float snowSpeck = arcoHash(floor(vWorld * ${glsl(SNOW_SPECK_PER_MM)}));
   diffuseColor.rgb = mix(diffuseColor.rgb, ${SNOW_COLOR}, snowCover * (${glsl(SNOW_MIX)} - snowSpeck * ${glsl(SNOW_SPECK)}));
 }
+// Weather looks: frost on roof edges, snowed panels, puddles, a tide line and melting patches
+float arcoPuddle = 0.0;
+if (uFrost + uPanelSnow + uWet > 0.0) {
+  vec3 lookFace = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
+  float lookUp = smoothstep(${glsl(SNOW_UP[0])}, ${glsl(SNOW_UP[1])}, lookFace.z);
+  float lookSpeck = arcoHash(floor(vWorld * ${glsl(SNOW_SPECK_PER_MM)}));
+  #ifndef ARCO_PLINTH
+  vec2 lookEdge = abs(fract(vWorld.xy / ${glsl(CELL_MM)} + 0.5) - 0.5) * ${glsl(CELL_MM)};
+  float rime = 1.0 - smoothstep(${glsl(FROST_EDGE_MM * 0.35)}, ${glsl(FROST_EDGE_MM)}, min(lookEdge.x, lookEdge.y) + lookSpeck * 1.4);
+  diffuseColor.rgb = mix(diffuseColor.rgb, ${vec3(FROST_TINT)}, uFrost * lookUp * max(rime * 0.9, ${glsl(FROST_FACE)}));
+  if (uPanelSnow > 0.5 && vPanel > 0.5) {
+    float bare = 0.0;
+    for (int slot = 0; slot < ${WEATHER_LOOK_SLOTS}; slot++) {
+      vec3 within = step(uClearMin[slot], vWorld) * step(vWorld, uClearMax[slot]);
+      bare = max(bare, within.x * within.y * within.z);
+    }
+    diffuseColor.rgb = mix(diffuseColor.rgb, ${vec3(FROST_TINT)}, (1.0 - bare) * (0.95 - lookSpeck * 0.08));
+  }
+  #endif
+  if (uWet > 0.0) {
+    float melt = smoothstep(${glsl(MELT_EDGE[0])}, ${glsl(MELT_EDGE[1])}, arcoNoise(vWorld.xy / ${glsl(MELT_MM)}, 4.0) * 0.8 + arcoNoise(vWorld.xy / ${glsl(MELT_MM / 4)}, 5.0) * 0.2);
+    #ifdef ARCO_PLINTH
+    float pool = arcoNoise(vWorld.xy / ${glsl(PUDDLE_MM)}, 1.0) * 0.8 + arcoNoise(vWorld.xy / ${glsl(PUDDLE_MM / 3)}, 2.0) * 0.2;
+    arcoPuddle = uWet * lookUp * smoothstep(${glsl(PUDDLE_EDGE[0])}, ${glsl(PUDDLE_EDGE[1])}, pool);
+    float ripple = sin(vWorld.x * 0.7 + uTime * 1.3) * sin(vWorld.y * 0.6 - uTime) * 0.04 * uEffects;
+    diffuseColor.rgb *= 1.0 - 0.16 * uWet * lookUp;
+    diffuseColor.rgb = mix(diffuseColor.rgb, ${vec3(PUDDLE_TONE)} + ripple, arcoPuddle * 0.62);
+    melt *= 1.0 - arcoPuddle;
+    #else
+    float tide = uWet * (1.0 - lookUp) * (1.0 - smoothstep(${glsl(TIDE_MM * 0.5)}, ${glsl(TIDE_MM)}, vWorld.z + lookSpeck * 1.5));
+    diffuseColor.rgb *= 1.0 - tide * 0.38;
+    arcoPuddle = tide * 0.7;
+    #endif
+    diffuseColor.rgb = mix(diffuseColor.rgb, ${vec3(FROST_TINT)}, uWet * lookUp * melt * 0.85);
+  }
+}
 if (vState > 0.5 && vState < 1.5) diffuseColor.rgb = mix(diffuseColor.rgb, ${BLUE}, ${glsl(SELECT_MIX)});
 if (vState > 2.5 && vState < 3.5) diffuseColor.rgb = mix(diffuseColor.rgb, ${RED}, ${glsl(INVALID_MIX)});
 if (vState > 4.5 && vState < 5.5) diffuseColor.rgb = mix(diffuseColor.rgb, ${ORANGE}, ${glsl(HIGHLIGHT_MIX)});
@@ -276,9 +361,42 @@ diffuseColor.rgb = mix(diffuseColor.rgb, ${BLUE}, gridLine * ${glsl(GRID_STRENGT
 #endif
 `;
 
+// Wet surfaces shine
+const FRAGMENT_WET = `
+roughnessFactor = mix(roughnessFactor, ${glsl(PUDDLE_ROUGHNESS)}, arcoPuddle);
+`;
+
+// Haze toward the top and the far side, over the lit colour; the floor being built on stays clear
+const FRAGMENT_HAZE = `
+if (uDrawing < 0.5) {
+  if (uSpot.w > 0.0) {
+    float spotFall = 1.0 - smoothstep(uSpot.w * 0.55, uSpot.w * 1.25, distance(vWorld.xy, uSpot.xy));
+    outgoingLight += diffuseColor.rgb * uSpotColor * spotFall * 0.75 * step(uSpot.z - 1.0, vWorld.z);
+  }
+  if (uHaze.x + uHaze.y > 0.0) {
+    vec2 toward = vec2(viewMatrix[0][2], viewMatrix[1][2]);
+    float far = smoothstep(0.0, 1.0, -dot(vWorld.xy, toward) / ${glsl((PLINTH_DIAMETER_CELLS * CELL_MM) / 2)});
+    float high = smoothstep(${glsl(HAZE_FROM_MM)}, ${glsl(HAZE_FULL_MM)}, vWorld.z);
+    float keepClear = uKeep.y * (1.0 - smoothstep(${glsl(KEEP_MM * 0.6)}, ${glsl(KEEP_MM)}, abs(vWorld.z - uKeep.x)));
+    float ghost = step(0.5, vState);
+    outgoingLight = mix(outgoingLight, uHazeColor, max(far * uHaze.y, high * uHaze.x) * (1.0 - keepClear) * (1.0 - ghost));
+  }
+}
+`;
+
 // Powered windows, signs, lamps and beacons
 const FRAGMENT_GLOW = `
+if (uDrawing < 0.5 && uWarmth > 0.0) {
+  float heat = 0.0;
+  for (int slot = 0; slot < ${WEATHER_LOOK_SLOTS}; slot++) {
+    if (uWarmAt[slot].w <= 0.0) continue;
+    float share = distance(vWorld, uWarmAt[slot].xyz) / uWarmAt[slot].w;
+    heat = max(heat, (1.0 - smoothstep(0.96, 1.0, share)) * (0.45 + 0.55 * smoothstep(0.7, 1.0, share)));
+  }
+  totalEmissiveRadiance += ${vec3(WARM_GLOW)} * heat * uWarmth;
+}
 #ifdef ARCO_INSTANCED
+if (uDrawing < 0.5 && uCandle > 0.0 && vLight.x <= 0.0 && vKind > 1.5 && vKind < 2.5) totalEmissiveRadiance += ${vec3(WINDOW_WARM[0])} * uCandle;
 if (uDrawing < 0.5) {
   if (vLight.x > 0.0 && vKind > 1.5 && vKind < 2.5 && arcoHash(vec3(vWin * 17.0, vTone * 53.0, 3.1)) < vLight.x) {
     float arcoOn = 1.0;
@@ -315,6 +433,9 @@ function patch(material, defines) {
     if (shader.fragmentShader.includes('#include <emissivemap_fragment>')) {
       shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + FRAGMENT_GLOW);
     }
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + FRAGMENT_WET)
+      .replace('#include <opaque_fragment>', FRAGMENT_HAZE + '\n#include <opaque_fragment>');
     if (shader.fragmentShader.includes('#include <color_fragment>')) {
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <color_fragment>',
@@ -323,6 +444,18 @@ function patch(material, defines) {
     }
   };
   material.customProgramCacheKey = () => 'arco:' + Object.keys(defines).sort().join(',');
+  return material;
+}
+
+// Rime along a line's edges, for pipes and wires on a cold rung
+export function withRime(material) {
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uLineFrost = sharedUniforms.uLineFrost;
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float uLineFrost;')
+      .replace('#include <opaque_fragment>', `float rimeEdge = 1.0 - abs(dot(normal, normalize(vViewPosition)));\noutgoingLight = mix(outgoingLight, ${vec3(FROST_TINT)}, uLineFrost * smoothstep(0.25, 0.8, rimeEdge));\n#include <opaque_fragment>`);
+  };
+  material.customProgramCacheKey = () => 'rime';
   return material;
 }
 

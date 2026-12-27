@@ -1645,6 +1645,7 @@ export const COPY = {
   weatherCardStart: 'Start the rung',
   weatherCardHandbook: 'Weather cards in the Handbook',
   weatherCardKicker: 'Weather card',
+  timeLocked: 'The Long night keeps it at night on this rung.', // draft (Run FL2)
   weatherNames: { lightsnow: 'Light snow', snowstorm: 'Snowstorm', coldsnap: 'Cold snap', longnight: 'Long night', blizzard: 'Blizzard', thaw: 'Thaw', special: 'Special build' },
   weatherRules: {
     lightsnow: ['Some residents want a warm home.', 'Wells and rain catchers make half their water unless they are warm.'],

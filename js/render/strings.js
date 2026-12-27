@@ -1,6 +1,6 @@
 import * as THREE from '../../vendor/three/three.module.min.js';
 import { STORY_MM, CELL_MM, CURVE_LIGHT_STEPS, PIPE_RADIUS_MM } from '../config.js';
-import { sectionPlanes } from './materials.js';
+import { sectionPlanes, withRime } from './materials.js';
 import { flowMaterial, quadGeometry, STREAM_COLOR, STREAM_OPACITY } from './waterworks.js';
 import { sheetQuads } from '../core/falls.js';
 import { segmentTilt } from '../core/drawn.js';
@@ -46,7 +46,7 @@ export function createStrings(view) {
   const tube = new THREE.CylinderGeometry(1, 1, 1, TUBE_SIDES, 1, false);
   const metal = new THREE.MeshStandardMaterial({ roughness: 0.6, metalness: 0.1, clippingPlanes: sectionPlanes });
   const looks = {};
-  for (const [type, [color]] of Object.entries(STRING_LOOK)) looks[type] = new THREE.MeshStandardMaterial({ color, roughness: 0.7, metalness: 0.05, clippingPlanes: sectionPlanes });
+  for (const [type, [color]] of Object.entries(STRING_LOOK)) looks[type] = withRime(new THREE.MeshStandardMaterial({ color, roughness: 0.7, metalness: 0.05, clippingPlanes: sectionPlanes }));
   const climbing = withCaution(new THREE.MeshStandardMaterial({ roughness: 0.7, metalness: 0.05, clippingPlanes: sectionPlanes }));
   const water = flowMaterial(STREAM_COLOR, STREAM_OPACITY, true);
   const cloth = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, side: THREE.DoubleSide, clippingPlanes: sectionPlanes });

@@ -106,15 +106,30 @@ export const DRIP_ALPHA = 0.5; // droplet opacity
 export const PARTICLE_LIGHT_SHARE = 0.4; // share of particles kept on the light preset
 // Ladder weather particles (Run E2): sparse, small, never over the puzzle; kind fall, glint or drip
 // count: points; size: mm; fall: mm per second; wind: sideways mm per second; sway: mm; alpha; color; dim: night shade share
+// rim: soft outline colour, so white flakes show on a light backdrop; streak: how long a flake smears along its path
 export const WEATHER_PARTICLES = {
-  lightsnow: { kind: 'fall', count: 150, size: 2.2, fall: 9, wind: 2, sway: 6, alpha: 0.7, color: 0xffffff },
-  snowstorm: { kind: 'fall', count: 320, size: 2.6, fall: 18, wind: 6, sway: 10, alpha: 0.7, color: 0xffffff },
-  coldsnap: { kind: 'glint', count: 70, size: 2.4, fall: 0, wind: 0, sway: 0, alpha: 0.9, color: 0xe4f4ff },
-  longnight: { kind: 'fall', count: 45, size: 2, fall: 6, wind: 1, sway: 4, alpha: 0.6, color: 0xf4f8ff, dim: 0.16 },
-  blizzard: { kind: 'fall', count: 360, size: 2.2, fall: 12, wind: 70, sway: 12, alpha: 0.6, color: 0xffffff },
-  thaw: { kind: 'drip', count: 80, size: 1.6, fall: 70, wind: 0, sway: 0, alpha: 0.5, color: 0xbcdff0 },
-  snowmachine: { kind: 'fall', count: 110, size: 2, fall: 7, wind: 1.5, sway: 5, alpha: 0.65, color: 0xffffff }, // a snowy Arcology (Run E4)
+  lightsnow: { kind: 'fall', count: 130, size: 3.6, fall: 6, wind: 1.5, sway: 8, alpha: 0.95, color: 0xffffff, rim: 0x8fa9bd },
+  snowstorm: { kind: 'fall', count: 620, size: 2.5, fall: 46, wind: 40, sway: 4, alpha: 0.9, color: 0xffffff, rim: 0x7f96aa, streak: 2.4 },
+  coldsnap: { kind: 'glint', count: 90, size: 2.6, fall: 0, wind: 0, sway: 0, alpha: 0.95, color: 0xffffff, rim: 0x6fa7cf },
+  longnight: { kind: 'fall', count: 60, size: 2, fall: 6, wind: 1, sway: 4, alpha: 0.7, color: 0xf4f8ff, rim: 0x9fb4d8, dim: 0.16 },
+  blizzard: { kind: 'fall', count: 560, size: 2.2, fall: 9, wind: 130, sway: 6, alpha: 0.75, color: 0xffffff, rim: 0x8ea2b2, streak: 5 },
+  thaw: { kind: 'drip', count: 90, size: 1.9, fall: 0, wind: 0, sway: 0, alpha: 0.85, color: 0xd8eef9, rim: 0x4f86a8, streak: 2.6 },
+  snowmachine: { kind: 'fall', count: 110, size: 2, fall: 7, wind: 1.5, sway: 5, alpha: 0.65, color: 0xffffff, rim: 0x9fb2c2 }, // a snowy Arcology (Run E4)
 }; // draft
+export const DRIP_FALL_MM = 150; // thaw drip gravity, mm per second squared
+export const DRIP_WAIT_S = [2.2, 5.5]; // seconds between drips at one spot
+// Weather looks (Run FL2). light: as a time of day row; frost: roof edges; lines: rime on pipes and wires; panels: solar panels snow over; wet: puddles and sheen
+// haze: colour and strength at the top and the far side; candle: glow of unpowered windows; warmth: heat ranges glow; night: locks the clock; spot: light on the special
+export const WEATHER_LOOKS = {
+  lightsnow: { light: [0xf6f8ff, 2.3, [-0.45, -0.62, 0.92], 0xf2f7ff, 0xc9d2da, 1.4], frost: 0.65 },
+  snowstorm: { light: [0xdfe8f2, 1.5, [-0.45, -0.62, 0.92], 0xdbe6f1, 0xa9b6c2, 1.45], frost: 0.85, panels: true, haze: { color: 0xc3ced8, amount: [0.22, 0.18] } },
+  coldsnap: { light: [0xc3dcff, 2.2, [-0.45, -0.62, 0.92], 0xa9cdf5, 0x7f9bc0, 1.35], frost: 1, lines: 0.9 },
+  longnight: { night: true, candle: 0.4, warmth: 0.32 },
+  blizzard: { light: [0xe6edf3, 1.2, [-0.45, -0.62, 0.92], 0xe3eaf0, 0xb4bfc9, 1.6], frost: 0.9, haze: { color: 0xd3dbe2, amount: [0.7, 0.62] } },
+  thaw: { light: [0xfff0d8, 2.4, [-0.62, -0.45, 0.7], 0xdfeefa, 0xb4bfb8, 1.3], wet: 1 },
+  special: { light: [0xfff4e4, 1.7, [-0.45, -0.62, 0.92], 0xf0ece6, 0xb9b5ae, 1.1], spot: { color: 0xffc98a, beam: 0.3, reach: 0.55 } },
+}; // draft
+export const WEATHER_LOOK_SLOTS = 12; // most heat sources and clear panels the look tells the shader about
 export const WEATHER_BOX = { reach: 1.15, stories: 9 }; // particle box: plinth radius share and height in stories
 export const WEATHER_GLINT_S = 2.6; // frost glint twinkle period, seconds
 export const TURBINE_RPM = 22; // rotor speed
