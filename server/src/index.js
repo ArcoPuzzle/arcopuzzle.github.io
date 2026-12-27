@@ -28,7 +28,7 @@ import { isAdmin, seenDue, SEEN_SQL, ACTIVE_DAY_SQL, overview, players, player }
 import { bridgeTrialTray } from '../../js/core/bridgerest.js';
 import { PUZZLE_BASE_HEADER, OLD_FLOOR_SETTING, FROST_LINE_SETTING, FROST_LINE, LADDER, SNOW_MACHINE } from '../../js/config.js';
 import { ladderRolls, ladderKey, LADDER_KEY, isSpecialChoice } from '../../js/core/ladderrewards.js';
-import { withoutWeather } from '../../js/core/ladder.js';
+import { withoutWeather, rungFlakes } from '../../js/core/ladder.js';
 import { LADDER_DONE_SQL, LADDER_ROW_SQL, LADDER_FIRST_SQL, LADDER_BEST_SQL, SNOWFLAKES_ADD_SQL, SNOWFLAKES_SQL, poolIds, parseRung, accountLadder, rungOpen, rescoreRung, indexPath, rungPath, RUNG_ID_TEXT, rungSpecials } from './ladder.js';
 import { frostSwitch, eventView, frostPhase, PHASES } from '../../js/core/frostline.js';
 import { lineOf, orderProblem, orderContents, balanceOf } from '../../js/core/exchange.js';
@@ -550,7 +550,7 @@ async function submitRung(request, env) {
   const designRows = skinIds.length > 0 ? (await env.DB.prepare(DESIGNS_SQL).bind(user.id, JSON.stringify(skinIds)).all()).results : [];
   const luck = arcologyLuck(arcologyRow.results[0], arcologyResidents.results, arcologyPieces.results, designsOf(designRows), now.getTime(), arcologyFloorRule(env, user.id), frostLiveToday(env));
   // Special modules placed roll by their level, from the rung's own scoring (Run E3)
-  const rolls = ladderRolls({ residents: puzzle.residents, happiness: cleanHappy, percent: kept.percent, seed, luck, specials: rungSpecials(puzzle, layout) });
+  const rolls = ladderRolls({ residents: puzzle.residents, happiness: cleanHappy, percent: kept.percent, seed, luck, specials: rungSpecials(puzzle, layout), flakes: rungFlakes(puzzle, kept.points) });
   // A signed resident leaves the weather's traits on the rung
   const offers = offerRecords({ ...puzzle, residents: puzzle.residents.map(withoutWeather) }, rolls, layout);
   const key = ladderKey(LADDER.event, rung);

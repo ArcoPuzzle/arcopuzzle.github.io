@@ -7,7 +7,7 @@ import { parsePuzzle } from '../../js/core/daily.js';
 import { FROST_LINE, FROST_LINE_SETTING, LADDER } from '../../js/config.js';
 import { scorePuzzleLayout } from '../../js/core/puzzle.js';
 import { percentOf } from '../../js/core/scoring.js';
-import { ladderOrder, rungPath, indexPath, snowflakesFor } from '../../js/core/ladder.js';
+import { ladderOrder, rungPath, indexPath, rungFlakes } from '../../js/core/ladder.js';
 import { ladderKey, ladderRolls } from '../../js/core/ladderrewards.js';
 import { rungSpecials } from '../src/ladder.js';
 import { parsePlayerId } from '../../js/core/playerid.js';
@@ -100,7 +100,7 @@ test('a rung out of order is refused; the open one rewards once, pays snowflakes
   assert.equal(first.status, 201, JSON.stringify(first.body));
   assert.equal(first.body.first, true);
   assert.equal(first.body.percent, entry.percent);
-  assert.equal(first.body.flakes, snowflakesFor(entry.percent));
+  assert.equal(first.body.flakes, rungFlakes(readRung(order[0]), entry.points));
   assert.ok(first.body.flakes >= 1, 'par pays at least one');
   assert.equal(first.body.reward.date, ladderKey(LADDER.event, order[0]));
   assert.equal(count(env, 'SELECT COUNT(*) AS count FROM daily_rewards WHERE puzzle_date = ?', ladderKey(LADDER.event, order[0])), 1);

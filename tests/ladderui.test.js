@@ -106,7 +106,7 @@ test('the test page: every rung open, a finish noted in memory only, nothing sen
   assert.deepEqual(view.states.map((entry) => entry.id), ladderOrder(LADDER.testAccount, ids));
   const puzzle = await ladder.rung(view.states[0].id);
   assert.ok(puzzle && puzzle.weather);
-  const sent = await ladder.submit({ rung: puzzle.ladder.rung }, { layout: puzzle.par.layout, points: puzzle.par.points, percent: 100 });
+  const sent = await ladder.submit({ rung: puzzle.ladder.rung, puzzle }, { layout: puzzle.par.layout, points: puzzle.par.points, percent: 100 });
   assert.ok(sent.ok && sent.test);
   const after = await ladder.load();
   assert.equal(after.states[0].state, 'done');

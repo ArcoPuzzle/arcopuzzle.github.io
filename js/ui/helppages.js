@@ -1,13 +1,18 @@
 import {
   POINTS, ARCOLOGY_BASE_BRICKS, ARCOLOGY_SHELTER_PER_SLOT, ARCOLOGY_RENT, ARCOLOGY_DREAM_RENT, ARCOLOGY_MAIN_LIFT, ARCOLOGY_PUMP_HEAD, HEAD_PER_STORY_UP,
-  HAPPY_SCORE_START, HAPPY_SCORE_WANT, HAPPY_SCORE_HATE, RENT_DROP_PER_POINT, RENT_FLOOR_PERCENT, RENT_BONUS_PERCENT, PERK_CHANCE,
+  HAPPY_SCORE_START, HAPPY_SCORE_WANT, HAPPY_SCORE_HATE, RENT_DROP_PER_POINT, RENT_FLOOR_PERCENT, RENT_BONUS_PERCENT, RENT_SOFT_STEPS, PERK_CHANCE,
   OFFER_BASE, DELIVERY_CHANCE, OWNED_CAPS, SYNC_CAPS, SERVICE_RANGE, AMENITY_NEAR_CELLS, PLOT_TYPES, CROP_PITY_TRIES, CROP_CHANCE,
   RESIDENT_LIKE_BOOST, FAVOURITE_AMENITY_BOOST, ARCOLOGY_SLOT_DEMAND, ARCOLOGY_SOURCE_BRICKS, ARCOLOGY_WATER_SUPPLY,
-  WEATHER_RULES, SNOWFLAKE_STEPS, FESTIVE_MODULES, SPECIAL_BONUS, SNOW_MACHINE, CABLE_CLUTTER_CELLS, GLARE_LEVELS,
+  WEATHER_RULES, FESTIVE_MODULES, SPECIAL_BONUS, SNOW_MACHINE, CABLE_CLUTTER_CELLS, GLARE_LEVELS,
 } from '../config.js';
+import { flakeMarks } from '../core/ladder.js';
+import { rentStep } from '../core/happyscore.js';
 
 // Help pages as data: each section can later become one tutorial card. All text is draft.
 // Text: {name} fills a number from helpValues; [[page|label]] links another page, [[page#section|label]] a section.
+
+const RENT_SOFT_AT = HAPPY_SCORE_START + RENT_BONUS_PERCENT.length; // the score the softer steps start at
+const RENT_DEEP_AT = RENT_SOFT_AT * 10; // a score well past the last mark
 
 const percent = (share) => `${Math.round(share * 100)}%`;
 
@@ -20,6 +25,7 @@ export const helpValues = () => ({
   rentLandmark: ARCOLOGY_RENT.landmark, rentExotic: ARCOLOGY_RENT.exotic, dreamRentExotic: ARCOLOGY_DREAM_RENT.exotic,
   happyStart: HAPPY_SCORE_START, happyWant: HAPPY_SCORE_WANT, happyHate: HAPPY_SCORE_HATE, rentDrop: RENT_DROP_PER_POINT,
   rentFloor: RENT_FLOOR_PERCENT, rentTop: RENT_BONUS_PERCENT[RENT_BONUS_PERCENT.length - 1] - 100,
+  rentHalf: rentStep(RENT_SOFT_AT), rentQuarter: Math.round(rentStep(RENT_DEEP_AT) * 100) / 100, rentSoft: RENT_SOFT_STEPS[1][0],
   perkCommon: percent(PERK_CHANCE.common), perkRare: percent(PERK_CHANCE.rare),
   offerCommon: percent(OFFER_BASE.common), offerExotic: percent(OFFER_BASE.exotic), deliveryChance: percent(DELIVERY_CHANCE),
   capResidents: OWNED_CAPS.residents, capPieces: OWNED_CAPS.pieces, capDeliveries: OWNED_CAPS.deliveries, capDesigns: SYNC_CAPS.collection,
@@ -32,7 +38,7 @@ export const helpValues = () => ({
   likeBoost: RESIDENT_LIKE_BOOST, favouriteBoost: FAVOURITE_AMENITY_BOOST,
   coldWater: percent(WEATHER_RULES.lightsnow.coldWater), windShare: percent(WEATHER_RULES.snowstorm.wind - 1), nightSolar: percent(WEATHER_RULES.longnight.solar),
   blizzardFloor: WEATHER_RULES.blizzard.above, shelterCells: WEATHER_RULES.blizzard.shelter, floodFloor: WEATHER_RULES.thaw.floor, thawRain: WEATHER_RULES.thaw.rain,
-  hearthWarmth: FESTIVE_MODULES.hearth.warmth, flakeOne: SNOWFLAKE_STEPS.at(-1)[0], flakeTwo: SNOWFLAKE_STEPS[1][0], flakeThree: SNOWFLAKE_STEPS[0][0],
+  hearthWarmth: FESTIVE_MODULES.hearth.warmth, flakeOne: flakeMarks()[0][0], flakeTwo: flakeMarks()[1][0], flakeThree: flakeMarks()[2][0],
   specialRunning: POINTS.specialRunning, specialFull: POINTS.specialFull, runningReach: SPECIAL_BONUS.running.reach, runningServes: SPECIAL_BONUS.running.serves, fullReach: SPECIAL_BONUS.full.reach, fullServes: SPECIAL_BONUS.full.serves,
   cableCells: CABLE_CLUTTER_CELLS, glareLevels: GLARE_LEVELS,
   snowPower: FESTIVE_MODULES[SNOW_MACHINE.fv].power, snowIgloo: SNOW_MACHINE.igloo, snowSnowman: SNOW_MACHINE.snowman,
@@ -95,7 +101,7 @@ export const HELP_PAGES = [
       ] },
       { id: 'happiness', heading: 'Happiness and rent', text: [
         'In the [[arcology|Arcology]] each resident starts at {happyStart}. Each unmet want takes {happyWant} off, each hate nearby takes {happyHate} off, and boosts from perks, pieces and liked crops add theirs.',
-        'Rent follows happiness at your last filing. At {happyStart} a resident pays full rent. Each point under that takes {rentDrop}% off, never below {rentFloor}%, and points over it add up to {rentTop}% more.',
+        'Rent follows happiness at your last filing. At {happyStart} a resident pays full rent. Each point under that takes {rentDrop}% off, never below {rentFloor}%, and the first three points over it add up to {rentTop}% more. Past that each point still adds rent, but less: {rentHalf}% until {rentSoft}% rent, then {rentQuarter}%. There is no limit.',
         'The ? beside a resident\'s rent shows their breakdown, line by line.',
       ] },
       { id: 'perks', heading: 'Perks', text: [
@@ -211,10 +217,11 @@ export const HELP_PAGES = [
       { id: 'climb', heading: 'Climbing the Ladder', text: [
         'While the Frost Line runs, one rung of the Ladder opens each day. Rungs are winter puzzles, often with festive residents and more residents than a Daily. You find the Ladder on the clipboard on the Frost Line desk.',
         'Climb them in order: finishing a rung opens the next one that is open by date straight away. Every opened rung stays playable until the event ends, and each player gets the rungs in their own order.',
+        'The weather doesn\'t follow a schedule: a gentle first day can be followed by the storm of the season. Rungs stay open until the Frost Line ends, so if one doesn\'t feel right today, come back to it.',
       ] },
       { id: 'rewards', heading: 'Rewards and snowflakes', text: [
         'A finished rung rewards you like a [[daily#signing|Daily]]: residents apply by happiness and you sign one, there is a Permit Delivery roll and a roll for a winter seed packet. Each rung rewards you once.',
-        'A rung also pays snowflakes: 1 at par ({flakeOne}%), 2 at {flakeTwo}% and 3 at {flakeThree}%, once per rung. Replaying for a better score keeps your best, but pays no more. Snowflakes are counted on the Exchange order form.',
+        'A rung also pays snowflakes: 1 at {flakeOne}% of par, 2 at {flakeTwo}% and 3 at {flakeThree}%, once per rung. Replaying for a better score keeps your best, but pays no more. Snowflakes are counted on the Exchange order form.',
       ] },
       { id: 'warmth', heading: 'Warmth', text: [
         'Warmth spreads from heat sources: a hearth warms cells within {hearthWarmth} cells, a chimney stack and a boiler room further, and the generator room and bathhouse a little. A piece is warm when warmth reaches any of its cells.',

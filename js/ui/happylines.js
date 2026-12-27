@@ -1,5 +1,6 @@
 import { COPY } from './copy.js';
-import { HAPPY_SCORE_WANT, HAPPY_SCORE_HATE } from '../config.js';
+import { HAPPY_SCORE_WANT, HAPPY_SCORE_HATE, HAPPY_SCORE_START } from '../config.js';
+import { rentStep } from '../core/happyscore.js';
 import { traitText } from './residentview.js';
 import { perkName } from './perktext.js';
 import { PREFERENCE_PERK } from '../core/perkeffects.js';
@@ -34,6 +35,8 @@ export function happyLines(graded, paid, { nameOf = (id) => id, pieceName = (id)
     ...graded.boosts.map((boost) => boostLine(boost, { nameOf, pieceName })),
     fill(COPY.happyScore, { score: numberText(graded.score) }),
     fill(COPY.happyRent, { percent: Math.round(graded.percent) }),
+    // What the next point is worth, smaller past 125% and again past 150% (Run FL2)
+    ...(graded.score >= HAPPY_SCORE_START ? [fill(COPY.happyRentStep, { step: numberText(rentStep(graded.score)) })] : []),
   ];
   // Until the next filing, the last filing's percent is paid
   if (Math.round(paid) !== Math.round(graded.percent)) lines.push(fill(COPY.happyRentPaid, { percent: Math.round(paid) }));

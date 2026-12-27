@@ -8,7 +8,7 @@ import { festiveFrom } from './festiveresidents.js';
 import { rollResident } from './residents.js';
 import { impossiblePairs } from './wantpairs.js';
 import { festiveResidents, rungCount, rungResidents } from './rungmaker.js';
-import { rungId, RUNG_FORMAT } from './ladder.js';
+import { rungId, RUNG_FORMAT, softPar } from './ladder.js';
 import { voxelGap } from './snow.js';
 
 // Special build rungs (Frost Line, Run E3): a rung built around one special module, its companions and the residents that run it
@@ -169,7 +169,7 @@ function specialAtSize(fv, id, total, tried, onTry) {
       continue;
     }
     const level = levelOf(scored, fv);
-    return { ...puzzle, special: { fv, level }, par: restated.par, start: restated.start, rerolls: base.rerolls + reroll };
+    return { ...puzzle, special: { fv, level }, par: softPar(restated.par), start: restated.start, rerolls: base.rerolls + reroll };
   }
   return null;
 }

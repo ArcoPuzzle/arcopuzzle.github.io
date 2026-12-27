@@ -450,7 +450,7 @@ export const HAPPY_DREAM_GAIN = 0.2; // meter share gained by a met dream
 export const HAPPY_SCORE_START = 5; // Arcology happiness score with nothing missing (Run M6)
 export const HAPPY_SCORE_WANT = 1; // points each unmet want takes off
 export const HAPPY_SCORE_HATE = 1; // points each triggered hate takes off, once per hate
-export const HAPPY_SCORE_FILED_MAX = 10; // largest score a filing may claim; rent stops rising at 8
+export const HAPPY_SCORE_FILED_MAX = 50; // largest score a filing may claim, only to refuse a made-up one (Run FL2, was 10)
 export const HAPPY_BONUS_PIPS = 3; // gold meter pips above the starting score
 
 // Resident figures: architectural scale people
@@ -526,7 +526,10 @@ export const DAILY_NEAR_RULES_AFTER = '2026-12-27'; // Dailies dated after this 
 export const OLD_FLOOR_SETTING = 'OLD_FLOOR_ACCOUNTS'; // Worker setting: player ids, comma separated
 export const OLD_FLOOR_UNTIL = '2026-12-28'; // from this Daily on, every account uses the new floor rule
 // Frost Line (Winter 26), the first event: off for everyone until Ken turns on the Worker setting
-export const FROST_LINE = { id: 'frostline', start: '2026-12-27', end: '2027-02-01', grace: '2027-02-08', edition: 'winter26' }; // draft: first day, last day, end of the week to finish things (Eastern dates)
+export const FROST_LINE_START = '2026-12-27'; // draft: the event's first day (Eastern); the one date to change, every other event date follows it
+export const FROST_LINE_DAYS = { live: 37, grace: 7 }; // draft: live days, one rung each, then days to finish things
+const daysAfter = (date, days) => new Date(Date.parse(`${date}T12:00:00Z`) + days * 86400000).toISOString().slice(0, 10);
+export const FROST_LINE = { id: 'frostline', start: FROST_LINE_START, end: daysAfter(FROST_LINE_START, FROST_LINE_DAYS.live - 1), grace: daysAfter(FROST_LINE_START, FROST_LINE_DAYS.live - 1 + FROST_LINE_DAYS.grace), edition: 'winter26' }; // first day, last live day, last grace day
 export const FROST_LINE_SETTING = 'FROST_LINE'; // Worker setting: 'on' switches the event on; unset or anything else is off
 export const FROST_LINE_ON = 'on'; // the setting value that means on
 export const FROST_TEST_HASH = '#winter26-test'; // the one route to the event test page, linked from nowhere
@@ -550,8 +553,9 @@ export const BRIDGE_REST = { family: 'pier', fp: '1x1', h: 2 }; // draft: free p
 export const BRIDGE_REST_TRIAL_DAY = '2026-12-27'; // the one Daily whose stored file gets the pier per account (Run FL1 trial)
 export const RUNG_RESIDENTS = [[4, 1], [5, 3], [6, 3], [7, 1.5], [8, 1]]; // draft: rung size and its weight, most rungs 5 or 6 (Run FL1)
 export const LADDER_FESTIVE_SHARE = [0.4, 1]; // draft: share of a rung's residents who are festive (at least one)
-export const SPECIAL_RUNG = { residents: 8, rerolls: 12, tries: 160, reach: 3, floors: 4, from: '2027-01-03' }; // draft: special build rungs: most residents, seeds tried, placement tries per piece, companion reach in cells, highest z tried, first day one may open
-export const SNOWFLAKE_STEPS = [[150, 3], [125, 2], [100, 1]]; // par percent and the snowflakes it pays, best first
+export const SPECIAL_RUNG = { residents: 8, rerolls: 12, tries: 160, reach: 3, floors: 4, after: 7 }; // draft: special build rungs: most residents, seeds tried, placement tries per piece, companion reach in cells, highest z tried, days after the start one may open
+export const SNOWFLAKE_STEPS = [[150, 3], [125, 2], [100, 1]]; // percent of the solver's best and the snowflakes it pays, best first
+export const RUNG_PAR_SHARE = 0.9; // draft: a rung's par as a share of the solver's best (Run FL2)
 export const LADDER_SEED_CHANCE = 0.35; // draft: chance a rung brings a winter seed packet at par, scaled by par like a Delivery
 export const LADDER_SEED_TIERS = { 1: 0.65, 2: 0.25, 3: 0.08, 4: 0.02 }; // draft: odds of each winter seed tier: Common, Rare, Top, Legend
 export const OLD_LOW_ALL_FROM = '2026-12-25'; // from this Daily, old-rule Floor N or lower needs every floor of the home (Run M10A)
@@ -564,6 +568,9 @@ export const DAILY_GLARE_SIGHT_AFTER = '2026-12-20'; // Dailies dated after this
 export const DAILY_WHOLE_UNITS_AFTER = '2026-12-16'; // Dailies after this date show water and power in whole units
 export const PUZZLE_UNIT_SCALE = { water: 4, power: 2 }; // shown puzzle units per solver unit: a housing unit needs 1 of each
 export const PUZZLE_GENERATOR_VERSION = 11; // puzzle generator rules; 6 adds Daily rarity, 7 the farm want and named Exotics, 8 the water source rule, 9 par as a weekday share of the best, 10 relays never feed their host, 11 floors judged on every floor a home covers
+export const DAILY_RUNWAY_LEAST = 21; // draft: fewer generated days ahead than this warns on the admin page (Run FL2)
+export const DAILY_RUNWAY_PROBE = 14; // day files the admin page asks for at once
+export const DAILY_RUNWAY_MAX = 400; // most days ahead the admin page looks
 export const DAILY_GRACE_MS = 3600000; // yesterday's Daily is still ranked this long after midnight
 export const SUBMIT_CHECK_PERCENT = 50; // draft: a first ranked Daily submit below this share of par asks first
 
@@ -710,7 +717,8 @@ export const ARCOLOGY_DREAM_RENT = { common: 2, rare: 3, landmark: 5, exotic: 7 
 export const RENT_FULL_PERCENT = 100; // rent percent at the starting score, and before a first filing
 export const RENT_DROP_PER_POINT = 15; // rent percent lost per point below the starting score
 export const RENT_FLOOR_PERCENT = 50; // least rent percent, however low the score
-export const RENT_BONUS_PERCENT = [110, 118, 125]; // rent percent at 1, 2 and 3 points over the start; the last is the ceiling
+export const RENT_BONUS_PERCENT = [110, 118, 125]; // rent percent at 1, 2 and 3 points over the start; past the last, RENT_SOFT_STEPS
+export const RENT_SOFT_STEPS = [[125, 0.5], [150, 0.25]]; // draft: from this percent on, a point adds this share of the last bonus step; no hard cap (Run FL2)
 export const RENT_LEAST = 1; // least rent a housed resident who pays rent pays
 export const ARCOLOGY_RENT_PERK_STEP = 0; // draft: rent share moved per rent perk size; 0 until perks are tuned
 export const ARCOLOGY_RENT_PERK_LIMIT = 0.25; // most a perk moves rent, either way

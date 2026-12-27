@@ -13,7 +13,7 @@ export const NAME_WORDS = {
   whole: [
     'ass', 'arse', 'piss', 'prick', 'slag', 'douche', 'thot', 'kys', 'stfu', 'gtfo',
     'fag', 'fags', 'spic', 'chink', 'gook', 'coon', 'kike', 'paki', 'jap', 'dyke', 'beaner', 'spaz', 'nazi', 'nazis',
-    'rape', 'raped', 'cum', 'dick', 'cock', 'tits', 'boob', 'boobs', 'clit', 'anal', 'anus', 'sex', 'sexy', 'horny', 'nude', 'nudes', 'naked', 'semen', 'jizz', 'fap', 'orgy', 'boner', 'pedo', 'nonce',
+    'rape', 'raped', 'cum', 'cock', 'tits', 'boob', 'boobs', 'clit', 'anal', 'anus', 'sex', 'sexy', 'horny', 'nude', 'nudes', 'naked', 'semen', 'jizz', 'fap', 'orgy', 'boner', 'pedo', 'nonce',
   ],
   allow: [
     'scunthorpe', 'peniston', 'shiitake', 'therapist', 'snigger', 'niggard', 'retardant', 'retarder', 'swank', 'wankel', 'pussycat', 'pussywillow', 'sperma', 'spermaceti', 'cockpit', 'hancock', 'peacock', 'shitake', 'milford',

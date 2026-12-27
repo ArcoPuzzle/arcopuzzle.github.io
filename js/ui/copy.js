@@ -1075,6 +1075,7 @@ export const COPY = {
   snowMachineOff: 'No power, so the snow is off. It needs {power} power to snow.', // draft: inspector, an unpowered Snow machine
   happyScore: 'Happiness: {score}', // draft
   happyRent: 'Rent: {percent}%', // draft
+  happyRentStep: 'The next point adds {step}% rent', // draft (Run FL2)
   happyRentPaid: 'Paying {percent}% until the next filing', // draft
   arcologyNoBricks: 'Needs {cost}, {spare} spare',
   arcologyOwnedEmpty: `No owned pieces yet. Open a ${DELIVERY} in the Collection.`,
@@ -2017,6 +2018,9 @@ export const COPY = {
     loading: 'Loading',
     overviewTab: 'Overview',
     playersTab: 'Players',
+    dailiesUntil: 'Dailies generated until {date}', // draft (Run FL2)
+    dailiesNone: 'No Daily is generated for tomorrow.', // draft
+    dailiesShort: 'Days of Dailies left: {days}. Generate more before they run out.', // draft
     accounts: 'Accounts',
     activeToday: 'Active today',
     activeWeek: 'Active, last 7 days',

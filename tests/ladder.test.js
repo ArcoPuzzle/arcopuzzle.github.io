@@ -98,15 +98,15 @@ const firstOrder = (account) => makeRng(hashString(`ladder-order:${FROST_LINE.id
 
 test('special build rungs join later places only: every place before their first day keeps its rung (Run E3)', () => {
   const specials = Array.from({ length: 10 }, (unused, index) => rungId(42 + index));
-  const kept = unlockedCount(SPECIAL_RUNG.from) - 1;
-  assert.equal(opensOn(kept), SPECIAL_RUNG.from);
+  const kept = SPECIAL_RUNG.after;
+  assert.equal(opensOn(kept), '2027-01-03', 'a week after the start');
   for (let account = 0; account < 300; account++) {
     assert.deepEqual(ladderOrder(account, ids), firstOrder(account), 'with the first pool alone nothing moved');
     const order = ladderOrder(account, [...ids, ...specials]);
     assert.equal(order.length, ladderLength());
     assert.equal(new Set(order).size, order.length, 'no rung twice');
     assert.deepEqual(order.slice(0, kept), firstOrder(account).slice(0, kept), `account ${account} keeps its unlocked rungs`);
-    for (const id of specials) assert.ok(order.indexOf(id) >= kept, `account ${account} meets ${id} from ${SPECIAL_RUNG.from}`);
+    for (const id of specials) assert.ok(order.indexOf(id) >= kept, `account ${account} meets ${id} from place ${kept + 1}`);
     assert.deepEqual(ladderOrder(account, [...specials, ...ids].reverse()), order, 'the index order does not matter');
   }
   assert.notDeepEqual(ladderOrder(1, [...ids, ...specials]).join(), ladderOrder(2, [...ids, ...specials]).join(), 'each account places them its own way');

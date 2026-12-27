@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ARCOLOGY_RENT, ARCOLOGY_BASE_BRICKS, PIECE_ID_BASE } from '../js/config.js';
-import { happinessScore, rentPercent, filedScore } from '../js/core/happyscore.js';
+import { happinessScore, rentPercent, rentStep, filedScore } from '../js/core/happyscore.js';
+import { happyLines } from '../js/ui/happylines.js';
 import { rentOf, payerRent, capacityOf, planProblems, basicById, residentFacts, cleanFacts, servedBy, filedScores } from '../js/core/arcology.js';
 import { bricksLeft, canPlace, canFile } from '../js/core/overdraft.js';
 import { arcologyView, filingContext } from '../server/src/arcology.js';
@@ -13,12 +14,28 @@ const NO_MODS = { pct: 0, flat: 0, share: 1, least: 0 }; // perk rent with no pe
 const housed = (fields = {}) => ({ id: 'o1', home: PIECE_ID_BASE, needs: [{ id: 'water', met: true }, { id: 'power', met: true }], wants: [], hates: [], dream: null, happy: true, boost: 0, boosts: [], ...fields });
 
 test('graded rent: the score sets the percent of base rent, 15 off a point below 5 down to 50, the bonus steps above', () => {
-  const table = [[0, 50], [1, 50], [5 / 3, 50], [2, 55], [3, 70], [4, 85], [5, 100], [5.5, 105], [6, 110], [7, 118], [8, 125], [10, 125]];
+  const table = [[0, 50], [1, 50], [5 / 3, 50], [2, 55], [3, 70], [4, 85], [5, 100], [5.5, 105], [6, 110], [7, 118], [8, 125], [9, 128.5], [10, 132]];
   for (const [score, percent] of table) assert.ok(Math.abs(rentPercent(score) - percent) < 1e-9, `${score}: ${rentPercent(score)}`);
   // 1.67 as written is 50.05%, a whole 50 once shown; 50 itself starts at 5/3
   assert.equal(Math.round(rentPercent(1.67)), 50);
   assert.ok(Math.abs(rentPercent(6.5) - 114) < 1e-9, 'straight between whole scores');
   assert.ok(Math.abs(rentPercent(7.5) - 121.5) < 1e-9);
+});
+
+test('rent past 125%: half the last step a point to 150%, a quarter beyond, no hard cap (Run FL2)', () => {
+  const near = (score, percent) => assert.ok(Math.abs(rentPercent(score) - percent) < 1e-9, `${score}: ${rentPercent(score)}`);
+  const mark = 8 + 25 / 3.5; // the score that pays 150%
+  near(8.5, 126.75);
+  near(mark, 150);
+  near(mark + 1, 151.75);
+  near(mark + 100, 325);
+  assert.equal(rentStep(5), 10);
+  assert.equal(rentStep(7), 7);
+  assert.equal(rentStep(8), 3.5);
+  assert.equal(rentStep(20), 1.75);
+  for (let score = 0; score < 60; score += 0.25) assert.ok(rentPercent(score + 0.25) >= rentPercent(score), `never less at ${score}`);
+  assert.ok(happyLines(happinessScore(housed({ boost: 4 })), 100).includes('The next point adds 3.5% rent'));
+  assert.ok(!happyLines(happinessScore(housed({ boost: -1 })), 100).some((line) => line.startsWith('The next point')));
 });
 
 test('graded score: start at 5, less unmet wants and hates, plus boosts, never below 0; fractions kept', () => {

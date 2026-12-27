@@ -8,7 +8,7 @@ import { festiveVariant } from './festive.js';
 import { festiveFrom } from './festiveresidents.js';
 import { impossiblePairs } from './wantpairs.js';
 import { weatherTrait } from './weather.js';
-import { rungId, RUNG_FORMAT, withoutWeather } from './ladder.js';
+import { rungId, RUNG_FORMAT, withoutWeather, softPar } from './ladder.js';
 
 // Ladder rung puzzles (Frost Line, Run E2): a generated puzzle, festive residents, a weather card and par under its rule
 const FESTIVE_SALT = 0xf3e5; // festive picks per rung
@@ -148,7 +148,7 @@ export function makeRung(index, { onTry = null } = {}) {
       tried.push({ seed, problems: restated.problems });
       continue;
     }
-    return { ...puzzle, par: restated.par, start: restated.start, plain: { layout: base.par.layout, points: bite.plain }, rerolls: base.rerolls + reroll };
+    return { ...puzzle, par: softPar(restated.par), start: restated.start, plain: { layout: base.par.layout, points: bite.plain }, rerolls: base.rerolls + reroll };
   }
   throw new Error(`no rung ${id}: ${JSON.stringify(tried)}`);
 }

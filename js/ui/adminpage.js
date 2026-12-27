@@ -1,6 +1,8 @@
 import { createApi } from './api.js';
 import { COPY } from './copy.js';
 import { DAILY_ZONE } from '../core/daily.js';
+import { dailyRunway } from '../core/runway.js';
+import { DAILY_RUNWAY_LEAST } from '../config.js';
 
 // Admin stats page (Run M14): the Worker decides who sees anything
 const TEXT = COPY.admin;
@@ -118,12 +120,25 @@ async function ask(path) {
   return null;
 }
 
+// Whether the site serves a file; an answer that never comes counts as missing
+const served = (path) => fetch(path, { method: 'HEAD', cache: 'no-cache' }).then((response) => response.ok, () => false);
+
+// Dailies ahead: the last generated day, and a warning when few are left
+export function runwayLines({ days, until }) {
+  const lines = [el('p', 'admin-runway', until ? fill(TEXT.dailiesUntil, { date: dayOf(until) }) : TEXT.dailiesNone)];
+  if (days < DAILY_RUNWAY_LEAST) lines.push(el('p', 'admin-error admin-runway-short', fill(TEXT.dailiesShort, { days })));
+  return lines;
+}
+
 async function overviewView() {
   const data = await ask('/admin/overview');
   if (!data) return;
   const { returning } = data;
+  const runway = el('div', 'admin-runway-box');
+  dailyRunway(served).then((found) => runway.replaceChildren(...runwayLines(found)));
   const parts = [
     header('#overview'),
+    runway,
     facts([
       [TEXT.accounts, data.accounts],
       [TEXT.activeToday, data.activeToday],

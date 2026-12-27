@@ -1,6 +1,6 @@
 import { COPY } from './copy.js';
 import { LADDER, WEATHER_RULES } from '../config.js';
-import { ladderOrder, rungStates, indexPath, rungPath, snowflakesFor } from '../core/ladder.js';
+import { ladderOrder, rungStates, indexPath, rungPath, rungFlakes } from '../core/ladder.js';
 import { parsePuzzle } from '../core/daily.js';
 import { weatherOf } from '../core/weather.js';
 import { openNoteSheet } from './notesheet.js';
@@ -93,7 +93,7 @@ export function createLadder({ api, readText, today, test = false }) {
   async function submit(game, entry) {
     if (test) {
       const before = testDone[game.rung];
-      testDone[game.rung] = before && before.points >= entry.points ? before : { points: entry.points, percent: entry.percent, flakes: before ? before.flakes : snowflakesFor(entry.percent) };
+      testDone[game.rung] = before && before.points >= entry.points ? before : { points: entry.points, percent: entry.percent, flakes: before ? before.flakes : rungFlakes(game.puzzle, entry.points) };
       return { ok: true, test: true, data: { first: !before, points: entry.points, percent: entry.percent } };
     }
     return api.ladderSubmit({ rung: game.rung, layout: entry.layout, points: entry.points, percent: entry.percent, happiness: entry.happiness });

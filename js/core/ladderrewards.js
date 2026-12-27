@@ -54,10 +54,11 @@ export function specialRolls(specials, percent, seed, luck = null) {
 
 // Every roll of a finished rung: residents and the Permit Delivery as in the Daily, then the seed and snowflakes
 // Visitors (Santa on a Special build rung) never apply; special modules apply after the residents (Run E3)
-export function ladderRolls({ residents, happiness, percent, seed, luck = null, specials = [] }) {
+// flakes: worked out by the caller against the solver's best (rungFlakes)
+export function ladderRolls({ residents, happiness, percent, seed, luck = null, specials = [], flakes = snowflakesFor(percent) }) {
   const base = rollRewards({ residents: residents.filter((resident) => !resident.visit), happiness, percent, seed, luck });
   const own = specials.length > 0 ? specialRolls(specials, percent, seed, luck) : [];
-  return { ...base, seedPacket: seedRoll(seed, percent), flakes: snowflakesFor(percent), ...(own.length > 0 ? { specials: own, choices: [...base.choices, ...own.filter((row) => row.offered).map((row) => row.id)] } : {}) };
+  return { ...base, seedPacket: seedRoll(seed, percent), flakes, ...(own.length > 0 ? { specials: own, choices: [...base.choices, ...own.filter((row) => row.offered).map((row) => row.id)] } : {}) };
 }
 
 // Test page sample rewards (Run FL1): one resident approved, a Delivery and a seed packet, saved nowhere

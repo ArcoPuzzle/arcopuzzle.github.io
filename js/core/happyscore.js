@@ -1,4 +1,4 @@
-import { HAPPY_SCORE_START, HAPPY_SCORE_WANT, HAPPY_SCORE_HATE, RENT_FULL_PERCENT, RENT_DROP_PER_POINT, RENT_FLOOR_PERCENT, RENT_BONUS_PERCENT } from '../config.js';
+import { HAPPY_SCORE_START, HAPPY_SCORE_WANT, HAPPY_SCORE_HATE, RENT_FULL_PERCENT, RENT_DROP_PER_POINT, RENT_FLOOR_PERCENT, RENT_BONUS_PERCENT, RENT_SOFT_STEPS } from '../config.js';
 
 // Arcology happiness score and the rent percent it sets (Run M6)
 const HUNDREDTHS = 100; // boosts come in hundredths; this only clears float noise
@@ -24,15 +24,33 @@ export function happinessScore(evaluation) {
   return { score, unmet, hates, boosts: evaluation.boosts || [], boost, percent: rentPercent(score) };
 }
 
-// Rent percent of base: down to the floor below 5, bonus steps above
+// Rent percent of base: down to the floor below 5, bonus steps above, then softer steps with no hard cap
 export function rentPercent(score) {
   if (score <= HAPPY_SCORE_START) return Math.max(RENT_FLOOR_PERCENT, RENT_FULL_PERCENT - RENT_DROP_PER_POINT * (HAPPY_SCORE_START - score));
   const steps = [RENT_FULL_PERCENT, ...RENT_BONUS_PERCENT];
   const over = score - HAPPY_SCORE_START;
   const whole = Math.floor(over);
-  if (whole >= steps.length - 1) return steps[steps.length - 1];
+  if (whole >= steps.length - 1) return softRent(over - (steps.length - 1));
   return steps[whole] + (steps[whole + 1] - steps[whole]) * (over - whole);
 }
+
+// Rent past the last bonus step: each point adds a share of that step, less again past the next mark
+const LAST_STEP = RENT_BONUS_PERCENT.at(-1) - RENT_BONUS_PERCENT.at(-2);
+function softRent(points) {
+  let percent = RENT_BONUS_PERCENT.at(-1);
+  let left = points;
+  for (const [index, [, share]] of RENT_SOFT_STEPS.entries()) {
+    const until = RENT_SOFT_STEPS[index + 1] ? RENT_SOFT_STEPS[index + 1][0] : Infinity;
+    const used = Math.min(left, (until - percent) / (LAST_STEP * share));
+    percent += used * LAST_STEP * share;
+    left -= used;
+    if (left <= 0) break;
+  }
+  return percent;
+}
+
+// Rent percent the next point of happiness adds at a score
+export const rentStep = (score) => rentPercent(Math.floor(score) + 1) - rentPercent(Math.floor(score));
 
 // A stored filing's score, or one worked out from older counts
 // Older counts mix in unmet needs and count hates per source

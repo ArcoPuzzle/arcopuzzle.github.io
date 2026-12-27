@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { WEATHER_CARDS, LADDER, FESTIVE_RESIDENTS, SPECIAL_RUNG } from '../js/config.js';
+import { WEATHER_CARDS, LADDER, FESTIVE_RESIDENTS, SPECIAL_RUNG, RUNG_PAR_SHARE } from '../js/config.js';
 import { parsePuzzle } from '../js/core/daily.js';
 import { scorePuzzleLayout } from '../js/core/puzzle.js';
 import { playScore } from '../js/core/puzzleplay.js';
@@ -53,7 +53,8 @@ test('par is the rung\'s own score under its card, the same in the browser, the 
   for (const { entry, puzzle } of rungs) {
     const solver = scorePuzzleLayout(puzzle, puzzle.par.layout);
     assert.ok(solver.valid, entry.id);
-    assert.equal(solver.score.points, puzzle.par.points, `${entry.id} par`);
+    assert.equal(solver.score.points, puzzle.par.best, `${entry.id} solver's best`);
+    assert.equal(puzzle.par.points, Math.round(puzzle.par.best * RUNG_PAR_SHARE), `${entry.id} par is 90% of it`);
     assert.equal(entry.par, puzzle.par.points);
     const browser = playScore(puzzle, puzzle.par.layout);
     assert.equal(browser.score.points, solver.score.points, `${entry.id} browser`);

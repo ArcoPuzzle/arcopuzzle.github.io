@@ -1,4 +1,5 @@
-import { LADDER, FROST_LINE, SNOWFLAKE_STEPS, SPECIAL_RUNG } from '../config.js';
+import { LADDER, FROST_LINE, SNOWFLAKE_STEPS, SPECIAL_RUNG, RUNG_PAR_SHARE } from '../config.js';
+import { percentOf } from './scoring.js';
 import { makeRng, hashString } from './rng.js';
 
 // The Ladder (Frost Line, Run E2): rung ids, per-account order, unlocks by date and snowflakes; shared with the Worker
@@ -35,14 +36,14 @@ const rungIndex = (id) => Number(id.slice(1)) - 1;
 const firstPool = (event) => ladderLength(event) + LADDER.spare;
 
 // The pool in an account's own order, fixed by its id; the ladder is the first ladderLength of it
-// Special build rungs (Run E3) join later: places before SPECIAL_RUNG.from keep the first order, the specials take seeded later places
+// Special build rungs (Run E3) join later: the first SPECIAL_RUNG.after places keep the first order, the specials take seeded later places
 export function ladderOrder(account, ids, event = FROST_LINE) {
   const rng = makeRng(hashString(`${ORDER_SALT}:${event.id}:${account}`));
   const length = ladderLength(event);
   const first = rng.shuffle(ids.filter((id) => rungIndex(id) < firstPool(event)).sort());
   const later = ids.filter((id) => rungIndex(id) >= firstPool(event)).sort();
   if (later.length === 0) return first.slice(0, length);
-  const kept = Math.min(length, Math.max(0, dayOf(SPECIAL_RUNG.from) - dayOf(event.start)));
+  const kept = Math.min(length, SPECIAL_RUNG.after);
   const extra = makeRng(hashString(`${ORDER_SALT}:${event.id}:${account}:${SPECIAL_SALT}`));
   const places = new Set(extra.shuffle(Array.from({ length: length - kept }, (unused, step) => kept + step)).slice(0, later.length));
   const specials = extra.shuffle(later);
@@ -74,7 +75,17 @@ export function rungStates(order, done, today, { event = FROST_LINE, all = false
 // True when a rung may be played now: done ones replay, the open one climbs
 export const playable = (states, id) => states.some((entry) => entry.id === id && (entry.state === 'done' || entry.state === 'open'));
 
-// Snowflakes a par percent pays: 1 at par, 2 at 125%, 3 at 150%
+// A rung's par, a share of the solver's best; the best is kept for the snowflakes (Run FL2)
+export const softPar = (par) => (Number.isFinite(par.best) ? par : { ...par, points: Math.round(par.points * RUNG_PAR_SHARE), best: par.points });
+export const bestOf = (puzzle) => puzzle.par.best ?? puzzle.par.points;
+
+// Snowflake marks as shown on the clipboard, in percent of the softer par
+export const flakeMarks = () => SNOWFLAKE_STEPS.map(([least, flakes]) => [Math.round(least / RUNG_PAR_SHARE), flakes]).reverse();
+
+// Snowflakes a score pays on a rung, against the solver's best
+export const rungFlakes = (puzzle, points) => snowflakesFor(percentOf(points, bestOf(puzzle)));
+
+// Snowflakes a percent of the solver's best pays: 1 at 100%, 2 at 125%, 3 at 150%
 export function snowflakesFor(percent) {
   const step = SNOWFLAKE_STEPS.find(([least]) => percent >= least);
   return step ? step[1] : 0;
