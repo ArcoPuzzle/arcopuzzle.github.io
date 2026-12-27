@@ -212,6 +212,17 @@ export function createSolids(wasm) {
     return merged;
   }
 
+  // Sealed air pockets between heaped parts are filled
+  function withoutVoids(solid, bin) {
+    const pieces = solid.decompose();
+    for (const piece of pieces) bin.add(piece);
+    const filled = pieces.filter((piece) => meshStats(toMesh(piece)).volume > 0);
+    if (filled.length === pieces.length || filled.length === 0) return solid;
+    const whole = Manifold.compose(filled);
+    bin.add(whole);
+    return whole;
+  }
+
   // True when the body fills the whole box
   function solidAt(body, shape, bin) {
     const shared = Manifold.intersection(body, shapeSolid(shape, bin));
@@ -229,7 +240,7 @@ export function createSolids(wasm) {
   function buildVariant(variant, options = {}) {
     const clearance = options.clearance === undefined ? CONNECTOR_CLEARANCE_MM : options.clearance;
     // Amenity forms keep clear of the variant's port spots
-    const ports = AMENITY_IDS.includes(variant.family) || PORT_LOOK_FAMILIES.includes(variant.family) ? variantMounts(variant) : [];
+    const ports = AMENITY_IDS.includes(variant.family) || PORT_LOOK_FAMILIES.includes(variant.family) || variant.fv ? variantMounts(variant) : [];
     const recipe = buildRecipe(variant, clearance, { dress: options.render !== false, forms: true, ports });
     // An owned amenity (no facade sides) is drawn with its full design on every face not built against; print and ports keep the plain body
     const display = options.render !== false && AMENITY_IDS.includes(variant.family) && (variant.mask | 0) === 0 ? buildRecipe({ ...variant, mask: ~(variant.trim || 0) & FULL_MASK }, clearance, { dress: true, forms: true, ports, display: true }) : null;
@@ -254,6 +265,7 @@ export function createSolids(wasm) {
       const shown = display ? keptSolids(display) : null;
       if (options.render !== false) result.render = shown ? mergeRender(shown, display.anchors) : mergeRender(solids, recipe.anchors);
       let body = printedUnion(solids, bin);
+      if (body && variant.fv) body = withoutVoids(body, bin);
       if (body && options.connectors) {
         const plan = connectorPlan(variant, recipe.kit.railBase || 0);
         const fits = (site, onTop) =>

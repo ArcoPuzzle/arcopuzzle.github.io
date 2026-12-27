@@ -25,7 +25,7 @@ const REFINE_STEPS = 14; // halvings after the probe hits
 const ALONG = [0.15, 0.85]; // default spot along a cell edge, share
 const WIDE_Z = [0.08, 0.96]; // height range of the fallback tries, share
 // Groups a bracket never sits on
-const NO_MOUNT = new Set(['glass', 'pane', 'plant', 'plantDark', 'plantLight', 'soil', 'rotor', 'blade', 'wheel', 'tarpTerracotta', 'tarpMustard', 'tarpTeal']);
+const NO_MOUNT = new Set(['glass', 'pane', 'plant', 'plantDark', 'plantLight', 'soil', 'pine', 'biscuit', 'biscuitDark', 'rotor', 'blade', 'wheel', 'tarpTerracotta', 'tarpMustard', 'tarpTeal']);
 export const MOUNT_EACH = ['module', 'side', 'cell', 'story'];
 const CLEAR_ANGLES = 16; // samples round each clearance ring
 const CLEAR_STEP_MM = 0.5; // sample spacing along a stem

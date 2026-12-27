@@ -1,77 +1,70 @@
-import { box, cyl, prismX, prismY, pyramid } from './kit.js';
+import { box, cyl, prism, prismX, prismY, pyramid } from './kit.js';
+import { CURB_MM, SINK_MM, ROUND, BULBS, inner, ngon, strut, face, deco, snowCap, gable, cane, star, tree, present, wreath, pane, door, wallLights, sagLights, toy, TOY_KINDS, deerHead } from './festiveparts.js';
+import { SPECIAL_RECIPES } from './festivespecials.js';
 
-// Frost Line festive module looks (Run E1): concrete bodies carved inside the footprint; colour details drawn only
-const CURB_MM = 1.2; // low plinth every festive body stands on
-const SINK_MM = 0.2; // details sink this far into the body
-const ROOF_PITCH = 0.45; // pitched roofs: rise per mm of half width
-const BULB_MM = 0.7; // string light bulb radius
-const BULB_GAP_MM = 2.6; // spacing of bulbs along a run
+// Frost Line festive module looks: solid bodies carved inside the footprint; small colour details drawn only
 const SNOW_CAP_MM = 1; // snow lying on a top
-const ROUND = 16; // facets of round parts
 const PIER_MM = 13; // the string lights' junction pier, where power comes in
-const COURSE_MM = 3.2; // height of one snow block course
+const COURSE_MM = 3.1; // height of one snow block course
 const GROOVE_MM = 0.35; // depth and height of a course groove
+const BLOCKS = 9; // snow blocks round one igloo course
+const DOME_MM = { radius: 11.6, wall: 8.5, y: 13.2 }; // igloo: radius, upright part, centre set back behind the tunnel
+const DOME_POWER = 2.35; // roundness of the dome's shoulder, 2 is an ellipse
+const TUNNEL_MM = { half: 5, tall: 10.5, open: 3, depth: 7 }; // igloo entrance: half width, height, half opening, depth
 const AWNING_MM = 2.5; // the cocoa stand's awning reach past its hatch wall
+const COOKIE_MM = { radius: [2.3, 3.1], thick: 1.05, count: 46 }; // cookies on the mountain: radius range, thickness, how many
+const HEAP_MM = { x: 13.6, y: 11, radius: 9.2, tall: 14 }; // the cookie mountain: middle, base radius, height
+const POOL_MM = { rim: 8.6, milk: 7.4, wall: 1.7 }; // pool of milk: rim height, milk level, wall thickness
 
-// The body inside the side clear
-const inner = (kit) => [kit.clear, kit.clear, kit.W - kit.clear, kit.D - kit.clear];
-
-// A pitched roof along x over a box, with snow along the ridge
-function pitchedRoof(kit, [x0, y0, x1, y1], base, group) {
-  const half = (y1 - y0) / 2;
-  const snow = 0.4;
-  const pitch = Math.min(ROOF_PITCH, (kit.H - snow - base) / half);
-  const ridge = base + half * pitch;
-  const mid = (y0 + y1) / 2;
-  const reach = half * 0.45;
-  kit.add(group, prismX([[y0, base], [y1, base], [mid, ridge]], x0, x1));
-  kit.add('snowStub', prismX([[mid - reach, ridge - reach * pitch + SINK_MM], [mid + reach, ridge - reach * pitch + SINK_MM], [mid, ridge + snow]], x0, x1));
-  return ridge;
-}
-
-// Shallow grooves round all four faces: snow or ice block courses
-function courses(kit, group, from, to) {
-  const lo = kit.inset;
-  const hiX = kit.W - kit.inset;
-  const hiY = kit.D - kit.inset;
-  for (let z = from; z < to; z += COURSE_MM) {
-    kit.cut(box(lo - 1, lo - 1, z, hiX + 1, lo + GROOVE_MM, z + GROOVE_MM), group);
-    kit.cut(box(lo - 1, hiY - GROOVE_MM, z, hiX + 1, hiY + 1, z + GROOVE_MM), group);
-    kit.cut(box(lo - 1, lo - 1, z, lo + GROOVE_MM, hiY + 1, z + GROOVE_MM), group);
-    kit.cut(box(hiX - GROOVE_MM, lo - 1, z, hiX + 1, hiY + 1, z + GROOVE_MM), group);
-  }
-}
-
-// Bulbs along a line, alternating colours, drawn only
-function bulbRun(kit, from, to) {
-  const length = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
-  const count = Math.max(2, Math.floor(length / BULB_GAP_MM));
-  for (let step = 0; step <= count; step++) {
-    const share = step / count;
-    const sag = Math.sin(share * Math.PI) * 1.2;
-    const point = [from[0] + (to[0] - from[0]) * share, from[1] + (to[1] - from[1]) * share, from[2] + (to[2] - from[2]) * share - sag];
-    kit.add(step % 3 === 0 ? 'festiveRed' : step % 3 === 1 ? 'lamp' : 'festiveGreen', cyl(point[0], point[1], point[2] - BULB_MM, point[2] + BULB_MM, BULB_MM, BULB_MM * 0.6, 6));
+// A cookie lying at a tilt, chips on its upper side
+function cookie(kit, at, normal, radius, dark, hold) {
+  const half = COOKIE_MM.thick / 2;
+  const move = (distance) => at.map((value, axis) => value + normal[axis] * distance);
+  kit.add(dark ? 'biscuitDark' : 'biscuit', strut(move(-half), move(half), radius, 12));
+  // A core inside the heap holds the cookie
+  kit.add('biscuitDark', strut(at, hold, 0.7, 6));
+  const side = Math.abs(normal[2]) > 0.95 ? [1, 0, 0] : [-normal[1], normal[0], 0].map((value) => value / Math.hypot(normal[0], normal[1]));
+  const up = [normal[1] * side[2] - normal[2] * side[1], normal[2] * side[0] - normal[0] * side[2], normal[0] * side[1] - normal[1] * side[0]];
+  for (const [a, b] of [[0.45, 0.2], [-0.4, 0.45], [-0.15, -0.5], [0.4, -0.45]]) {
+    const spot = (distance) => at.map((value, axis) => value + side[axis] * a * radius + up[axis] * b * radius + normal[axis] * distance);
+    deco(kit, [['darkStub', strut(spot(half - 0.1), spot(half + 0.22), radius * 0.13, 6)]]);
   }
 }
 
 export const FESTIVE_RECIPES = {
-  // Hearth: a squat concrete chimney breast with a deep arched firebox and logs glowing inside; the roof sits square on the walls
+  // Hearth: a brick fireplace, an arched fire, a timber mantel with stockings, a stepped breast up to the flue
   hearth(kit) {
     const [x0, y0, x1, y1] = inner(kit);
     const midX = (x0 + x1) / 2;
-    kit.add('concrete', box(x0, y0, 0, x1, y1, kit.H * 0.62));
-    kit.add('concrete', pyramid(midX, (y0 + y1) / 2, kit.H * 0.62, kit.H * 0.8, (x1 - x0) / 2, (x1 - x0) / 4));
-    kit.add('concrete', box(midX - 3.5, (y0 + y1) / 2 - 1.5, kit.H * 0.62, midX + 3.5, (y0 + y1) / 2 + 5.5, kit.H - SNOW_CAP_MM));
-    kit.cut(box(midX - 6, y0 - 1, CURB_MM + 1.5, midX + 6, y0 + 7, CURB_MM + 9));
-    kit.cut(prismY([[midX - 6, CURB_MM + 9 - SINK_MM], [midX + 6, CURB_MM + 9 - SINK_MM], [midX, CURB_MM + 13]], y0 - 1, y0 + 7));
-    kit.add('soot', box(midX - 6, y0 + 6.5, CURB_MM + 1.5, midX + 6, y0 + 7.2, CURB_MM + 12));
-    for (const [dx, z] of [[-2.2, 0], [2.2, 0], [0, 1.6]]) kit.add('woodStub', prismX([[y0 + 3, CURB_MM + 2 + z], [y0 + 5.5, CURB_MM + 2 + z], [y0 + 5.5, CURB_MM + 3.4 + z], [y0 + 3, CURB_MM + 3.4 + z]], midX + dx - 2.5, midX + dx + 2.5));
-    kit.add('glow', box(midX - 4, y0 + 3.5, CURB_MM + 4, midX + 4, y0 + 6, CURB_MM + 7));
-    kit.add('festiveGreen', box(midX - 7, y0 - 0.4, kit.H * 0.55, midX + 7, y0 + SINK_MM, kit.H * 0.6));
-    kit.add('snowStub', box(midX - 3.7, (y0 + y1) / 2 - 1.7, kit.H - SNOW_CAP_MM - SINK_MM, midX + 3.7, (y0 + y1) / 2 + 5.7, kit.H));
+    const midY = (y0 + y1) / 2;
+    const wall = 14.5;
+    const front = face('S', y0);
+    kit.add('brick', box(x0, y0, 0, x1, y1, wall));
+    kit.add('brick', pyramid(midX, midY, wall, 19, (x1 - x0) / 2, 5.2));
+    kit.add('brick', box(midX - 4.6, midY - 4.6, 18, midX + 4.6, midY + 4.6, kit.H - 2));
+    kit.add('concrete', box(midX - 5.4, midY - 5.4, kit.H - 2.8, midX + 5.4, midY + 5.4, kit.H - SNOW_CAP_MM));
+    kit.cut(prismY([[midX - 4.6, 1.6], [midX + 4.6, 1.6], [midX + 4.6, 7.4], [midX + 2.6, 9.4], [midX - 2.6, 9.4], [midX - 4.6, 7.4]], y0 - 1, y0 + 7), 'brick');
+    kit.add('soot', box(midX - 4.8, y0 + 6.5, 1.4, midX + 4.8, y0 + 7.3, 9.6));
+    kit.add('concrete', box(x0 + 1.2, y0 - 1, 0, x1 - 1.2, y0 + 2, 1.7));
+    // Mantel beam
+    kit.add('wood', box(x0 - 0.6, y0 - 1.3, 11.4, x1 + 0.6, y0 + 1, 13));
+    for (const [dx, dz] of [[-1.7, 0], [1.7, 0], [0, 1.5]]) deco(kit, [['woodStub', strut([midX + dx - 1.9, y0 + 3.6, 2.5 + dz], [midX + dx + 1.9, y0 + 4.2, 2.5 + dz], 0.85)]]);
+    for (const [dx, dy, tall, wide] of [[-1.9, 4.4, 4.2, 1.5], [1.7, 4.8, 4.8, 1.6], [0, 3.8, 5.6, 1.9]]) deco(kit, [['ember', cyl(midX + dx, y0 + dy, 2.6, 2.6 + tall, wide, 0.2, 7)], ['flame', cyl(midX + dx, y0 + dy - 0.7, 2.6, 2.6 + tall * 0.7, wide * 0.6, 0.15, 7)]]);
+    [[-7.4, 'festiveRed'], [7.4, 'leafGreen']].forEach(([dx, group]) => {
+      const a = midX + dx;
+      deco(kit, [[group, front.poly([[a - 0.8, 7.6], [a + 0.8, 7.6], [a + 0.8, 11.2], [a - 0.8, 11.2]], 1.1)], [group, front.poly([[a - 0.8, 6.6], [a + 1.7, 6.6], [a + 1.7, 7.7], [a - 0.8, 8]], 1.1)], ['snowStub', front.box(a - 1, a + 1, 10.4, 11.4, 1.3)]]);
+    });
+    wreath(kit, face('S', midY - 4.6), midX, 21, 1.6);
+    for (const dx of [-6.6, 6.6]) deco(kit, [['trim', cyl(midX + dx, y0 - 0.3, 12.8, 14.8, 0.45, 0.45, 8)], ['flame', cyl(midX + dx, y0 - 0.3, 14.7, 15.6, 0.35, 0.05, 6)]]);
+    deco(kit, [['festiveGreen', front.box(x0 - 0.3, x1 + 0.3, 12.8, 13.5, 0.9)]]);
+    for (let step = 0; step < 5; step++) deco(kit, [[BULBS[step], front.poly(ngon(x0 + 2.2 + step * 3.65, 13.1, 0.55, 6), 1.4)]]);
+    // Bricks standing proud here and there
+    for (const [side, plane, rows] of [['S', y0, [[x0 + 2.4, 3], [x1 - 2.2, 4.6], [x0 + 2, 5.4]]], ['E', x1, [[8, 4], [15, 8], [11, 11], [18, 3]]], ['W', x0, [[8, 9], [16, 5], [12, 2.4]]], ['N', y1, [[7, 4], [16, 9], [12, 6]]]]) for (const [a, z] of rows) deco(kit, [['accentRed', face(side, plane).box(a - 1.2, a + 1.2, z, z + 1, 0.22)]]);
+    kit.add('snow', box(midX - 5.4, midY - 5.4, kit.H - 1.2, midX + 5.4, midY + 5.4, kit.H));
+    kit.anchors.smoke.push([midX, midY, kit.H]);
   },
 
-  // String lights: a concrete footing, two posts and a sagging run of coloured bulbs between them
+  // String lights: a concrete footing, two posts and two sagging runs of coloured bulbs
   stringlights(kit) {
     const [x0, y0, x1, y1] = inner(kit);
     const midY = (y0 + y1) / 2;
@@ -83,10 +76,11 @@ export const FESTIVE_RECIPES = {
       kit.add('steel', cyl(x, midY, CURB_MM * 2 - SINK_MM, postTop, 1, 0.8, 8));
       kit.add('steel', cyl(x, midY, postTop - SINK_MM, postTop + 1, 1.4, 0.4, 8));
       kit.anchors.lamps.push([x, midY, postTop + 1]);
+      deco(kit, [['snowStub', cyl(x, midY, postTop + 0.6, postTop + 1.6, 1.1, 0.4, 8)]]);
     }
-    kit.add('steelStub', box(x0 + 2, midY - 0.15, postTop - 0.6, x1 - 2, midY + 0.15, postTop - 0.3));
-    bulbRun(kit, [x0 + 2, midY, postTop - 1], [x1 - 2, midY, postTop - 1]);
-    bulbRun(kit, [x0 + 2, midY, postTop - 6], [x1 - 2, midY, postTop - 6]);
+    sagLights(kit, [x0 + 2, midY, postTop], [x1 - 2, midY, postTop], 2.4);
+    sagLights(kit, [x0 + 2, midY, postTop - 4], [x1 - 2, midY, postTop - 4], 2.4);
+    snowCap(kit, x0 + 4.8, y0 + 4.8, x1 - 4.8, y1 - 4.8, PIER_MM + 0.8);
   },
 
   // Snow fence: timber slats on a concrete curb, a drift banked against it
@@ -94,16 +88,21 @@ export const FESTIVE_RECIPES = {
     const [x0, y0, x1, y1] = inner(kit);
     const midY = (y0 + y1) / 2;
     kit.add('concrete', box(x0, midY - 2.5, 0, x1, midY + 2.5, CURB_MM * 2));
-    for (let x = x0 + 1; x < x1 - 0.5; x += 2.4) kit.add('wood', box(x, midY - 0.6, CURB_MM * 2 - SINK_MM, x + 1.2, midY + 0.6, kit.H * 0.6 + ((x * 7) % 3)));
+    for (let x = x0 + 1; x < x1 - 0.5; x += 2.4) {
+      const top = kit.H * 0.6 + ((x * 7) % 3);
+      kit.add('wood', box(x, midY - 0.6, CURB_MM * 2 - SINK_MM, x + 1.2, midY + 0.6, top));
+      deco(kit, [['snowStub', box(x - 0.15, midY - 0.75, top - 0.1, x + 1.35, midY + 0.75, top + 0.6)]]);
+    }
     for (const z of [kit.H * 0.25, kit.H * 0.5]) kit.add('wood', box(x0, midY + 0.5, z, x1, midY + 1.3, z + 1.2));
     kit.add('snow', prismX([[y0, 0], [midY - 0.4, 0], [midY - 0.4, kit.H * 0.28], [y0 + 3, CURB_MM]], x0, x1));
   },
 
-  // Hot cocoa stand: a concrete kiosk with a serving hatch, a striped awning and a mug on the roof; the awning stays inside the footprint
+  // Hot cocoa stand: a concrete kiosk with a serving hatch, a striped awning and a mug on the roof
   cocoastand(kit) {
     const [x0, edge, x1, y1] = inner(kit);
     const y0 = edge + AWNING_MM;
     const midX = (x0 + x1) / 2;
+    const midY = (y0 + y1) / 2;
     kit.add('concrete', box(x0, y0, 0, x1, y1, kit.H * 0.7));
     kit.cut(box(x0 + 2.5, y0 - 1, kit.H * 0.3, x1 - 2.5, y0 + 4, kit.H * 0.55));
     kit.add('concrete', box(x0 + 1.5, y0 - 0.5, kit.H * 0.28, x1 - 1.5, y0 + 4, kit.H * 0.3));
@@ -111,9 +110,15 @@ export const FESTIVE_RECIPES = {
       const sx = x0 + ((x1 - x0) / 6) * stripe;
       kit.add(stripe % 2 ? 'festiveRed' : 'trim', prismX([[edge, kit.H * 0.6], [y0 + 2, kit.H * 0.68], [y0 + 2, kit.H * 0.7], [edge, kit.H * 0.62]], sx, sx + (x1 - x0) / 6));
     }
-    kit.add('cookie', cyl(midX, (y0 + y1) / 2, kit.H * 0.7 - SINK_MM, kit.H * 0.92, 3.4, 3.2, ROUND));
-    kit.add('milk', cyl(midX, (y0 + y1) / 2, kit.H * 0.9, kit.H * 0.93, 2.8, 2.8, ROUND));
-    kit.add('cookie', box(midX + 3, (y0 + y1) / 2 - 0.6, kit.H * 0.76, midX + 5, (y0 + y1) / 2 + 0.6, kit.H * 0.86));
+    deco(kit, [['glow', box(x0 + 2.6, y0 + 3.7, kit.H * 0.31, x1 - 2.6, y0 + 4.1, kit.H * 0.54)]]);
+    for (const dx of [-4.5, -1.5, 1.8]) deco(kit, [['festiveRed', cyl(midX + dx, y0 + 0.8, kit.H * 0.3 - SINK_MM, kit.H * 0.3 + 1.6, 0.7, 0.8, 10)], ['cookieStub', cyl(midX + dx, y0 + 0.8, kit.H * 0.3 + 1.5, kit.H * 0.3 + 1.7, 0.6, 0.6, 10)]]);
+    // The mug
+    kit.add('cookie', cyl(midX, midY, kit.H * 0.7 - SINK_MM, kit.H * 0.92, 3.4, 3.2, ROUND));
+    kit.add('milk', cyl(midX, midY, kit.H * 0.9, kit.H * 0.93, 2.8, 2.8, ROUND));
+    kit.add('cookie', box(midX + 3, midY - 0.6, kit.H * 0.76, midX + 5, midY + 0.6, kit.H * 0.86));
+    for (const [dx, dy] of [[-1, 0.8], [0.9, 0.6], [0, -1.1]]) deco(kit, [['snowStub', box(midX + dx - 0.6, midY + dy - 0.6, kit.H * 0.92, midX + dx + 0.6, midY + dy + 0.6, kit.H * 0.95)]]);
+    wallLights(kit, face('E', x1), y0 + 1, y1 - 1, kit.H * 0.66);
+    wallLights(kit, face('W', x0), y0 + 1, y1 - 1, kit.H * 0.66);
   },
 
   // Chimney stack: the brick chimney with a snow cap and a wreath; its smoke counts as smoke
@@ -121,466 +126,458 @@ export const FESTIVE_RECIPES = {
     base(kit);
     const midX = kit.W / 2;
     const midY = kit.D / 2;
-    kit.add('festiveGreen', cyl(midX, kit.clear + 4.6, kit.H * 0.45, kit.H * 0.45 + 0.8, 2.6, 2.6, ROUND));
-    kit.add('festiveRed', box(midX - 0.6, kit.clear + 4.4, kit.H * 0.42, midX + 0.6, kit.clear + 5.2, kit.H * 0.45));
-    kit.add('snowStub', prismY([[kit.clear, 0], [midX - 3, 0], [midX - 3, SNOW_CAP_MM * 3], [kit.clear, SNOW_CAP_MM * 1.2]], midY - 6, midY + 6));
+    // The shaft leans in, so the wreath hangs where its wall is at this height
+    wreath(kit, face('S', midY - 6.6), midX, kit.H * 0.42, 2.6);
+    kit.add('snow', prismY([[kit.clear, 3.8], [midX - 2, 3.8], [midX - 4.5, 7.5], [kit.clear + 1, 5]], midY - 7, midY + 6));
+    kit.add('snow', prismY([[midX + 2, 3.8], [kit.W - kit.clear, 3.8], [kit.W - kit.clear - 1, 4.6], [midX + 5, 6]], midY - 7, midY + 6));
   },
 
-  // Igloo: snow-block walls out to the footprint edge in courses, a low dome and an off-centre arched door
+  // Igloo: a dome of snow blocks over the whole cell with an arched entrance tunnel
   igloo(kit) {
-    const inset = kit.inset;
-    const wall = kit.H * 0.9;
     const midX = kit.W / 2;
-    const midY = kit.D / 2;
-    kit.slab('snow', inset, 0, wall);
-    courses(kit, 'snow', 3, wall - 1);
-    kit.add('snow', cyl(midX, midY, wall - SINK_MM, kit.H, (kit.W - 2 * inset) / 2 - 1, 3, ROUND));
-    const doorX = inset + 6;
-    kit.cut(prismY([[doorX - 2.4, CURB_MM], [doorX + 2.4, CURB_MM], [doorX + 2.4, CURB_MM + 4.5], [doorX, CURB_MM + 6.5], [doorX - 2.4, CURB_MM + 4.5]], inset - 1, inset + 3), 'snow');
-    kit.add('lamp', box(doorX - 2, inset + 2.8, CURB_MM, doorX + 2, inset + 3.2, CURB_MM + 4.5));
-    kit.add('ice', box(kit.W - inset - 7, inset - 0.3, kit.H * 0.45, kit.W - inset - 3, inset + SINK_MM, kit.H * 0.6));
+    const { radius, wall, y } = DOME_MM;
+    const top = kit.H - 0.3;
+    const rings = Math.round(top / COURSE_MM);
+    const height = top / rings;
+    const wide = (z) => (z <= wall ? radius : Math.max(1.6, radius * Math.max(0, 1 - ((z - wall) / (top + 0.4 - wall)) ** DOME_POWER) ** (1 / DOME_POWER)));
+    for (let ring = 0; ring < rings; ring++) kit.add('snow', cyl(midX, y, height * ring, height * (ring + 1) + 0.02, wide(height * ring), wide(height * (ring + 1)), 24));
+    // Joints between the blocks
+    if (kit.forms) for (let ring = 0; ring < rings - 1; ring++) {
+      const low = height * ring;
+      const reach = wide(low + height * 0.5);
+      if (ring > 0) {
+        for (let block = 0; block < 24; block++) {
+          const [a, b] = [((block - 0.52) / 24) * Math.PI * 2, ((block + 0.52) / 24) * Math.PI * 2];
+          const spot = (angle, out) => [midX + Math.cos(angle) * out, y + Math.sin(angle) * out];
+          kit.cut(prism([0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], [spot(a, wide(low) - GROOVE_MM - 0.1), spot(a, wide(low) + 1), spot(b, wide(low) + 1), spot(b, wide(low) - GROOVE_MM - 0.1)], low - GROOVE_MM / 2, low + GROOVE_MM / 2), 'snow');
+        }
+      }
+      const blocks = Math.max(5, Math.round((BLOCKS * reach) / radius));
+      for (let block = 0; block < blocks; block++) {
+        const angle = ((block + (ring % 2) * 0.5) / blocks) * Math.PI * 2;
+        const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+        const inside = Math.min(wide(low), wide(low + height)) * Math.cos(Math.PI / 24) - GROOVE_MM;
+        kit.cut(prism([midX, y, 0], [cos, sin, 0], [-sin, cos, 0], [0, 0, 1], [[inside, -GROOVE_MM / 2], [radius + 2, -GROOVE_MM / 2], [radius + 2, GROOVE_MM / 2], [inside, GROOVE_MM / 2]], low, low + height), 'snow');
+      }
+    }
+    // Entrance tunnel
+    const { half, tall, open, depth } = TUNNEL_MM;
+    const arch = (wideHalf, high) => [[midX - wideHalf, 0], [midX + wideHalf, 0], [midX + wideHalf, high * 0.55], [midX + wideHalf * 0.7, high * 0.87], [midX, high], [midX - wideHalf * 0.7, high * 0.87], [midX - wideHalf, high * 0.55]];
+    kit.add('snow', prismY(arch(half, tall), kit.inset, depth));
+    kit.cut(prismY(arch(open, tall - 2.6), kit.inset - 1, depth - 1), 'snow');
+    deco(kit, [['darkStub', prismY(arch(open + 0.2, tall - 2.5), depth - 1.3, depth - 0.9)]]);
+    deco(kit, [['flame', cyl(midX, depth - 2.2, 0, 1.6, 0.8, 0.7, 8)], ['trim', cyl(midX, depth - 2.2, 1.5, 2, 1, 0.5, 8)]]);
+    const mouth = face('S', kit.inset);
+    for (const [a, z] of [[-4, 2.2], [-4, 4.6], [-3.3, 7.2], [0, 9.1], [3.3, 7.2], [4, 4.6], [4, 2.2]]) deco(kit, [['iceStub', mouth.box(midX + a - 0.8, midX + a + 0.8, z - 0.8, z + 0.8, 0.3)]]);
+    wreath(kit, mouth, midX, 9.4, 1);
   },
 
-  // Gingerbread house: cookie walls out to the footprint edge, an iced low roof, candy windows and a carved door
+  // Gingerbread house: cookie walls to the footprint edge, a dark gingerbread roof dripping with icing, candy all over
   gingerbreadhouse(kit) {
     const inset = kit.inset;
     const [x0, y0, x1, y1] = [inset, inset, kit.W - inset, kit.D - inset];
-    const wall = kit.H * 0.88;
-    kit.slab('cookie', inset, 0, wall);
-    pitchedRoof(kit, [x0, y0, x1, y1], wall - SINK_MM, 'cookie');
-    kit.add('snow', box(x0, y0 - 0.2, wall - 1, x1, y0 + 0.6, wall));
-    kit.add('snow', box(x0, y1 - 0.6, wall - 1, x1, y1 + 0.2, wall));
+    const wall = 16;
     const midX = (x0 + x1) / 2;
-    kit.cut(box(midX - 2.5, y0 - 1, 0, midX + 2.5, y0 + 2, 8), 'cookie');
-    kit.add('festiveRed', box(midX - 2.5, y0 + 1.8, 0, midX + 2.5, y0 + 2.2, 8));
-    for (const share of [0.22, 0.78]) {
-      const wx = x0 + (x1 - x0) * share;
-      kit.add('festiveRed', box(wx - 1.8, y0 - 0.3, wall * 0.5, wx + 1.8, y0 + SINK_MM, wall * 0.72));
-      kit.add('snowStub', box(wx - 2.2, y0 - 0.5, wall * 0.72, wx + 2.2, y0 + SINK_MM, wall * 0.72 + 0.6));
+    const front = face('S', y0);
+    const back = face('N', y1);
+    kit.slab('cookie', inset, 0, wall);
+    gable(kit, [x0, y0, x1, y1], wall - SINK_MM, kit.H - 0.2, 'cookieDark');
+    // Porch gable over the door
+    kit.add('cookie', prismY([[midX - 7.5, wall - SINK_MM], [midX + 7.5, wall - SINK_MM], [midX, kit.H - 1.4]], y0, y0 + 9));
+    for (const dir of [-1, 1]) kit.add('snow', prismY([[midX + dir * 8.2, wall - 0.9], [midX + dir * 8.2, wall + 0.7], [midX, kit.H - 0.4], [midX, kit.H - 2.2]], y0 - 0.4, y0 + 8));
+    kit.add('brick', box(x1 - 9, y1 - 9, wall, x1 - 5.5, y1 - 5.5, kit.H - 1.2));
+    kit.add('snow', box(x1 - 9.4, y1 - 9.4, kit.H - 1.5, x1 - 5.1, y1 - 5.1, kit.H - 0.3));
+    door(kit, front, midX, 0, 5.4, 9.6, 'candyBlue', 'snowStub');
+    deco(kit, [['candyPink', front.poly(ngon(midX, 18.6, 1.7, 12), 0.5)], ['snowStub', front.poly(ngon(midX, 18.6, 1, 12), 0.7)], ['candyPink', front.poly(ngon(midX, 18.6, 0.45, 8), 0.9)]]);
+    for (const share of [0.14, 0.32, 0.68, 0.86]) {
+      const a = x0 + (x1 - x0) * share;
+      pane(kit, front, a, 5.4, 3.6, 5, { frame: 'snowStub', arch: true });
+      pane(kit, back, a, 5.4, 3.6, 5, { frame: 'snowStub', arch: true });
     }
-    for (let x = x0 + 1.5; x < x1 - 1; x += 3) kit.add(Math.round(x / 3) % 2 ? 'festiveRed' : 'festiveGreen', cyl(x, y0 - 0.2, wall * 0.3, wall * 0.3 + 1, 0.7, 0.7, 8));
+    for (const [side, plane] of [['W', x0], ['E', x1]]) {
+      const end = face(side, plane);
+      pane(kit, end, kit.D / 2, 5.4, 4.4, 5.6, { frame: 'snowStub', arch: true });
+      deco(kit, [['festiveRed', end.poly(ngon(kit.D / 2, 18.4, 1.9, 12), 0.4)], ['snowStub', end.poly(ngon(kit.D / 2, 18.4, 1.2, 12), 0.6)], ['festiveRed', end.poly(ngon(kit.D / 2, 18.4, 0.55, 8), 0.8)]]);
+    }
+    // Icing under the eaves and gumdrops along the foot
+    for (const wallFace of [front, back]) for (let step = 0; step < 17; step++) {
+      const a = x0 + ((x1 - x0) / 17) * step;
+      if (wallFace === front && Math.abs(a + 1.4 - midX) < 7) continue;
+      deco(kit, [['snowStub', wallFace.box(a, a + (x1 - x0) / 17, wall - 1.1 - [0, 1.1, 0.4, 0.8][step % 4], wall + 0.3, 0.6)]]);
+    }
+    for (let step = 0; step < 12; step++) {
+      const a = x0 + 2.4 + step * 4.1;
+      if (Math.abs(a - midX) < 4) continue;
+      for (const wallFace of [front, back]) deco(kit, [[BULBS[step % BULBS.length], wallFace.poly([[a - 1, 0.6], [a + 1, 0.6], [a + 0.7, 2.2], [a - 0.7, 2.2]], 0.8)]]);
+    }
+    for (const [x, y] of [[x0 + 0.9, y0 + 0.5], [x1 - 0.9, y0 + 0.5]]) for (let z = 0, band = 0; z < wall - 0.5; z += 1.7, band++) deco(kit, [[band % 2 ? 'snowStub' : 'festiveRed', cyl(x, y, z, Math.min(wall - 0.5, z + 1.7), 1.1, 1.1, 10)]]);
   },
 
-  // Elf bunkhouse: a row of small concrete cabins with round windows and pointed caps
+  // Elf bunkhouse: two little cabins with closed gable roofs, one red and one green, round windows over bright doors
   elfbunkhouse(kit) {
     const [x0, y0, x1, y1] = inner(kit);
-    const long = x1 - x0 >= y1 - y0;
-    const cabins = 2;
-    kit.add('concrete', box(x0, y0, 0, x1, y1, kit.H * 0.6));
-    for (let index = 0; index < cabins; index++) {
-      const share = (index + 0.5) / cabins;
-      const cx = long ? x0 + (x1 - x0) * share : (x0 + x1) / 2;
-      const cy = long ? (y0 + y1) / 2 : y0 + (y1 - y0) * share;
-      const half = (long ? (x1 - x0) / cabins : x1 - x0) / 2 - 0.8;
-      kit.add('dark', pyramid(cx, cy, kit.H * 0.6 - SINK_MM, kit.H * 0.95, half, 0.6));
-      kit.add('festiveRed', cyl(cx, cy, kit.H * 0.95 - SINK_MM, kit.H * 0.95 + 1.2, 0.9, 0.9, 8));
-      const faceY = long ? y0 : cy;
-      const faceX = long ? cx : x0;
-      if (long) {
-        kit.cut(box(faceX - 1.6, y0 - 1, kit.H * 0.32, faceX + 1.6, y0 + 1.5, kit.H * 0.44));
-        kit.add('festiveGreen', box(faceX - 1.6, y0 - 0.3, CURB_MM, faceX + 1.6, y0 + SINK_MM, kit.H * 0.25));
-      } else {
-        kit.add('festiveGreen', box(x0 - 0.3, faceY - 1.6, CURB_MM, x0 + SINK_MM, faceY + 1.6, kit.H * 0.25));
-      }
-    }
-    kit.add('snowStub', box(x0, y0, kit.H * 0.6 - SINK_MM, x1, y1, kit.H * 0.6 + 0.4));
+    const wall = 13.5;
+    const mid = (x0 + x1) / 2;
+    const front = face('S', y0);
+    const back = face('N', y1);
+    kit.add('concrete', box(x0, y0, 0, x1, y1, wall));
+    // Snow fills the valley between the roofs
+    kit.add('snow', prismY([[mid - 1.6, wall - SINK_MM], [mid + 1.6, wall - SINK_MM], [mid + 1.6, wall + 1.5], [mid - 1.6, wall + 1.5]], y0 - 0.9, y1 + 0.9));
+    [[x0, mid, 'candyRed', 'leafGreen'], [mid, x1, 'pine', 'festiveRed']].forEach(([from, to, roof, paint], cabin) => {
+      const a = (from + to) / 2;
+      gable(kit, [from, y0 - 0.8, to, y1 + 0.8], wall - SINK_MM, kit.H - 0.3, roof, { axis: 'y', cover: 0.5 });
+      // Timber gable ends stand just proud of the roof
+      const inset = 1.7;
+      const rise = (kit.H - 1.4 - wall) / ((to - from) / 2);
+      kit.add('wood', prismY([[from + inset, wall - SINK_MM], [to - inset, wall - SINK_MM], [a, wall + ((to - from) / 2 - inset) * rise - 0.6]], y0 - 1, y1 + 1));
+      for (const wallFace of [face('S', y0 - 1), face('N', y1 + 1)]) deco(kit, [['trim', wallFace.poly(ngon(a, 17.4, 2.2, 12), 0.3)], ['glow', wallFace.poly(ngon(a, 17.4, 1.75, 12), 0.45)], ['trim', wallFace.box(a - 0.18, a + 0.18, 15.7, 19.1, 0.6)], ['trim', wallFace.box(a - 1.7, a + 1.7, 17.22, 17.58, 0.6)]]);
+      door(kit, front, a - 3.6, 0, 4, 8.4, paint);
+      pane(kit, front, a + 3.8, 4.2, 4.2, 4.2);
+      pane(kit, back, a, 4.2, 4.6, 4.2);
+      // A curled elf hat tip with a bell
+      deco(kit, [['gold', cyl(a, y0 - 0.2, kit.H - 0.7, kit.H - 0.1, 0.9, 0.7, 10)]]);
+      deco(kit, [[cabin ? 'festiveRed' : 'candyYellow', box(a - 5.6, y0 - 1.4, 0, a - 1.6, y0, 0.5)]]);
+    });
+    pane(kit, face('W', x0), kit.D / 2, 4.2, 4.4, 4.4);
+    pane(kit, face('E', x1), kit.D / 2, 4.2, 4.4, 4.4);
+    wallLights(kit, front, x0 + 1, x1 - 1, 11.6);
+    wallLights(kit, back, x0 + 1, x1 - 1, 11.6);
+    present(kit, mid, y0 - 0.9, SINK_MM, 1.8, 1.6, 2);
   },
 
   // Ice rink: a low concrete rim around a sheet of ice, floodlight poles in two corners
   icerink(kit) {
     const [x0, y0, x1, y1] = inner(kit);
+    const midX = (x0 + x1) / 2;
+    const midY = (y0 + y1) / 2;
+    const ice = CURB_MM * 1.1;
     kit.add('concrete', box(x0, y0, 0, x1, y1, CURB_MM * 1.5));
     kit.carve(kit.clear + 1.5, CURB_MM * 0.8, CURB_MM * 2);
-    kit.add('ice', box(x0 + 1.5, y0 + 1.5, CURB_MM * 0.8 - SINK_MM, x1 - 1.5, y1 - 1.5, CURB_MM * 1.1));
+    kit.add('ice', box(x0 + 1.5, y0 + 1.5, CURB_MM * 0.8 - SINK_MM, x1 - 1.5, y1 - 1.5, ice));
     for (const [x, y] of [[x0 + 1, y0 + 1], [x1 - 1, y1 - 1]]) {
       kit.add('steel', cyl(x, y, CURB_MM, kit.H - 2, 0.6, 0.5, 8));
       kit.add('lamp', box(x - 1.2, y - 1.2, kit.H - 2.5, x + 1.2, y + 1.2, kit.H - 1.5));
     }
-    kit.add('festiveRed', box(x0 + 3, (y0 + y1) / 2 - 0.2, CURB_MM * 1.1, x1 - 3, (y0 + y1) / 2 + 0.2, CURB_MM * 1.1 + 0.1));
+    deco(kit, [['festiveRed', box(midX - 0.25, y0 + 1.6, ice - 0.1, midX + 0.25, y1 - 1.6, ice + 0.08)]]);
+    for (const dx of [-12, 12]) deco(kit, [['candyBlue', box(midX + dx - 0.25, y0 + 1.6, ice - 0.1, midX + dx + 0.25, y1 - 1.6, ice + 0.08)]]);
+    deco(kit, [['candyBlue', cyl(midX, midY, ice - 0.1, ice + 0.06, 3.2, 3.2, 20)], ['iceStub', cyl(midX, midY, ice - 0.1, ice + 0.1, 2.7, 2.7, 20)]]);
+    for (const [a, b] of [[[x0 + 6, y0 + 4], [midX - 4, y1 - 4]], [[midX + 4, y0 + 5], [x1 - 6, y1 - 6]], [[x0 + 9, y1 - 5], [midX - 6, midY]]]) deco(kit, [['snowStub', strut([...a, ice], [...b, ice], 0.14, 4)]]);
+    sagLights(kit, [x0 + 1, y0 + 1, kit.H - 3], [x1 - 1, y1 - 1, kit.H - 3], 4, 3.4);
+    for (const [x, y] of [[x0 + 4, y1 - 0.8], [x1 - 9, y0 + 0.8], [x0 + 20, y0 + 0.8]]) deco(kit, [['snowStub', cyl(x, y, CURB_MM * 1.5 - 0.1, CURB_MM * 1.5 + 1, 1.1, 0.4, 8)]]);
   },
 
-  // Post office: a concrete hall with a mail slot wall, a red post box in front and a sign band
+  // Post office: a concrete hall under a snowy roof, an envelope sign, a big red post box and parcels at the counter
   postoffice(kit) {
     const [x0, y0, x1, y1] = inner(kit);
-    kit.add('concrete', box(x0, y0 + 3, 0, x1, y1, kit.H * 0.8));
-    kit.add('concrete', box(x0, y0, 0, x1, y0 + 3.2, CURB_MM));
-    for (let row = 0; row < 2; row++) for (let x = x0 + 2; x < x1 - 2; x += 3.2) kit.cut(box(x, y0 + 2.5, kit.H * (0.3 + row * 0.14), x + 2.2, y0 + 3.6, kit.H * (0.3 + row * 0.14) + 0.7));
-    kit.add('festiveRed', box(x0 + 1, y0 + 0.6, CURB_MM - SINK_MM, x0 + 3.4, y0 + 2.8, CURB_MM + 5));
-    kit.add('festiveRed', cyl(x0 + 2.2, y0 + 1.7, CURB_MM + 5 - SINK_MM, CURB_MM + 6, 1.4, 1.2, 10));
-    kit.add('festiveRed', box(x0 + 1, y0 + 2.8, kit.H * 0.66, x1 - 1, y0 + 3.1, kit.H * 0.74));
+    const wall = 17;
+    const hall = y0 + 5;
+    const midX = (x0 + x1) / 2;
+    const front = face('S', hall);
+    kit.add('concrete', box(x0, hall, 0, x1, y1, wall));
+    kit.add('concrete', box(x0, y0, 0, x1, hall + SINK_MM, CURB_MM));
+    gable(kit, [x0, hall - 0.8, x1, y1 + 0.6], wall - SINK_MM, 23.6, 'candyRed', { cover: 0.55 });
+    // The envelope over the door
+    kit.add('concrete', prismY([[midX - 7, wall - 1], [midX + 7, wall - 1], [midX + 7, 21.4], [midX, 23.7], [midX - 7, 21.4]], hall - 0.6, hall + 5));
+    const sign = face('S', hall - 0.6);
+    deco(kit, [['trim', sign.box(midX - 4.6, midX + 4.6, 15.4, 21.2, 0.5)], ['festiveRed', sign.poly([[midX - 4.6, 21.2], [midX + 4.6, 21.2], [midX, 17.6]], 0.75)], ['trim', sign.poly([[midX - 3.7, 21.2], [midX + 3.7, 21.2], [midX, 18.3]], 0.9)], ['gold', sign.poly(ngon(midX, 18, 0.9, 10), 1.1)]]);
+    door(kit, front, midX, CURB_MM, 5, 9.6, 'festiveRed');
+    for (const dx of [-16, -9.5, 9.5, 16]) pane(kit, front, midX + dx, 6, 4, 5.4);
+    // Letter slots
+    for (const dx of [-16, -9.5, 9.5, 16]) deco(kit, [['darkStub', front.box(midX + dx - 1.6, midX + dx + 1.6, 3, 3.7, 0.3)], ['gold', front.box(midX + dx - 1.9, midX + dx + 1.9, 2.7, 3, 0.45)]]);
+    for (const [side, plane] of [['W', x0], ['E', x1]]) pane(kit, face(side, plane), (hall + y1) / 2, 6, 4.6, 5.4);
+    for (const dx of [-15, -5, 5, 15]) pane(kit, face('N', y1), midX + dx, 6, 4, 5.4);
+    wallLights(kit, front, x0 + 1, x1 - 1, 14);
+    // Post box
+    const [bx, by] = [x0 + 4, y0 + 2.4];
+    kit.add('candyRed', cyl(bx, by, 0, 8.4, 1.9, 1.9, ROUND));
+    kit.add('candyRed', cyl(bx, by, 8.2, 9.6, 2.3, 1.2, ROUND));
+    deco(kit, [['darkStub', box(bx - 1, by - 2.1, 6.4, bx + 1, by - 1.5, 7)], ['trim', box(bx - 0.8, by - 2, 4, bx + 0.8, by - 1.6, 5.6)], ['snowStub', cyl(bx, by, 9.2, 10.3, 1.8, 0.8, ROUND)]]);
+    present(kit, x0 + 9.6, y0 + 2.4, CURB_MM, 3, 2.6, 0);
+    present(kit, x1 - 4, y0 + 2.4, CURB_MM, 3.4, 3, 2);
+    present(kit, x1 - 8.4, y0 + 2, CURB_MM, 2.6, 2, 4);
+    present(kit, x1 - 4.2, y0 + 2.4, CURB_MM + 3, 2, 1.7, 1);
+    // A sack of letters
+    deco(kit, [['cookieStub', cyl(x1 - 12.6, y0 + 2.4, CURB_MM - 0.1, CURB_MM + 3.6, 1.9, 1.3, 10)], ['trim', box(x1 - 13.6, y0 + 2, CURB_MM + 3, x1 - 12.4, y0 + 2.3, CURB_MM + 5)], ['trim', box(x1 - 12.8, y0 + 2.6, CURB_MM + 3, x1 - 11.8, y0 + 2.9, CURB_MM + 4.6)]]);
   },
 
-  // Boiler room: a concrete house with a riveted boiler drum, pipework and a short smoking stack
+  // Boiler room: a concrete plinth carrying a great riveted boiler, a fire door, gauges, pipes and a tall stack
   boilerroom(kit) {
     const [x0, y0, x1, y1] = inner(kit);
     const midX = (x0 + x1) / 2;
-    const midY = (y0 + y1) / 2;
-    kit.add('concrete', box(x0, y0, 0, x1, y1, kit.H * 0.45));
-    kit.add('steel', prismX([[midY - 5, kit.H * 0.45 - SINK_MM], [midY + 5, kit.H * 0.45 - SINK_MM], [midY + 5, kit.H * 0.6], [midY, kit.H * 0.66], [midY - 5, kit.H * 0.6]], x0 + 1, x1 - 1));
-    kit.add('rust', cyl(midX + 3, midY, kit.H * 0.6, kit.H, 1.8, 1.5, ROUND));
-    kit.add('steel', box(x0 + 1, y0 - 0.2, kit.H * 0.2, x0 + 2, y0 + SINK_MM, kit.H * 0.42));
-    kit.cut(box(midX - 3, y0 - 1, CURB_MM, midX + 1, y0 + 2, kit.H * 0.3));
-    kit.add('glow', box(midX - 3, y0 + 1.5, CURB_MM, midX + 1, y0 + 2, kit.H * 0.3));
-    kit.anchors.smoke.push([midX + 3, midY, kit.H]);
+    const base = 11;
+    const drum = 8.8;
+    const z = base + drum - 1.2;
+    kit.add('concrete', box(x0, y0, 0, x1, y1, base));
+    kit.add('steel', prismY(ngon(midX, z, drum), y0 + 2.2, y1 - 0.4));
+    for (const y of [y0 + 4.4, y0 + 10, y1 - 2.8]) kit.add('rust', prismY(ngon(midX, z, drum + 0.6), y, y + 1.4));
+    const front = face('S', y0 + 2.2);
+    kit.add('rust', front.poly(ngon(midX, z - 1, 5.2), 1));
+    deco(kit, [['darkStub', front.poly(ngon(midX, z - 1, 4.2), 1.3)], ['ember', front.poly(ngon(midX, z - 1, 3.5), 1.5)], ['flame', front.poly([[midX - 2.4, z - 3.6], [midX + 2.4, z - 3.6], [midX + 1.2, z - 0.6], [midX + 0.6, z - 1.6], [midX, z + 1.4], [midX - 0.7, z - 1.4], [midX - 1.4, z - 0.2]], 1.7)]]);
+    for (const dx of [-2.1, -0.7, 0.7, 2.1]) deco(kit, [['darkStub', front.box(midX + dx - 0.2, midX + dx + 0.2, z - 4.2, z + 2.2, 1.95)]]);
+    for (let step = 0; step < 12; step++) deco(kit, [['steelStub', front.poly(ngon(midX + Math.cos((step / 6) * Math.PI) * 7.4, z + Math.sin((step / 6) * Math.PI) * 7.4, 0.45, 6), 0.4)]]);
+    deco(kit, [['gold', front.poly(ngon(midX, z + 6, 1.7, 12), 0.7)], ['trim', front.poly(ngon(midX, z + 6, 1.25, 12), 0.9)], ['festiveRed', front.poly([[midX - 0.2, z + 5.8], [midX + 0.2, z + 5.8], [midX + 0.7, z + 6.9]], 1.1)]]);
+    // Stack with a collar, a second flue and the pipe between them
+    const [sx, sy] = [midX + 2.6, y1 - 5.4];
+    kit.add('rust', cyl(sx, sy, z + 4, kit.H - 1, 2.9, 2.3, ROUND));
+    kit.add('steel', cyl(sx, sy, kit.H - 3.4, kit.H - 1.2, 3, 3, ROUND));
+    kit.add('steel', cyl(sx, sy, z + drum - 1.5, z + drum + 1.6, 4, 3.6, ROUND));
+    kit.add('rust', cyl(sx, sy, kit.H - 1.4, kit.H, 2.5, 2.7, ROUND));
+    for (const share of [0.45, 0.62]) kit.add('steel', cyl(sx, sy, kit.H * (share + 0.12), kit.H * (share + 0.12) + 1, 3, 3, ROUND));
+    kit.add('steel', cyl(midX - 4.4, y0 + 8.4, z + 4, 36, 1.3, 1.3, 12));
+    kit.add('steel', strut([midX - 4.4, y0 + 8.4, 35.4], [sx, sy, 35.4], 1.3, 12));
+    deco(kit, [['festiveRed', prismX(ngon(y0 + 8.4, 32, 1.7, 10), midX - 6.2, midX - 5.6)], ['darkStub', strut([midX - 6.2, y0 + 8.4, 32], [midX - 4.4, y0 + 8.4, 32], 0.4, 6)]]);
+    // Steps, coal and a wreath
+    const wall = face('S', y0);
+    deco(kit, [['darkStub', wall.box(midX - 3.2, midX + 3.2, 0.2, 7.8, 0.25)], ['woodStub', wall.box(midX - 2.7, midX + 2.7, 0.2, 7.3, 0.5)], ['gold', wall.poly(ngon(midX + 1.8, 3.6, 0.35, 8), 0.8)]]);
+    for (const dx of [-6, 6]) pane(kit, wall, midX + dx, 4, 2.4, 3.6);
+    wallLights(kit, wall, x0 + 0.8, x1 - 0.8, 9.6);
+    for (const [side, plane] of [['W', x0], ['E', x1]]) deco(kit, [['steelStub', face(side, plane).box(y0 + 12, y0 + 13.2, 3.6, base + 1.2, 0.8)], ['steelStub', face(side, plane).box(y0 + 5, y0 + 13.2, 8, 9.2, 0.8)]]);
+    deco(kit, [['snowStub', box(x0, y0 + 0.2, base - 0.1, x1, y0 + 2, base + 0.7)]]);
+    kit.anchors.smoke.push([sx, sy, kit.H]);
   },
 
-  // Reindeer stable: a timber barn on a concrete base, a pitched roof, stable doors and hay
+  // Reindeer stable: a timber barn with four stalls, reindeer looking out, a fenced yard with hay and a trough
   reindeerstable(kit) {
     const [x0, y0, x1, y1] = inner(kit);
-    const wall = kit.H * 0.55;
-    kit.add('concrete', box(x0, y0, 0, x1, y1, CURB_MM * 2));
-    kit.add('wood', box(x0 + 0.5, y0 + 4, CURB_MM * 2 - SINK_MM, x1 - 0.5, y1 - 0.5, wall));
-    pitchedRoof(kit, [x0, y0 + 3.5, x1, y1], wall - SINK_MM, 'dark');
-    for (const share of [0.3, 0.7]) {
-      const dx = x0 + (x1 - x0) * share;
-      kit.cut(box(dx - 3, y0 + 3, CURB_MM * 2, dx + 3, y0 + 5, wall - 2.5), 'wood');
-      kit.add('woodStub', box(dx - 3, y0 + 4.6, CURB_MM * 2, dx + 3, y0 + 5, (wall - 2.5) / 2));
+    const wall = 13.6;
+    const base = CURB_MM * 1.5;
+    const barn = y0 + 15;
+    const midX = (x0 + x1) / 2;
+    const front = face('S', barn);
+    kit.add('concrete', box(x0, y0, 0, x1, y1, base));
+    kit.add('wood', box(x0 + 0.5, barn, base - SINK_MM, x1 - 0.5, y1 - 0.5, wall));
+    gable(kit, [x0, barn - 1.4, x1, y1], wall - SINK_MM, 23.8, 'candyRed', { cover: 0.55 });
+    // Hayloft gable in the middle
+    kit.add('wood', prismY([[midX - 7, wall - 1], [midX + 7, wall - 1], [midX + 7, 17.4], [midX, 23], [midX - 7, 17.4]], barn - 1.6, barn + 10));
+    for (const dir of [-1, 1]) kit.add('snow', prismY([[midX + dir * 8, 16.2], [midX + dir * 8, 17.6], [midX, 23.9], [midX, 22.4]], barn - 2.2, barn + 9));
+    const loft = face('S', barn - 1.6);
+    deco(kit, [['darkStub', loft.poly([[midX - 3, 14.4], [midX + 3, 14.4], [midX + 3, 17.8], [midX, 19.8], [midX - 3, 17.8]], 0.2)], ['clothOchre', loft.poly([[midX - 2.7, 14.4], [midX + 2.7, 14.4], [midX + 1.8, 16.4], [midX - 1.6, 16.8]], 0.7)]]);
+    deco(kit, [['gold', loft.poly(ngon(midX, 21, 0.8, 8), 0.4)]]);
+    const stalls = [-16.5, -8.2, 8.2, 16.5];
+    for (const dx of stalls) kit.cut(box(midX + dx - 3, barn - 1, base, midX + dx + 3, barn + 5, wall - 2), 'wood');
+    stalls.forEach((dx, index) => {
+      const a = midX + dx;
+      deco(kit, [['darkStub', box(a - 3, barn + 4.7, base, a + 3, barn + 5.1, wall - 2)]]);
+      deco(kit, [[index % 2 ? 'festiveGreen' : 'festiveRed', box(a - 3, barn - 0.2, base - 0.1, a + 3, barn + 0.5, base + 4.4)], ['trim', strut([a - 2.7, barn - 0.3, base + 0.6], [a + 2.7, barn - 0.3, base + 3.9], 0.28, 4)], ['trim', box(a - 3.1, barn - 0.4, base + 4, a + 3.1, barn + 0.6, base + 4.6)]]);
+      deerHead(kit, a, barn + 1.8, base + 3, 1.55, index === 2);
+    });
+    // The wide middle door
+    deco(kit, [['trim', front.box(midX - 3.7, midX + 3.7, base, 11.6, 0.3)], ['festiveRed', front.box(midX - 3.2, midX + 3.2, base, 11.1, 0.5)], ['trim', front.box(midX - 0.15, midX + 0.15, base, 11.1, 0.7)]]);
+    wreath(kit, face('S', barn - 0.5), midX, 8, 1.5);
+    for (const [side, plane, middle] of [['W', x0 + 0.5, 32], ['E', x1 - 0.5, 32]]) for (const dy of [-6, 6]) pane(kit, face(side, plane), middle + dy, 6, 4, 4.6);
+    for (const dx of [-15, -5, 5, 15]) pane(kit, face('N', y1 - 0.5), midX + dx, 6, 4, 4.6);
+    wallLights(kit, front, x0 + 1.5, x1 - 1.5, 12.6);
+    // Yard fence with a gate gap, hay and a trough
+    for (const x of [x0 + 1, x0 + 7.5, x0 + 14, x1 - 14, x1 - 7.5, x1 - 1]) kit.add('woodDark', box(x - 0.6, y0 + 0.4, base - SINK_MM, x + 0.6, y0 + 1.6, base + 5));
+    for (const y of [y0 + 7.6]) for (const x of [x0 + 1, x1 - 1]) kit.add('woodDark', box(x - 0.6, y - 0.6, base - SINK_MM, x + 0.6, y + 0.6, base + 5));
+    for (const z of [base + 1.6, base + 3.6]) {
+      for (const [from, to] of [[x0 + 1, x0 + 14], [x1 - 14, x1 - 1]]) kit.add('woodDark', box(from, y0 + 0.7, z, to, y0 + 1.3, z + 0.8));
+      for (const x of [x0 + 1, x1 - 1]) kit.add('woodDark', box(x - 0.3, y0 + 1, z, x + 0.3, barn + 0.5, z + 0.8));
     }
-    for (const dx of [x0 + 2.5, x1 - 4.5]) kit.add('plant', box(dx, y0 + 0.8, CURB_MM * 2 - SINK_MM, dx + 2.5, y0 + 3, CURB_MM * 2 + 1.8));
+    kit.add('wood', box(x0 + 4, y0 + 4.6, base - SINK_MM, x0 + 12, y0 + 7.6, base + 2.2));
+    deco(kit, [['leafGreen', box(x0 + 4.5, y0 + 5.1, base + 2, x0 + 11.5, y0 + 7.1, base + 2.7)]]);
+    for (const [x, y, z] of [[x1 - 5, y0 + 5, 0], [x1 - 9.4, y0 + 5.4, 0], [x1 - 7.2, y0 + 5.2, 2.8]]) deco(kit, [['clothOchre', box(x - 2, y - 1.4, base + z - 0.1, x + 2, y + 1.4, base + z + 2.8)], ['woodStub', box(x - 1.1, y - 1.5, base + z - 0.1, x - 0.7, y + 1.5, base + z + 2.9)], ['woodStub', box(x + 0.7, y - 1.5, base + z - 0.1, x + 1.1, y + 1.5, base + z + 2.9)]]);
+    // One reindeer out in the yard
+    const [dx, dy] = [midX + 3, y0 + 8.5];
+    deco(kit, [['cookieStub', prismX(ngon(dy, base + 5.2, 1.7, 10), dx - 3, dx + 2.4)], ...[[-2.4, -0.9], [-2.4, 0.9], [1.8, -0.9], [1.8, 0.9]].map(([lx, ly]) => ['cookieStub', cyl(dx + lx, dy + ly, base - 0.1, base + 4.6, 0.42, 0.5, 6)]), ['festiveRed', prismX(ngon(dy, base + 5.2, 1.85, 10), dx - 1.2, dx + 0.8)], ['snowStub', cyl(dx - 3.1, dy, base + 5.6, base + 6.8, 0.6, 0.4, 8)]]);
+    deerHead(kit, dx + 1.9, dy - 0.2, base + 5.6, 1.5, true);
   },
 
-  // Toy assembly line: a sawtooth-roofed shed with a conveyor of parcels running through it
+  // Toy assembly line: a sawtooth shed behind a long conveyor, toys passing under a striped press
   toyassembly(kit) {
     const [x0, y0, x1, y1] = inner(kit);
-    const long = x1 - x0 >= y1 - y0;
-    const wall = kit.H * 0.6;
-    kit.add('concrete', box(x0, y0, 0, x1, y1, wall));
-    const teeth = 3;
+    const wall = 14.5;
+    const shed = y0 + 8;
+    const belt = 5.2;
+    const front = face('S', shed);
+    const midX = (x0 + x1) / 2;
+    kit.add('concrete', box(x0, shed, 0, x1, y1, wall));
+    const teeth = 4;
+    const pitch = (x1 - x0) / teeth;
     for (let tooth = 0; tooth < teeth; tooth++) {
-      if (long) {
-        const a = x0 + ((x1 - x0) / teeth) * tooth;
-        kit.add('concrete', prismY([[a, wall - SINK_MM], [a + (x1 - x0) / teeth, wall - SINK_MM], [a + (x1 - x0) / teeth, kit.H * 0.85]], y0, y1));
-      } else {
-        const a = y0 + ((y1 - y0) / teeth) * tooth;
-        kit.add('concrete', prismX([[a, wall - SINK_MM], [a + (y1 - y0) / teeth, wall - SINK_MM], [a + (y1 - y0) / teeth, kit.H * 0.85]], x0, x1));
-      }
+      const a = x0 + pitch * tooth;
+      kit.add('concrete', prismY([[a, wall - SINK_MM], [a + pitch, wall - SINK_MM], [a + pitch, 21]], shed, y1));
+      deco(kit, [['snowStub', prismY([[a + 1, wall + 0.55], [a + pitch - 0.2, 20.9], [a + pitch - 0.2, 21.6], [a + 1, wall + 1.2]], shed + 0.6, y1 - 0.6)]]);
+      deco(kit, [['glow', box(a + pitch - 0.1, shed + 1, wall + 0.8, a + pitch + 0.25, y1 - 1, 20)]]);
+      deco(kit, [['festiveRed', front.poly([[a + pitch - 0.4, wall - 0.4], [a + pitch - 0.4, 20.6], [a + pitch - 1.6, 19.6], [a + pitch - 1.6, wall - 0.4]], 0.25)]]);
     }
-    const beltZ = CURB_MM + 3;
-    if (long) {
-      kit.cut(box(x0 - 1, y0 - 1, CURB_MM, x0 + 4, y0 + 6, beltZ + 4));
-      kit.add('darkStub', box(x0, y0, beltZ - 0.6, x0 + 4.5, y0 + 5, beltZ));
-      for (const [dx, group] of [[0.8, 'festiveRed'], [2.6, 'festiveGreen']]) kit.add(group, box(x0 + dx, y0 + 1.5, beltZ, x0 + dx + 1.4, y0 + 3.5, beltZ + 1.4));
-    } else {
-      kit.cut(box(x0 - 1, y0 - 1, CURB_MM, x0 + 6, y0 + 4, beltZ + 4));
-      kit.add('darkStub', box(x0, y0, beltZ - 0.6, x0 + 5, y0 + 4.5, beltZ));
-      for (const [dy, group] of [[0.8, 'festiveRed'], [2.6, 'festiveGreen']]) kit.add(group, box(x0 + 1.5, y0 + dy, beltZ, x0 + 3.5, y0 + dy + 1.4, beltZ + 1.4));
-    }
+    // The conveyor's bed, its belt and rails
+    kit.add('concrete', box(x0, y0 + 0.6, 0, x1, shed + SINK_MM, belt - 1));
+    kit.add('steel', box(x0, y0, belt - 1.6, x1, shed + SINK_MM, belt - 0.4));
+    kit.add('soot', box(x0, y0 + 1, belt - 0.6, x1, shed - 1, belt));
+    for (let x = x0 + 1.4; x < x1; x += 2.75) deco(kit, [['steelStub', box(x, y0 + 1, belt - 0.05, x + 0.3, shed - 1, belt + 0.06)]]);
+    const side = face('S', y0 + 0.6);
+    for (let x = x0 + 2.6; x < x1 - 1; x += 5.55) deco(kit, [['gold', side.poly(ngon(x, 2, 1.1, 10), 0.3)], ['darkStub', side.poly(ngon(x, 2, 0.45, 8), 0.5)]]);
+    // The press straddles the belt
+    for (const y of [y0 + 0.2, shed - 1]) kit.add('candyRed', box(midX - 3, y, belt - 1.2, midX + 3, y + 1, 12.6));
+    kit.add('candyRed', box(midX - 3.6, y0, 12, midX + 3.6, shed + SINK_MM, 15.4));
+    const press = face('S', y0);
+    for (const dx of [-2.6, -0.9, 0.8]) deco(kit, [['trim', press.poly([[midX + dx, 12.1], [midX + dx + 0.9, 12.1], [midX + dx + 1.8, 15.3], [midX + dx + 0.9, 15.3]], 0.2)]]);
+    deco(kit, [['steelStub', cyl(midX, y0 + 4, 10.2, 12.2, 1.3, 1.3, 10)], ['gold', cyl(midX, y0 + 4, 9.5, 10.4, 1.9, 1.9, 12)]]);
+    deco(kit, [['lamp', cyl(midX - 2, y0 + 1.6, 15.2, 16.6, 0.7, 0.4, 8)], ['festiveRed', cyl(midX + 2, y0 + 1.6, 15.2, 16.6, 0.7, 0.4, 8)]]);
+    const first = kit.variant.seed % TOY_KINDS.length;
+    [-19, -14.4, -9.8, -5.4, 0, 5.6, 10.2, 14.8].forEach((dx, index) => {
+      // Past the press the toys come out wrapped
+      if (index >= 5) present(kit, midX + dx, y0 + 4, belt, 3.4, 2.8, index + first);
+      else toy(kit, TOY_KINDS[(index + first) % TOY_KINDS.length], midX + dx, y0 + 4, belt, 1.45);
+    });
+    for (const dx of [-17, -9.5, 9.5, 17]) pane(kit, front, midX + dx, 8.4, 4.4, 3.6);
+    for (const [wallSide, plane] of [['W', x0], ['E', x1]]) pane(kit, face(wallSide, plane), (shed + y1) / 2, 6, 4.6, 5);
+    for (const dx of [-15, -5, 5, 15]) pane(kit, face('N', y1), midX + dx, 6, 4.6, 5);
   },
 
-  // Christmas tree plaza: a paved deck with a tall stepped tree and a star, benches round it
+  // Christmas tree plaza: a great fir in a stone ring, gold star, presents, and light strings to four candy posts
   treeplaza(kit) {
     const [x0, y0, x1, y1] = inner(kit);
     const midX = (x0 + x1) / 2;
     const midY = (y0 + y1) / 2;
-    kit.add('concrete', box(x0, y0, 0, x1, y1, CURB_MM * 1.5));
-    kit.add('concrete', cyl(midX, midY, CURB_MM * 1.5 - SINK_MM, CURB_MM * 3, 7, 7, ROUND));
-    kit.add('wood', cyl(midX, midY, CURB_MM * 3 - SINK_MM, CURB_MM * 3 + 3, 1.2, 1.2, 8));
-    const tiers = 4;
-    const treeTop = kit.H - 2.5;
-    for (let tier = 0; tier < tiers; tier++) {
-      const low = CURB_MM * 3 + 2.5 + tier * ((treeTop - CURB_MM * 3 - 4) / tiers) * 0.9;
-      const high = low + (treeTop - CURB_MM * 3) / tiers;
-      kit.add('festiveGreen', cyl(midX, midY, low, high, 6.5 - tier * 1.4, 1.2, ROUND));
+    const deck = CURB_MM * 1.5;
+    const ring = 6;
+    kit.add('concrete', box(x0, y0, 0, x1, y1, deck));
+    kit.add('concrete', cyl(midX, midY, deck - SINK_MM, ring, 14, 14, 24));
+    kit.add('snow', cyl(midX, midY, ring - SINK_MM, ring + 0.8, 13, 11, 24));
+    kit.add('wood', cyl(midX, midY, ring - SINK_MM, ring + 2.4, 1.8, 1.8, 10));
+    tree(kit, midX, midY, ring + 1.4, kit.H - 2.6, 11.4, { tiers: 5 });
+    star(kit, midX, midY, kit.H - 2.3, 2.2, true);
+    // Snow on the boughs
+    for (let index = 0; index < 11; index++) {
+      const angle = index * 2.4;
+      const share = 0.12 + (index / 11) * 0.7;
+      const reach = 11.4 * (1 - share * 0.86) * 0.78;
+      const z = ring + 1.4 + (kit.H - ring - 2) * share;
+      deco(kit, [['snowStub', cyl(midX + Math.cos(angle) * reach, midY + Math.sin(angle) * reach, z + 0.6, z + 1.9, 1.5, 0.7, 8)]]);
     }
-    kit.add('lamp', pyramid(midX, midY, treeTop - 0.5, treeTop + 2, 1.2, 0.1));
-    for (let index = 0; index < 8; index++) {
-      const angle = (index / 8) * Math.PI * 2;
-      kit.add(index % 2 ? 'festiveRed' : 'lamp', cyl(midX + Math.cos(angle) * 4, midY + Math.sin(angle) * 4, CURB_MM * 3 + 5 + (index % 3) * 4, CURB_MM * 3 + 6 + (index % 3) * 4, 0.6, 0.6, 6));
+    // Corner posts with light strings to the tree
+    for (const [px, py] of [[x0 + 2.4, y0 + 2.4], [x1 - 2.4, y0 + 2.4], [x0 + 2.4, y1 - 2.4], [x1 - 2.4, y1 - 2.4]]) {
+      cane(kit, px, py, deck - SINK_MM, 12.4, 0.85, 1.7, 'x', px < midX ? 1 : -1);
+      const reach = 6.4 / Math.SQRT2;
+      sagLights(kit, [px, py, 10.6], [midX + Math.sign(px - midX) * reach, midY + Math.sign(py - midY) * reach, 14.6], 1.2);
     }
-    for (const [bx, by] of [[x0 + 1.5, midY], [x1 - 3, midY]]) kit.add('wood', box(bx, by - 3, CURB_MM * 1.5 - SINK_MM, bx + 1.5, by + 3, CURB_MM * 1.5 + 1.5));
+    for (const [bx, by] of [[x0 + 1.5, midY], [x1 - 3, midY]]) kit.add('wood', box(bx, by - 3, deck - SINK_MM, bx + 1.5, by + 3, deck + 1.5));
+    [[-15.5, -14, 3.8, 3.2, 0], [-11.2, -17.2, 3, 2.4, 2], [15.6, -13.6, 3.4, 3.4, 1], [12, -17, 2.8, 2, 4], [15.2, 13.8, 3.8, 2.8, 3], [-15.4, 13.6, 3.2, 3, 5]].forEach(([dx, dy, wide, tall, pick]) => present(kit, midX + dx, midY + dy, deck, wide, tall, pick));
   },
 
-  // Special modules (Run E3): bodies carved inside the footprint, ports on the body, colour details drawn only
-
-  // Toy store (Tinker & Tock Toys): a shop with a deep display window of toys and a clock in its stepped parapet
-  toystore(kit) {
-    const [x0, y0, x1, y1] = inner(kit);
-    const long = x1 - x0 >= y1 - y0;
-    const front = long ? y0 : x0;
-    const [a0, a1] = long ? [x0, x1] : [y0, y1];
-    const mid = (a0 + a1) / 2;
-    const span = (from, to, depth, z0, z1) => (long ? box(from, front - 1, z0, to, front + depth, z1) : box(front - 1, from, z0, front + depth, to, z1));
-    kit.add('concrete', box(x0, y0, 0, x1, y1, kit.H * 0.72));
-    kit.add('concrete', long ? box(mid - 7, y0, kit.H * 0.72 - SINK_MM, mid + 7, y1, kit.H - 1) : box(x0, mid - 7, kit.H * 0.72 - SINK_MM, x1, mid + 7, kit.H - 1));
-    kit.cut(span(a0 + 3, a1 - 3, 5, CURB_MM + 2, kit.H * 0.55));
-    kit.add('glow', long ? box(a0 + 3, front + 4.6, CURB_MM + 2, a1 - 3, front + 5, kit.H * 0.55) : box(front + 4.6, a0 + 3, CURB_MM + 2, front + 5, a1 - 3, kit.H * 0.55));
-    for (let step = 0, at = a0 + 5; at < a1 - 5; step++, at += 4.5) {
-      const group = step % 3 === 0 ? 'festiveRed' : step % 3 === 1 ? 'festiveGreen' : 'lamp';
-      kit.add(group, long ? cyl(at, front + 3, CURB_MM + 2 - SINK_MM, CURB_MM + 5 + (step % 2) * 2, 1, 0.8, 8) : cyl(front + 3, at, CURB_MM + 2 - SINK_MM, CURB_MM + 5 + (step % 2) * 2, 1, 0.8, 8));
-    }
-    const clockZ = kit.H * 0.84;
-    kit.add('lamp', long ? prismY([[mid - 3, clockZ - 3], [mid + 3, clockZ - 3], [mid + 3, clockZ + 3], [mid - 3, clockZ + 3]], front - 0.3, front + SINK_MM) : prismX([[mid - 3, clockZ - 3], [mid + 3, clockZ - 3], [mid + 3, clockZ + 3], [mid - 3, clockZ + 3]], front - 0.3, front + SINK_MM));
-    kit.add('darkStub', long ? box(mid - 0.2, front - 0.5, clockZ - 0.2, mid + 0.2, front, clockZ + 2.4) : box(front - 0.5, mid - 0.2, clockZ - 0.2, front, mid + 0.2, clockZ + 2.4));
-    kit.add('darkStub', long ? box(mid - 0.2, front - 0.5, clockZ - 0.2, mid + 1.8, front, clockZ + 0.2) : box(front - 0.5, mid - 0.2, clockZ - 0.2, front, mid + 1.8, clockZ + 0.2));
-    kit.add('festiveRed', span(a0 + 1, a1 - 1, 0.4, kit.H * 0.6, kit.H * 0.68));
-  },
-
-  // Snow globe pavilion: a square concrete drum, a lit band and a dome of ice over a small tree and snow
-  snowglobe(kit) {
-    const [x0, y0, x1, y1] = inner(kit);
-    const midX = (x0 + x1) / 2;
-    const midY = (y0 + y1) / 2;
-    const radius = Math.min(x1 - x0, y1 - y0) / 2 - 1.5;
-    const base = 7;
-    kit.add('concrete', box(x0, y0, 0, x1, y1, base));
-    kit.add('lamp', box(x0 - 0.3, y0 - 0.3, base - 2, x1 + 0.3, y1 + 0.3, base - 1.2));
-    kit.add('snow', cyl(midX, midY, base - SINK_MM, base + 1.5, radius, radius - 0.5, ROUND));
-    kit.add('festiveGreen', pyramid(midX, midY, base + 1.4, base + 9, 3.2, 0.2));
-    const rings = 6;
-    const top = kit.H - 0.5;
-    for (let ring = 0; ring < rings; ring++) {
-      const low = base + ((top - base) / rings) * ring;
-      const high = low + (top - base) / rings + SINK_MM;
-      const shareLow = (low - base) / (top - base);
-      const shareHigh = Math.min(1, (high - base) / (top - base));
-      const wide = (share) => Math.max(0.6, radius * Math.sqrt(Math.max(0, 1 - (share * 0.95) ** 2)));
-      kit.add('ice', cyl(midX, midY, low, high, wide(shareLow), wide(shareHigh), ROUND));
-    }
-  },
-
-  // Candy cane grove: a raised concrete bed of soil with striped canes standing in rows
-  candycane(kit) {
-    const [x0, y0, x1, y1] = inner(kit);
-    const bed = 6;
-    kit.add('concrete', box(x0, y0, 0, x1, y1, bed));
-    kit.cut(box(x0 + 1.5, y0 + 1.5, bed - 1.5, x1 - 1.5, y1 - 1.5, bed + 1));
-    kit.add('plant', box(x0 + 1.5, y0 + 1.5, bed - 1.5 - SINK_MM, x1 - 1.5, y1 - 1.5, bed - 1));
-    const long = x1 - x0 >= y1 - y0;
-    const [a0, a1] = long ? [x0, x1] : [y0, y1];
-    const [b0, b1] = long ? [y0, y1] : [x0, x1];
-    let index = 0;
-    for (let a = a0 + 5; a < a1 - 7; a += 7) for (const b of [b0 + 6, b1 - 6]) {
-      const [cx, cy] = long ? [a + (index % 2) * 2, b] : [b, a + (index % 2) * 2];
-      const tall = 14 + (index % 3) * 2;
-      for (let z = bed - 1.2, band = 0; z < bed + tall; z += 1.6, band++) kit.add(band % 2 ? 'snow' : 'festiveRed', cyl(cx, cy, z, Math.min(bed + tall, z + 1.6 + SINK_MM), 0.7, 0.7, 8));
-      kit.add('festiveRed', long ? prismY([[cx - 0.7, bed + tall - 0.6], [cx + 3.2, bed + tall - 0.6], [cx + 3.2, bed + tall + 0.8], [cx - 0.7, bed + tall + 0.8]], cy - 0.7, cy + 0.7) : prismX([[cy - 0.7, bed + tall - 0.6], [cy + 3.2, bed + tall - 0.6], [cy + 3.2, bed + tall + 0.8], [cy - 0.7, bed + tall + 0.8]], cx - 0.7, cx + 0.7));
-      kit.add('festiveRed', long ? cyl(cx + 3.2, cy, bed + tall - 2, bed + tall + 0.2, 0.7, 0.7, 8) : cyl(cx, cy + 3.2, bed + tall - 2, bed + tall + 0.2, 0.7, 0.7, 8));
-      index++;
-    }
-  },
-
-  // The Humbug's Cave: a craggy concrete hill with a dark arched mouth, two odd yellow eyes inside and snow on top
-  humbugcave(kit) {
-    const [x0, y0, x1, y1] = inner(kit);
-    const long = x1 - x0 >= y1 - y0;
-    const midX = (x0 + x1) / 2;
-    const midY = (y0 + y1) / 2;
-    kit.add('concrete', box(x0, y0, 0, x1, y1, kit.H * 0.55));
-    kit.add('concrete', box(x0 + 1.5, y0 + 1.5, kit.H * 0.55 - SINK_MM, x1 - 1.5, y1 - 1.5, kit.H * 0.78));
-    kit.add('concrete', pyramid(midX + (long ? 4 : 0), midY + (long ? 0 : 4), kit.H * 0.78 - SINK_MM, kit.H - 1.2, Math.min(x1 - x0, y1 - y0) / 2 - 2.5, 2));
-    for (const [dx, dy, size] of [[-0.3, -0.25, 3.5], [0.28, 0.2, 4], [-0.15, 0.3, 3]]) {
-      const cx = midX + (x1 - x0) * dx;
-      const cy = midY + (y1 - y0) * dy;
-      kit.add('concrete', pyramid(cx, cy, kit.H * 0.55 - SINK_MM, kit.H * 0.55 + size * 1.4, size, 0.6));
-    }
-    const mouthX = long ? x0 + (x1 - x0) * 0.32 : midX;
-    const mouthY = long ? y0 : y0;
-    kit.cut(prismY([[mouthX - 5, 0], [mouthX + 5, 0], [mouthX + 5, kit.H * 0.35], [mouthX, kit.H * 0.55], [mouthX - 5, kit.H * 0.35]], mouthY - 1, mouthY + 6));
-    kit.add('dark', box(mouthX - 5, mouthY + 5.5, CURB_MM * 0.5, mouthX + 5, mouthY + 6, kit.H * 0.5));
-    kit.add('lamp', box(mouthX - 2.6, mouthY + 5.2, kit.H * 0.3, mouthX - 1.2, mouthY + 5.6, kit.H * 0.3 + 1.2));
-    kit.add('lamp', box(mouthX + 0.8, mouthY + 5.2, kit.H * 0.27, mouthX + 2.6, mouthY + 5.6, kit.H * 0.27 + 1.6));
-    kit.add('festiveGreen', box(x1 - 7, y0 - 0.3, kit.H * 0.2, x1 - 2, y0 + SINK_MM, kit.H * 0.4));
-    kit.add('snowStub', pyramid(midX + (long ? 4 : 0), midY + (long ? 0 : 4), kit.H - 3.4, kit.H, 2.6, 0.6));
-  },
-
-  // Ski lodge: a two-storey concrete base under a steep timber A-frame, a glazed gable, skis by the door, a chimney
-  skilodge(kit) {
-    const [x0, y0, x1, y1] = inner(kit);
-    const long = x1 - x0 >= y1 - y0;
-    const eave = kit.H * 0.6;
-    kit.add('concrete', box(x0, y0, 0, x1, y1, eave));
-    if (long) kit.add('wood', prismX([[y0 - 0.2, eave - SINK_MM], [y1 + 0.2, eave - SINK_MM], [(y0 + y1) / 2, kit.H - 1]], x0, x1));
-    else kit.add('wood', prismY([[x0 - 0.2, eave - SINK_MM], [x1 + 0.2, eave - SINK_MM], [(x0 + x1) / 2, kit.H - 1]], y0, y1));
-    const gable = long ? x0 : y0;
-    const across = long ? [y0, y1] : [x0, x1];
-    const midA = (across[0] + across[1]) / 2;
-    const glass = [[midA - 6, eave + 1], [midA + 6, eave + 1], [midA, eave + 13]];
-    kit.add('glow', long ? prismX(glass, gable - 0.3, gable + SINK_MM) : prismY(glass, gable - 0.3, gable + SINK_MM));
-    for (const share of [0.3, 0.7]) {
-      const at = long ? x0 + (x1 - x0) * share : y0 + (y1 - y0) * share;
-      kit.cut(long ? box(at - 2, y0 - 1, kit.H * 0.25, at + 2, y0 + 1.5, kit.H * 0.45) : box(x0 - 1, at - 2, kit.H * 0.25, x0 + 1.5, at + 2, kit.H * 0.45));
-    }
-    for (const offset of [0, 1.6]) {
-      const at = (long ? x1 : y1) - 4 - offset;
-      kit.add('festiveRed', long ? box(at - 0.5, y0 - 1.2, CURB_MM, at + 0.5, y0 + SINK_MM, kit.H * 0.38) : box(x0 - 1.2, at - 0.5, CURB_MM, x0 + SINK_MM, at + 0.5, kit.H * 0.38));
-    }
-    const chimney = long ? [x1 - 6, (y0 + y1) / 2 + 3] : [(x0 + x1) / 2 + 3, y1 - 6];
-    kit.add('concrete', box(chimney[0] - 2, chimney[1] - 2, eave - SINK_MM, chimney[0] + 2, chimney[1] + 2, kit.H - 0.6));
-    kit.add('snowStub', box(chimney[0] - 2.2, chimney[1] - 2.2, kit.H - 1.2, chimney[0] + 2.2, chimney[1] + 2.2, kit.H));
-    kit.anchors.smoke.push([chimney[0], chimney[1], kit.H]);
-  },
-
-  // Nutcracker theatre: a concrete house with a proscenium arch, red curtains, a bulb marquee and two guards
-  nutcracker(kit) {
-    const [x0, y0, x1, y1] = inner(kit);
-    const midX = (x0 + x1) / 2;
-    kit.add('concrete', box(x0, y0 + 4, 0, x1, y1, kit.H * 0.85));
-    kit.add('concrete', box(x0, y0, 0, x1, y0 + 4.2, CURB_MM * 1.5));
-    kit.add('concrete', prismY([[midX - 14, kit.H * 0.85 - SINK_MM], [midX + 14, kit.H * 0.85 - SINK_MM], [midX, kit.H - 0.5]], y0 + 4, y0 + 10));
-    kit.cut(prismY([[midX - 9, CURB_MM * 1.5], [midX + 9, CURB_MM * 1.5], [midX + 9, kit.H * 0.5], [midX, kit.H * 0.62], [midX - 9, kit.H * 0.5]], y0 + 3, y0 + 8));
-    kit.add('dark', box(midX - 9, y0 + 7.6, CURB_MM * 1.5, midX + 9, y0 + 8, kit.H * 0.6));
-    for (const side of [-1, 1]) kit.add('festiveRed', prismY([[midX + side * 9, CURB_MM * 1.5], [midX + side * 5.5, CURB_MM * 1.5], [midX + side * 8, kit.H * 0.45], [midX + side * 9, kit.H * 0.5]], y0 + 6.5, y0 + 7.6));
-    for (let x = x0 + 2; x <= x1 - 2; x += 2.5) kit.add('lamp', cyl(x, y0 + 3.9, kit.H * 0.7, kit.H * 0.7 + 1, 0.55, 0.55, 6));
-    for (const side of [-1, 1]) {
-      const gx = midX + side * 13;
-      kit.add('festiveRed', cyl(gx, y0 + 2, CURB_MM * 1.5 - SINK_MM, CURB_MM * 1.5 + 7, 1.4, 1.2, 10));
-      kit.add('cookie', cyl(gx, y0 + 2, CURB_MM * 1.5 + 7 - SINK_MM, CURB_MM * 1.5 + 9, 1.1, 1.1, 10));
-      kit.add('dark', cyl(gx, y0 + 2, CURB_MM * 1.5 + 9 - SINK_MM, CURB_MM * 1.5 + 12, 1.3, 1.1, 10));
-      kit.add('lamp', box(gx - 1.5, y0 + 0.4, CURB_MM * 1.5 + 4, gx + 1.5, y0 + 1, CURB_MM * 1.5 + 4.6));
-    }
-  },
-
-  // Gingerbread Mansion: cookie walls to the footprint edge, iced roof, a central gable, striped columns, gumdrop turrets
-  gingerbreadmansion(kit) {
-    const inset = kit.inset;
-    const [x0, y0, x1, y1] = [inset, inset, kit.W - inset, kit.D - inset];
-    const wall = kit.H * 0.62;
-    const midX = (x0 + x1) / 2;
-    kit.slab('cookie', inset, 0, wall);
-    pitchedRoof(kit, [x0 + 3, y0 + 3, x1 - 3, y1 - 3], wall - SINK_MM, 'cookie');
-    kit.add('cookie', prismY([[midX - 9, wall - SINK_MM], [midX + 9, wall - SINK_MM], [midX, kit.H - 1]], y0, y0 + 6));
-    kit.add('snow', box(x0, y0 - 0.2, wall - 1, x1, y0 + 0.6, wall));
-    kit.cut(prismY([[midX - 3, 0], [midX + 3, 0], [midX + 3, 8], [midX, 10.5], [midX - 3, 8]], y0 - 1, y0 + 2), 'cookie');
-    kit.add('festiveRed', box(midX - 3, y0 + 1.8, 0, midX + 3, y0 + 2.2, 9));
-    for (const side of [-1, 1]) for (let z = 0, band = 0; z < wall - 1; z += 1.8, band++) kit.add(band % 2 ? 'snow' : 'festiveRed', cyl(midX + side * 5, y0 + 0.4, z, Math.min(wall - 1, z + 1.8 + SINK_MM), 0.8, 0.8, 8));
-    for (const wx of [x0 + 7, x1 - 7]) {
-      kit.add('festiveGreen', box(wx - 2.2, y0 - 0.3, wall * 0.35, wx + 2.2, y0 + SINK_MM, wall * 0.7));
-      kit.add('snowStub', box(wx - 2.6, y0 - 0.5, wall * 0.7, wx + 2.6, y0 + SINK_MM, wall * 0.7 + 0.6));
-    }
-    for (const [cx, cy] of [[x0 + 3, y0 + 3], [x1 - 3, y0 + 3], [x0 + 3, y1 - 3], [x1 - 3, y1 - 3]]) {
-      kit.add('cookie', cyl(cx, cy, wall - SINK_MM, wall + 4, 2.6, 2.6, ROUND));
-      kit.add((cx < midX) === (cy < (y0 + y1) / 2) ? 'festiveRed' : 'festiveGreen', cyl(cx, cy, wall + 4 - SINK_MM, wall + 6.5, 2.4, 0.8, ROUND));
-    }
-  },
-
-  // Ice Palace: ice-block walls in courses, two round towers with pointed caps, battlements and an arched door
-  icepalace(kit) {
-    const inset = kit.inset;
-    const [x0, y0, x1, y1] = [inset, inset, kit.W - inset, kit.D - inset];
-    const long = x1 - x0 >= y1 - y0;
-    const wall = kit.H * 0.62;
-    kit.slab('ice', inset, 0, wall);
-    courses(kit, 'ice', 3, wall - 1);
-    const towers = long ? [[x0 + 6, (y0 + y1) / 2], [x1 - 6, (y0 + y1) / 2]] : [[(x0 + x1) / 2, y0 + 6], [(x0 + x1) / 2, y1 - 6]];
-    for (const [cx, cy] of towers) {
-      kit.add('ice', cyl(cx, cy, wall - SINK_MM, kit.H * 0.84, 5, 4.6, ROUND));
-      kit.add('ice', pyramid(cx, cy, kit.H * 0.84 - SINK_MM, kit.H - 0.5, 5.2, 0.2));
-      kit.add('snowStub', cyl(cx, cy, kit.H * 0.84 - SINK_MM, kit.H * 0.84 + 0.6, 5.3, 5.3, ROUND));
-    }
-    const [a0, a1] = long ? [x0 + 12, x1 - 12] : [y0 + 12, y1 - 12];
-    for (let a = a0, step = 0; a < a1 - 1; a += 3, step++) if (step % 2 === 0) kit.add('ice', long ? box(a, y0, wall - SINK_MM, a + 2, y1, wall + 2.5) : box(x0, a, wall - SINK_MM, x1, a + 2, wall + 2.5));
-    const doorX = (x0 + x1) / 2;
-    kit.cut(prismY([[doorX - 3, 0], [doorX + 3, 0], [doorX + 3, 9], [doorX, 12], [doorX - 3, 9]], y0 - 1, y0 + 2.5), 'ice');
-    kit.add('lamp', box(doorX - 3, y0 + 2.3, 0, doorX + 3, y0 + 2.7, 11));
-  },
-
-  // Toy Factory: a sawtooth-roofed concrete works, a candy-striped smoking stack, a gear sign and a loading door
-  toyfactory(kit) {
-    const [x0, y0, x1, y1] = inner(kit);
-    const wall = kit.H * 0.5;
-    kit.add('concrete', box(x0, y0, 0, x1, y1, wall));
-    const teeth = 4;
-    for (let tooth = 0; tooth < teeth; tooth++) {
-      const a = x0 + ((x1 - x0) / teeth) * tooth;
-      kit.add('concrete', prismY([[a, wall - SINK_MM], [a + (x1 - x0) / teeth, wall - SINK_MM], [a + (x1 - x0) / teeth, kit.H * 0.78]], y0 + 8, y1));
-      kit.add('glow', prismY([[a + (x1 - x0) / teeth - 0.6, wall + 0.5], [a + (x1 - x0) / teeth - SINK_MM, wall + 0.5], [a + (x1 - x0) / teeth - SINK_MM, kit.H * 0.74], [a + (x1 - x0) / teeth - 0.6, kit.H * 0.74]], y0 + 9, y1 - 1));
-    }
-    const stack = [x1 - 6, y0 + 4];
-    for (let z = wall - SINK_MM, band = 0; z < kit.H - 0.5; z += 2.5, band++) kit.add(band % 2 ? 'snow' : 'festiveRed', cyl(stack[0], stack[1], z, Math.min(kit.H - 0.5, z + 2.5 + SINK_MM), 2.2, 2.0, ROUND));
-    kit.anchors.smoke.push([stack[0], stack[1], kit.H - 0.5]);
-    const gearX = x0 + 10;
-    kit.add('steel', prismY([[gearX - 4, wall * 0.45], [gearX + 4, wall * 0.45], [gearX + 4, wall * 0.9], [gearX - 4, wall * 0.9]], y0 - 0.4, y0 + SINK_MM));
-    for (let tooth = 0; tooth < 8; tooth++) {
-      const angle = (tooth / 8) * Math.PI * 2;
-      kit.add('steelStub', box(gearX + Math.cos(angle) * 4.3 - 0.6, y0 - 0.5, wall * 0.675 + Math.sin(angle) * 2.6 - 0.6, gearX + Math.cos(angle) * 4.3 + 0.6, y0, wall * 0.675 + Math.sin(angle) * 2.6 + 0.6));
-    }
-    kit.cut(box((x0 + x1) / 2 - 5, y0 - 1, CURB_MM, (x0 + x1) / 2 + 5, y0 + 3, wall * 0.75));
-    kit.add('darkStub', box((x0 + x1) / 2 - 5, y0 + 2.6, CURB_MM, (x0 + x1) / 2 + 5, y0 + 3, wall * 0.75));
-    for (const [dx, group] of [[-3, 'festiveRed'], [0, 'festiveGreen'], [3, 'lamp']]) kit.add(group, box((x0 + x1) / 2 + dx - 1.2, y0 + 0.4, CURB_MM - SINK_MM, (x0 + x1) / 2 + dx + 1.2, y0 + 2.8, CURB_MM + 2.4));
-  },
-
-  // Santa's Workshop: a two-storey timber-and-concrete hall, a steep snowy roof, great glowing doors, a bell cupola, a sleigh
-  workshop(kit) {
-    const [x0, y0, x1, y1] = inner(kit);
-    const midX = (x0 + x1) / 2;
-    const wall = kit.H * 0.55;
-    kit.add('concrete', box(x0, y0 + 6, 0, x1, y1, wall));
-    kit.add('concrete', box(x0, y0, 0, x1, y0 + 6.2, CURB_MM * 1.5));
-    kit.add('wood', box(x0 + 0.5, y0 + 5.6, kit.H * 0.25, x1 - 0.5, y0 + 6.2, wall - 0.5));
-    const ridge = pitchedRoof(kit, [x0, y0 + 6, x1, y1], wall - SINK_MM, 'dark');
-    kit.add('snow', prismX([[y0 + 5.5, wall + 0.3], [y0 + 9, wall + 0.3], [y0 + 9, wall + 1.6]], x0, x1));
-    kit.cut(prismY([[midX - 7, CURB_MM * 1.5], [midX + 7, CURB_MM * 1.5], [midX + 7, kit.H * 0.3], [midX, kit.H * 0.38], [midX - 7, kit.H * 0.3]], y0 + 5, y0 + 9));
-    kit.add('glow', box(midX - 7, y0 + 8.6, CURB_MM * 1.5, midX + 7, y0 + 9, kit.H * 0.36));
-    kit.add('festiveGreen', box(midX - 2.5, y0 + 5.2, kit.H * 0.4, midX + 2.5, y0 + 5.6 + SINK_MM, kit.H * 0.4 + 5));
-    kit.add('festiveRed', box(midX - 0.8, y0 + 5, kit.H * 0.4, midX + 0.8, y0 + 5.2 + SINK_MM, kit.H * 0.4 + 1.6));
-    const cupola = [midX, (y0 + 6 + y1) / 2];
-    kit.add('wood', box(cupola[0] - 3, cupola[1] - 3, ridge - 2, cupola[0] + 3, cupola[1] + 3, kit.H * 0.9));
-    kit.cut(box(cupola[0] - 3.5, cupola[1] - 1.5, kit.H * 0.82, cupola[0] + 3.5, cupola[1] + 1.5, kit.H * 0.88), 'wood');
-    kit.add('lamp', cyl(cupola[0], cupola[1], kit.H * 0.82 - SINK_MM, kit.H * 0.86, 1.2, 0.6, 10));
-    kit.add('dark', pyramid(cupola[0], cupola[1], kit.H * 0.9 - SINK_MM, kit.H - 0.5, 3.6, 0.2));
-    const chimney = [x1 - 7, y1 - 7];
-    kit.add('concrete', box(chimney[0] - 2.2, chimney[1] - 2.2, wall - SINK_MM, chimney[0] + 2.2, chimney[1] + 2.2, kit.H * 0.85));
-    kit.anchors.smoke.push([chimney[0], chimney[1], kit.H * 0.85]);
-    for (const dx of [-1, 1]) for (let z = CURB_MM * 1.5 - SINK_MM, band = 0; z < kit.H * 0.3; z += 1.6, band++) kit.add(band % 2 ? 'snow' : 'festiveRed', cyl(midX + dx * 10, y0 + 2.5, z, Math.min(kit.H * 0.3, z + 1.6 + SINK_MM), 0.8, 0.8, 8));
-    const sleigh = x0 + 3;
-    kit.add('festiveRed', prismY([[sleigh, CURB_MM * 1.5 + 1], [sleigh + 7, CURB_MM * 1.5 + 1], [sleigh + 8, CURB_MM * 1.5 + 4], [sleigh - 0.5, CURB_MM * 1.5 + 3]], y0 + 1, y0 + 4.5));
-    for (const y of [y0 + 1.2, y0 + 4.3]) kit.add('steel', box(sleigh - 1, y - 0.3, CURB_MM * 1.5 - SINK_MM, sleigh + 8, y + 0.3, CURB_MM * 1.5 + 1.1));
-  },
-
-  // Snow machine: a low concrete plant room, a steel drum and a snow cannon arching up from it, a heap of snow below
+  // Snow machine: a snow cannon on a turning stand over a concrete pad, a drift building up in front of it
   snowmachine(kit) {
     const [x0, y0, x1, y1] = inner(kit);
     const midX = (x0 + x1) / 2;
     const midY = (y0 + y1) / 2;
-    const house = kit.H * 0.3;
-    kit.add('concrete', box(x0, y0, 0, x1, y1, house));
-    for (let slat = 0; slat < 5; slat++) kit.add('steelStub', box(x0 + 4, y0 - 0.3, CURB_MM + 2 + slat * 1.6, midX - 2, y0 + SINK_MM, CURB_MM + 2.6 + slat * 1.6));
-    const drum = Math.min(x1 - x0, y1 - y0) * 0.22;
-    kit.add('steel', cyl(midX, midY, house - SINK_MM, kit.H * 0.5, drum, drum, ROUND));
-    kit.add('ice', cyl(midX, midY, kit.H * 0.5 - SINK_MM, kit.H * 0.52, drum * 0.8, drum * 0.8, ROUND));
-    const from = [midX, midY, kit.H * 0.5];
-    const to = [x1 - 5, y0 + 5, kit.H * 0.88];
-    const segments = 16;
-    for (let step = 0; step < segments; step++) {
-      const share = step / segments;
-      const point = [from[0] + (to[0] - from[0]) * share, from[1] + (to[1] - from[1]) * share, from[2] + (to[2] - from[2]) * Math.sin((share * Math.PI) / 2)];
-      const reach = (kit.H * 0.38) / segments + 1.6;
-      kit.add('steel', cyl(point[0], point[1], point[2] - SINK_MM, point[2] + reach, 2.2 - share * 0.6, 2.2 - share * 0.6, 10));
+    const pad = 10.4;
+    const back = midY + 5;
+    kit.add('concrete', box(x0, back - 9, 0, x1, y1, pad));
+    kit.add('concrete', box(x0, y0, 0, x1, back - 8.8, CURB_MM * 2));
+    // Turntable, pedestal and yoke
+    kit.add('dark', cyl(midX, back, pad - SINK_MM, pad + 1.6, 8, 8, 24));
+    kit.add('steel', cyl(midX, back, pad + 1.4, 20, 4.4, 3, ROUND));
+    kit.add('steel', box(midX - 10.6, back - 2.2, 18.4, midX + 10.6, back + 2.2, 21.4));
+    for (const dir of [-1, 1]) {
+      kit.add('steel', box(midX + dir * 9.2, back - 2.2, 18.4, midX + dir * 11, back + 2.2, 34));
+      kit.add('dark', prismX(ngon(back, 32, 3), midX + dir * 8, midX + dir * 11.8));
     }
-    kit.add('ice', cyl(to[0], to[1], to[2] - 1, to[2] + 1.6, 2.2, 1.4, 10));
-    const heap = [x0 + 7, y1 - 7];
-    for (let layer = 0; layer < 4; layer++) kit.add('snow', cyl(heap[0], heap[1], house - SINK_MM + layer * 1.1, house + (layer + 1) * 1.1, 5.5 - layer * 1.3, 5.5 - layer * 1.3, ROUND));
-    kit.add('darkStub', box(x1 - 7, y1 - 0.3, CURB_MM + 3, x1 - 3, y1 + SINK_MM, CURB_MM + 7));
-    kit.add('glow', box(x1 - 6, y1 - 0.2, CURB_MM + 5, x1 - 4, y1 + SINK_MM + 0.1, CURB_MM + 6));
-    // Power intake panel set into the wall around the port
-    kit.add('darkStub', box(x1 - 16, y1 - 0.3, CURB_MM + 2, x1 - 10, y1 + SINK_MM, CURB_MM + 8));
+    // The barrel, tilted up toward the front
+    const tilt = [0, -Math.cos(0.42), Math.sin(0.42)];
+    const along = (distance) => [midX, back + tilt[1] * distance, 32 + tilt[2] * distance];
+    kit.add('candyRed', strut(along(-10.5), along(13), 9, 24));
+    kit.add('snow', strut(along(-6.6), along(-3.6), 9.35, 24));
+    kit.add('snow', strut(along(5.4), along(8.4), 9.35, 24));
+    kit.add('steel', strut(along(12.4), along(15.4), 9.9, 24));
+    kit.add('steel', strut(along(-12.4), along(-10), 9.5, 24));
+    for (const group of ['candyRed', 'steel']) kit.cut(strut(along(5), along(17), 7.6, 24), group);
+    kit.cut(strut(along(5), along(17), 7.6, 24), 'snow');
+    kit.add('dark', strut(along(4), along(6.4), 7.8, 24));
+    kit.add('steel', strut(along(4), along(11), 2, 12));
+    // Fan blades and the ring of nozzles
+    const across = [1, 0, 0];
+    const up = [0, Math.sin(0.42), Math.cos(0.42)];
+    const spot = (angle, reach, distance) => along(distance).map((value, axis) => value + (across[axis] * Math.cos(angle) + up[axis] * Math.sin(angle)) * reach);
+    for (let blade = 0; blade < 6; blade++) deco(kit, [['steelStub', strut(spot((blade / 6) * Math.PI * 2, 1.5, 9), spot((blade / 6) * Math.PI * 2 + 0.3, 7.3, 8), 0.8, 4)]]);
+    for (let nozzle = 0; nozzle < 14; nozzle++) deco(kit, [[nozzle % 2 ? 'candyBlue' : 'iceStub', strut(spot((nozzle / 14) * Math.PI * 2, 8.8, 15), spot((nozzle / 14) * Math.PI * 2, 8.4, 16.4), 0.75, 8)]]);
+    for (let bar = -3; bar <= 3; bar++) deco(kit, [['darkStub', strut(spot(Math.PI / 2, 0, -12.5).map((value, axis) => value + across[axis] * bar * 2.2 - up[axis] * Math.sqrt(81 - (bar * 2.2) ** 2) * 0.9), spot(Math.PI / 2, 0, -12.5).map((value, axis) => value + across[axis] * bar * 2.2 + up[axis] * Math.sqrt(81 - (bar * 2.2) ** 2) * 0.9), 0.35, 4)]]);
+    // Water hose down to the pad
+    kit.add('ice', strut([midX - 9, back + 5, 24], [midX - 13.6, back + 6.6, pad - 1], 1.1, 10));
+    kit.add('ice', strut([midX - 9, back + 5, 23.8], [midX - 5, back + 5.6, 27.6], 1.1, 10));
+    // The drift, and control panels on the pad
+    for (const [dx, dy, radius, tall] of [[0, 8, 7.6, 7.4], [-9.5, 6.4, 6, 4.4], [9.6, 6.8, 6, 5], [-16, 6, 4.4, 2.8], [16.4, 6, 4.2, 3]]) for (let layer = 0; layer < 3; layer++) kit.add('snow', cyl(midX + dx, y0 + dy, CURB_MM * 2 - SINK_MM + (tall / 3) * layer, CURB_MM * 2 + (tall / 3) * (layer + 1), radius * [1, 0.86, 0.6][layer], radius * [0.86, 0.6, 0.2][layer], ROUND));
+    const north = face('N', y1);
+    deco(kit, [['darkStub', north.box(x0 + 4, x0 + 14, 3, 8.4, 0.3)], ['lamp', north.box(x0 + 5, x0 + 7, 5.6, 7.4, 0.5)], ['leafGreen', north.box(x0 + 8, x0 + 10, 5.6, 7.4, 0.5)], ['festiveRed', north.box(x0 + 11, x0 + 13, 5.6, 7.4, 0.5)]]);
+    for (const [side, plane] of [['W', x0], ['E', x1]]) for (let slat = 0; slat < 4; slat++) deco(kit, [['steelStub', face(side, plane).box(midY + 4, midY + 14, 2.6 + slat * 1.6, 3.3 + slat * 1.6, 0.35)]]);
+    kit.add('steel', box(x1 - 10.4, back + 4, pad - SINK_MM, x1 - 3, y1 - 3, pad + 6));
+    deco(kit, [['candyBlue', box(x1 - 9.6, back + 3.7, pad + 1.4, x1 - 6.8, back + 4.2, pad + 4.6)], ['gold', box(x1 - 6, back + 3.7, pad + 1.4, x1 - 3.8, back + 4.2, pad + 2.6)], ['snowStub', box(x1 - 10.4, back + 4, pad + 5.8, x1 - 3, y1 - 3, pad + 6.8)]]);
   },
 
-  // Mountain of Cookies: a concrete oven with a glowing door, cookies spilling out into a pile
+  // Mountain of Cookies: a small oven burst open in one corner, a mountain of cookies pouring out of its mouth
   cookies(kit) {
-    const [x0, y0, x1, y1] = inner(kit);
-    const midX = (x0 + x1) / 2;
-    kit.add('concrete', box(x0, y0 + 7, 0, x1, y1, kit.H * 0.7));
-    kit.add('concrete', cyl(midX + 4, y1 - 4, kit.H * 0.7 - SINK_MM, kit.H * 0.95, 2, 1.6, ROUND));
-    kit.cut(box(midX - 4.5, y0 + 6, CURB_MM + 2, midX + 4.5, y0 + 10, CURB_MM + 9));
-    kit.add('glow', box(midX - 4.5, y0 + 9.5, CURB_MM + 2, midX + 4.5, y0 + 10, CURB_MM + 9));
-    kit.add('concrete', box(x0, y0, 0, x1, y0 + 7.2, CURB_MM));
-    const pile = [[0, 1.5, 0], [-3, 2.5, 0], [3, 2.8, 0], [-1.5, 3.5, 1], [1.8, 2, 1], [0, 3, 2], [-4.5, 1.2, 0], [4.2, 1.4, 0], [0.5, 5.5, 0], [-1, 4.8, 3]];
-    for (const [dx, dy, level] of pile) kit.add('cookie', cyl(midX + dx, y0 + dy, CURB_MM - SINK_MM + level * 0.9, CURB_MM + 0.9 + level * 0.9, 1.9, 1.9, ROUND));
-    for (const [dx, dy] of [[-1.5, 1.2], [3, 2.5], [0.5, 3.2]]) kit.add('darkStub', box(midX + dx - 0.3, y0 + dy - 0.3, CURB_MM + 0.9, midX + dx + 0.3, y0 + dy + 0.3, CURB_MM + 1.1));
+    const [x0, , , y1] = inner(kit);
+    const [ox1, oy0] = [x0 + 9.4, y1 - 9];
+    const oven = 10.6;
+    kit.add('steel', box(x0, oy0, 0, ox1, y1, oven));
+    kit.add('soot', box(x0 - 0.3, oy0 - 0.3, oven - 0.8, ox1 + 0.3, y1 + 0.3, oven + 0.4));
+    kit.cut(box(x0 + 1.4, oy0 - 1, 2, ox1 - 1.4, oy0 + 6, 8.4), 'steel');
+    deco(kit, [['ember', box(x0 + 1.4, oy0 + 5.6, 2, ox1 - 1.4, oy0 + 6.1, 8.4)], ['flame', box(x0 + 2.6, oy0 + 5.2, 2, ox1 - 2.6, oy0 + 5.7, 6)]]);
+    // The door hangs off one hinge, the bent flue still stands
+    deco(kit, [['steelStub', prism([x0 + 0.6, oy0 - 0.2, 5.2], [-0.5, -0.87, 0], [0.17, -0.1, 0.98], [-0.87, 0.5, 0], [[0, -3.4], [4.4, -3.4], [4.4, 3], [0, 3]], 0, 0.6)]]);
+    kit.add('soot', cyl(x0 + 3.2, y1 - 3, oven - SINK_MM, 16.2, 1.3, 1.3, 12));
+    kit.add('soot', strut([x0 + 3.2, y1 - 3, 15.7], [x0 + 4.6, y1 - 3.4, 20], 1.3, 12));
+    kit.add('steel', strut([x0 + 4.5, y1 - 3.4, 19.6], [x0 + 4.9, y1 - 3.5, 20.9], 1.8, 12));
+    deco(kit, [['festiveRed', box(x0 + 1.6, oy0 - 0.35, 8.8, x0 + 2.8, oy0 + 0.1, 9.6)], ['gold', box(x0 + 3.8, oy0 - 0.35, 8.8, x0 + 5, oy0 + 0.1, 9.6)], ['leafGreen', box(x0 + 6, oy0 - 0.35, 8.8, x0 + 7.2, oy0 + 0.1, 9.6)]]);
+    // The mountain: a solid heart with cookies lying every way on it
+    const { x: hx, y: hy, radius, tall } = HEAP_MM;
+    const layers = 5;
+    const slope = (share) => radius * (1 - share) ** 0.85;
+    for (let layer = 0; layer < layers; layer++) kit.add('biscuitDark', cyl(hx, hy, (tall / layers) * layer, (tall / layers) * (layer + 1) + 0.02, slope(layer / layers) - 0.3, Math.max(0.5, slope((layer + 1) / layers) - 0.3), 12));
+    // The slide of cookies inside the oven's mouth
+    kit.add('biscuitDark', prismY([[x0 + 1.5, 0], [ox1 - 1.5, 0], [ox1 - 2, 5.6], [x0 + 2.4, 5]], hy, oy0 + 5));
+    const rng = kit.styleRng;
+    for (let index = 0; index < COOKIE_MM.count; index++) {
+      const share = (index + 0.4) / COOKIE_MM.count;
+      const height = share ** 1.15;
+      const angle = index * 2.39996 + rng.range(-0.35, 0.35);
+      const reach = slope(height);
+      const size = rng.range(...COOKIE_MM.radius);
+      const lean = rng.range(0.25, 1.15);
+      const at = [hx + Math.cos(angle) * (reach - 0.9), hy + Math.sin(angle) * (reach - 0.9), Math.max(0.9 + size * Math.sin(lean) * 0.7, tall * height)];
+      for (const [axis, high] of [[0, kit.W], [1, kit.D]]) at[axis] = Math.min(high - kit.clear - size + 1, Math.max(kit.clear + size - 1, at[axis]));
+      if (at[0] < ox1 + 1.4 && at[1] > oy0 - 1.2) continue;
+      cookie(kit, at, [Math.cos(angle) * Math.sin(lean), Math.sin(angle) * Math.sin(lean), Math.cos(lean)], size, rng.chance(0.3), [hx, hy, Math.min(at[2] + 0.5, tall * 0.7)]);
+    }
+    for (const [dx, dy, z] of [[3, -0.6, 4.6], [6.2, 0.6, 5.6], [4.7, -2.4, 6.2]]) cookie(kit, [x0 + dx, oy0 + dy, z], [rng.range(-0.3, 0.3), -0.45, 0.85].map((value, axis, all) => value / Math.hypot(...all)), 2.4, rng.chance(0.4), [x0 + dx, oy0 + 2.4, 3]);
+    cookie(kit, [hx, hy, tall + 0.2], [0.2, -0.3, 0.93], 2.8, false, [hx, hy, tall - 3]);
+    for (const group of ['biscuit', 'biscuitDark']) kit.cut(box(-1, -1, -5, kit.W + 1, kit.D + 1, 0), group);
   },
 
-  // Pool of Milk: a big round concrete tub brimming with milk, a ladder up its side
+  // Pool of Milk: a square concrete pool brimming with milk, a giant milk bottle in the corner, a cookie to dunk
   milk(kit) {
     const [x0, y0, x1, y1] = inner(kit);
+    const { rim, milk, wall } = POOL_MM;
     const midX = (x0 + x1) / 2;
-    const midY = (y0 + y1) / 2;
-    const radius = Math.min(x1 - x0, y1 - y0) / 2;
-    kit.add('concrete', cyl(midX, midY, 0, kit.H * 0.55, radius, radius, ROUND));
-    kit.cut(cyl(midX, midY, kit.H * 0.42, kit.H * 0.56, radius - 1.4, radius - 1.4, ROUND));
-    kit.add('milk', cyl(midX, midY, kit.H * 0.42 - SINK_MM, kit.H * 0.5, radius - 1.4, radius - 1.4, ROUND));
-    kit.add('milk', cyl(midX + radius - 1.6, midY, kit.H * 0.2, kit.H * 0.55, 0.6, 0.8, 8));
-    for (let z = 3; z < kit.H * 0.55; z += 2.5) kit.add('steelStub', box(midX - 1.5, midY - radius - 0.6, z, midX + 1.5, midY - radius + SINK_MM, z + 0.4));
-    kit.add('festiveRed', box(midX - radius, midY - 0.4, kit.H * 0.3, midX - radius + SINK_MM + 0.3, midY + 0.4, kit.H * 0.4));
+    kit.add('concrete', box(x0, y0, 0, x1, y1, rim));
+    kit.cut(box(x0 + wall, y0 + wall, 2, x1 - wall, y1 - wall, rim + 1));
+    kit.add('milk', box(x0 + wall - 0.1, y0 + wall - 0.1, 1.8, x1 - wall + 0.1, y1 - wall + 0.1, milk));
+    // Milk running over the front edge
+    for (const [dx, wide, low] of [[-5.4, 1.5, 3], [-2.6, 1, 5], [4.6, 1.3, 4]]) deco(kit, [['snowStub', box(midX + dx - wide, y0 - 0.45, low, midX + dx + wide, y0 + wall + 0.2, rim + 0.35)], ['snowStub', prismY(ngon(midX + dx, low, wide, 10), y0 - 0.45, y0 + SINK_MM)]]);
+    // The bottle
+    const [bx, by] = [x1 - 6.2, y1 - 6.2];
+    kit.add('milk', cyl(bx, by, 1.8, 14.4, 4.7, 4.7, ROUND));
+    kit.add('milk', cyl(bx, by, 14.2, 18.4, 4.7, 2.2, ROUND));
+    kit.add('milk', cyl(bx, by, 18.2, 21, 2.2, 2.2, ROUND));
+    kit.add('candyRed', cyl(bx, by, 20.6, 22.8, 2.7, 2.5, ROUND));
+    deco(kit, [['candyBlue', cyl(bx, by, 9, 13.4, 4.85, 4.85, ROUND)], ['trim', cyl(bx, by, 10, 12.4, 5, 5, ROUND)]]);
+    // A drop on the label
+    for (const [px, py, side] of [[bx, by - 4.8, 'S'], [bx + 4.8, by, 'E'], [bx - 4.8, by, 'W'], [bx, by + 4.8, 'N']]) {
+      const along = side === 'S' || side === 'N' ? px : py;
+      deco(kit, [['candyBlue', face(side, side === 'S' || side === 'N' ? py : px).poly([[along - 0.8, 10.9], [along, 10.2], [along + 0.8, 10.9], [along, 12.3]], 0.35, 0.6)]]);
+    }
+    // A cookie half under, a striped straw and rings on the milk
+    deco(kit, [['cookieStub', strut([x0 + 6, y0 + 7, milk + 0.6], [x0 + 6.6, y0 + 6.1, milk + 1.1], 3.2, 14)], ...[[-1.2, 1.4], [1.1, 1.6], [0, 0.6]].map(([dx, dz]) => ['darkStub', strut([x0 + 6.5 + dx, y0 + 6.2 + dx * 0.4, milk + 0.8 + dz], [x0 + 6.8 + dx, y0 + 5.7 + dx * 0.4, milk + 1.1 + dz], 0.42, 6)])]);
+    for (let step = 0; step < 6; step++) {
+      const spot = (share) => [x0 + 4.4 + share * 2, y1 - 5 + share * 1.4, milk - 0.6 + share * 10];
+      deco(kit, [[step % 2 ? 'snowStub' : 'festiveRed', strut(spot(step / 6), spot((step + 1) / 6), 0.6, 8)]]);
+    }
+    deco(kit, [['trim', cyl(midX + 1, y0 + 6, milk - 0.1, milk + 0.1, 1.6, 1.6, 14)], ['snowStub', cyl(midX + 1, y0 + 6, milk - 0.1, milk + 0.18, 1.2, 1.2, 14)]]);
+    // A pool ladder
+    for (const dy of [-1.3, 1.3]) deco(kit, [['steelStub', box(x0 - 0.7, 9 + dy - 0.2, 0.2, x0 - 0.3, 9 + dy + 0.2, rim + 1.8)], ['steelStub', box(x0 - 0.7, 9 + dy - 0.2, rim + 1.4, x0 + wall + 0.4, 9 + dy + 0.2, rim + 1.8)]]);
+    for (let z = 1.6; z < rim; z += 1.9) deco(kit, [['steelStub', box(x0 - 0.65, 7.7, z, x0 + SINK_MM, 10.3, z + 0.4)]]);
   },
+
+  ...SPECIAL_RECIPES,
 };

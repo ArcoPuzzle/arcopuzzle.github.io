@@ -94,6 +94,25 @@ export const GROUPS = {
   milk: [0xf4f1e8, KIND_DETAIL, true], // the pool of milk
   festiveRed: [0xb5342b, KIND_DETAIL, false], // ribbons, post boxes, candy, drawn only
   festiveGreen: [0x2f6b46, KIND_DETAIL, false], // wreaths and trees, drawn only
+  // Festive looks (Run FL3)
+  brick: [0xa65a42, KIND_DETAIL, true], // hearth, chimneys
+  pine: [0x2f7a4c, KIND_DETAIL, true], // fir trees and green roofs
+  candyRed: [0xc63a30, KIND_DETAIL, true], // candy stripes and red roofs
+  iceDeep: [0x8dbfdc, KIND_DETAIL, true], // darker ice trim
+  cookieDark: [0x7f4c28, KIND_DETAIL, true], // chocolate and dark gingerbread
+  biscuit: [0xbd7c40, KIND_DETAIL, true], // the cookie mountain
+  biscuitDark: [0x9a5c2c, KIND_DETAIL, true], // its darker cookies
+  cookieStub: [0x9c6236, KIND_DETAIL, false], // teddies and reindeer, drawn only
+  gold: [0xdfa52c, KIND_DETAIL, false],
+  leafGreen: [0x3f955a, KIND_DETAIL, false],
+  candyPink: [0xe07f9f, KIND_DETAIL, false],
+  candyBlue: [0x3b84b8, KIND_DETAIL, false],
+  candyYellow: [0xf0c23c, KIND_DETAIL, false],
+  candyPurple: [0x8a58a4, KIND_DETAIL, false],
+  peach: [0xecd0ae, KIND_DETAIL, false], // toy faces
+  ember: [0xe4662a, KIND_DETAIL, false], // fire
+  flame: [0xf6b542, KIND_DETAIL, false],
+  iceStub: [0xd3e9f4, KIND_DETAIL, false], // icicles, drawn only
   // Amenity life layer by category, render only
   ...Object.fromEntries(Object.entries(AMENITY_COLOURS).map(([name, colour]) => [name, [colour, KIND_DETAIL, false]])),
   // Seeded tone shifts of the same colours
