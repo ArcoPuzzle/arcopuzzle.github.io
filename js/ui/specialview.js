@@ -19,10 +19,13 @@ const NEED_CELLS = { snow: WINTER_CROSS_CELLS, nolights: EVENT_WARM_CELLS, near:
 
 // One need as words
 export function needText(need) {
-  const kind = need.kind && FESTIVE_RESIDENTS[need.kind] ? FESTIVE_RESIDENTS[need.kind].label : '';
+  const kind = need.kind && FESTIVE_RESIDENTS[need.kind] ? COPY.festiveKindRunning[need.kind] || FESTIVE_RESIDENTS[need.kind].label.toLowerCase() : '';
+  const named = !!kind && COPY.festiveKindNamed.includes(need.kind);
   const crop = need.crop && COPY.crops[need.crop] ? COPY.crops[need.crop].name : need.crop || '';
   const piece = need.fv ? COPY.festiveModuleNames[need.fv] || need.fv : '';
-  return fill(COPY.specialNeeds[need.id] || need.id, { cells: NEED_CELLS[need.id] || 0, floor: need.floor, piece, count: SPECIAL_CROWD.count, kind, crop });
+  const template = (named && COPY.specialNeeds[`${need.id}Named`]) || COPY.specialNeeds[need.id] || need.id;
+  const text = fill(template, { cells: NEED_CELLS[need.id] || 0, floor: need.floor, piece, count: SPECIAL_CROWD.count, kind, crop });
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 // The bonus a level gives, as words

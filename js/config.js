@@ -521,6 +521,7 @@ export const DAILY_NEED_SHARE_AFTER = '2026-12-15'; // Dailies dated after this 
 export const DAILY_POWER_FIX_AFTER = '2026-12-16'; // Dailies up to this date keep power passing along chains
 export const DAILY_POWER_SUM_AFTER = '2026-12-25'; // Dailies up to this date link one drawn wire per powered piece
 export const DAILY_CABLE_CLUTTER_AFTER = '2026-12-22'; // Dailies dated after this judge Cable clutter by wires nearby, not a wire on the home
+export const DAILY_NEAR_RULES_AFTER = '2026-12-27'; // Dailies dated after this use the Run FL1 rules: Cable clutter within 1 cell, glare only near level, nothing on a penthouse
 // Old floor rule (lowest floor) for the accounts in Worker setting OLD_FLOOR_ACCOUNTS
 export const OLD_FLOOR_SETTING = 'OLD_FLOOR_ACCOUNTS'; // Worker setting: player ids, comma separated
 export const OLD_FLOOR_UNTIL = '2026-12-28'; // from this Daily on, every account uses the new floor rule
@@ -545,13 +546,17 @@ export const WEATHER_TRAY = { lightsnow: ['hearth'], snowstorm: ['hearth'], cold
 export const WEATHER_ROUND = 0.25; // weather-scaled supply rounded down to this
 export const LADDER = { event: 'frostline', folder: 'frostline', index: 'ladder', spare: 5, salt: 'frostline-rung', testAccount: 0 }; // rung files under puzzles/, index file name, spare rungs past one a day, seed prefix, the test page's account
 export const LADDER_ROW = { residents: 5, hates: [1, 2], dream: 0.6, shareRow: 5, rarityWeek: 5 }; // draft: rung size (a Daily has at most 4), par share and rarity as a Saturday
+export const RUNG_RESIDENTS = [[4, 1], [5, 3], [6, 3], [7, 1.5], [8, 1]]; // draft: rung size and its weight, most rungs 5 or 6 (Run FL1)
 export const LADDER_FESTIVE_SHARE = [0.4, 1]; // draft: share of a rung's residents who are festive (at least one)
 export const SPECIAL_RUNG = { residents: 8, rerolls: 12, tries: 160, reach: 3, floors: 4, from: '2027-01-03' }; // draft: special build rungs: most residents, seeds tried, placement tries per piece, companion reach in cells, highest z tried, first day one may open
 export const SNOWFLAKE_STEPS = [[150, 3], [125, 2], [100, 1]]; // par percent and the snowflakes it pays, best first
 export const LADDER_SEED_CHANCE = 0.35; // draft: chance a rung brings a winter seed packet at par, scaled by par like a Delivery
 export const LADDER_SEED_TIERS = { 1: 0.65, 2: 0.25, 3: 0.08, 4: 0.02 }; // draft: odds of each winter seed tier: Common, Rare, Top, Legend
 export const OLD_LOW_ALL_FROM = '2026-12-25'; // from this Daily, old-rule Floor N or lower needs every floor of the home (Run M10A)
-export const CABLE_CLUTTER_CELLS = 2; // draft: Cable clutter counts wires within this many cells of the home
+export const CABLE_CLUTTER_CELLS = 1; // draft: Cable clutter counts wires within this many cells of the home (Run FL1, was 2)
+export const PENTHOUSE_TOP_FAMILIES = ['raincatcher', 'solar']; // the only families that may sit on a penthouse, every tier (Run FL1)
+export const GLARE_LEVELS = 1; // draft: glare reaches homes this many floors above or below the light, never its own column (Run FL1)
+export const CABLE_CLUTTER_OLD_CELLS = 2; // Cable clutter reach of Dailies up to DAILY_NEAR_RULES_AFTER
 export const CABLE_CLUTTER_MIN = 2; // Cable clutter triggers at this many wires nearby
 export const DAILY_GLARE_SIGHT_AFTER = '2026-12-20'; // Dailies dated after this let a solid piece screen a floodlight's glare
 export const DAILY_WHOLE_UNITS_AFTER = '2026-12-16'; // Dailies after this date show water and power in whole units
@@ -1023,7 +1028,7 @@ export const FESTIVE_PERKS = {
   toymaker: { tier: 'festive', kind: 'social', up: { serves: [1, 1, 1] }, reach: 2 }, // play amenities in range serve more
   reindeerwhisperer: { tier: 'festive', kind: 'utility', up: { stable: [1, 1, 1] }, reach: 3 }, // Reindeer stables in range work twice as well
   eggnog: { tier: 'festive', kind: 'economy', up: { rent: [1, 1, 1] } }, // Mall Santa only: pays a little extra rent
-  heartgrew: { tier: 'festive', kind: 'unique', up: { happy: [0.25, 0.25, 0.25], most: [1, 1, 1] }, reach: 2 }, // The Grinch only: happier per festive thing near him
+  heist: { tier: 'festive', kind: 'unique', up: { happy: [0.25, 0.25, 0.25], most: [1, 1, 1] }, reach: 2 }, // The Humbug only (Holiday heist): happier per festive thing near him
 }; // draft values, Common strength; festive perks never scale with rarity
 export const FESTIVE_PERK_POOL = ['carols', 'warmhands', 'hotcocoa', 'chimneysweep', 'bellringer', 'snowangel', 'icesculptor', 'giftwrapper', 'toymaker', 'reindeerwhisperer']; // festive perks a festive resident may roll
 // Perk catalogue at Common strength: tier, kind, upside ranges [low, high, step], downsides, reach in cells
@@ -1144,39 +1149,41 @@ export const FESTIVE_RESIDENTS = {
   mallsanta: { label: 'Mall Santa', rarities: ['rare'], weight: 1.5 },
   elf: { label: 'Elf', rarities: ['rare', 'landmark'], weight: 1.5 },
   nutcracker: { label: 'Nutcracker', rarities: ['landmark'], weight: 0.8 },
-  grinch: { label: 'Grinch', rarities: ['landmark'], weight: 0.5 },
+  humbug: { label: 'The Humbug', rarities: ['landmark'], weight: 0.5, unique: true },
   santa: { label: 'Santa', rarities: ['exotic'], weight: 0.1, unique: true },
 }; // draft: labels are copy; Santa is one of a kind per account
 export const FESTIVE_RARITY_WEIGHTS = { common: 1, rare: 0.4, landmark: 0.15, exotic: 1 }; // draft: odds between the rarities a category allows
 export const FESTIVE_AMENITY_POOL = ['canteen', 'foodstall', 'teahouse', 'library', 'shrine', 'bathhouse', 'playground', 'arcade']; // amenities a festive resident's wants may name
+export const LOW_PIECE_SHARE = 0.97; // a piece drawn under this share of its story height is low
 export const FROST_TAG = { residentOffer: 1, moduleDelivery: 1, cropOffer: 0.5, most: 10 }; // draft: Frost Line tag bonus while live, in percent: per housed festive resident, placed festive module, grown winter crop; most per kind
 export const FROST_EDITION_LABEL = 'Winter 26'; // first-edition stamp on this year's festive residents (copy)
-export const EVENT_WARM_CELLS = 2; // Mall Santa's cocoa want and the Grinch's hates reach, in cells
-export const GRINCH_PLAZA_CELLS = 3; // the Grinch hates a Christmas tree plaza within this many cells
+export const EVENT_WARM_CELLS = 2; // Mall Santa's cocoa want and the Humbug's hates reach, in cells
+export const HUMBUG_PLAZA_CELLS = 3; // the Humbug hates a Christmas tree plaza within this many cells
 // Festive modules (Run E1): a base family's ports and role plus a festive id (fv), its own look and these extras
 // warmth: heat radius in cells; light: outdoor light radius; glare: counts as a floodlight; power and water: own demand; amenity: the type it serves (null serves none)
+// low: drawn lower than a full story, so nothing may be placed on top (Run FL1)
 export const FESTIVE_MODULES = {
   hearth: { family: 'core', fp: '1x1', h: 1, rarity: 'common', role: 'heat', warmth: 2 },
-  stringlights: { family: 'lamppost', fp: '1x1', h: 1, rarity: 'common', role: 'decor', light: 1.5, glare: true },
-  snowfence: { family: 'panel', fp: '1x1', h: 1, rarity: 'common', role: 'decor', shelter: 1 },
-  cocoastand: { family: 'foodstall', fp: '1x1', h: 1, rarity: 'common', role: 'food' },
+  stringlights: { family: 'lamppost', fp: '1x1', h: 1, rarity: 'common', role: 'decor', light: 1.5 },
+  snowfence: { family: 'panel', fp: '1x1', h: 1, rarity: 'common', role: 'decor', shelter: 1, low: true },
+  cocoastand: { family: 'foodstall', fp: '1x1', h: 1, rarity: 'common', role: 'food', low: true },
   chimneystack: { family: 'chimney', fp: '1x1', h: 2, rarity: 'common', role: 'heat', warmth: 3 },
   igloo: { family: 'housing', fp: '1x1', h: 1, rarity: 'rare', role: 'housing' },
   gingerbreadhouse: { family: 'housing', fp: '1x2', h: 1, rarity: 'rare', role: 'housing' },
   elfbunkhouse: { family: 'shacks', fp: '1x2', h: 1, rarity: 'rare', role: 'housing' },
   icerink: { family: 'playground', fp: '1x2', h: 1, rarity: 'rare', role: 'play', light: 2, glare: true },
-  postoffice: { family: 'courier', fp: '1x2', h: 1, rarity: 'rare', role: 'amenity', tags: 1 },
+  postoffice: { family: 'courier', fp: '1x2', h: 1, rarity: 'rare', role: 'amenity', tags: 1, low: true },
   boilerroom: { family: 'cooling', fp: '1x1', h: 2, rarity: 'rare', role: 'heat', warmth: 4 },
-  reindeerstable: { family: 'gym', fp: '2x2', h: 1, rarity: 'landmark', role: 'visit', happy: 0.25, reach: 3 },
+  reindeerstable: { family: 'gym', fp: '2x2', h: 1, rarity: 'landmark', role: 'visit', happy: 0.25, reach: 3, low: true },
   toyassembly: { family: 'tankfarm', fp: '1x2', h: 1, rarity: 'landmark', role: 'industry' },
   treeplaza: { family: 'terrace', fp: '2x2', h: 1, rarity: 'landmark', role: 'plaza', happy: 0.5, reach: 3, light: 2.5, glare: true },
-  cookies: { family: 'barber', fp: '1x1', h: 1, rarity: 'common', role: 'daily', power: 0.5, amenity: null, daily: true },
-  milk: { family: 'foodstall', fp: '1x1', h: 1, rarity: 'common', role: 'daily', water: 0.5, amenity: null, daily: true },
+  cookies: { family: 'barber', fp: '1x1', h: 1, rarity: 'common', role: 'daily', power: 0.5, amenity: null, daily: true, low: true },
+  milk: { family: 'foodstall', fp: '1x1', h: 1, rarity: 'common', role: 'daily', water: 0.5, amenity: null, daily: true, low: true },
   // Special modules (Run E3): signed like residents, never in a Delivery roll; levels in FROST_SPECIALS
-  toystore: { family: 'shop', fp: '1x2', h: 1, rarity: 'rare', role: 'special', special: true, power: 0.5 },
+  toystore: { family: 'shop', fp: '1x2', h: 1, rarity: 'rare', role: 'special', special: true, power: 0.5, low: true },
   snowglobe: { family: 'terrace', fp: '1x1', h: 1, rarity: 'rare', role: 'special', special: true },
   candycane: { family: 'farm', fp: '1x2', h: 1, rarity: 'rare', role: 'special', special: true, water: 0.25 },
-  grinchcave: { family: 'housing', fp: '1x2', h: 1, rarity: 'landmark', role: 'special', special: true, capacity: 1 },
+  humbugcave: { family: 'housing', fp: '1x2', h: 1, rarity: 'landmark', role: 'special', special: true, capacity: 1 },
   skilodge: { family: 'hall', fp: '1x2', h: 2, rarity: 'landmark', role: 'special', special: true },
   nutcracker: { family: 'housing', fp: '2x2', h: 1, rarity: 'landmark', role: 'special', special: true, capacity: 1, power: 0.5 },
   gingerbreadmansion: { family: 'housing', fp: '2x2', h: 1, rarity: 'landmark', role: 'special', special: true },
@@ -1194,7 +1201,7 @@ export const FROST_SPECIALS = {
   toystore: { serves: 'leisure', running: [{ id: 'power' }, { id: 'lit' }], full: [{ id: 'near', fv: 'toyassembly' }], kit: { fv: 'toyassembly' } },
   snowglobe: { serves: 'lookout', running: [{ id: 'lit' }], full: [{ id: 'snow' }], kit: { fv: 'snowfence' } },
   candycane: { serves: 'park', running: [{ id: 'water' }], full: [{ id: 'grows', crop: 'candycane' }], kit: { seed: 'candycane' } },
-  grinchcave: { serves: 'lookout', running: [{ id: 'edge' }, { id: 'nolights' }], full: [{ id: 'inside', kind: 'grinch' }], kit: { fv: 'snowfence' } },
+  humbugcave: { serves: 'lookout', running: [{ id: 'edge' }, { id: 'nolights' }], full: [{ id: 'inside', kind: 'humbug' }], kit: { fv: 'snowfence' } },
   skilodge: { serves: 'social', running: [{ id: 'floor', floor: 4 }, { id: 'near', fv: 'hearth' }], full: [{ id: 'snow' }, { id: 'near', fv: 'icerink' }], kit: { fv: 'icerink' } },
   nutcracker: { serves: 'leisure', running: [{ id: 'power' }, { id: 'crowd' }], full: [{ id: 'inside', kind: 'nutcracker' }], kit: { fv: 'hearth' } },
   gingerbreadmansion: { serves: 'social', running: [{ id: 'near', fv: 'hearth' }], full: [{ id: 'planted', crop: 'candycane' }, { id: 'planted', crop: 'gingerbreadroot' }, { id: 'inside', kind: 'gingerbread' }], kit: { seed: 'gingerbreadroot' } },
@@ -1212,9 +1219,9 @@ export const SPECIAL_BONUS = {
 export const SPECIAL_SIGN = { placed: 0, running: 0.05, full: 0.1 }; // draft: signing chance a special adds by its level, where a resident adds happiness
 // Frost Line Exchange (Run E4): every snowflake price in one table; the lines are listed in js/core/exchange.js
 export const EXCHANGE_PRICES = {
-  snowmachine: 45, // the headline line
+  snowmachine: 40, // the headline line (Run FL1, was 45)
   special: { rare: 20, landmark: 30 }, // special modules by rarity
-  workshop: 90, // Santa's Workshop
+  workshop: 60, // Santa's Workshop (Run FL1, was 90)
   companion: { common: 6, rare: 10, landmark: 15 }, // festive modules a special needs or brings, by rarity
   companionSeed: 12, // a seed packet a special needs: candy cane, gingerbread root
   festive: { common: 3, rare: 6, landmark: 10 }, // other festive modules by rarity
@@ -1399,7 +1406,7 @@ export const SERVICE_NEEDS = {
 
 // Release
 export const ARCH_TRIES = { unit: [0, 0, 0], block: [2, 3, 4], mega: [1, 1, 2] }; // draft: arches the generator adds across gaps, by scale and density
-export const VERSION = "0.4.63"; // shown on the title stamp and the profile menu
+export const VERSION = "0.4.64"; // shown on the title stamp and the profile menu
 export const FEEDBACK_URL = ''; // feedback form address for the About sheet; empty shows a placeholder (Ken to fill in)
 export const SITE_URL = 'https://kenchollacoop2005.github.io/Arco/'; // public address; share tags in index.html follow it (tools/site-address.js)
 export const PHONE_SHORT_SIDE_MAX = 760; // touch screens this short or shorter get the phone card

@@ -56,6 +56,7 @@ export const COPY = {
   tabPuzzle: 'Puzzle',
   tabCollection: 'Collection',
   tabDrawing: 'Drawing',
+  tabFrost: 'Frost Line', // draft (Run FL1): top bar tab while the event is open
   tabArcology: 'Arcology',
   viewMenu: 'View',
   profile: 'Profile',
@@ -249,6 +250,8 @@ export const COPY = {
   yes: 'Yes',
   no: 'No',
   ruleCarries: 'Carries modules above',
+  warmthLine: 'Gives warmth within {cells} {cells|cell|cells}', // draft (Run FL1)
+  ruleCarriesPenthouse: 'Only rain catchers and solar panels', // draft (Run FL1)
   ruleGround: 'Ground only',
   ruleSpans: 'Spans a gap',
   ruleRails: 'Rails on its sides',
@@ -701,8 +704,14 @@ export const COPY = {
   specialNeeds: {
     power: 'Power', water: 'Water', lit: 'A light reaches it', warm: 'Warmth from a heat source', cold: 'No heat source in range', snow: 'Snow within {cells} cells',
     edge: 'On the plinth edge', nolights: 'No festive lights within {cells} cells', floor: 'Floor {floor} or higher', near: '{piece} within {cells} cells',
-    crowd: '{count} residents living within {cells} cells', inside: 'A {kind} living inside', kind: 'A {kind} living in it or within {cells} cells', grows: '{crop} growing in it', planted: '{crop} growing within {cells} cells',
+    crowd: '{count} residents living within {cells} cells', inside: 'A {kind} living inside', kind: 'A {kind} living in it or within {cells} cells',
+    insideNamed: '{kind} living inside', kindNamed: '{kind} living in it or within {cells} cells', grows: '{crop} growing in it', planted: '{crop} growing within {cells} cells',
   }, // draft
+  // A festive kind in running text; named ones take no article (Run FL1)
+  festiveKindRunning: { snowman: 'snowman', gingerbread: 'gingerbread', caroler: 'caroler', skater: 'skater', mallsanta: 'mall Santa', elf: 'elf', nutcracker: 'nutcracker', humbug: 'the Humbug', santa: 'Santa' }, // draft
+  festiveKindNamed: ['humbug', 'santa'], // kinds with a proper name
+  // A line under a festive resident's ID card fields, for kinds that have one (Run FL1)
+  festiveKindNotes: { humbug: 'Insists he has never stolen a holiday in his life. Keep an eye on your string lights.' }, // draft
   specialMet: 'Met', // draft
   specialMissing: 'Missing', // draft
   boardTitle: "Today's board",
@@ -822,7 +831,7 @@ export const COPY = {
   arcologyHelpSkinDrawer: 'Skins', // draft
   arcologyBricks: '{count} Bricks',
   // Frost Line festive module names (Run E1, draft)
-  festiveModuleNames: { hearth: 'Hearth', stringlights: 'String lights', snowfence: 'Snow fence', cocoastand: 'Hot cocoa stand', chimneystack: 'Chimney stack', igloo: 'Igloo', gingerbreadhouse: 'Gingerbread house', elfbunkhouse: 'Elf bunkhouse', icerink: 'Ice rink', postoffice: 'Post office', boilerroom: 'Boiler room', reindeerstable: 'Reindeer stable', toyassembly: 'Toy assembly line', treeplaza: 'Christmas tree plaza', cookies: 'Mountain of Cookies', milk: 'Pool of Milk', toystore: 'Tinker & Tock Toys', snowglobe: 'Snow globe pavilion', candycane: 'Candy cane grove', grinchcave: "Grinch's Cave", skilodge: 'Ski lodge', nutcracker: 'Nutcracker theatre', gingerbreadmansion: 'Gingerbread Mansion', icepalace: 'Ice Palace', toyfactory: 'Toy Factory', workshop: "Santa's Workshop", snowmachine: 'Snow machine' },
+  festiveModuleNames: { hearth: 'Hearth', stringlights: 'String lights', snowfence: 'Snow fence', cocoastand: 'Hot cocoa stand', chimneystack: 'Chimney stack', igloo: 'Igloo', gingerbreadhouse: 'Gingerbread house', elfbunkhouse: 'Elf bunkhouse', icerink: 'Ice rink', postoffice: 'Post office', boilerroom: 'Boiler room', reindeerstable: 'Reindeer stable', toyassembly: 'Toy assembly line', treeplaza: 'Christmas tree plaza', cookies: 'Mountain of Cookies', milk: 'Pool of Milk', toystore: 'Tinker & Tock Toys', snowglobe: 'Snow globe pavilion', candycane: 'Candy cane grove', humbugcave: "The Humbug's Cave", skilodge: 'Ski lodge', nutcracker: 'Nutcracker theatre', gingerbreadmansion: 'Gingerbread Mansion', icepalace: 'Ice Palace', toyfactory: 'Toy Factory', workshop: "Santa's Workshop", snowmachine: 'Snow machine' },
   arcologyBasicNames: { home: 'Home', studio: 'Studio', farm: 'Planter', plot: 'Farm plot', hydro: 'Scrappy hydroponic', hydrofull: 'Hydroponic', block: 'Block', slab: 'Slab', stair: 'Stair', pump: 'Pump', relay: 'Relay', power: 'Generator room', water: 'Water main', scrapsolar: 'Scrappy solar panel', scrapwater: 'Scrappy water catcher', solararray: 'Solar array', cistern: 'Rain cistern', scraplamp: 'Scrappy lamp',
     bridge1: 'Bridge, 1 cell', bridge2: 'Bridge, 2 cells', bridge3: 'Bridge, 3 cells', arch1: 'Arch, 1 cell', arch2: 'Arch, 2 cells', arch3: 'Arch, 3 cells', steps: 'Stairs', fins: 'Concrete fins', curve: 'Curved support', brise: 'Brise-soleil', panel: 'Textured panel', pilotis: 'Pilotis',
     pergola: 'Pergola', trellis: 'Trellis fin', gardenstairs: 'Garden stairs' },
@@ -1330,7 +1339,7 @@ export const COPY = {
     'hate:stairs': 'The only way from the home down to the plinth uses stairs.',
     'hate:walk': 'The walk from the home down to the plinth takes more than {steps} {steps|step|steps}.',
     'hate:dark': 'No powered outdoor light reaches the centre of any of the home\'s cells, measured in a straight line from the lamp.',
-    'hate:glare': 'A powered floodlight with a clear line of sight to one of the home\'s cells, within {floodCells} {floodCells|cell|cells}. Another piece in between blocks the glare.',
+    'hate:glare': 'A powered floodlight with a clear line of sight to the home, within {floodCells} {floodCells|cell|cells} and {glareLevels} {glareLevels|floor|floors} up or down, never straight above or below. A piece in between blocks it.',
     'hate:cables': 'Dislikes more than one cable nearby (within {cableCells} {cableCells|cell|cells}). Water pipes do not count.',
     'hate:crowding': 'More than {homes} {homes|home|homes} touch this one, on any side, above or below, lived in or not.',
     'hate:view': 'No side wall of the home looks straight out over {outward} free {outward|cell|cells}.',
@@ -1598,8 +1607,9 @@ export const COPY = {
   editionTip: 'First edition: found during the first Frost Line.',
   frostTag: 'Frost Line', // the tag on festive residents, modules and crops
   // Frost Line shelf and desk (Run E1, draft)
-  titleFrost: 'Frost Line', // main menu entry, only while the event is open
+  titleFrost: 'Frost Line', // main menu entry while the event is open
   titleFrostNote: 'WINTER 26',
+  titleEvents: 'Events', // draft (Run FL1): the same entry when no event is open
   frostShelfTitle: 'The shelf',
   frostFileOpen: 'Open the Frost Line file',
   frostFileName: 'The Frost Line',
@@ -1625,7 +1635,8 @@ export const COPY = {
   ladderIntroLine: 'FROST LINE LADDER · {residents} RESIDENTS',
   ladderFirstNote: 'Rung climbed.',
   ladderReplayNote: 'Replay saved. Your best on this rung is {points} pts ({percent}% of par). Rewards come once per rung.',
-  ladderTestSaved: 'Test page: nothing was saved.',
+  testRewardsNote: 'Test page: sample rewards, nothing was saved. Sample seed packet: {crop}.', // draft (Run FL1)
+  testRewardsDelivery: 'Test page: a sample Delivery has nothing inside.', // draft (Run FL1)
   ladderSeedNote: 'There was a seed packet clipped to the rung: {crop}. It is in your seed tin.',
   ladderRefused: 'The rung could not be saved.',
   ladderLockedNow: 'This rung is not open for you yet.',
@@ -1708,7 +1719,7 @@ export const COPY = {
   moduleTestShelf: 'Open the Frost Line shelf',
   frostTagLive: 'Frost Line: a small bonus while the event runs',
   frostTagDormant: 'Frost Line, returns next winter',
-  idTag: 'Tag',
+  frostStamp: '\u2744\uFE0E',
   // Perks (0.4, Run F4a): all draft
   perkTitle: 'Perks',
   perkNameOf: {
@@ -1723,7 +1734,7 @@ export const COPY = {
     preference: 'Housing preference',
     carols: 'Carols', warmhands: 'Warm hands', hotcocoa: 'Hot cocoa', chimneysweep: 'Chimney sweep', bellringer: 'Bell ringer', snowangel: 'Snow angel',
     icesculptor: 'Ice sculptor', giftwrapper: 'Gift wrapper', toymaker: 'Toymaker', reindeerwhisperer: 'Reindeer whisperer', eggnog: 'Smells of eggnog',
-    heartgrew: 'Heart grew three sizes',
+    heist: 'Holiday heist',
   },
   perkUp: {
     plumber: '+{head} head on pumps within 3 cells.', electrician: 'Relays touching their home reach +{reach} {reach|cell|cells} further.',
@@ -1755,7 +1766,7 @@ export const COPY = {
     bellringer: 'Their own rent +{perResident} {perResident|Brick|Bricks} for each resident next door.', snowangel: 'Happier (+{happy}) with nothing built above.',
     icesculptor: 'Structural pieces within 2 cells count twice for a Mason.', giftwrapper: '+{tags} gift {tags|tag|tags} (when gifts arrive).',
     toymaker: 'Counts as a play amenity for the nearest neighbour within 2 cells.', reindeerwhisperer: 'Reindeer stables within 3 cells lift residents twice as much.',
-    eggnog: 'Pays +{rent} {rent|Brick|Bricks} of rent.', heartgrew: 'Happier (+{happy}) for each festive piece or festive resident within 2 cells, at most +{most}.',
+    eggnog: 'Pays +{rent} {rent|Brick|Bricks} of rent.', heist: 'Eyes up every festive piece and festive resident within 2 cells: +{happy} happiness for each, at most +{most}.',
   },
   perkDown: {
     nightshift: 'Neighbours within 1 cell are less happy.', recluse: 'Hates any resident within 2 cells.', greenthumb: 'Their home needs +1 water.',

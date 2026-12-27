@@ -177,7 +177,8 @@ export function createFarm(hooks = {}) {
         }
       }
     }
-    const facts = plotFacts(plots, flows && flows.services);
+    // Every module, as the Worker reads it: warmth, string lights, snow and cover come from the whole plan
+    const facts = plotFacts(modules, flows && flows.services);
     const found = foundSet();
     const slotAt = (pid, index) => (gardens.get(pid) || { plot: [] }).plot[index] || null;
     const grownBy = (slot, pid) => growthOf(slot, time, (gardens.get(pid) || {}).pa ?? null) >= 1;
@@ -267,7 +268,7 @@ export function createFarm(hooks = {}) {
     conditions: () => [...conditions],
     // A condition is discovered once it is active on any plot; true when one is new
     noteConditions(modules, flows = null) {
-      const seen = withActive(conditions, plotFacts(modules.filter((instance) => isPlot(instance) && instance.pid !== undefined), flows && flows.services));
+      const seen = withActive(conditions, plotFacts(modules, flows && flows.services));
       if (seen === conditions) return false;
       conditions = seen;
       changed();

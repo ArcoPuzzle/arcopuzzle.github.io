@@ -10,6 +10,7 @@ import { normalizeVariant } from '../js/core/catalog.js';
 import { festiveDelivery } from '../js/core/festivedaily.js';
 import { makeRng } from '../js/core/rng.js';
 import { cropsView, gardenCheck } from '../server/src/farming.js';
+import { createFarm } from '../js/ui/farm.js';
 
 const DAY = 86400000;
 const NOW = 1_800_000_000_000;
@@ -74,6 +75,29 @@ test('winter crosses need their conditions: warmth, string lights, snow', () => 
   assert.ok(facts()[0].snow);
   slots[around[1].index] = grown('wheat');
   assert.equal(matchAt(facts(), facts()[0], 4, slotAt, grownBy), null, 'holly and wheat cross into nothing');
+});
+
+test('the browser farm tick counts warmth, string lights and snow from the whole plan, like the Worker', () => {
+  const { modules, plot } = onePlot();
+  const probe = createFarm();
+  probe.load(modules, [{ pid: 1, plot: [] }]);
+  const around = neighboursOf(plotFacts(modules), plotFacts(modules)[0], 4);
+  const long = Date.now() - 10 * DAY;
+  const slots = Array(9).fill(null);
+  slots[around[0].index] = { c: 'holly', t: long };
+  slots[around[1].index] = { c: 'holly', t: long };
+  slots[around[2].index] = { c: 'snowdrop', t: long };
+  const tickWith = (extra) => {
+    const farm = createFarm();
+    const all = [...modules, ...extra];
+    farm.load(all, [{ pid: 1, plot: slots }]);
+    farm.tick(all, null);
+    return farm.gardens.get(1).plot[4];
+  };
+  assert.equal(tickWith([]), null, 'no warmth, no poinsettia');
+  const warm = tickWith([festiveAt('hearth', PIECE_ID_BASE + 50, plot.x + 1, plot.y + 1)]);
+  assert.equal(warm && warm.c, 'poinsettia', 'a hearth beside the plot warms the cross');
+  assert.equal(warm.q, 1);
 });
 
 test('seed packets: some festive Deliveries bring a common winter seed; a found winter seed is plantable and unlocks no plot', () => {

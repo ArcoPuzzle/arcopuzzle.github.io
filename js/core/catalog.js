@@ -216,8 +216,10 @@ const SERVICE_FAMILIES = new Set([
 // Families that may carry a pass-through: no service role of their own
 export const PASS_FAMILIES = FAMILY_IDS.filter((id) => !SERVICE_FAMILIES.has(id) && !FAMILIES[id].disabled && id !== ARCH_FAMILY); // an arch carries no lines
 
+// A family top that carries; a festive piece drawn lower than a full story carries nothing (Run FL1)
+const familyCarries = (instance) => FAMILIES[instance.family].stack && !instance.roof;
 export function canSupport(instance) {
-  return FAMILIES[instance.family].stack && !instance.roof;
+  return familyCarries(instance) && !(festiveModule(instance.fv) || {}).low;
 }
 
 // Local side type after rotation
@@ -249,7 +251,7 @@ export function defaultPlacement(instance) {
   const family = FAMILIES[instance.family];
   if (family.spanning) return 'Spanning';
   if (family.ground) return 'Base';
-  if (!canSupport(instance)) return 'Cap';
+  if (!familyCarries(instance)) return 'Cap';
   if ((instance.mask & 15) === 0) return 'Interior';
   return 'Facade';
 }

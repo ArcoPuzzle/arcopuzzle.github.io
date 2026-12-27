@@ -11,6 +11,7 @@ const ROUND = 16; // facets of round parts
 const PIER_MM = 13; // the string lights' junction pier, where power comes in
 const COURSE_MM = 3.2; // height of one snow block course
 const GROOVE_MM = 0.35; // depth and height of a course groove
+const AWNING_MM = 2.5; // the cocoa stand's awning reach past its hatch wall
 
 // The body inside the side clear
 const inner = (kit) => [kit.clear, kit.clear, kit.W - kit.clear, kit.D - kit.clear];
@@ -54,13 +55,13 @@ function bulbRun(kit, from, to) {
 }
 
 export const FESTIVE_RECIPES = {
-  // Hearth: a squat concrete chimney breast with a deep arched firebox and logs glowing inside
+  // Hearth: a squat concrete chimney breast with a deep arched firebox and logs glowing inside; the roof sits square on the walls
   hearth(kit) {
     const [x0, y0, x1, y1] = inner(kit);
     const midX = (x0 + x1) / 2;
     kit.add('concrete', box(x0, y0, 0, x1, y1, kit.H * 0.62));
-    kit.add('concrete', pyramid(midX, (y0 + y1) / 2 + 2, kit.H * 0.62, kit.H * 0.8, (x1 - x0) / 2, (x1 - x0) / 4));
-    kit.add('concrete', box(midX - 3.5, (y0 + y1) / 2 - 1.5, kit.H * 0.78, midX + 3.5, (y0 + y1) / 2 + 5.5, kit.H - SNOW_CAP_MM));
+    kit.add('concrete', pyramid(midX, (y0 + y1) / 2, kit.H * 0.62, kit.H * 0.8, (x1 - x0) / 2, (x1 - x0) / 4));
+    kit.add('concrete', box(midX - 3.5, (y0 + y1) / 2 - 1.5, kit.H * 0.62, midX + 3.5, (y0 + y1) / 2 + 5.5, kit.H - SNOW_CAP_MM));
     kit.cut(box(midX - 6, y0 - 1, CURB_MM + 1.5, midX + 6, y0 + 7, CURB_MM + 9));
     kit.cut(prismY([[midX - 6, CURB_MM + 9 - SINK_MM], [midX + 6, CURB_MM + 9 - SINK_MM], [midX, CURB_MM + 13]], y0 - 1, y0 + 7));
     kit.add('soot', box(midX - 6, y0 + 6.5, CURB_MM + 1.5, midX + 6, y0 + 7.2, CURB_MM + 12));
@@ -98,16 +99,17 @@ export const FESTIVE_RECIPES = {
     kit.add('snow', prismX([[y0, 0], [midY - 0.4, 0], [midY - 0.4, kit.H * 0.28], [y0 + 3, CURB_MM]], x0, x1));
   },
 
-  // Hot cocoa stand: a concrete kiosk with a serving hatch, a striped awning and a mug on the roof
+  // Hot cocoa stand: a concrete kiosk with a serving hatch, a striped awning and a mug on the roof; the awning stays inside the footprint
   cocoastand(kit) {
-    const [x0, y0, x1, y1] = inner(kit);
+    const [x0, edge, x1, y1] = inner(kit);
+    const y0 = edge + AWNING_MM;
     const midX = (x0 + x1) / 2;
     kit.add('concrete', box(x0, y0, 0, x1, y1, kit.H * 0.7));
     kit.cut(box(x0 + 2.5, y0 - 1, kit.H * 0.3, x1 - 2.5, y0 + 4, kit.H * 0.55));
     kit.add('concrete', box(x0 + 1.5, y0 - 0.5, kit.H * 0.28, x1 - 1.5, y0 + 4, kit.H * 0.3));
     for (let stripe = 0; stripe < 6; stripe++) {
       const sx = x0 + ((x1 - x0) / 6) * stripe;
-      kit.add(stripe % 2 ? 'festiveRed' : 'trim', prismX([[y0 - 2.5, kit.H * 0.6], [y0 + 2, kit.H * 0.68], [y0 + 2, kit.H * 0.7], [y0 - 2.5, kit.H * 0.62]], sx, sx + (x1 - x0) / 6));
+      kit.add(stripe % 2 ? 'festiveRed' : 'trim', prismX([[edge, kit.H * 0.6], [y0 + 2, kit.H * 0.68], [y0 + 2, kit.H * 0.7], [edge, kit.H * 0.62]], sx, sx + (x1 - x0) / 6));
     }
     kit.add('cookie', cyl(midX, (y0 + y1) / 2, kit.H * 0.7 - SINK_MM, kit.H * 0.92, 3.4, 3.2, ROUND));
     kit.add('milk', cyl(midX, (y0 + y1) / 2, kit.H * 0.9, kit.H * 0.93, 2.8, 2.8, ROUND));
@@ -357,8 +359,8 @@ export const FESTIVE_RECIPES = {
     }
   },
 
-  // Grinch's Cave: a craggy concrete hill with a dark arched mouth, two odd yellow eyes inside and snow on top
-  grinchcave(kit) {
+  // The Humbug's Cave: a craggy concrete hill with a dark arched mouth, two odd yellow eyes inside and snow on top
+  humbugcave(kit) {
     const [x0, y0, x1, y1] = inner(kit);
     const long = x1 - x0 >= y1 - y0;
     const midX = (x0 + x1) / 2;

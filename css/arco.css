@@ -156,6 +156,9 @@ body[data-time='night']:not([data-mode='drawing']) .stage {
 .tabs button.is-locked { color: var(--ink-soft); text-decoration: line-through dotted var(--hairline); }
 .tabs .tab-lock { margin-left: 5px; vertical-align: -1px; stroke: currentColor; } /* the title screen's padlock */
 .tabs button:hover { color: var(--ink); }
+/* Frost Line tab in the event colour, only while it runs */
+.tabs button.tab-event { color: #3d6f99; }
+.tabs button.tab-event:hover { color: #24435e; border-bottom-color: #3d6f99; }
 
 /* Side columns: clear holders for stacked floating boxes */
 .column {
@@ -944,6 +947,8 @@ body[data-mode='arcology'] .column-right > *, body[data-mode='arcology'] .column
 .rid-stamp-centre { fill: currentColor; font: 800 15px var(--font-wordmark); letter-spacing: 0.1em; text-transform: uppercase; }
 .rid-side { display: grid; gap: 8px; align-content: start; min-width: 0; }
 .rid-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 12px; margin: 0; }
+/* A festive kind's own line on the ID card (Run FL1) */
+.rid-note { margin: 0; font: 12px/1.35 var(--font-mono); color: var(--ink-soft); }
 .rid-field { min-width: 0; }
 .rid-field dd { margin: 0; font: 12px/1.3 var(--font-mono); overflow-wrap: anywhere; }
 .rid-name { grid-column: 1 / -1; }
@@ -1107,6 +1112,7 @@ body[data-mode='arcology'] :is(#buildReturn, #duplicateModule, #saveModule) { di
 .puzzle-intro-title { font: 800 22px/1 var(--font-wordmark); letter-spacing: 0.04em; text-transform: uppercase; }
 .puzzle-intro-line { font: 12px/1.4 var(--font-mono); color: var(--ink-soft); }
 .puzzle-intro-note { margin: 4px 0 0; font-size: 12px; color: var(--ink-soft); }
+.puzzle-intro-card { margin: 6px 0 0; padding: 6px 0 0 16px; border-top: 1px solid var(--hairline); font-size: 12px; line-height: 1.4; }
 .puzzle-intro-description { overflow: hidden; margin-top: 4px; font-size: 12px; white-space: nowrap; text-overflow: ellipsis; }
 .puzzle-week { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--ink-soft); }
 .puzzle-week[hidden] { display: none; }
@@ -1216,6 +1222,9 @@ body[data-mode='arcology'] :is(#buildReturn, #duplicateModule, #saveModule) { di
 .results-unused { display: flex; justify-content: space-between; font-size: 12px; }
 .results-frost { margin: 6px 0 0; font-size: 12px; color: #3d6f99; }
 /* Par view: the breakdown only */
+/* Results buttons: Share across, then Copy result and Show par side by side */
+.results-actions { grid-template-columns: 1fr 1fr; }
+.results-actions #resultsShareButton { grid-column: 1 / -1; }
 .results-share { margin: 0; padding: 10px 12px; background: var(--field-bg); border: 1px solid var(--hairline); font: 15px/1.5 var(--font-mono); white-space: pre-wrap; user-select: all; }
 .results .status:empty { display: none; }
 
@@ -1513,6 +1522,24 @@ body.has-reveal > :not(.reveal-page):not(.toast):not(.debug-page):not(.reveal-co
   cursor: help;
 }
 .rid-edition:focus-visible { outline: 2px solid var(--ink); }
+.rid-frost {
+  position: absolute;
+  top: 6px;
+  right: -6px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid #2f6fa8;
+  border-radius: 50%;
+  background: color-mix(in srgb, #2f6fa8 10%, #fff);
+  color: #2f6fa8;
+  font: 600 13px/1 var(--font-wordmark);
+  transform: rotate(-8deg);
+  cursor: help;
+}
+.rid-frost:focus-visible { outline: 2px solid var(--ink); }
 
 /* Arcology: command panel, status on the bar, breakdown, tray tabs, skins */
 .arcology-panel > .drawer-body { display: grid; gap: 10px; padding: 12px 14px 14px; }
@@ -1609,6 +1636,9 @@ body.has-reveal > :not(.reveal-page):not(.toast):not(.debug-page):not(.reveal-co
 .arcology-breakdown p { margin: 0; font-size: 12px; color: var(--ink-soft); }
 .build-panel .seg.arcology-only { margin-bottom: 8px; }
 .card-note { justify-self: start; font: 12px var(--font-mono); color: var(--ink-soft); }
+/* A heat source's warmth reach on its card (Run FL1) */
+.card-warmth { justify-self: start; font: 12px var(--font-mono); color: var(--ink-soft); }
+.inspector-warmth { cursor: default; }
 .card-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; justify-self: start; font: 12px/1.3 var(--font-mono); color: var(--ink); } /* owned piece: category, capacity, function */
 .card-cat { padding: 0 4px; background: var(--chip-colour, var(--ink)); color: var(--paper); text-transform: uppercase; letter-spacing: 0.08em; }
 .card-cat[data-category='services'] { color: var(--ink); }
