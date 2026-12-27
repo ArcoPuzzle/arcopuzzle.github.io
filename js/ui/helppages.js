@@ -51,7 +51,7 @@ export const HELP_PAGES = [
       ] },
       { id: 'controls', heading: 'Moving around', text: [
         'Drag to turn the camera, scroll to zoom and right drag to pan. Click a piece to inspect it. R turns the piece you are placing, and Esc stops placing.',
-        'The controls in the bottom right undo, redo, zoom and reset the view. Double click empty space to reset the view too.',
+        'The Controls list in the bottom right shows every key and mouse action. Undo is Ctrl Z and redo is Ctrl Y, and Settings can add on-screen Undo, Redo, zoom and Reset view buttons. Double click empty space to reset the view.',
       ] },
     ],
   },

@@ -95,7 +95,7 @@ import { setupScoreTab } from './ui/scoretab.js';
 import { setupResults } from './ui/results.js';
 import { createPuzzleStore } from './core/puzzlestore.js';
 import { easternDate } from './core/daily.js';
-import { layoutOf } from './core/puzzleplay.js';
+import { layoutOf, asksBeforeSubmit } from './core/puzzleplay.js';
 import { oldPowerFor, oneFeedFor } from './core/puzzle.js';
 import { unitScaleFor, NO_SCALE } from './core/units.js';
 import { residentExtras, floorRuleOn, FLOOR_RULES } from './core/residents.js';
@@ -1139,10 +1139,10 @@ query('#physicsToggle').addEventListener('change', refreshParticles);
 toggles.watch('effects', refreshParticles);
 view.onFrame(() => particles.moving());
 // Ladder weather particles: the rung's card, its own setting, never in Drawing or with reduced motion (Run E2)
+let snowShown = false; // last snow state, kept while the flows are worked out again
 const weather = createWeather(view, toggles.light, query('#weatherShade'));
 bindToggle(toggles, query('#weatherToggle'), { id: 'weather', on: true, lightOn: true, remember: true, apply: () => refreshWeather() });
 // A placed Snow machine (Run E4): snow on the plinth and every top, and a gentle snowfall under the same setting
-let snowShown = false; // last snow state, kept while the flows are worked out again
 function refreshWeather() {
   const services = app.analysis && app.analysis.flows ? app.analysis.flows.services : null;
   if (app.structure && services) snowShown = snowyLayout(app.structure.modules, machinesOn(app.structure.modules, services));
@@ -1436,9 +1436,15 @@ const reportFeedback = () => openFeedback(api, { tab: feedbackTab() });
 const account = setupAccount(api, { button: query('#profileButton'), panel: query('#accountPanel'), feedback: reportFeedback });
 // First Daily result: a once-per-account note on signing residents
 const firstDaily = createFirstDaily(api, deviceStore, () => (accountDailies ? accountDailies.stats.played : null));
-const board = setupBoard(api, { section: query('#resultsBoard'), openProfile: (tab) => account.open(tab), onPosted: () => loadAccountDailies(), onReward: (reward, game) => {
+// The explainer waits for the fresh count: a submit clears it, and the reward arrives before it is read again
+let firstDailyAsk = false;
+const board = setupBoard(api, { section: query('#resultsBoard'), openProfile: (tab) => account.open(tab), onPosted: async () => {
+  await loadAccountDailies();
+  if (firstDailyAsk) firstDaily.maybeShow();
+  firstDailyAsk = false;
+}, onReward: (reward, game) => {
   results.showReward(reward, game);
-  firstDaily.maybeShow();
+  firstDailyAsk = true;
 }, submission: (puzzle, layout) => scorer.call({ kind: 'submission', puzzle, layout }) });
 ownedArchive = setupOwnedArchive(app, { api, archive, showroom, moduleView: modules, hooks: { leaveResident: () => residentArchive.leave(), changed: () => residentArchive.refresh(), openApplication: (reward) => openTenancy(reward), reducedMotion: () => reducedMotion, goArcology: () => setMode('arcology'), received: () => arcology.ownedChanged() } });
 // Arcology tab: its own world in the puzzle machinery; the starter is laid out in the puzzle worker
@@ -1707,7 +1713,7 @@ function refreshComplete() {
 app.modeListeners.push(refreshComplete);
 accountListeners.push(refreshComplete);
 for (const input of document.querySelectorAll('input[name="puzzleKind"]')) input.addEventListener('change', refreshComplete);
-puzzle.submit.addEventListener('click', () => {
+puzzle.submit.addEventListener('click', async () => {
   const report = residents.report();
   // The tutorial's Check scores for its step and records nothing
   if (app.tutorial) {
@@ -1715,6 +1721,8 @@ puzzle.submit.addEventListener('click', () => {
     return;
   }
   if (!app.game || !report || !report.valid || report.puzzle !== app.puzzle) return;
+  if (asksBeforeSubmit(app.game, report.score.percent, dailyDone()) && !(await confirmAt(puzzle.submit, COPY.confirmLowSubmit.replace('{percent}', String(report.score.percent)), COPY.confirmLowSubmitOk))) return;
+  if (!app.game || report.puzzle !== app.puzzle) return;
   residentPanel.cancel();
   const game = app.game;
   if (game.kind === LADDER_WORLD) {

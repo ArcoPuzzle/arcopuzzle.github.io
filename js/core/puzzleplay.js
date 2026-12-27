@@ -1,5 +1,5 @@
 import { joinOf } from './mainjoin.js';
-import { PIECE_ID_BASE } from '../config.js';
+import { PIECE_ID_BASE, SUBMIT_CHECK_PERCENT } from '../config.js';
 import { variantKey } from './grid.js';
 import { residentRecord, happiness } from './roster.js';
 import { scorePuzzleLayout, scoreArcologyLoose, layoutModules, unusedTrayPieces, demolishedCount, movedSiteCount, layoutKey, structureKey, autoFor, scoringResidents, sharesNeeds, glareSightOn, cableClutterOn, oldPowerFor, oneFeedFor, floorRuleOf } from './puzzle.js';
@@ -191,6 +191,9 @@ export function submissionOf(puzzle, layout, { cache = new Map() } = {}) {
 export const PROBLEM_ORDER = ['bad-layout', 'unknown-piece', 'anchor-moved', 'over-count', 'placement', 'site-broken', 'unstable', 'not-a-home', 'home-full', 'unknown-resident', 'bad-wire'];
 
 // Submit state from a live report: ready, or the one problem to show
+// A first ranked Daily far below par asks before it is sent: only the first result today goes on the board
+export const asksBeforeSubmit = (game, percent, doneToday) => !!game && game.kind === 'daily' && !!game.ranked && !doneToday && percent < SUBMIT_CHECK_PERCENT;
+
 export function submitStatus(report) {
   if (!report) return { ready: false, problem: null };
   if (report.valid) return { ready: true, problem: null };

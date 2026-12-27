@@ -2,6 +2,8 @@ import { COPY } from './copy.js';
 import { TUTOR_COPY } from './tutorialcopy.js';
 import { openPaperPop } from './paperpop.js';
 
+const WATER_LESSON = 2; // lesson index that teaches head (Water and power)
+
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const TICK_PATH = 'M3 8.5 L6.5 12 L13 4.5'; // drawn tick, 16 unit box
 
@@ -71,7 +73,9 @@ export function setupTutorial({ hooks }) {
       card.setAttribute('role', 'listitem');
       list.append(card);
     });
-    pop.body.append(node('h2', 'paper-pop-title lesson-title', copy.title), node('p', 'paper-pop-text lesson-line', copy.line), list, node('p', 'lesson-note', copy.head));
+    pop.body.append(node('h2', 'paper-pop-title lesson-title', copy.title), node('p', 'paper-pop-text lesson-line', copy.line), list);
+    // The head note only once the water lesson has been opened, so it never comes before the lesson that explains it
+    if (hooks.lessons.state(WATER_LESSON) !== 'new') pop.body.append(node('p', 'lesson-note', copy.head));
     const first = list.querySelector('.lesson-card:not(.is-done)') || list.querySelector('.lesson-card');
     if (first) first.focus();
     open = { close: pop.close };

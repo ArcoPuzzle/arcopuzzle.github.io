@@ -47,7 +47,7 @@ export const TUTOR_COPY = {
     kicker: 'Welcome',
     title: 'New here?',
     line: 'Learn the basics in four short lessons. The first takes about a minute.',
-    start: 'Start',
+    start: 'Start lesson 1', // draft (Run M14: was Start, which read like the Daily's own Start)
     skip: 'Skip, I know how to play',
   },
   // Chapters: a title, each box's text, the exact action of each hands-on step and its Nice line

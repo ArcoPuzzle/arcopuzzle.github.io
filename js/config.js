@@ -558,6 +558,7 @@ export const DAILY_WHOLE_UNITS_AFTER = '2026-12-16'; // Dailies after this date 
 export const PUZZLE_UNIT_SCALE = { water: 4, power: 2 }; // shown puzzle units per solver unit: a housing unit needs 1 of each
 export const PUZZLE_GENERATOR_VERSION = 11; // puzzle generator rules; 6 adds Daily rarity, 7 the farm want and named Exotics, 8 the water source rule, 9 par as a weekday share of the best, 10 relays never feed their host, 11 floors judged on every floor a home covers
 export const DAILY_GRACE_MS = 3600000; // yesterday's Daily is still ranked this long after midnight
+export const SUBMIT_CHECK_PERCENT = 50; // draft: a first ranked Daily submit below this share of par asks first
 
 // Accounts server: local wrangler dev, or the deployed Worker
 export const API_BASE = {

@@ -17,7 +17,7 @@ export const COPY = {
   aboutFeedbackSoon: 'Feedback form coming soon', // draft
   noteClose: 'Close', // draft
   firstDailyTitle: 'Your first Daily', // draft
-  firstDailyLine1: 'Each Daily gives you one chance to sign a resident. Open the application on your results to see who applied.', // draft
+  firstDailyLine1: 'Each Daily gives you one chance to sign a resident. Open the application on your results, or later from your Collection, to see who applied.', // draft (Run M14: says where else to find it)
   firstDailyLine2: 'Only one resident can be signed per Daily, even when several apply.', // draft
   firstDailyLine3: 'A resident you sign joins your Collection, and you can give them a home in your Arcology.', // draft
   firstDailyClose: 'Got it', // draft
@@ -159,6 +159,8 @@ export const COPY = {
   loadingStart: 'Start',
   loadingPar: 'Par',
   confirmReset: 'Put the puzzle back to its start?',
+  confirmLowSubmit: 'Submit at {percent}% of par? Only your first result today goes on the board.', // draft: first ranked Daily far below par
+  confirmLowSubmitOk: 'Submit anyway', // draft
   cancel: 'Cancel',
   rotate: 'Rotate',
   remove: 'Delete',
@@ -765,7 +767,7 @@ export const COPY = {
   // Player signature pick (draft for Ken)
   signKicker: 'Signature',
   signTitle: 'Pick your signature',
-  signText: 'You sign every form with it.',
+  signText: 'You sign every form with it. Click the one you like, then confirm.', // draft (Run M14: says how to pick)
   signCardLabel: 'Use this signature',
   signReroll: 'Reroll',
   signConfirm: 'Confirm',

@@ -2,6 +2,7 @@
 :root {
   --title-z: 25; /* over the app and the loading card */
   --title-art-width: 760px; /* widest drawn title */
+  --title-art-by-height: 70vh; /* title narrows on short screens so Sign up stays in view */
   --title-room: clamp(32px, 9vh, 110px); /* paper above the title */
   --title-button-width: 340px; /* menu column width */
   --title-button-height: 56px; /* menu buttons, easy to hit */
@@ -47,7 +48,7 @@ body.has-title .topbar .account-panel, body.has-title .topbar .account-panel * {
 body.has-title .topbar:has(.account-panel:not([hidden])) { z-index: calc(var(--title-z) + 1); }
 body.has-title .toast { z-index: calc(var(--title-z) + 2); }
 
-.title-art-wrap { width: min(var(--title-art-width), 100%); }
+.title-art-wrap { width: min(var(--title-art-width), 100%, var(--title-art-by-height)); }
 .title-art { display: block; width: 100%; height: auto; overflow: visible; }
 .title-art path { stroke: var(--ink); }
 .title-art .title-ink { stroke: var(--title-ink-wash); fill: var(--title-ink-wash); }
