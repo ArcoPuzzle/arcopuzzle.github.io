@@ -1,6 +1,6 @@
 import { COPY } from './copy.js';
 import { happyHelp } from './happyhelp.js';
-import { HAPPY_SEGMENTS, HAPPY_SCORE_START, HAPPY_BONUS_PIPS, PERKS, EXOTIC_DREAM_RULES, OUTWARD_REACH_CELLS, AMENITY_NEAR_CELLS, LIGHT_RADIUS_CELLS, CABLE_CLUTTER_CELLS, SERVICE_CATEGORIES } from '../config.js';
+import { HAPPY_SEGMENTS, HAPPY_SCORE_START, HAPPY_BONUS_PIPS, PERKS, EXOTIC_DREAM_RULES, OUTWARD_REACH_CELLS, AMENITY_NEAR_CELLS, LIGHT_RADIUS_CELLS, CABLE_CLUTTER_CELLS, GLARE_LEVELS, SERVICE_CATEGORIES } from '../config.js';
 import { COMMUNITY_NEIGHBOURS, unitsText } from '../core/residents.js';
 import { happiness } from '../core/roster.js';
 import { FAMILIES } from '../core/catalog.js';
@@ -57,7 +57,7 @@ const standInNote = (trait, template) => {
   return category ? fill(template, { category: COPY.serviceCategoryNames[category].toLowerCase() }) : '';
 };
 
-const RULE_VALUES = { outward: OUTWARD_REACH_CELLS, community: COMMUNITY_NEIGHBOURS, near: AMENITY_NEAR_CELLS, floodCells: LIGHT_RADIUS_CELLS.floodlight, cableCells: CABLE_CLUTTER_CELLS }; // fixed numbers a description names
+const RULE_VALUES = { outward: OUTWARD_REACH_CELLS, community: COMMUNITY_NEIGHBOURS, near: AMENITY_NEAR_CELLS, floodCells: LIGHT_RADIUS_CELLS.floodlight, cableCells: CABLE_CLUTTER_CELLS, glareLevels: GLARE_LEVELS }; // fixed numbers a description names
 const traitKey = (kind, trait) => `${kind}:${trait.id === 'amenity' && trait.cells !== undefined ? 'amenityCells' : trait.id}`;
 // A trait template with its parameters, its Exotic rule numbers and fixed rule numbers filled in
 function fillTrait(template, trait, nameOf, note = COPY.standInType) {

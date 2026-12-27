@@ -5,8 +5,8 @@ import {
   AMENITY_STEPS, LONG_WALK_STEPS, CROWDING_HOMES, TALL_FLOORS, EXTRA_SUPPLY, OUTWARD_REACH_CELLS, BRIDGE_FAMILIES,
   DEMAND_PER_CELL, DEMAND_PER_MODULE, CELL_MM, STORY_MM, WALKING_ENABLED, AMENITY_NEAR_CELLS, SERVICE_CATEGORIES,
   RARITY_EXTRAS, DEMANDING_DREAM_FLOORS, DEFAULT_RESIDENT_RARITY, PERK_AMENITY_GROUPS, FARM_FAMILIES, FARM_WANT_FOOD, FARM_WANT_WEIGHT,
-  EXOTIC_DREAM_RULES, DREAM_WATER_FAMILIES, POWER_RELAYS, CABLE_CLUTTER_CELLS, CABLE_CLUTTER_MIN, OLD_FLOOR_UNTIL, OLD_LOW_ALL_FROM,
-  FAVOURITE_AMENITY_BOOST, EVENT_WARM_CELLS, GRINCH_PLAZA_CELLS,
+  EXOTIC_DREAM_RULES, DREAM_WATER_FAMILIES, POWER_RELAYS, CABLE_CLUTTER_CELLS, CABLE_CLUTTER_MIN, GLARE_LEVELS, OLD_FLOOR_UNTIL, OLD_LOW_ALL_FROM,
+  FAVOURITE_AMENITY_BOOST, EVENT_WARM_CELLS, HUMBUG_PLAZA_CELLS,
 } from '../config.js';
 import { amenityTypeOf, festiveOf, isCleanFestive } from './festive.js';
 import { warmthPlan, isWarm } from './warmth.js';
@@ -126,11 +126,11 @@ function wireCells(points) {
   return [...cells].map((key) => key.split(',').map(Number));
 }
 
-// Placed wires with a part within CABLE_CLUTTER_CELLS cell steps of the home, floors included
+// Placed wires with a part within the clutter reach of the home in cell steps, floors included
 function cablesNear(ctx, home) {
   if (!ctx.wireCells) ctx.wireCells = ctx.wires.map((wire) => wireCells(wire.points || []));
   const own = voxels(home);
-  return ctx.wireCells.filter((cells) => cells.some(([x, y, level]) => own.some(([homeX, homeY, homeLevel]) => Math.max(Math.abs(x - homeX), Math.abs(y - homeY), Math.abs(level - homeLevel)) <= CABLE_CLUTTER_CELLS))).length;
+  return ctx.wireCells.filter((cells) => cells.some(([x, y, level]) => own.some(([homeX, homeY, homeLevel]) => Math.max(Math.abs(x - homeX), Math.abs(y - homeY), Math.abs(level - homeLevel)) <= ctx.cableCells))).length;
 }
 
 const within = (ctx, home, families, cells) => ctx.modules.some((other) => other.id !== home.id && families.includes(other.family) && cellGap(home, other) <= cells);
@@ -169,8 +169,14 @@ function waterBase(home) {
   return (DEMAND_PER_CELL[home.family] || 0) * instanceCells(home).length + (DEMAND_PER_MODULE[home.family] || 0);
 }
 
+// Floor of a light: its piece's, else the floor its point is on
+const lightLevel = (source) => (source.base !== undefined ? Math.round(source.base / STORY_MM) : Math.floor(source.point[2] / STORY_MM));
+// Glare reaches homes near the light's own floor, never straight above or below it (Run FL1; older Dailies reach every way)
+const glareLevelOk = (ctx, source, [x, y, level]) => !ctx.glareLevel || (Math.abs(level - lightLevel(source)) <= GLARE_LEVELS && !(x === Math.floor(source.point[0] / CELL_MM) && y === Math.floor(source.point[1] / CELL_MM)));
+
 function floodlit(ctx, home) {
   return ctx.lights.sources.some((source) => source.kind === 'floodlight' && source.lit && (source.glare ?? source.radius) > 0 && voxels(home).some(([x, y, level]) => {
+    if (!glareLevelOk(ctx, source, [x, y, level])) return false;
     const centre = [(x + 0.5) * CELL_MM, (y + 0.5) * CELL_MM, (level + 0.5) * STORY_MM];
     if (Math.hypot(centre[0] - source.point[0], centre[1] - source.point[1], centre[2] - source.point[2]) > (source.glare ?? source.radius) * CELL_MM) return false;
     return !ctx.glareSight || clearSight(ctx, source.point, centre, [home.id, source.module]);
@@ -252,7 +258,7 @@ export const HATES = {
   warm: { festive: true, test: (ctx, home) => verdict(warmHome(ctx, home), 'too-warm', 'cool-enough') },
   carolers: { festive: true, test: (ctx, home, resident) => verdict(carolersNear(ctx, home, resident), 'carolers-near', 'no-carolers') },
   stringlights: { festive: true, test: (ctx, home) => verdict(festiveNear(ctx, home, ['stringlights'], EVENT_WARM_CELLS), 'string-lights-near', 'no-string-lights') },
-  plaza: { festive: true, test: (ctx, home) => verdict(festiveNear(ctx, home, ['treeplaza'], GRINCH_PLAZA_CELLS), 'plaza-near', 'no-plaza') },
+  plaza: { festive: true, test: (ctx, home) => verdict(festiveNear(ctx, home, ['treeplaza'], HUMBUG_PLAZA_CELLS), 'plaza-near', 'no-plaza') },
   // Thaw rungs: a home on the lowest floors floods
   flood: { weather: true, test: (ctx, home, resident, trait) => verdict(floorOf(home) <= trait.floor, 'flooded', 'above-the-water') },
 };
@@ -590,11 +596,13 @@ function ignoreHates(hates, count) {
 // results: {services, analysis, walking, lights} for the structure; assignments: {residentId: homeId or null}
 // effects: perks and amenity functions (Arcology and Infinite), or null for the Daily
 // needShare: basic needs leave extra wants out (the Arcology, Infinite and newer Dailies)
-export function evaluateResidents(modules, results, residents, assignments, effects = null, { needShare = !!effects, glareSight = true, cableClutter = true, floorRule: floorMode = FLOOR_RULES.covered } = {}) {
+export function evaluateResidents(modules, results, residents, assignments, effects = null, { needShare = !!effects, glareSight = true, cableClutter = true, cableCells = CABLE_CLUTTER_CELLS, glareLevel = true, floorRule: floorMode = FLOOR_RULES.covered } = {}) {
   const ctx = evaluationContext(modules, results, assignments);
   ctx.floorMode = floorMode;
   ctx.glareSight = glareSight;
   ctx.cableClutter = cableClutter;
+  ctx.cableCells = cableCells;
+  ctx.glareLevel = glareLevel;
   ctx.sunlit = new Set(effects ? effects.sunlit : []);
   ctx.standIns = (effects && effects.standIns) || [];
   ctx.arcology = !!(effects && effects.arcology);

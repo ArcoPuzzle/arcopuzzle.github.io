@@ -1,10 +1,11 @@
+import { centreOf } from './warmth.js';
 import { CELL_MM, STORY_MM, BRIDGE_FAMILIES, FARM_FAMILIES, AMENITY_NEAR_CELLS, OUTWARD_REACH_CELLS, EXOTIC_DREAM_RULES } from '../config.js';
 import { FAMILIES, residentCapacity } from './catalog.js';
 import { EMITTER_FAMILIES } from './emitters.js';
 import { INDUSTRY_FAMILIES, cellGap, FIRST_FLOOR, EXOTIC_DREAM_FAMILIES } from './residents.js';
 import { instanceCells } from './grid.js';
 import { bridgeArchIds } from './archbridge.js';
-import { isCleanFestive } from './festive.js';
+import { isCleanFestive, warmthOf } from './festive.js';
 import { isNoisy } from './fx.js';
 
 const NEAREST_SHOWN = 3; // most modules shown when none is in range
@@ -137,6 +138,12 @@ export function perkFocus(reaches) {
   focus.modules = [...new Set(focus.modules)];
   focus.residents = [...new Set(focus.residents)];
   return focus;
+}
+
+// Heat sources' warmth: a sphere of their radius round each piece's centre, as warmth is measured (Run FL1)
+export function warmthFocus(instances) {
+  const shapes = instances.filter((instance) => warmthOf(instance) > 0).map((instance) => ({ type: 'sphere', core: { min: centreOf(instance), max: centreOf(instance) }, radius: warmthOf(instance) * CELL_MM }));
+  return { modules: instances.map((instance) => instance.id), residents: [], level: null, rings: [], lines: [], shapes, tone: 'want' };
 }
 
 // An amenity's service range: its own box and a straight-line cell sphere round it

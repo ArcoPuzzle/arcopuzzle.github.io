@@ -3,7 +3,7 @@ import {
   HAPPY_SCORE_START, HAPPY_SCORE_WANT, HAPPY_SCORE_HATE, RENT_DROP_PER_POINT, RENT_FLOOR_PERCENT, RENT_BONUS_PERCENT, PERK_CHANCE,
   OFFER_BASE, DELIVERY_CHANCE, OWNED_CAPS, SYNC_CAPS, SERVICE_RANGE, AMENITY_NEAR_CELLS, PLOT_TYPES, CROP_PITY_TRIES, CROP_CHANCE,
   RESIDENT_LIKE_BOOST, FAVOURITE_AMENITY_BOOST, ARCOLOGY_SLOT_DEMAND, ARCOLOGY_SOURCE_BRICKS, ARCOLOGY_WATER_SUPPLY,
-  WEATHER_RULES, SNOWFLAKE_STEPS, FESTIVE_MODULES, SPECIAL_BONUS, SNOW_MACHINE,
+  WEATHER_RULES, SNOWFLAKE_STEPS, FESTIVE_MODULES, SPECIAL_BONUS, SNOW_MACHINE, CABLE_CLUTTER_CELLS, GLARE_LEVELS,
 } from '../config.js';
 
 // Help pages as data: each section can later become one tutorial card. All text is draft.
@@ -34,6 +34,7 @@ export const helpValues = () => ({
   blizzardFloor: WEATHER_RULES.blizzard.above, shelterCells: WEATHER_RULES.blizzard.shelter, floodFloor: WEATHER_RULES.thaw.floor, thawRain: WEATHER_RULES.thaw.rain,
   hearthWarmth: FESTIVE_MODULES.hearth.warmth, flakeOne: SNOWFLAKE_STEPS.at(-1)[0], flakeTwo: SNOWFLAKE_STEPS[1][0], flakeThree: SNOWFLAKE_STEPS[0][0],
   specialRunning: POINTS.specialRunning, specialFull: POINTS.specialFull, runningReach: SPECIAL_BONUS.running.reach, runningServes: SPECIAL_BONUS.running.serves, fullReach: SPECIAL_BONUS.full.reach, fullServes: SPECIAL_BONUS.full.serves,
+  cableCells: CABLE_CLUTTER_CELLS, glareLevels: GLARE_LEVELS,
   snowPower: FESTIVE_MODULES[SNOW_MACHINE.fv].power, snowIgloo: SNOW_MACHINE.igloo, snowSnowman: SNOW_MACHINE.snowman,
 });
 
@@ -87,6 +88,7 @@ export const HELP_PAGES = [
         'Needs come first: water and power reaching their home along the lines you draw. A home that gets less than it needs counts as having none.',
         'Wants are things they would like nearby, such as an amenity, light or company. Hates are things they do not want nearby. Hover a line on a resident card for exactly what counts and how it is measured.',
         'An Exotic resident also has a dream, often a tall building or a special view. Rarer residents bring more wants and hates.',
+        'Two hates reach only so far. Cable clutter counts wires within {cableCells} cell of the home. Floodlight glare reaches homes on the light\'s floor or {glareLevels} floor above or below it, never straight above or below the light.',
       ] },
       { id: 'amenities', heading: 'Named amenities', text: [
         'A want can name one amenity, such as an arcade. In the [[arcology|Arcology]] any working amenity of the same kind in reach meets it, and the line says so. The named amenity itself is their favourite and adds +{favouriteBoost} happiness.',
@@ -111,6 +113,7 @@ export const HELP_PAGES = [
     sections: [
       { id: 'modules', heading: 'Pieces and modules', text: [
         'Every piece sits on a grid of cells, one story tall per level. Pieces stack and join where their faces meet. A piece that would float or overhang too far is refused, and the inspector says why.',
+        'Some pieces take nothing on top: roofs, pieces lower than a full story, and the penthouse, which carries only rain catchers and solar panels.',
       ] },
       { id: 'ports', heading: 'Ports and lines', text: [
         'Ports are the small fittings on a piece: blue for water in and out, yellow for power. Click a port to start a line, click to add a bend, and click a lit port to finish. Backspace takes back a bend and Esc cancels.',

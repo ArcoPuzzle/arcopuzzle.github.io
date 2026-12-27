@@ -1,7 +1,8 @@
 import { FAMILIES } from '../core/catalog.js';
 import { footprintSize } from '../core/grid.js';
 import { COPY } from './copy.js';
-import { isSpecial } from '../core/festive.js';
+import { pickCounts } from './plural.js';
+import { isSpecial, warmthOf } from '../core/festive.js';
 import { specialBlock } from './specialview.js';
 import { withTip } from './tagtips.js';
 import { floorOf, topFloorOf } from '../core/residents.js';
@@ -31,6 +32,8 @@ export function footprintText(variant) {
 // Count as shown on a card: infinite in the sandbox
 export const countText = (count) => (count === Infinity ? '∞' : String(count));
 const fill = (template, values) => template.replace(/\{(\w+)\}/g, (match, name) => String(values[name]));
+// A heat source's warmth line, with the cell count's plural (Run FL1)
+export const warmthText = (cells) => fill(pickCounts(COPY.warmthLine, () => cells), { cells });
 
 // Owned piece facts on a card: category tag, capacity with a person icon, function chip
 export function factsRow(facts) {
@@ -163,6 +166,12 @@ export function renderBuildCards(list, entries, { onPick, onDrag, onRefuse = nul
     // A special module: its level and needs, compact
     const own = special && isSpecial(entry.variant.fv) ? special(entry) : null;
     if (own) card.append(specialBlock(own.special, { hover: own.hover, compact: true }));
+    // A heat source says how far its warmth reaches; hovering the card shows it round the placed ones (Run FL1)
+    const warmth = warmthOf(entry.variant);
+    if (warmth > 0) {
+      card.append(node('span', 'card-warmth', warmthText(warmth)));
+      card.dataset.warmthKind = entry.variant.fv || entry.variant.family;
+    }
     // A returned site piece still off the plinth shows its demolition cost
     if (entry.site > 0) card.append(withTip(node('span', 'card-site', COPY.siteCard), COPY.tagTips.siteCard));
     // A locked card stays readable and says nothing on press: its tooltip tells when it opens

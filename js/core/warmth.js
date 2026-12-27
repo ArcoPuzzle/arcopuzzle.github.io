@@ -6,7 +6,7 @@ import { warmthOf } from './festive.js';
 // Warmth (Frost Line, Run E1): a heat radius in cells from heat sources, counted like light ranges
 
 // Centre of a piece in mm
-function centreOf(instance) {
+export function centreOf(instance) {
   const cells = instanceCells(instance);
   const sum = cells.reduce((total, [x, y]) => [total[0] + x, total[1] + y], [0, 0]);
   return [(sum[0] / cells.length + 0.5) * CELL_MM, (sum[1] / cells.length + 0.5) * CELL_MM, (instance.z + (instance.h || 1) / 2) * STORY_MM];

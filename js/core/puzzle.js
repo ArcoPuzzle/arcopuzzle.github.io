@@ -4,7 +4,7 @@ import { joinOf } from './mainjoin.js';
 import {
   PUZZLE_FORMAT_VERSION, PUZZLE_GENERATOR_VERSION, PUZZLE_MAX_PIECES, PUZZLE_ANSWER, PUZZLE_PRESET_RESIDENTS, PUZZLE_REMOVED,
   PUZZLE_SPLIT_TRIES, PUZZLE_SITE, PUZZLE_TRAY_PIECES, PUZZLE_DECOYS, PUZZLE_DECOY_TRIES, PUZZLE_AMENITY_TYPES, PUZZLE_CAPS, PUZZLE_WEEK, PUZZLE_TRAIT_SHARE, PUZZLE_TRAIT_TRIES, PUZZLE_REROLLS, PAR_STEPS, PAR_MAX_BUILDS, PAR_PIECE_SHARE, PAR_PLACE_TRIES, PAR_CLIMB_BUILDS, PAR_RESIDENT_ROUNDS, PAR_PRUNE_ROUNDS, PAR_REPLANS, PAR_NEAR_ROUNDS, PAR_NEAR_BUILDS,
-  PAR_POINTS, PAR_START_SHARE, PAR_SHARE, PAR_HATE_EASE, PAR_SHARE_FLOOR, RARITY_EXTRAS, COMMUNITY_PEOPLE_FROM, PIECE_ID_BASE, WATER_SOURCE_FAMILIES, DAILY_NEED_SHARE_AFTER, DAILY_POWER_FIX_AFTER, DAILY_POWER_SUM_AFTER, DAILY_GLARE_SIGHT_AFTER, DAILY_CABLE_CLUTTER_AFTER, BRIDGE_FAMILIES, FARM_FAMILIES, EXOTICS,
+  PAR_POINTS, PAR_START_SHARE, PAR_SHARE, PAR_HATE_EASE, PAR_SHARE_FLOOR, RARITY_EXTRAS, COMMUNITY_PEOPLE_FROM, PIECE_ID_BASE, WATER_SOURCE_FAMILIES, DAILY_NEED_SHARE_AFTER, DAILY_POWER_FIX_AFTER, DAILY_POWER_SUM_AFTER, DAILY_GLARE_SIGHT_AFTER, DAILY_CABLE_CLUTTER_AFTER, DAILY_NEAR_RULES_AFTER, PENTHOUSE_TOP_FAMILIES, CABLE_CLUTTER_CELLS, CABLE_CLUTTER_OLD_CELLS, BRIDGE_FAMILIES, FARM_FAMILIES, EXOTICS,
 } from '../config.js';
 import { FAMILIES, FAMILY_IDS, hasPump, normalizeVariant, rollExtraPorts, rollPassThrough, residentCapacity, categoryOn, CATEGORIES, ARCH_FAMILY } from './catalog.js';
 import { archEnds } from './supports.js';
@@ -57,6 +57,9 @@ export function answerProblems(modules, residents) {
   if (!modules.some(isPowerSource)) problems.push('no-power-source');
   if (!modules.some(hasPump)) problems.push('no-pump');
   if (modules.reduce((sum, instance) => sum + residentCapacity(instance), 0) < residents) problems.push('too-few-homes');
+  // Run FL1: an answer never rests a piece other than a rain catcher or solar panel on a penthouse
+  const world = worldFromModules(modules);
+  if (modules.some((instance) => !PENTHOUSE_TOP_FAMILIES.includes(instance.family) && supportsUnder(world, instance).some((support) => support && support !== 'plinth' && support.family === 'penthouse'))) problems.push('penthouse-top');
   return problems;
 }
 
@@ -179,10 +182,11 @@ export function validateLayout(puzzle, layout, { baseOf = serviceBase, effectsOf
   // Details name the failing check's module or line for the Submit message
   const details = {};
   const arcology = puzzle.id === 'arcology';
-  const broken = ordered.find((instance) => !checkPlacement(world, instance, { stream, ignoreCap: true, freeSides: true, arcology }).ok);
+  const penthouseTops = nearRulesOn(puzzle);
+  const broken = ordered.find((instance) => !checkPlacement(world, instance, { stream, ignoreCap: true, freeSides: true, arcology, penthouseTops }).ok);
   if (broken) {
     problems.push(moved(broken) ? 'placement' : 'site-broken');
-    details[moved(broken) ? 'placement' : 'site-broken'] = { module: broken.id, family: broken.family, reason: checkPlacement(world, broken, { stream, ignoreCap: true, freeSides: true, arcology }).reason };
+    details[moved(broken) ? 'placement' : 'site-broken'] = { module: broken.id, family: broken.family, reason: checkPlacement(world, broken, { stream, ignoreCap: true, freeSides: true, arcology, penthouseTops }).reason };
   }
   if (problems.length === 0) {
     const stability = checkStability(modules.map(toBody));
@@ -273,6 +277,9 @@ export const glareSightOn = (puzzle) => !!puzzle.effects || typeof puzzle.date !
 // Floor rule a puzzle is scored with: the browser stamps an old-rule account's puzzles
 export const floorRuleOf = (puzzle) => (Object.values(FLOOR_RULES).includes(puzzle.floorRule) ? puzzle.floorRule : FLOOR_RULES.covered);
 export const cableClutterOn = (puzzle) => !!puzzle.effects || typeof puzzle.date !== 'string' || puzzle.date > DAILY_CABLE_CLUTTER_AFTER;
+// Run FL1 rules (Cable clutter within 1 cell, glare near level, penthouse tops): everywhere but Dailies up to the change
+export const nearRulesOn = (puzzle) => !!puzzle.effects || typeof puzzle.date !== 'string' || puzzle.date > DAILY_NEAR_RULES_AFTER;
+export const cableCellsOf = (puzzle) => (nearRulesOn(puzzle) ? CABLE_CLUTTER_CELLS : CABLE_CLUTTER_OLD_CELLS);
 export const oldPowerFor = (puzzle) => !puzzle.effects && oldPowerOn(puzzle.date);
 // Today's and past Dailies link one drawn wire per powered piece, so their scores never move
 export const oneFeedOn = (date) => typeof date === 'string' && date <= DAILY_POWER_SUM_AFTER;
@@ -323,7 +330,7 @@ function scoreChecked(puzzle, given, effects, { cache, par }) {
     results = structureResults(modules, puzzle.seed, extra, { wiring: layout.wires || null, base, auto: autoFor(puzzle), decor: false, oldPower: oldPowerFor(puzzle), oneFeed: oneFeedFor(puzzle) });
     if (cache) cache.set(key, results);
   }
-  const judged = evaluateResidents(modules, results, scoringResidents(puzzle), assignments, effects, { needShare: sharesNeeds(puzzle), glareSight: glareSightOn(puzzle), cableClutter: cableClutterOn(puzzle), floorRule: floorRuleOf(puzzle) });
+  const judged = evaluateResidents(modules, results, scoringResidents(puzzle), assignments, effects, { needShare: sharesNeeds(puzzle), glareSight: glareSightOn(puzzle), cableClutter: cableClutterOn(puzzle), cableCells: cableCellsOf(puzzle), glareLevel: nearRulesOn(puzzle), floorRule: floorRuleOf(puzzle) });
   // Frost Line special modules: levels from the same results, their bonuses on the residents (Run E3)
   const specials = specialLevels({ modules, residents: puzzle.residents, assignments, services: results.services, lights: results.lights, warm: effects ? effects.warm : [], crops: effects ? effects.crops || null : null });
   // A snowy Arcology: igloo homes and snowmen do better (Run E4); no change without a powered Snow machine
@@ -542,7 +549,7 @@ function mutate(rng, puzzle, layout) {
     const rot = rng.int(0, 3);
     const z = restLevel(world, variant.fp, rot, x, y);
     const instance = { ...variant, id: PIECE_ID_BASE + next.pieces.length, x, y, z, rot };
-    if (!checkPlacement(world, instance, { stream, ignoreCap: true, freeSides: true }).ok || facingProblem(world, instance)) continue;
+    if (!checkPlacement(world, instance, { stream, ignoreCap: true, freeSides: true, penthouseTops: nearRulesOn(puzzle) }).ok || facingProblem(world, instance)) continue;
     next.pieces.push({ key, cell: [x, y, z], rot });
     return next;
   }
@@ -658,7 +665,7 @@ function nearPass(search, best) {
           if (builds >= PAR_NEAR_BUILDS || search.left() <= 0) break search;
           const z = restLevel(world, entry.variant.fp, rot, x, y);
           const instance = { ...entry.variant, id: PIECE_ID_BASE + best.layout.pieces.length, x, y, z, rot };
-          if (!checkPlacement(world, instance, { stream, ignoreCap: true, freeSides: true }).ok || facingProblem(world, instance)) continue;
+          if (!checkPlacement(world, instance, { stream, ignoreCap: true, freeSides: true, penthouseTops: nearRulesOn(puzzle) }).ok || facingProblem(world, instance)) continue;
           const bare = { ...best.layout, pieces: [...best.layout.pieces, { key: entry.key, cell: [x, y, z], rot }] };
           delete bare.wires;
           // A new piece may not block a climb or a lean already standing
@@ -769,7 +776,7 @@ function dreamPar(puzzle, best, ids, cache) {
         const rot = 0;
         const z = restLevel(world, entry.variant.fp, rot, x, y);
         const instance = { ...entry.variant, id: PIECE_ID_BASE + best.layout.pieces.length, x, y, z, rot };
-        if (!checkPlacement(world, instance, { stream, ignoreCap: true, freeSides: true }).ok || facingProblem(world, instance)) continue;
+        if (!checkPlacement(world, instance, { stream, ignoreCap: true, freeSides: true, penthouseTops: nearRulesOn(puzzle) }).ok || facingProblem(world, instance)) continue;
         const layout = { ...best.layout, pieces: [...best.layout.pieces, { key: entry.key, cell: [x, y, z], rot }] };
         if (!validateLayout(puzzle, layout).ok) continue;
         builds += 1;

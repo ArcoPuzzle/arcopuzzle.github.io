@@ -1,6 +1,6 @@
 import { groupCarried, jointGroups, moduleItems, archEnds, spanEnds, ARCH_FAMILIES, WALL_SPAN_FAMILIES } from './supports.js';
 import { streamReason } from './stream.js';
-import { MAX_MODULES, PLOT_TYPES } from '../config.js';
+import { MAX_MODULES, PLOT_TYPES, PENTHOUSE_TOP_FAMILIES } from '../config.js';
 import { basicSourceId } from './fx.js';
 import { basicPlotOf, isPlot, plotTypeOf, PLANTER_BOX } from './plots.js';
 import {
@@ -19,6 +19,7 @@ export const placementOf = (instance) => instance.placement || defaultPlacement(
 
 // Light fixtures placed by hand may stand under an overhang or bridge; they still carry nothing
 export const UNDER_OK_FAMILIES = ['lamppost', 'floodlight'];
+const PENTHOUSE_REASON = 'Only rain catchers and solar panels can sit on a penthouse'; // draft UI copy
 const strictCap = (instance, strict) => placementOf(instance) === 'Cap' && (strict || !UNDER_OK_FAMILIES.includes(instance.family));
 
 // Platform mask from where it sits
@@ -308,6 +309,7 @@ function reserveConflict(world, instance, cells) {
 }
 
 // Reason text is draft UI copy; strictCaps: lights too keep everything off their column (the generator); freeSides: facades and connectors may meet
+// penthouseTops: only rain catchers and solar panels on a penthouse (player placement and puzzles, Run FL1)
 export function checkPlacement(world, instance, options = {}) {
   const family = FAMILIES[instance.family];
   const cells = instanceCells(instance);
@@ -353,6 +355,17 @@ export function checkPlacement(world, instance, options = {}) {
   for (const support of supports) {
     if (!docked && support && support !== 'plinth' && !canSupport(support)) {
       return { ok: false, reason: 'Nothing can sit on that part' };
+    }
+  }
+  // Run FL1: a penthouse carries only rain catchers and solar panels, placed on it or already there
+  if (options.penthouseTops && !docked) {
+    const topOk = (piece) => PENTHOUSE_TOP_FAMILIES.includes(piece.family);
+    if (!topOk(instance) && supports.some((support) => support && support !== 'plinth' && support.family === 'penthouse')) return { ok: false, reason: PENTHOUSE_REASON };
+    if (instance.family === 'penthouse') {
+      for (const [cellX, cellY] of cells) {
+        const above = moduleAt(world, cellX, cellY, instance.z + instance.h);
+        if (above && above.id !== instance.id && above.z === instance.z + instance.h && !topOk(above) && !isDocked(above)) return { ok: false, reason: PENTHOUSE_REASON };
+      }
     }
   }
   if (!docked && placementOf(instance) === 'Spanning' && !(wallSpan(instance, options) ? spanOk : hasTwoSupports(world, instance))) {

@@ -9,7 +9,7 @@ import { variantMounts } from '../core/mounts.js';
 import { COPY } from './copy.js';
 import { withTip } from './tagtips.js';
 import { bindDrawer } from './drawers.js';
-import { footprintText, floorText, categoryLabel, pieceName } from './cards.js';
+import { footprintText, floorText, categoryLabel, pieceName, warmthText } from './cards.js';
 import { pairKey } from '../core/wiring.js';
 import { playablePort, HIDDEN_PORT_TYPES, portSkin } from '../core/portview.js';
 import { PORT_COLORS } from '../render/portmarks.js';
@@ -25,7 +25,7 @@ import { wantedSupply } from '../core/residents.js';
 import { serveBar, amenityBlock, functionRow } from './servebar.js';
 import { specialBlock } from './specialview.js';
 import { isSnowMachine, machinesOn } from '../core/snow.js';
-import { festiveDemand } from '../core/festive.js';
+import { festiveDemand, warmthOf } from '../core/festive.js';
 
 const PASS_COPY = { [PT_POWER]: 'passPower', [PT_WATER]: 'passWater' }; // copy key per pass-through kind
 
@@ -588,7 +588,7 @@ export function createInspector(body, prefix = 'arco.inspector', { fresh = () =>
     else if (!fit) list.append(checkLine(COPY.connectorFit, '', COPY.checking));
     else list.append(checkLine(COPY.connectorFit, fitStatus(fit.gap, fit.clearance), `${fit.gap.toFixed(2)} mm`, `${COPY.fitMeasured} ${fit.clearance.toFixed(2)} mm`));
     advanced.append(list, node('p', 'drawer-label', COPY.placementRules));
-    advanced.append(rows([[COPY.ruleCarries, yesNo(canSupport(variant))], [COPY.ruleGround, yesNo(family.ground)], [COPY.ruleSpans, yesNo(family.spanning)], [COPY.ruleRails, yesNo(family.rails)]]));
+    advanced.append(rows([[COPY.ruleCarries, variant.family === 'penthouse' ? COPY.ruleCarriesPenthouse : yesNo(canSupport(variant))], [COPY.ruleGround, yesNo(family.ground)], [COPY.ruleSpans, yesNo(family.spanning)], [COPY.ruleRails, yesNo(family.rails)]]));
     advanced.append(node('p', 'drawer-label', COPY.variantRecord));
     const mask = (variant.mask || 0).toString(2).padStart(MASK_SIDES, '0');
     advanced.append(rows([[COPY.seed, String(variant.seed)], [COPY.mask, mask], [COPY.profiles, variant.prof ? String(variant.prof) : COPY.none], [COPY.stories, String(variant.h)], [COPY.roof, yesNo(variant.roof)]]));
@@ -612,6 +612,13 @@ export function createInspector(body, prefix = 'arco.inspector', { fresh = () =>
     header(variant, FAMILIES[variant.family], placed ? placementOf(variant) : defaultPlacement(variant), !!state.anchored, !!state.site, state.flows, state.bricks, { owned: lines.length > 0, amenity: lines.some((line) => line.amenity) });
     const bridge = bridgeLine(state.structure, variant);
     if (bridge) body.querySelector('.inspector-head').append(bridge);
+    // A heat source's warmth reach; hovering the line shows it in the scene (Run FL1)
+    if (warmthOf(variant) > 0) {
+      const warm = node('p', 'inspector-fn inspector-warmth', warmthText(warmthOf(variant)));
+      if (placed) warm.dataset.warmthId = String(variant.id);
+      else warm.dataset.warmthKind = variant.fv || variant.family;
+      body.querySelector('.inspector-head').append(warm);
+    }
     // Arcology function, boost and service lines; an unmet requirement in red
     for (const line of state.pieceLines || []) (line.amenity ? body : body.querySelector('.inspector-head')).append(fnLine(line, state.serveHover, state.rangeHover));
     const plot = placed && state.plotBlock ? state.plotBlock(variant) : null;

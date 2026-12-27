@@ -35,7 +35,7 @@ const FACING_FAMILIES = [...CLIMB_FAMILIES, ...LEAN_FAMILIES];
 
 // Placement rules plus the facing of steps, ramps, struts and buttresses
 function allowed(world, instance, options) {
-  const result = checkPlacement(world, instance, { ...options, freeSides: true });
+  const result = checkPlacement(world, instance, { ...options, freeSides: true, penthouseTops: true });
   if (!result.ok) return result;
   const reason = facingProblem(world, instance);
   if (reason) return { ok: false, reason };
@@ -331,7 +331,7 @@ export function createBuild(initial = [], { cap = MAX_MODULES, stream = null } =
       if (lifted !== null && isSite(lifted) && instance.z === 0 && !onOwnSpot(lifted, instance)) return { instance, ok: false, reason: SITE_PLINTH_REASON };
       let result = allowed(world, instance, { cap: placeCap, stream: placeStream, arcology: rules.arcology });
       // Steps and struts turn to face what they climb to or lean on
-      if (!result.ok && FACING_FAMILIES.includes(instance.family) && checkPlacement(world, instance, { cap: placeCap, stream: placeStream, freeSides: true, arcology: rules.arcology }).ok) {
+      if (!result.ok && FACING_FAMILIES.includes(instance.family) && checkPlacement(world, instance, { cap: placeCap, stream: placeStream, freeSides: true, arcology: rules.arcology, penthouseTops: true }).ok) {
         for (let step = 1; step < 4; step++) {
           const turned = { ...instance, rot: (turn + step) & 3 };
           turned.z = level === null && shift === 0 ? restLevel(world, variant.fp, turned.rot, originX, originY) : instance.z;
