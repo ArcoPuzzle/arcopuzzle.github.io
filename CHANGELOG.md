@@ -2,6 +2,11 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.4.63 (Dec 27, 2026)
+
+- In Dailies and Ladder rungs the left column runs to the bottom of the screen again, so the Residents and Build drawers get the room that Controls used to take.
+- The module test box folds to its title bar with a button in its header, remembered for the visit, and no longer scrolls sideways.
+
 ## 0.4.62 (Dec 27, 2026)
 
 - The Snow machine now needs 0.5 power and no water, with a power port on its body. Without power it still stands but the snow stops, and the inspector says why. It never counts as industry, smoke or noise.
