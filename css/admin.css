@@ -265,3 +265,12 @@ h2 {
 .admin-signin button:disabled {
   opacity: 0.5;
 }
+
+/* Days of Dailies left */
+.admin-runway {
+  margin: 0;
+  font-size: 15px;
+}
+.admin-runway-short {
+  margin: 4px 0 0;
+}

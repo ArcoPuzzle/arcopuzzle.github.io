@@ -165,15 +165,17 @@ export function createScene(canvas) {
   // Light only: key and fill follow the time of day; a weather card's daylight stands in for the plain one
   let timeNow = 'day';
   let weatherLight = null;
-  function setWeatherLight(light) {
-    if (light === weatherLight) return;
+  let weatherMoon = null; // brighter night, Long night only
+  function setWeatherLight(light, moon = null) {
+    if (light === weatherLight && moon === weatherMoon) return;
     weatherLight = light;
+    weatherMoon = moon;
     setTime(timeNow);
   }
   function setTime(time) {
     timeNow = time;
     const plain = time === 'day' || !TIME_LIGHTS[time];
-    const [keyColor, keyStrength, direction, sky, ground, fillStrength] = plain ? weatherLight || TIME_LIGHTS.day : TIME_LIGHTS[time];
+    const [keyColor, keyStrength, direction, sky, ground, fillStrength] = plain ? weatherLight || TIME_LIGHTS.day : (time === 'night' && weatherMoon) || TIME_LIGHTS[time];
     key.color.setHex(keyColor);
     key.intensity = keyStrength;
     fill.color.setHex(sky);

@@ -124,7 +124,7 @@ test('the desk: six wrapped things, each unwrapped once and remembered', async (
   assert.ok(memory.known.has('exchange'));
   assert.equal(exchange.querySelector('.desk-wrap'), null);
   assert.equal(exchange.querySelector('.desk-inside').getAttribute('inert'), null);
-  for (const text of [COPY.frostLadderSoon, COPY.frostExchangeSoon, COPY.frostTagsSoon]) assert.doesNotMatch(text, /\d{4}|January|February|December/, 'placeholders name no dates');
+  for (const text of [COPY.frostLadderSoon, COPY.frostTagsSoon]) assert.doesNotMatch(text, /\d{4}|January|February|December/, 'placeholders name no dates');
   // The tin and the photos open at the centre; Escape puts them back before it leaves the desk
   desk.querySelector('.desk-press.is-tin').click();
   assert.equal(desk.querySelectorAll('.tin-seed.is-found').length, WINTER_CROP_IDS.length, 'the test page knows every winter seed');

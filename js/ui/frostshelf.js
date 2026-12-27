@@ -8,7 +8,7 @@ import { createDesk } from './frostdesk.js';
 const FADE_MS = 320; // one view to the next
 const OPENING_MS = 1500; // the file sliding onto the desk, first visit of a session
 const OPENED_KEY = 'arco.frostOpened'; // session key: the opening has played
-const BEAMS = [[14, 0.8], [38, 1], [63, 0.95], [86, 0.7]]; // spotlights: place across the screen in percent, strength
+const BEAMS = [[14.5, 0.85], [32.8, 1], [62, 0.8], [86, 0.6]]; // spotlights: place across the screen in percent, strength
 const MOTES = 30; // dust in the beams
 const OUTLINES = [[56, 11], [70, 9], [82, 10]]; // dust outlines on the top shelf: place and width in percent
 

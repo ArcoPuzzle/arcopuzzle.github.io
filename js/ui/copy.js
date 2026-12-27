@@ -1696,7 +1696,6 @@ export const COPY = {
   snowflakesExplainer: 'Snowflakes are earned on the Ladder and melt when the Frost Line ends. They are only for the Exchange.',
   snowflakesSignIn: 'Sign in to keep snowflakes.',
   frostExchangeTitle: 'The Exchange', // draft (Run E4; was Exchange order form)
-  frostExchangeSoon: 'The Exchange is not open yet. This form will list what snowflakes can buy.',
   frostContactTitle: 'Contact sheet',
   frostContactResidents: 'Festive residents: {found} of {total}',
   frostContactModules: 'Festive modules: {found} of {total}',
@@ -1705,7 +1704,6 @@ export const COPY = {
   frostTagsSoon: 'Gift tags come later. Each one will send a festive roll to another player.',
   // The Exchange and gift tags (Run E4), all draft
   exchangeGroups: { headline: 'Headline', special: 'Special modules', companion: 'Companions', festive: 'Festive modules', seeds: 'Winter seed packets', tag: 'Gift tags' },
-  exchangeHeadlineNote: 'Covers your Arcology in snow while it has power. Igloos and snowmen do much better, and everything counts as in the snow.',
   exchangeServes: 'For {specials}',
   exchangeSeed: '{crop} seed packet',
   exchangeTag: 'One more gift tag',
@@ -1737,7 +1735,7 @@ export const COPY = {
   giftLetters: 'Envelopes and sent gifts ({count})', // draft (Run FL2)
   giftLettersNew: '{count} to open', // draft (Run FL2)
   giftGreeting: '{sender} sent you a gift', // draft (Run FL2): the Collection's pop-up
-  giftGreetingLine: 'It is under your Permit Deliveries, still wrapped.', // draft
+  giftGreetingLine: `It is under your ${DELIVERIES}, still wrapped.`, // draft
   giftGreetingShow: 'Take me to it', // draft
   giftGreetingLater: 'Later', // draft
   giftCard: 'A gift', // draft: the wrapped present in the Collection
@@ -1776,7 +1774,6 @@ export const COPY = {
   exchangeNext: 'Next page',
   exchangePage: '{page} of {total}',
   exchangeCover: 'Winter catalogue',
-  exchangeAvailable: 'In stock',
   exchangeNotes: {
     snowmachine: 'Covers your Arcology in snow while it has power. Igloos and snowmen do much better, and everything counts as in the snow.',
     workshop: 'The big one. Warm, powered and full of elves, with room beside it for a stable, a bunkhouse and an assembly line.',

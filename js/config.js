@@ -112,7 +112,7 @@ export const WEATHER_PARTICLES = {
   snowstorm: { kind: 'fall', count: 620, size: 2.5, fall: 46, wind: 40, sway: 4, alpha: 0.9, color: 0xffffff, rim: 0x7f96aa, streak: 2.4 },
   coldsnap: { kind: 'glint', count: 90, size: 2.6, fall: 0, wind: 0, sway: 0, alpha: 0.95, color: 0xffffff, rim: 0x6fa7cf },
   longnight: { kind: 'fall', count: 60, size: 2, fall: 6, wind: 1, sway: 4, alpha: 0.7, color: 0xf4f8ff, rim: 0x9fb4d8, dim: 0.16 },
-  blizzard: { kind: 'fall', count: 560, size: 2.2, fall: 9, wind: 130, sway: 6, alpha: 0.75, color: 0xffffff, rim: 0x8ea2b2, streak: 5 },
+  blizzard: { kind: 'fall', count: 560, size: 2.2, fall: 9, wind: 130, sway: 6, alpha: 0.75, color: 0xffffff, rim: 0xa9b9c6, streak: 5 },
   thaw: { kind: 'drip', count: 90, size: 1.9, fall: 0, wind: 0, sway: 0, alpha: 0.85, color: 0xd8eef9, rim: 0x4f86a8, streak: 2.6 },
   snowmachine: { kind: 'fall', count: 110, size: 2, fall: 7, wind: 1.5, sway: 5, alpha: 0.65, color: 0xffffff, rim: 0x9fb2c2 }, // a snowy Arcology (Run E4)
 }; // draft
@@ -124,7 +124,7 @@ export const WEATHER_LOOKS = {
   lightsnow: { light: [0xf6f8ff, 2.3, [-0.45, -0.62, 0.92], 0xf2f7ff, 0xc9d2da, 1.4], frost: 0.65 },
   snowstorm: { light: [0xdfe8f2, 1.5, [-0.45, -0.62, 0.92], 0xdbe6f1, 0xa9b6c2, 1.45], frost: 0.85, panels: true, haze: { color: 0xc3ced8, amount: [0.22, 0.18] } },
   coldsnap: { light: [0xc3dcff, 2.2, [-0.45, -0.62, 0.92], 0xa9cdf5, 0x7f9bc0, 1.35], frost: 1, lines: 0.9 },
-  longnight: { night: true, candle: 0.4, warmth: 0.32 },
+  longnight: { night: true, moon: [0xa3b8ec, 0.95, [-0.5, -0.6, 0.85], 0x8fa3d6, 0x3d465e, 1.15], candle: 0.4, warmth: 0.32 }, // moon: brighter than plain night, so the floor reads
   blizzard: { light: [0xe6edf3, 1.2, [-0.45, -0.62, 0.92], 0xe3eaf0, 0xb4bfc9, 1.6], frost: 0.9, haze: { color: 0xd3dbe2, amount: [0.7, 0.62] } },
   thaw: { light: [0xfff0d8, 2.4, [-0.62, -0.45, 0.7], 0xdfeefa, 0xb4bfb8, 1.3], wet: 1 },
   special: { light: [0xfff4e4, 1.7, [-0.45, -0.62, 0.92], 0xf0ece6, 0xb9b5ae, 1.1], spot: { color: 0xffc98a, beam: 0.3, reach: 0.55 } },

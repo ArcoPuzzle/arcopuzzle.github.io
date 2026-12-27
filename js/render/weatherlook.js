@@ -113,7 +113,7 @@ export function createWeatherLook(view) {
         sharedUniforms.uWarmAt.value[slot].set(...(warm[slot] || [0, 0, 0, 0]));
       }
       aimSpot(look, special);
-      view.setWeatherLight(look.light || null);
+      view.setWeatherLight(look.light || null, look.moon || null);
       view.requestRender();
     },
     // Floor being built on, in mm, kept clear of haze and flakes; null when nothing is carried
