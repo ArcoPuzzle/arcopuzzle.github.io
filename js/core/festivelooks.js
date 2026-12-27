@@ -8,8 +8,8 @@ const ICING = 0xfbf7ef; // icing lines
 const SANTA_RED = 0xc23a2e; // Santa and Mall Santa coats
 const ELF_GREEN = 0x3f8f5a; // elf tunic
 const GOLD = 0xd9a400; // buckles, bells, epaulettes
-const GRINCH_GREEN = 0x7fae3e; // a fuzzy green cartoon fellow, our own design
-const GRINCH_EYE = 0xe8d54a; // his mismatched yellow eyes
+const HUMBUG_GREEN = 0x7fae3e; // a fuzzy green cartoon fellow, our own design
+const HUMBUG_EYE = 0xe8d54a; // his mismatched yellow eyes
 const ICE_BLUE = 0x9cc8e6; // skate blades
 const CAROL_GREEN = 0x2e5a46; // caroler coats
 
@@ -22,7 +22,7 @@ export const FESTIVE_LOOKS = {
   mallsanta: { profile: 'base', build: 'stout', width: 1.12, accent: SANTA_RED, bottom: SANTA_RED, item: WHITE, feature: 'none', accessory: 'coffee', pattern: null },
   elf: { height: 1.5, profile: 'shoulders', build: 'slim', accent: ELF_GREEN, bottom: SANTA_RED, item: GOLD, feature: 'none', accessory: 'none', pattern: { kind: 'stripes', on: 'bottom', color: WHITE } },
   nutcracker: { height: 1.85, profile: 'straight', build: 'medium', headSize: 0.95, headShape: [0.92, 0.92, 1.12], accent: SANTA_RED, bottom: COAL, item: GOLD, feature: 'none', accessory: 'none', pattern: null },
-  grinch: { height: 1.7, profile: 'base', build: 'slim', headSize: 1.15, headShape: [1.18, 1, 0.86], accent: GRINCH_GREEN, bottom: GRINCH_GREEN, item: GRINCH_EYE, feature: 'none', accessory: 'none', pattern: null, skin: GRINCH_GREEN },
+  humbug: { height: 1.7, profile: 'base', build: 'slim', headSize: 1.15, headShape: [1.18, 1, 0.86], accent: HUMBUG_GREEN, bottom: HUMBUG_GREEN, item: HUMBUG_EYE, feature: 'none', accessory: 'none', pattern: null, skin: HUMBUG_GREEN },
   santa: { height: 1.75, profile: 'base', build: 'stout', width: 1.2, accent: SANTA_RED, bottom: SANTA_RED, item: WHITE, feature: 'glasses', accessory: 'none', pattern: null },
 };
 
@@ -104,14 +104,14 @@ export function festiveParts(params, joints, body) {
     for (const sign of [-1, 1]) put('torso', { kind: 'cone', a: add(neck, [sign * body.topR * 0.85, 0, -0.06]), b: add(neck, [sign * body.topR * 1.25, 0, -0.04]), r1: 0.09, r2: 0.05 }, { hex: GOLD, gloss: true });
     for (const share of [0.35, 0.6, 0.85]) put('torso', { kind: 'sphere', c: front(neck[2] * share), r: 0.03 }, { hex: GOLD, gloss: true });
   }
-  if (festive === 'grinch') {
+  if (festive === 'humbug') {
     // A silly cartoon grump of our own: lopsided eyes, a wide crooked grin, tufts, big floppy feet
-    put('head', { kind: 'sphere', c: add(head, [-R * 0.38, -R * 0.82, R * 0.28]), r: R * 0.22 }, { hex: GRINCH_EYE, gloss: true });
-    put('head', { kind: 'sphere', c: add(head, [R * 0.34, -R * 0.84, R * 0.18]), r: R * 0.16 }, { hex: GRINCH_EYE, gloss: true });
+    put('head', { kind: 'sphere', c: add(head, [-R * 0.38, -R * 0.82, R * 0.28]), r: R * 0.22 }, { hex: HUMBUG_EYE, gloss: true });
+    put('head', { kind: 'sphere', c: add(head, [R * 0.34, -R * 0.84, R * 0.18]), r: R * 0.16 }, { hex: HUMBUG_EYE, gloss: true });
     for (const [x, z] of [[-0.38, 0.32], [0.34, 0.22]]) put('head', { kind: 'sphere', c: add(head, [x * R, -R * 1.0, z * R]), r: R * 0.07 }, { hex: COAL });
     put('head', { kind: 'ring', c: add(head, [R * 0.05, -R * 0.72, -R * 0.28]), r: R * 0.55, tube: R * 0.07, axis: [0.1, 0.9, 0.35], start: Math.PI * 1.1, arc: Math.PI * 0.85 }, { hex: COAL });
-    for (const [x, y] of [[-0.3, 0.1], [0.1, -0.1], [0.4, 0.15]]) put('head', { kind: 'cone', a: add(head, [x * R, y * R, R * 0.7]), b: add(head, [x * R * 1.6, y * R, R * 1.45]), r1: R * 0.18, r2: 0.005 }, { hex: GRINCH_GREEN });
-    for (const sign of [-1, 1]) put('hips', { kind: 'sphere', c: [sign * body.baseR * 0.55, -0.16, 0.05], r: 0.12, squash: [0.8, 1.6, 0.5] }, { hex: GRINCH_GREEN });
+    for (const [x, y] of [[-0.3, 0.1], [0.1, -0.1], [0.4, 0.15]]) put('head', { kind: 'cone', a: add(head, [x * R, y * R, R * 0.7]), b: add(head, [x * R * 1.6, y * R, R * 1.45]), r1: R * 0.18, r2: 0.005 }, { hex: HUMBUG_GREEN });
+    for (const sign of [-1, 1]) put('hips', { kind: 'sphere', c: [sign * body.baseR * 0.55, -0.16, 0.05], r: 0.12, squash: [0.8, 1.6, 0.5] }, { hex: HUMBUG_GREEN });
   }
   return parts;
 }

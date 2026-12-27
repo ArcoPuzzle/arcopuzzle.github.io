@@ -18,7 +18,7 @@ const MODULE_STAGE_PX = 1600; // module page size before the crop
 const CROP_MARGIN = 1.12; // crop square past the drawn piece and plinth
 const PLINTH_LIP_MM = 8; // small plinth past the piece's footprint
 const ROLLS_PER_KIND = 3; // random rolls per resident category
-const SINGLE_KINDS = ['grinch', 'santa']; // one figure each
+const SINGLE_KINDS = ['humbug', 'santa']; // one figure each
 const SETTLE_MS = 400; // render frames before a shot
 const BACKGROUND = '#e8e6e1'; // plain neutral backdrop
 const MIN_INK_SHARE = 0.01; // a shot needs this share of pixels off the backdrop
@@ -257,7 +257,7 @@ async function run() {
       if (share < MIN_INK_SHARE) problems.push(`${name} looks blank (${(share * 100).toFixed(2)}% drawn)`);
       saved.push({ name, bytes: statSync(file).size, share });
     };
-    // Residents: three rolls per category, one Grinch and one Santa
+    // Residents: three rolls per category, one Humbug and one Santa
     for (const kind of kinds.residents) {
       const count = SINGLE_KINDS.includes(kind) ? 1 : ROLLS_PER_KIND;
       for (let index = 0; index < count; index++) {

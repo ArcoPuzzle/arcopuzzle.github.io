@@ -392,7 +392,7 @@ export function computeEffects({ modules, residents = [], info = () => ({}), pre
       case 'giftwrapper': out.giftTags += wholeOf(values.tags); break;
       case 'reindeerwhisperer': for (const stable of within(resident, reach, (other) => festiveOf(other) === 'reindeerstable')) whispered.add(stable.id); break;
       case 'eggnog': own.rent.flat += wholeOf(values.rent); break;
-      case 'heartgrew': {
+      case 'heist': {
         const festiveNear = within(resident, reach, (other) => !!festiveOf(other)).length + near(resident, reach).filter(isFestiveHolder).length;
         if (festiveNear > 0) lift(resident.key, id, resident.key, Math.min(values.most, festiveNear * values.happy));
         break;

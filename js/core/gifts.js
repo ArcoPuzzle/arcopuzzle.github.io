@@ -30,9 +30,9 @@ export function sendProblem({ open, kind, sender, receiver, sentTo = [], used, t
 }
 
 // The roll a gift brings, from its stored seed: a festive resident (Santa only while the receiver has none) or a festive Delivery
-export function giftRoll(kind, seed, { santaOwned = false } = {}) {
+export function giftRoll(kind, seed, { santaOwned = false, owned = [] } = {}) {
   const mixed = (seed ^ GIFT_ROLL_SALT) >>> 0;
-  if (kind === 'resident') return { resident: rollFestiveResident(mixed, GIFT_RESIDENT_ID, { santaOwned }) };
+  if (kind === 'resident') return { resident: rollFestiveResident(mixed, GIFT_RESIDENT_ID, { santaOwned, owned }) };
   return { delivery: festiveDelivery(makeRng(mixed)) };
 }
 

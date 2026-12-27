@@ -52,8 +52,8 @@ export function festiveDelivery(rng) {
 }
 
 // The extra rolls a placed piece brings, from the stored reward seed: cookies a festive resident, milk a festive Delivery
-export function frostRolls(fv, seed, { santaOwned = false } = {}) {
-  if (fv === 'cookies') return { piece: fv, resident: rollFestiveResident((seed ^ FROST_ROLL_SALT) >>> 0, FROST_RESIDENT_ID, { santaOwned }) };
+export function frostRolls(fv, seed, { santaOwned = false, owned = [] } = {}) {
+  if (fv === 'cookies') return { piece: fv, resident: rollFestiveResident((seed ^ FROST_ROLL_SALT) >>> 0, FROST_RESIDENT_ID, { santaOwned, owned }) };
   if (fv === 'milk') return { piece: fv, delivery: festiveDelivery(makeRng((seed ^ FROST_ROLL_SALT) >>> 0)) };
   return null;
 }

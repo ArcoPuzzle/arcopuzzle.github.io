@@ -22,7 +22,7 @@ test('every festive resident rolls a category and a rarity inside its range, nam
     assert.ok(FESTIVE_RESIDENTS[record.festive].rarities.includes(record.rarity), `${record.festive} ${record.rarity}`);
     assert.equal(record.event, FROST_LINE.id);
     assert.equal(record.edition, FROST_LINE.edition);
-    if (record.festive === 'santa') assert.equal(record.name, 'Santa');
+    if (FESTIVE_RESIDENTS[record.festive].unique) assert.equal(record.name, FESTIVE_RESIDENTS[record.festive].label, 'a kind of one has no given name');
     else assert.match(record.name, new RegExp(`^${FESTIVE_RESIDENTS[record.festive].label} \\S+$`));
   }
   assert.deepEqual([...seen].sort(), Object.keys(FESTIVE_RESIDENTS).sort(), 'every category turns up');
@@ -32,14 +32,31 @@ test('Santa is one of a kind: never rolled for an account that has one', () => {
   for (const seed of SEEDS) assert.notEqual(rollCategory(seed, { santaOwned: true }), 'santa');
 });
 
-test('Mall Santa wants cocoa and hates the Workshop; the Grinch hates carolers, string lights and the plaza', () => {
+test('The Humbug is one of a kind like Santa, named only The Humbug, with Holiday heist', async () => {
+  const { COPY } = await import('../js/ui/copy.js');
+  assert.equal(FESTIVE_RESIDENTS.humbug.label, 'The Humbug');
+  assert.equal(FESTIVE_RESIDENTS.humbug.unique, true);
+  for (const seed of SEEDS) assert.notEqual(rollCategory(seed, { owned: ['humbug'] }), 'humbug');
+  for (const seed of SEEDS) assert.ok(!['humbug', 'santa'].includes(rollCategory(seed, { owned: ['humbug', 'santa'] })));
+  const humbug = SEEDS.map((seed) => rollFestiveResident(seed, 'frost')).find((record) => record.festive === 'humbug');
+  assert.equal(humbug.name, 'The Humbug');
+  assert.equal(COPY.perkNameOf.heist, 'Holiday heist');
+  assert.equal(COPY.festiveModuleNames.humbugcave, "The Humbug's Cave");
+  assert.match(COPY.festiveKindNotes.humbug, /never stolen a holiday/);
+  // No name or phrase from the book anywhere in the copy or the tables
+  const { FESTIVE_PERKS, FESTIVE_MODULES } = await import('../js/config.js');
+  const text = JSON.stringify([COPY, FESTIVE_RESIDENTS, FESTIVE_PERKS, FESTIVE_MODULES]);
+  assert.doesNotMatch(text, /grinch|three sizes|seuss|whoville/i);
+});
+
+test('Mall Santa wants cocoa and hates the Workshop; the Humbug hates carolers, string lights and the plaza', () => {
   const santa = SEEDS.map((seed) => rollFestiveResident(seed, 'frost')).find((record) => record.festive === 'mallsanta');
   assert.equal(santa.wants[0].id, 'cocoa');
   assert.ok(santa.hates.some((hate) => hate.id === 'amenity' && hate.type === 'workshop'));
-  const grinch = SEEDS.map((seed) => rollFestiveResident(seed, 'frost')).find((record) => record.festive === 'grinch');
-  assert.deepEqual(grinch.hates.map((hate) => hate.id), ['carolers', 'stringlights', 'plaza']);
+  const humbug = SEEDS.map((seed) => rollFestiveResident(seed, 'frost')).find((record) => record.festive === 'humbug');
+  assert.deepEqual(humbug.hates.map((hate) => hate.id), ['carolers', 'stringlights', 'plaza']);
   assert.equal(festivePerk(1, 'mallsanta', 'rare').id, 'eggnog');
-  assert.equal(festivePerk(1, 'grinch', 'landmark').id, 'heartgrew');
+  assert.equal(festivePerk(1, 'humbug', 'landmark').id, 'heist');
 });
 
 test('a festive resident keeps a normal perk beside its festive one; festive perks are never drawn otherwise', () => {

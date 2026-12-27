@@ -37,9 +37,9 @@ const CASES = {
     return { modules, lights: step > 0 ? litAll(modules.slice(0, 1)) : null };
   },
   candycane: (step) => ({ modules: [place('candycane', 1, 0, 0)], services: step > 0 ? supplied([1], 'water') : null, crops: step > 1 ? { 1: ['candycane'] } : null }),
-  grinchcave: (step) => {
-    const x = step > 0 ? edgeSpot('grinchcave') : 0;
-    return { modules: [place('grinchcave', 1, x, 0)], residents: [{ id: 'g', festive: 'grinch' }], assignments: step > 1 ? { g: 1 } : {} };
+  humbugcave: (step) => {
+    const x = step > 0 ? edgeSpot('humbugcave') : 0;
+    return { modules: [place('humbugcave', 1, x, 0)], residents: [{ id: 'g', festive: 'humbug' }], assignments: step > 1 ? { g: 1 } : {} };
   },
   skilodge: (step) => ({ modules: [place('skilodge', 1, 0, 0, step > 0 ? 3 : 0), place('hearth', 2, 1, 0, 3), ...(step > 1 ? [place('snowfence', 3, 0, -1, 3), place('icerink', 4, -2, 0, 3)] : [])] }),
   nutcracker: (step) => ({
@@ -75,7 +75,7 @@ test('ten special modules, each a festive piece kept out of Delivery rolls, Sant
   const rng = makeRng(7);
   for (let roll = 0; roll < 200; roll++) assert.ok(!SPECIAL_IDS.includes(rollFestiveModule(rng).fv));
   assert.deepEqual([FESTIVE_MODULES.workshop.fp, FESTIVE_MODULES.workshop.h, FESTIVE_MODULES.workshop.rarity], ['2x2', 2, 'exotic']);
-  assert.equal(residentCapacity(place('grinchcave', 1, 0, 0)), 1);
+  assert.equal(residentCapacity(place('humbugcave', 1, 0, 0)), 1);
   assert.equal(residentCapacity(place('workshop', 1, 0, 0)), 2);
 });
 
@@ -97,7 +97,7 @@ test('each requirement says what meets it or stands in its way, for the hover', 
   const [shop] = specialLevels(CASES.workshop(2));
   assert.deepEqual(shop.running[2].residents, ['e']);
   assert.deepEqual(shop.full.at(-1).residents, ['s']);
-  const lights = specialLevels({ modules: [place('grinchcave', 1, edgeSpot('grinchcave'), 0), place('stringlights', 2, edgeSpot('grinchcave') - 1, 0)] })[0];
+  const lights = specialLevels({ modules: [place('humbugcave', 1, edgeSpot('humbugcave'), 0), place('stringlights', 2, edgeSpot('humbugcave') - 1, 0)] })[0];
   assert.equal(lights.running[1].met, false);
   assert.deepEqual(lights.running[1].modules, [2]);
   assert.deepEqual(specialLevels({ modules: [plain('housing', 1, 0, 0)] }), [], 'no special, nothing worked out');
@@ -156,5 +156,17 @@ test('a puzzle without a special scores exactly as before: no levels, no special
     assert.equal(scored.specials, undefined, name);
     assert.ok(!scored.score.contributions.some((row) => row.kind === 'special'), name);
     assert.equal(scored.score.points, puzzle.par.points, `${name} par`);
+  }
+});
+
+test('special needs name a festive kind in lower case, named ones without an article', async () => {
+  const { needText } = await import('../js/ui/specialview.js');
+  assert.equal(needText({ id: 'inside', kind: 'gingerbread' }), 'A gingerbread living inside');
+  assert.equal(needText({ id: 'inside', kind: 'nutcracker' }), 'A nutcracker living inside');
+  assert.match(needText({ id: 'kind', kind: 'elf' }), /^An elf living in it or within \d+ cells?$/);
+  assert.equal(needText({ id: 'inside', kind: 'santa' }), 'Santa living inside');
+  assert.equal(needText({ id: 'inside', kind: 'humbug' }), 'The Humbug living inside');
+  for (const fv of Object.keys(FROST_SPECIALS)) for (const need of [...FROST_SPECIALS[fv].running, ...FROST_SPECIALS[fv].full]) {
+    if (need.kind) assert.doesNotMatch(needText(need), /\b(Gingerbread|Nutcracker|Elf|Skater|Snowman|Caroler)\b/, `${fv} ${need.id}`);
   }
 });

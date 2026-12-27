@@ -1,6 +1,6 @@
 import { OWNED_SOURCE_DAILY, TEMPERAMENTS, DEFAULT_RESIDENT_RARITY } from './config.js';
 import { rollPerks, perksOfRow } from '../../js/core/perks.js';
-import { withFestivePerk } from '../../js/core/festiveresidents.js';
+import { withFestivePerk, UNIQUE_KINDS } from '../../js/core/festiveresidents.js';
 import { freshRng, makeRng, mixSeed } from '../../js/core/rng.js';
 import { rollPerk, rollTemperament } from '../../js/core/rewards.js';
 import { residentRecord } from '../../js/core/roster.js';
@@ -32,7 +32,9 @@ export const INSERT_PIECE_SQL = `INSERT INTO owned_pieces (user_id, family, fp, 
 export const rewardOrigin = (date) => (isLadderKey(date) ? date : `daily:${date}`);
 // Milk and cookies rewards (Frost Line): their own origin, once per Daily
 export const frostOrigin = (date) => `frost:${date}`;
-export const SANTA_OWNED_SQL = `SELECT COUNT(*) AS owned FROM owned_residents WHERE user_id = ?1 AND json_extract(data, '$.festive') = 'santa'`;
+// Kinds of one an account already has (Santa, the Humbug): never rolled again (Run FL1)
+export const UNIQUE_OWNED_SQL = `SELECT DISTINCT json_extract(data, '$.festive') AS festive FROM owned_residents WHERE user_id = ?1 AND json_extract(data, '$.festive') IN (${UNIQUE_KINDS.map((kind) => `'${kind}'`).join(', ')})`;
+export const uniqueOwned = (result) => result.results.map((row) => row.festive);
 // A winter seed packet makes its crop known; an earlier find keeps its date
 export const SEED_PACKET_SQL = 'INSERT INTO crop_discoveries (user_id, crop, found_at, tries, last_try) VALUES (?1, ?2, ?3, 0, NULL) ON CONFLICT(user_id, crop) DO UPDATE SET found_at = COALESCE(found_at, excluded.found_at)';
 export const FROST_RESIDENT_OF_SQL = 'SELECT id FROM owned_residents WHERE user_id = ?1 AND origin = ?2';

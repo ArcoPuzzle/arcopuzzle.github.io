@@ -6,7 +6,7 @@ import {
   FEEDBACK_MAX, FEEDBACK_KINDS, FEEDBACK_TAB, FEEDBACK_VERSION, ERROR_KIND, OWNED_CAPS, ARCOLOGY_PLAN_BYTES, ARCOLOGY_OWNED_PRICE,
 } from './config.js';
 import { rollRewards, rewardView, cleanHappiness, DELIVERY_CHOICE } from '../../js/core/rewards.js';
-import { NEIGHBOUR_POOL_SQL, OWNED_RESIDENTS_SQL, OWNED_PIECES_SQL, OPEN_DELIVERIES_SQL, OWNED_COUNTS_SQL, INSERT_RESIDENT_SQL, GRANT_DELIVERY_SQL, DELIVERY_OF_SQL, INSERT_PIECE_SQL, ownedResidentView, pieceView, deliveryView, offerRecords, offerRow, rewardOrigin, frostOrigin, frostResidentRow, SANTA_OWNED_SQL, FROST_RESIDENT_OF_SQL, SEED_PACKET_SQL } from './owned.js';
+import { NEIGHBOUR_POOL_SQL, OWNED_RESIDENTS_SQL, OWNED_PIECES_SQL, OPEN_DELIVERIES_SQL, OWNED_COUNTS_SQL, INSERT_RESIDENT_SQL, GRANT_DELIVERY_SQL, DELIVERY_OF_SQL, INSERT_PIECE_SQL, ownedResidentView, pieceView, deliveryView, offerRecords, offerRow, rewardOrigin, frostOrigin, frostResidentRow, UNIQUE_OWNED_SQL, uniqueOwned, FROST_RESIDENT_OF_SQL, SEED_PACKET_SQL } from './owned.js';
 import { withFestivePiece, festivePlaced, frostRolls } from '../../js/core/festivedaily.js';
 import { festiveFits, festiveModule } from '../../js/core/festive.js';
 import { WINTER_SEED_IDS } from '../../js/core/crops.js';
@@ -425,7 +425,7 @@ async function submit(request, env) {
     env.DB.prepare(ARCOLOGY_SQL).bind(user.id),
     env.DB.prepare(LIVE_RESIDENTS_SQL).bind(user.id),
     env.DB.prepare(OWNED_PIECES_SQL).bind(user.id),
-    env.DB.prepare(SANTA_OWNED_SQL).bind(user.id),
+    env.DB.prepare(UNIQUE_OWNED_SQL).bind(user.id),
   ]);
   const skinIds = skinIdsOf(arcologyRow.results[0]);
   const designRows = skinIds.length > 0 ? (await env.DB.prepare(DESIGNS_SQL).bind(user.id, JSON.stringify(skinIds)).all()).results : [];
@@ -433,7 +433,7 @@ async function submit(request, env) {
   const rolls = rollRewards({ residents: puzzle.residents, happiness: cleanHappy, percent: kept.percent, seed, luck });
   // Milk or cookies placed: one extra festive roll on top, from the same stored seed
   const festive = frostOn(env) ? festivePlaced(puzzle, layout) : null;
-  if (festive) rolls.frost = frostRolls(festive, seed, { santaOwned: santa.results[0].owned > 0 });
+  if (festive) rolls.frost = frostRolls(festive, seed, { owned: uniqueOwned(santa) });
   const expires = easternMidnightAfter(now);
   // Result, stats row and reward in one batch, so all land or none
   try {
@@ -613,14 +613,14 @@ async function orderItem(request, env) {
 // Every gift tag of a player and how many are used
 async function tagsOf(env, userId) {
   const [santa, residents, arcology, bought, used] = await env.DB.batch([
-    env.DB.prepare(SANTA_OWNED_SQL).bind(userId),
+    env.DB.prepare(UNIQUE_OWNED_SQL).bind(userId),
     env.DB.prepare(LIVE_RESIDENTS_SQL).bind(userId),
     env.DB.prepare(ARCOLOGY_SQL).bind(userId),
     env.DB.prepare(TAGS_BOUGHT_SQL).bind(userId, LADDER.event),
     env.DB.prepare('SELECT COUNT(*) AS used FROM gifts WHERE event = ?1 AND sender_id = ?2').bind(LADDER.event, userId),
   ]);
   const filed = arcology.results[0] ? cleanPlan(parsed(arcology.results[0].filed)) : null;
-  const parts = { santa: santa.results[0].owned > 0, wrappers: residents.results.reduce((sum, row) => sum + wrapperTags(perksOfRow(row)), 0), postOffice: postOfficePlaced(filed), bought: bought.results[0].bought };
+  const parts = { santa: uniqueOwned(santa).includes('santa'), wrappers: residents.results.reduce((sum, row) => sum + wrapperTags(perksOfRow(row)), 0), postOffice: postOfficePlaced(filed), bought: bought.results[0].bought };
   return { total: giftTagCount(parts), used: used.results[0].used, parts };
 }
 
@@ -674,7 +674,7 @@ async function openGift(request, env) {
   const [found, counts, santa, mine] = await env.DB.batch([
     env.DB.prepare(GIFT_ROW_SQL).bind(body.id, user.id),
     env.DB.prepare(OWNED_COUNTS_SQL).bind(user.id),
-    env.DB.prepare(SANTA_OWNED_SQL).bind(user.id),
+    env.DB.prepare(UNIQUE_OWNED_SQL).bind(user.id),
     env.DB.prepare(NEIGHBOUR_POOL_SQL).bind(user.id),
   ]);
   const row = found.results[0];
@@ -682,7 +682,7 @@ async function openGift(request, env) {
   if (row.opened) throw new Refusal(409, 'already-opened');
   const origin = giftOrigin(row.id);
   const now = nowOf(env).getTime();
-  const roll = giftRoll(row.kind, row.seed, { santaOwned: santa.results[0].owned > 0 });
+  const roll = giftRoll(row.kind, row.seed, { owned: uniqueOwned(santa) });
   let result;
   if (roll.resident) {
     if (counts.results[0].residents >= OWNED_CAPS.residents) throw new Refusal(409, 'collection-full');
