@@ -4,17 +4,18 @@ import { readFileSync } from 'node:fs';
 import worker from '../src/index.js';
 import { createD1 } from './d1shim.js';
 import { parsePuzzle } from '../../js/core/daily.js';
-import { OLD_FLOOR_SETTING, BRIDGE_REST_TRIAL_DAY } from '../../js/config.js';
-import { bridgeTrialTray } from '../../js/core/bridgerest.js';
+import { BRIDGE_REST_AFTER } from '../../js/config.js';
+import { withBridgeRest } from '../../js/core/bridgerest.js';
 import { scorePuzzleLayout } from '../../js/core/puzzle.js';
 import { percentOf } from '../../js/core/scoring.js';
 
-// The trial Daily's pier on the Worker: off the old-floor list it is on the tray, on the list it is refused (Run FL1)
+// The pier on the Worker: scored where the Daily file has it, refused where it does not
 const PUZZLE_DIR = new URL('../../puzzles/', import.meta.url); // daily files the Worker fetches
+const REST_DAY = '2027-01-09'; // a Daily whose file has the pier
 const PEPPER = 'local test pepper'; // never the production secret
 const PASSWORD = 'concrete slab 9'; // shared test password
 const read = (date) => parsePuzzle(readFileSync(new URL(`${date}.json`, PUZZLE_DIR), 'utf8'));
-const makeEnv = (extra = {}) => ({ DB: createD1(), PASSWORD_PEPPER: PEPPER, TEST_DATE: BRIDGE_REST_TRIAL_DAY, TEST_RELEASE_UNTIL: '2026-01-01', PUZZLE_BASE: 'http://127.0.0.1:1/', ...extra });
+const makeEnv = (extra = {}) => ({ DB: createD1(), PASSWORD_PEPPER: PEPPER, TEST_DATE: REST_DAY, TEST_RELEASE_UNTIL: '2026-01-01', PUZZLE_BASE: 'http://127.0.0.1:1/', ...extra });
 
 let addressCount = 0;
 async function call(env, method, path, { body, token } = {}) {
@@ -52,18 +53,16 @@ function withPier(puzzle) {
   return null;
 }
 
-// listed: the new account goes on the old-floor list first
-async function submitAs(env, layout, puzzle, listed = false) {
+async function submitAs(env, layout, puzzle) {
   const player = (await call(env, 'POST', '/signup', { body: { username: `bridge${++addressCount}`, password: PASSWORD } })).body;
-  if (listed) env[OLD_FLOOR_SETTING] = player.user.playerId;
   const own = scorePuzzleLayout(puzzle, layout);
   const happiness = Object.fromEntries(puzzle.residents.map((resident) => [resident.id, 5]));
   const body = { puzzleId: puzzle.id, layout, points: own.score.points, percent: percentOf(own.score.points, puzzle.par.points), happiness };
   return { result: await servePuzzles(() => call(env, 'POST', '/submit', { token: player.token, body })), own };
 }
 
-test('off the old-floor list the Worker knows the pier and scores it as the browser does', async () => {
-  const puzzle = bridgeTrialTray(read(BRIDGE_REST_TRIAL_DAY), false);
+test('a Daily made with the pier scores it on the Worker as the browser does', async () => {
+  const puzzle = read(REST_DAY);
   const layout = withPier(puzzle);
   assert.ok(layout, 'the pier has a place');
   const { result, own } = await submitAs(makeEnv(), layout, puzzle);
@@ -72,12 +71,14 @@ test('off the old-floor list the Worker knows the pier and scores it as the brow
   assert.equal(result.body.points, own.score.points);
 });
 
-test('on the old-floor list the pier is refused and the stored Daily plays as before', async () => {
-  const plain = read(BRIDGE_REST_TRIAL_DAY);
-  const refused = await submitAs(makeEnv(), withPier(bridgeTrialTray(plain, false)), bridgeTrialTray(plain, false), true);
+test('the Dec 27 Daily refuses the pier for every account and plays as stored', async () => {
+  const plain = read(BRIDGE_REST_AFTER);
+  const env = () => makeEnv({ TEST_DATE: BRIDGE_REST_AFTER });
+  const added = withBridgeRest(plain);
+  const refused = await submitAs(env(), withPier(added), added);
   assert.equal(refused.result.status, 400);
   assert.equal(refused.result.body.error, 'unknown-piece');
-  const normal = await submitAs(makeEnv(), plain.par.layout, plain, true);
+  const normal = await submitAs(env(), plain.par.layout, plain);
   assert.equal(normal.result.status, 201, JSON.stringify(normal.result.body));
   assert.equal(normal.result.body.points, plain.par.points);
 });

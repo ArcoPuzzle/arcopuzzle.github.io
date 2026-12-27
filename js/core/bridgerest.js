@@ -1,4 +1,4 @@
-import { BRIDGE_REST, BRIDGE_REST_TRIAL_DAY } from '../config.js';
+import { BRIDGE_REST } from '../config.js';
 import { normalizeVariant } from './catalog.js';
 import { variantKey } from './grid.js';
 import { hashString } from './rng.js';
@@ -28,13 +28,3 @@ export function withBridgeRest(puzzle) {
   const entry = bridgeRestEntry(puzzle);
   return entry ? { ...puzzle, tray: [...puzzle.tray, entry] } : puzzle;
 }
-
-// The trial Daily's tray for an account: the pier off the old-floor list, the stored file on it
-export function bridgeTrialTray(puzzle, oldFloor) {
-  if (!puzzle || puzzle.date !== BRIDGE_REST_TRIAL_DAY || puzzle.effects || !Array.isArray(puzzle.tray)) return puzzle;
-  if (!oldFloor) return withBridgeRest(puzzle);
-  return puzzle.tray.some((entry) => entry.rest) ? { ...puzzle, tray: puzzle.tray.filter((entry) => !entry.rest) } : puzzle;
-}
-
-// True when a puzzle's tray already matches the account's trial tray
-export const bridgeTrialFits = (puzzle, oldFloor) => bridgeTrialTray(puzzle, oldFloor) === puzzle;
