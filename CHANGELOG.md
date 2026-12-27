@@ -2,6 +2,23 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.4.64 (Dec 27, 2026)
+
+- Pieces drawn lower than a full story (cocoa stand, snow fence, Post office and the like) no longer take anything on top. The cocoa stand's awning stays inside its own cell, and the Hearth's roof sits square on its walls.
+- The garden in the browser now counts warmth, string lights and snow from the whole plan, the same way the server does, so winter crosses agree.
+- Special needs name a resident kind in lower case in running text.
+- Cable clutter now counts wires within 1 cell of a home, not 2. Floodlight glare reaches only homes on the light's floor or one floor up or down, never straight above or below it. String lights no longer cause glare. Dailies up to Dec 27 keep their old rules.
+- Only rain catchers and solar panels can sit on a penthouse.
+- Heat sources say how far their warmth reaches on the card and in the inspector; hovering that line shows the range.
+- The Humbug replaces the old grump character: one of a kind like Santa, his own Cave, and the Holiday heist perk.
+- Residents no longer wear an event rosette; the Frost Line tag is a small snowflake stamp on the ID card.
+- Ladder rungs now have 4 to 8 residents, most often 5 or 6.
+- The Exchange: the Snow machine costs 40 snowflakes and Santa's Workshop 60.
+- The puzzle panel loses its Advanced drawer. On a Ladder rung it shows the rung, its weather card and residents, with no Daily or Infinite switch and no seed line.
+- A Frost Line tab sits between Puzzle and Drawing while the event is open.
+- The results buttons: Share across the sheet, then Copy result and Show par side by side.
+- The browser tab reads "Arco · brutalist puzzle" with a brick. The main menu's event entry sits after How to play and Handbook and reads Events when no event is open.
+
 ## 0.4.63 (Dec 27, 2026)
 
 - In Dailies and Ladder rungs the left column runs to the bottom of the screen again, so the Residents and Build drawers get the room that Controls used to take.
@@ -26,7 +43,7 @@ One entry per version. The last number goes up for a run of fixes, the middle on
 
 ## 0.4.60 (Dec 26, 2026)
 
-- Ten special modules for the Frost Line, still hidden until the event is switched on: Tinker & Tock Toys, Snow globe pavilion, Candy cane grove, Grinch's Cave, Ski lodge, Nutcracker theatre, Gingerbread Mansion, Ice Palace, Toy Factory and Santa's Workshop.
+- Ten special modules for the Frost Line, still hidden until the event is switched on: Tinker & Tock Toys, Snow globe pavilion, Candy cane grove, The Humbug's Cave, Ski lodge, Nutcracker theatre, Gingerbread Mansion, Ice Palace, Toy Factory and Santa's Workshop.
 - Each special has three levels, Placed, Running and Full, worked out as you build. Its card and the inspector show the level and every requirement, met or missing; hovering a requirement highlights the pieces and residents behind it.
 - A Running special scores 10 points and makes residents within 2 cells happier; at Full it scores 25 and reaches 3 cells. Nearby residents also count it as one of their amenities.
 - A special module in a finished rung can sign like a resident; its chance rises with its level. Signing it also brings a starter kit: one companion piece or seed packet from its Full requirements.
@@ -44,7 +61,7 @@ One entry per version. The last number goes up for a run of fixes, the middle on
 ## 0.4.58 (Dec 26, 2026)
 
 - Groundwork for the Frost Line, a winter event. None of it shows until the event is switched on.
-- Festive residents (Snowman, Gingerbread, Caroler, Skater, Mall Santa, Elf, Nutcracker, Grinch and one Santa) with their own looks, festive perks and a Winter 26 stamp on their ID card.
+- Festive residents (Snowman, Gingerbread, Caroler, Skater, Mall Santa, Elf, Nutcracker, the Humbug and one Santa) with their own looks, festive perks and a Winter 26 stamp on their ID card.
 - Festive modules with their own looks, built on existing modules: heat sources give warmth over a few cells, festive lights count as floodlights, and festive modules sit at the top of the tray.
 - During the event about one Daily in three offers milk or cookies as an optional piece. Placing it costs a few points; cookies bring a festive resident and milk a festive Delivery, on top of the usual rewards.
 - Winter seeds: a separate tree of 11 crops that cross only with each other and need warmth, string lights or snow. Seed packets can come in festive Deliveries.

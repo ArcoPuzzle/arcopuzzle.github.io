@@ -14,7 +14,7 @@ const head = html.slice(0, html.indexOf('</head>'));
 const pngSize = (path) => { const data = readFileSync(new URL(path, ROOT)); return [data.readUInt32BE(16), data.readUInt32BE(20)]; };
 
 test('the page has a title, a description and share tags; only the share tags hold the address, and they follow SITE_URL', () => {
-  assert.match(head, /<title>Arco: [^<]+<\/title>/);
+  assert.match(head, /<title>\u{1F9F1} Arco · brutalist puzzle<\/title>/u, 'brick, then the tab title (Run FL1)');
   assert.match(head, /<meta name="description" content="[^"]{60,160}">/);
   for (const tag of ['og:title', 'og:description', 'og:image', 'og:url', 'og:image:alt']) assert.match(head, new RegExp(`property="${tag}" content="[^"]+"`), tag);
   assert.match(head, /name="twitter:card" content="summary_large_image"/);

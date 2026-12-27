@@ -26,20 +26,23 @@ function titleWith(calls) {
 }
 const labels = (screen) => [...screen.querySelector('.title-menu').children].filter((element) => element.classList.contains('title-button')).map((element) => element.querySelector('.title-button-label').textContent);
 
-test('main menu: Daily on top, How to play and Handbook side by side, the Frost Line entry only while the event is open', () => {
+test('main menu: Daily on top, How to play and Handbook side by side, then Events, which reads Frost Line while the event is open (Run FL1)', () => {
   assert.equal(COPY.titleHelp, 'Handbook');
   const calls = [];
   const off = titleWith(calls);
   assert.equal(frostState().phase, 'off');
-  assert.deepEqual(labels(off), [COPY.titleDaily, COPY.tutorialOpen, COPY.titleHelp, COPY.titleCollection, COPY.titleArcology], 'switch off: the menu as before, renamed');
-  assert.equal(off.querySelector('.title-frost'), null);
+  assert.deepEqual(labels(off), [COPY.titleDaily, COPY.tutorialOpen, COPY.titleHelp, COPY.titleEvents, COPY.titleCollection, COPY.titleArcology], 'switch off: Events after the Handbook');
+  assert.equal(COPY.titleEvents, 'Events');
+  off.querySelector('.title-frost').click();
+  assert.deepEqual(calls, ['frost'], 'Events still opens the shelf');
   const css = read('../css/title.css');
   assert.match(css, /\.title-menu \{ display: grid; grid-template-columns: 1fr 1fr;/);
   assert.match(css, /\.title-menu > \.title-howto, \.title-menu > \.title-help \{ grid-column: auto; \}/);
   useFrostTest();
-  assert.deepEqual(labels(off), [COPY.titleDaily, COPY.tutorialOpen, COPY.titleHelp, COPY.titleCollection, COPY.titleArcology, COPY.titleFrost], 'the entry joins when the event opens');
+  assert.deepEqual(labels(off), [COPY.titleDaily, COPY.tutorialOpen, COPY.titleHelp, COPY.titleFrost, COPY.titleCollection, COPY.titleArcology], 'Frost Line in the same place when the event opens');
+  assert.equal(off.querySelector('.title-frost .title-button-note').textContent, COPY.titleFrostNote);
   off.querySelector('.title-frost').click();
-  assert.deepEqual(calls, ['frost']);
+  assert.deepEqual(calls, ['frost', 'frost']);
 });
 
 test('the shelf opens on its files; the Frost Line file fades to the desk with every item', async () => {
