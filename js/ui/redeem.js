@@ -5,6 +5,7 @@ import { stampTilt } from '../core/reveal.js';
 import { openPaperPop } from './paperpop.js';
 import { burst } from './revealview.js';
 import { avatarFigureEl } from './profilepage.js';
+import { idPhotoFigure } from './residentcard.js';
 import { node, pressButton, fill } from './svgkit.js';
 
 // Redeem a promotional code: the box, then what came with it (Run FL3)
@@ -63,7 +64,7 @@ export function openRedeem(hooks) {
     };
     const pictures = hooks.pictureOf(data);
     if (data.piece) cards.push({ picture: image(pictures.piece), kind: COPY.codeModule, name: COPY.festiveModuleNames[data.piece.fv], rarity: data.piece.rarity });
-    if (data.resident) cards.push({ picture: avatarFigureEl({ ...data.resident.record, rarity: data.resident.rarity }, `redeem:${data.resident.record.looks}`, PORTRAIT_PX), kind: COPY.codeResident, name: data.resident.record.name, rarity: data.resident.rarity });
+    if (data.resident) cards.push({ picture: avatarFigureEl({ ...data.resident.record, rarity: data.resident.rarity }, `redeem:${data.resident.record.looks}`, PORTRAIT_PX, idPhotoFigure(data.resident.record, data.resident.rarity)), kind: COPY.codeResident, name: data.resident.record.name, rarity: data.resident.rarity });
     if (data.skin) cards.push({ picture: image(pictures.skin), kind: COPY.coreSkinKind, name: COPY.coreSkinNames[data.skin], frost: true });
     const list = node('ul', 'redeem-cards');
     list.append(...cards.map(rewardCard));
