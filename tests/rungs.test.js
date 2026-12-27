@@ -81,8 +81,9 @@ test('one Special build rung per special module, each with its piece in the tray
     assert.ok(puzzle.residents.length <= SPECIAL_RUNG.residents, `${entry.id} has ${puzzle.residents.length} residents`);
     assert.deepEqual(withFestivePiece(puzzle, true), puzzle, 'no milk or cookies on a rung');
     const santa = puzzle.residents.filter((resident) => resident.festive && FESTIVE_RESIDENTS[resident.festive].unique);
-    // Santa only visits Santa's Workshop, and never applies
-    assert.ok(santa.every((resident) => resident.visit && entry.special === 'workshop'), `${entry.id} Santa`);
+    // A kind of one only visits its own module's rung, and never applies (Santa, the Humbug since Run FL1)
+    const HOMES = { santa: 'workshop', humbug: 'humbugcave' };
+    assert.ok(santa.every((resident) => resident.visit && entry.special === HOMES[resident.festive]), `${entry.id} Santa`);
   }
 });
 

@@ -1636,7 +1636,7 @@ export const COPY = {
   ladderFirstNote: 'Rung climbed.',
   ladderReplayNote: 'Replay saved. Your best on this rung is {points} pts ({percent}% of par). Rewards come once per rung.',
   testRewardsNote: 'Test page: sample rewards, nothing was saved. Sample seed packet: {crop}.', // draft (Run FL1)
-  testRewardsDelivery: 'Test page: a sample Delivery has nothing inside.', // draft (Run FL1)
+  testRewardsDelivery: `Test page: a sample ${DELIVERY} has nothing inside.`, // draft (Run FL1)
   ladderSeedNote: 'There was a seed packet clipped to the rung: {crop}. It is in your seed tin.',
   ladderRefused: 'The rung could not be saved.',
   ladderLockedNow: 'This rung is not open for you yet.',
