@@ -2,6 +2,15 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.4.62 (Dec 27, 2026)
+
+- The Snow machine now needs 0.5 power and no water, with a power port on its body. Without power it still stands but the snow stops, and the inspector says why. It never counts as industry, smoke or noise.
+- In the snow from a powered Snow machine, igloo residents and snowmen get +1.5 happiness, shown as its own line in the breakdown and in the Handbook.
+- After the Frost Line's grace week its file stays on the shelf for everyone who took part: the contact sheet, seed tin, badge and Ladder results can still be read, the Exchange is stamped CLOSED and gifts are closed.
+- First visit fixes: Sign up fits on shorter screens, the signature sheet says how to pick one, the Residents and Build drawers start open, the first Daily explainer shows after your first result, a very low first Daily asks before it goes on the board, one Start button instead of two, and the Arcology's first help card is no longer cut off.
+- New usernames are checked against one word list in the browser and on the server, including letters swapped for numbers or symbols and spaced out letters. Existing names are unchanged.
+- An admin stats page for the game's owner, read only.
+
 ## 0.4.61 (Dec 26, 2026)
 
 - The Exchange opens on the Frost Line desk, still hidden until the event is switched on. It lists what snowflakes buy: the Snow machine, every special module, their companion pieces and seeds, the other festive modules, common winter seed packets and an extra gift tag. Each order asks first, and only snowflakes are ever spent.
