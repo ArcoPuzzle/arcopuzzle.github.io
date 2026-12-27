@@ -125,7 +125,18 @@ export function makeSpecialRung(index, { onTry = null } = {}) {
   const id = rungId(index);
   const tried = [];
   // The drawn size counts the role residents, never over the special rung's most
-  const total = Math.min(SPECIAL_RUNG.residents, Math.max(rungResidents(id), specialRoles(fv).length + SPECIAL_MIN_OWN));
+  const least = specialRoles(fv).length + SPECIAL_MIN_OWN;
+  const drawn = Math.min(SPECIAL_RUNG.residents, Math.max(rungResidents(id), least));
+  // A size no seed builds steps down one resident at a time (Run FL1)
+  for (let total = drawn; total >= least; total--) {
+    const made = specialAtSize(fv, id, total, tried, onTry);
+    if (made) return made;
+  }
+  throw new Error(`no special rung ${id}: ${JSON.stringify(tried)}`);
+}
+
+// One size's seeds for a special build rung, or null
+function specialAtSize(fv, id, total, tried, onTry) {
   for (let reroll = 0; reroll < SPECIAL_RUNG.rerolls; reroll++) {
     if (onTry && reroll > 0) onTry(reroll);
     const seed = `${LADDER.salt}-${id}${reroll === 0 ? '' : `#${reroll}`}`;
@@ -160,6 +171,6 @@ export function makeSpecialRung(index, { onTry = null } = {}) {
     const level = levelOf(scored, fv);
     return { ...puzzle, special: { fv, level }, par: restated.par, start: restated.start, rerolls: base.rerolls + reroll };
   }
-  throw new Error(`no special rung ${id}: ${JSON.stringify(tried)}`);
+  return null;
 }
 
