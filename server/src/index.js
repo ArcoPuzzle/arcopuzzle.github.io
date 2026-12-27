@@ -17,7 +17,6 @@ import { normalizeRecovery, groupRecovery } from '../../js/core/recovery.js';
 import { cleanPlan, cleanFacts, planProblems, filingOutcome, capacityOf, basicPieces, skinsOk, pieceSkinsOk, planSkinIds, ownedGroups, makeoverPlaced, withoutLegacy, newLooksKept } from '../../js/core/arcology.js';
 import { oldPorts } from '../../js/core/portmigrate.js';
 import { ARCOLOGY_SQL, NEW_ARCOLOGY_SQL, LEAVING_SQL, LIVE_RESIDENTS_SQL, DESIGNS_SQL, parsed, newArcology, arcologyView, designsOf, filingContext, idsOf, arcologyLuck, skinIdsOf, coreKept } from './arcology.js';
-import { blockedName } from './blocklist.js';
 import { DISCOVERIES_SQL, FOUND_SQL, MISSED_SQL, cropsView, gardenCheck, storedPlan, claimOutcome, lockSeedlings } from './farming.js';
 import { stampGardens } from '../../js/core/garden.js';
 import { allowAttempt, pruneLimits } from './ratelimit.js';
@@ -35,7 +34,7 @@ import { giftTagCount, wrapperTags, postOfficePlaced, sendProblem, giftRoll, gif
 import { perksOfRow } from '../../js/core/perks.js';
 import { ORDER_SQL, SPEND_SQL, ORDER_PIECE_SQL, ORDER_SEED_SQL, ORDER_OF_SQL, TAGS_BOUGHT_SQL, SNOW_MACHINE_OWNED_SQL, SEEDS_KNOWN_SQL, GIFT_SEND_SQL, GIFTS_SENT_SQL, GIFTS_RECEIVED_SQL, GIFT_ROW_SQL, GIFT_OPENED_SQL, GIFTS_NOTED_SQL, USER_BY_ID_SQL, USER_BY_NAME_SQL, receivedView, sentView } from './exchange.js';
 import { floorRuleOn } from '../../js/core/residents.js';
-import { usernameProblem, usernameKey } from '../../js/core/username.js';
+import { usernameProblem, newNameProblem, usernameKey } from '../../js/core/username.js';
 import { cleanChoice, needsSignature } from '../../js/core/playersign.js';
 import { easternDate, dailyId, parsePuzzle, rankedDailyDate, easternMidnightAfter } from '../../js/core/daily.js';
 
@@ -130,10 +129,10 @@ async function startSession(env, userId) {
   return { token, expires };
 }
 
+// A new username at sign up or rename: the shared word filter, then the shape
 function checkUsername(username) {
-  const problem = usernameProblem(username);
+  const problem = newNameProblem(username);
   if (problem) throw new Refusal(400, problem);
-  if (blockedName(username)) throw new Refusal(400, 'blocked-username');
 }
 
 function checkNewPassword(password) {

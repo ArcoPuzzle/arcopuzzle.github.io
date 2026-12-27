@@ -1,3 +1,5 @@
+import { refusedName } from './namefilter.js';
+
 export const USERNAME_MIN = 2; // shortest username
 export const USERNAME_MAX = 20; // longest username
 const PRINTABLE = /^[!-~]+$/; // printable ASCII, no space
@@ -10,6 +12,9 @@ export function usernameProblem(name) {
   if (!PRINTABLE.test(name) || FORBIDDEN.test(name) || !PLAIN.test(name)) return 'bad-username';
   return null;
 }
+
+// Problem code for a new username, at sign up and rename: refused words first, then the shape
+export const newNameProblem = (name) => (refusedName(name) ? 'blocked-username' : usernameProblem(name));
 
 // Case-free key that keeps names unique
 export const usernameKey = (name) => name.toLowerCase();

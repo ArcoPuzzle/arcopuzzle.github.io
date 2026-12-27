@@ -1,7 +1,7 @@
 import { COPY } from './copy.js';
 import { cardPortraitOf } from './portrait.js';
 import { avatarFigure } from '../core/avatar.js';
-import { usernameProblem, USERNAME_MIN, USERNAME_MAX } from '../core/username.js';
+import { newNameProblem, USERNAME_MIN, USERNAME_MAX } from '../core/username.js';
 import { applyFrame } from './residentview.js';
 import { playerHash, boardsHash, friendsHash, settingsHash } from '../core/route.js';
 import { VERSION } from '../config.js';
@@ -46,7 +46,7 @@ export function createSignInForm(api, { tab: first = 'signin', withTabs = true, 
 
   // Runs a request with the form locked
   async function busy(form, work, name = null) {
-    const problem = name === null ? null : usernameProblem(name);
+    const problem = name === null ? null : newNameProblem(name);
     if (problem) {
       status.textContent = errorText(problem);
       return { ok: false, error: problem };

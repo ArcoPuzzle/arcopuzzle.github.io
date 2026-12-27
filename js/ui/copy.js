@@ -1219,7 +1219,7 @@ export const COPY = {
     'bad-username': 'Use 2 to 20 letters, digits or marks, with at least one letter or digit. No spaces or # @ / \\ ` ".',
     'rename-too-soon': 'You can change your username once a day.',
     'bad-ticket': 'That took too long. Try again.',
-    'blocked-username': 'Pick another username.',
+    'blocked-username': "That username isn't allowed. Please choose another.",
     'username-taken': 'That username is taken.',
     'bad-password': 'Use at least 8 characters.',
     'wrong-login': 'Wrong username or password.',

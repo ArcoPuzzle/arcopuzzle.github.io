@@ -1,6 +1,6 @@
 import { withEye } from './passwordeye.js';
 import { COPY } from './copy.js';
-import { usernameProblem, USERNAME_MIN, USERNAME_MAX } from '../core/username.js';
+import { newNameProblem, USERNAME_MIN, USERNAME_MAX } from '../core/username.js';
 import { playerHash } from '../core/route.js';
 import { sketchRng, inkLine, inkRect, smoothPath } from '../core/sketch.js';
 import { showRecoveryCode } from './recoverycode.js';
@@ -111,7 +111,7 @@ export function setupSettingsPage(api, { page, close, openSignIn, controls = nul
 
   // Runs a request with the form locked; the reason shows on failure
   async function busy(form, status, work, name = null) {
-    const problem = name === null ? null : usernameProblem(name);
+    const problem = name === null ? null : newNameProblem(name);
     if (problem) {
       status.textContent = errorText(problem);
       return { ok: false, error: problem };
