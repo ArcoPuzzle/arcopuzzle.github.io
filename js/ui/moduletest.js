@@ -15,6 +15,7 @@ const SANDBOX_TAB = 'sandbox'; // tray tab for the Sandbox families
 const FESTIVE_PIECE_BASE = 9000; // ids of the winter test page's festive pieces
 const FESTIVE_RESIDENT_BASE = 9100; // ids of its festive residents
 const FESTIVE_SEED_SEARCH = 5000; // seeds tried to find one per category
+const FOLD_KEY = 'arco.moduleTest.folded'; // session key for the folded test box
 
 // Storage that lives in this page only, so no saved item is read or written
 export function memoryStore() {
@@ -151,8 +152,25 @@ export function openModuleTest(hooks) {
   const reset = node('button', 'plain debug-button', COPY.moduleTestReset);
   reset.type = 'button';
   reset.addEventListener('click', () => hooks.reset());
+  // Header fold button, kept for the session
+  const fold = node('button', 'debug-fold');
+  fold.type = 'button';
+  const setFolded = (folded) => {
+    panel.classList.toggle('is-folded', folded);
+    fold.textContent = folded ? '+' : '\u2212';
+    fold.setAttribute('aria-expanded', String(!folded));
+    fold.setAttribute('aria-label', folded ? COPY.moduleTestUnfold : COPY.moduleTestFold);
+  };
+  fold.addEventListener('click', () => {
+    const folded = !panel.classList.contains('is-folded');
+    setFolded(folded);
+    sessionStorage.setItem(FOLD_KEY, folded ? '1' : '');
+  });
+  setFolded(sessionStorage.getItem(FOLD_KEY) === '1');
+  const head = node('div', 'debug-head');
+  head.append(node('h2', 'debug-title', COPY.moduleTestTitle), fold);
   panel.append(
-    node('h2', 'debug-title', COPY.moduleTestTitle),
+    head,
     node('p', 'hint', COPY.moduleTestNote),
     reset,
     toggle(COPY.moduleTestSupply, hooks.options.unlimited, (on) => {

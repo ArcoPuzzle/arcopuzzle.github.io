@@ -1962,6 +1962,8 @@ export const COPY = {
   linesCovered: '{count} lines removed: their ports were covered', // draft
   moduleTestTitle: 'Module test', // draft: module test page, linked from nowhere
   moduleTestNote: 'Nothing here is saved or sent.', // draft
+  moduleTestFold: 'Fold the test box', // draft: test box header button
+  moduleTestUnfold: 'Open the test box', // draft: test box header button, folded
   moduleTestReset: 'Reset plinth', // draft
   moduleTestSupply: 'Unlimited supply', // draft
   moduleTestInstant: 'Grow instantly', // draft
