@@ -121,12 +121,12 @@ test('each named Exotic is the same character for every seed, and a nameless Exo
   assert.equal(new Set(EXOTIC_IDS.map((exotic) => JSON.stringify(makeResidentFigure({ looks: 1, rarity: 'exotic', exotic }).parts))).size, EXOTIC_IDS.length);
 });
 
-test('event mark: from the resident\'s event field in the event colour; a fixture event, and none without one', () => {
-  const fixture = makeResidentFigure({ looks: 17, event: 'fair' }, { events: { fair: 0x2a7ab0 } });
-  assert.ok(fixture.parts.some((part) => part.hex === 0x2a7ab0));
-  assert.ok(makeResidentFigure({ looks: 17, event: 'unknown' }).parts.some((part) => part.hex === EVENT_MARK_COLOUR));
-  assert.equal(special(makeResidentFigure({ looks: 17 })).length, 0);
-  assert.ok(changed(card({ looks: 17 }), figurePortrait(fixture, { width: CARD_PX, height: CARD_PX, frame: 'card' })) > 0.005, 'the mark shows on the card');
+test('no event mark on the figure: an event resident looks like the same resident without one (Run FL1)', () => {
+  const plain = JSON.stringify(makeResidentFigure({ looks: 17 }).parts);
+  assert.equal(JSON.stringify(makeResidentFigure({ looks: 17, event: 'fair' }, { events: { fair: 0x2a7ab0 } }).parts), plain);
+  assert.equal(JSON.stringify(makeResidentFigure({ looks: 17, event: 'frostline' }).parts), plain);
+  assert.ok(!makeResidentFigure({ looks: 17, event: 'unknown' }).parts.some((part) => part.hex === EVENT_MARK_COLOUR));
+  assert.equal(changed(card({ looks: 17 }), card({ looks: 17, event: 'frostline' })), 0, 'nothing on the card either');
 });
 
 test('owned residents get their look from stored rarity, Exotic and seed; nothing else changes', () => {

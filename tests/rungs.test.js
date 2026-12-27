@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { WEATHER_CARDS, LADDER, PUZZLE_WEEK, FESTIVE_RESIDENTS, SPECIAL_RUNG } from '../js/config.js';
+import { WEATHER_CARDS, LADDER, FESTIVE_RESIDENTS, SPECIAL_RUNG } from '../js/config.js';
 import { parsePuzzle } from '../js/core/daily.js';
 import { scorePuzzleLayout } from '../js/core/puzzle.js';
 import { playScore } from '../js/core/puzzleplay.js';
 import { weatherOf } from '../js/core/weather.js';
 import { rungPath, indexPath, withoutWeather } from '../js/core/ladder.js';
-import { rungCount } from '../js/core/rungmaker.js';
+import { rungCount, rungResidents } from '../js/core/rungmaker.js';
 import { specialRungCount, specialOfRung, SPECIAL_CARD } from '../js/core/specialrungs.js';
 import { SPECIAL_IDS } from '../js/core/festive.js';
 import { rescoreRung, poolIds, parseRung } from '../server/src/ladder.js';
@@ -35,14 +35,13 @@ test('the pool: one rung per live day plus spares, each card the same number of 
   assert.deepEqual(poolIds(read(indexPath())).ids, index.rungs.map((rung) => rung.id));
 });
 
-test('every weather rung file is a puzzle under its card, with festive residents and more residents than a Daily', () => {
-  const dailyMost = Math.max(...PUZZLE_WEEK.map((row) => row.residents));
+test('every weather rung file is a puzzle under its card, with festive residents and its drawn size of 4 to 8', () => {
   for (const { entry, puzzle } of weatherRungs) {
     assert.ok(puzzle, entry.id);
     assert.equal(weatherOf(puzzle), entry.weather, entry.id);
     assert.equal(puzzle.ladder.rung, entry.id);
     assert.ok(parseRung(read(rungPath(entry.id)), entry.id), `${entry.id} reads on the Worker`);
-    assert.ok(puzzle.residents.length > dailyMost, `${entry.id} has ${puzzle.residents.length} residents`);
+    assert.equal(puzzle.residents.length, rungResidents(entry.id), `${entry.id} has ${puzzle.residents.length} residents`);
     const festive = puzzle.residents.filter((resident) => resident.festive);
     assert.ok(festive.length >= 1, `${entry.id} has a festive resident`);
     assert.ok(festive.every((resident) => FESTIVE_RESIDENTS[resident.festive] && !FESTIVE_RESIDENTS[resident.festive].unique), 'never Santa on a rung');
@@ -96,4 +95,12 @@ test('a Special build rung\'s par counts its special module\'s level', () => {
     const counted = solver.score.contributions.filter((row) => row.kind === 'special').reduce((sum, row) => sum + row.points, 0);
     assert.equal(counted, { placed: 0, running: 10, full: 25 }[own.level], `${entry.id} special points`);
   }
+});
+
+test('rung sizes run 4 to 8, most 5 or 6, fixed by the rung id (Run FL1)', () => {
+  const sizes = Array.from({ length: 400 }, (_, index) => rungResidents(`t${index}`));
+  assert.ok(sizes.every((size) => size >= 4 && size <= 8));
+  assert.ok(sizes.filter((size) => size === 5 || size === 6).length > sizes.length / 2, 'most are 5 or 6');
+  for (const size of [4, 7, 8]) assert.ok(sizes.includes(size), `${size} turns up`);
+  assert.equal(rungResidents('r3'), rungResidents('r3'));
 });

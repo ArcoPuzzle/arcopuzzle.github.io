@@ -1,4 +1,4 @@
-import { LADDER, LADDER_ROW, LADDER_FESTIVE_SHARE, WEATHER_CARDS, WEATHER_RULES, WEATHER_TRAY, FESTIVE_RESIDENTS, FROST_LINE } from '../config.js';
+import { LADDER, LADDER_ROW, LADDER_FESTIVE_SHARE, RUNG_RESIDENTS, WEATHER_CARDS, WEATHER_RULES, WEATHER_TRAY, FESTIVE_RESIDENTS, FROST_LINE } from '../config.js';
 import { generatePuzzle, parUnder, scorePuzzleLayout } from './puzzle.js';
 import { normalizeVariant } from './catalog.js';
 import { variantKey } from './grid.js';
@@ -14,6 +14,7 @@ import { rungId, RUNG_FORMAT, withoutWeather } from './ladder.js';
 const FESTIVE_SALT = 0xf3e5; // festive picks per rung
 const MARK_SALT = 0x3a7c; // weather marks per rung
 const LOOK_SALT = 'rung-look'; // festive tray piece looks
+const SIZE_SALT = 0x51ce; // resident count per rung
 const RUNG_REROLLS = 24; // seeds tried per rung before giving up
 
 // Card needs: a piece the rule acts on must be in the puzzle
@@ -33,8 +34,11 @@ export function rungCount(event = FROST_LINE) {
   return days + LADDER.spare;
 }
 
-// Categories open to a rarity; Santa stays one of a kind and never comes from a rung
+// Categories open to a rarity; kinds of one (Santa, the Humbug) never come from a rung
 const categoriesFor = (rarity) => Object.keys(FESTIVE_RESIDENTS).filter((id) => !FESTIVE_RESIDENTS[id].unique && FESTIVE_RESIDENTS[id].rarities.includes(rarity || 'common'));
+
+// Residents on a rung, 4 to 8, fixed by the rung id across rerolls
+export const rungResidents = (id) => makeRng(mixSeed(hashString(`${LADDER.salt}-${id}`), SIZE_SALT)).weighted(RUNG_RESIDENTS);
 
 // Some residents made festive, at least one; named Exotics stay as they are
 export function festiveResidents(residents, seed) {
@@ -121,7 +125,7 @@ export function makeRung(index, { onTry = null } = {}) {
     const seed = `${LADDER.salt}-${id}${reroll === 0 ? '' : `#${reroll}`}`;
     let base;
     try {
-      base = generatePuzzle(seed, { id: `${LADDER.event}-${id}`, row: CARD_NEEDS[card] ? { ...LADDER_ROW, needs: CARD_NEEDS[card] } : LADDER_ROW });
+      base = generatePuzzle(seed, { id: `${LADDER.event}-${id}`, row: { ...LADDER_ROW, residents: rungResidents(id), ...(CARD_NEEDS[card] ? { needs: CARD_NEEDS[card] } : {}) } });
     } catch {
       tried.push({ seed, problems: ['generator'] });
       continue;

@@ -7,7 +7,7 @@ import { festiveVariant, SPECIAL_IDS } from './festive.js';
 import { festiveFrom } from './festiveresidents.js';
 import { rollResident } from './residents.js';
 import { impossiblePairs } from './wantpairs.js';
-import { festiveResidents, rungCount } from './rungmaker.js';
+import { festiveResidents, rungCount, rungResidents } from './rungmaker.js';
 import { rungId, RUNG_FORMAT } from './ladder.js';
 import { voxelGap } from './snow.js';
 
@@ -15,6 +15,7 @@ import { voxelGap } from './snow.js';
 export const SPECIAL_CARD = 'special'; // the weather card of a special build rung
 const ROLE_SALT = 0x5bec; // role residents per rung
 const PLACE_SALT = 0x91ac; // placement tries per rung
+const SPECIAL_MIN_OWN = 3; // generated residents on a special rung, at least
 const ROLE_TRIES = 12; // seeds tried for a role resident with no impossible pair
 const LEVEL_RANK = { placed: 0, running: 1, full: 2 }; // better levels first when seeding par
 
@@ -32,7 +33,7 @@ export function specialPieces(fv) {
 // Resident kinds a special's needs name, inside it or near it
 export const specialRoles = (fv) => [...FROST_SPECIALS[fv].running, ...FROST_SPECIALS[fv].full].filter((need) => need.kind).map((need) => need.kind);
 
-// A festive resident of a kind for the rung; Santa visits and never signs
+// A festive resident of a kind for the rung; a kind of one (Santa, the Humbug) visits and never signs
 function roleResident(kind, seed, id, names) {
   const rarity = FESTIVE_RESIDENTS[kind].rarities[0];
   for (let attempt = 0; attempt < ROLE_TRIES; attempt++) {
@@ -123,12 +124,14 @@ export function makeSpecialRung(index, { onTry = null } = {}) {
   if (!fv) throw new Error(`no special for rung ${index}`);
   const id = rungId(index);
   const tried = [];
+  // The drawn size counts the role residents, never over the special rung's most
+  const total = Math.min(SPECIAL_RUNG.residents, Math.max(rungResidents(id), specialRoles(fv).length + SPECIAL_MIN_OWN));
   for (let reroll = 0; reroll < SPECIAL_RUNG.rerolls; reroll++) {
     if (onTry && reroll > 0) onTry(reroll);
     const seed = `${LADDER.salt}-${id}${reroll === 0 ? '' : `#${reroll}`}`;
     let base;
     try {
-      base = generatePuzzle(seed, { id: `${LADDER.event}-${id}`, row: LADDER_ROW });
+      base = generatePuzzle(seed, { id: `${LADDER.event}-${id}`, row: { ...LADDER_ROW, residents: total - specialRoles(fv).length } });
     } catch {
       tried.push({ seed, problems: ['generator'] });
       continue;

@@ -174,13 +174,5 @@ export function tierParts(params, joints, body) {
     put(side > 0 ? 'handL' : 'handR', { kind: 'capsule', a: add(other, [0, 0.28, 0.12]), b: add(other, [0, -0.3, -0.04]), r: 0.065 }, { hex: PAPER });
     for (const at of [0.2, -0.22]) put(side > 0 ? 'handL' : 'handR', { kind: 'ring', c: add(other, [0, at, at > 0 ? 0.09 : -0.02]), r: 0.066, tube: 0.01, axis: [0, 1, -0.27] }, { hex: BEAK });
   }
-  // Event mark: a ribbon rosette on the chest
-  if (tier.event !== null && tier.event !== undefined) {
-    const spot = [side * body.topR * 0.4, -body.radiusAt(z(0.78)) - 0.02, z(0.78)];
-    const mark = { hex: tier.event, gloss: true };
-    put('torso', { kind: 'cone', a: add(spot, [0, 0.015, 0]), b: add(spot, [0, -0.025, 0]), r1: 0.1, r2: 0.095 }, mark);
-    put('torso', { kind: 'cone', a: add(spot, [0, -0.025, 0]), b: add(spot, [0, -0.03, 0]), r1: 0.05, r2: 0.05 }, { hex: 0xf3efe6 });
-    for (const sign of [-1, 1]) put('torso', { kind: 'capsule', a: add(spot, [sign * 0.03, -0.01, -0.06]), b: add(spot, [sign * 0.08, -0.012, -0.26]), r: 0.03 }, mark);
-  }
   return parts;
 }
