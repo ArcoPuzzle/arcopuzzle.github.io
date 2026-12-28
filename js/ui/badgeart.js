@@ -305,9 +305,15 @@ const FROST_CAP = [60, 52, 40]; // cap centre x, y and crimp radius
 const FROST_WATERLINE = 56; // the ice's top surface across the cap
 const FROST_CRIMPS = 21; // teeth round the cap's edge
 const FROST_REFRACT = 1.6; // furthest the frozen half shifts against the tilt, units
-const FROST_LETTER_ARC = [26.4, 12]; // cap lettering: arc radius, degrees its ends rise above the cap's middle
-const FROST_FLAKE = [9.5, 4]; // snowflake arm length and how far it sits above the cap's middle
+const FROST_LETTER_ARC = [24.6, 8]; // cap lettering: arc radius, degrees its ends rise above the cap's middle
+const FROST_FACE = 34; // the cap's pale face, radius
+const FROST_FLAKE = 13; // snowflake arm length, centred on the cap
 const FROST_ICE = 'M14 57C30 54 44 59 60 56C76 53 90 58 106 56L111 69L103 82L98 97L86 102L77 116L64 107L52 114L41 101L29 96L21 83L10 70Z'; // ice block, iceberg underside
+// The block over the cap before it is claimed: where it breaks, and its rim from the left waterline round to the right and back
+const FROST_BREAK = [57, 31];
+const FROST_RIM = [[14, 57, 1], [8, 43], [13, 28, 1], [24, 14], [41, 5, 1], [60, 2], [80, 6, 1], [96, 15], [108, 30, 1], [112, 44], [106, 56, 1], [82, 55], [60, 56, 1], [37, 57]]; // 1 marks a crack's end
+const FROST_JAG = 0.13; // how far a crack bends off its line, share of its length
+const FROST_CHUNK_SLIDE = 34; // how far a loose chunk slides, units
 const FROST_FACETS = ['M24 66L34 88', 'M88 64L96 84', 'M56 104L66 92L74 104', 'M42 70L50 92'];
 
 // A crimped cap outline round the cap centre
@@ -339,7 +345,7 @@ function frostLineArt(group, defs, small) {
   const [cx, cy, radius] = FROST_CAP;
   const cap = (parent, faded) => {
     parent.append(svgNode('path', { d: capPath(radius, 3.2), fill: `url(#${ids.metal})`, stroke: '#24435e', 'stroke-width': 1.4, 'stroke-linejoin': 'round', opacity: faded ? 0.85 : 1 }));
-    parent.append(svgNode('circle', { cx, cy, r: radius - 7, fill: '#eef5fa', stroke: '#24435e', 'stroke-width': 1.1 }));
+    parent.append(svgNode('circle', { cx, cy, r: FROST_FACE, fill: '#eef5fa', stroke: '#24435e', 'stroke-width': 1.1 }));
   };
   // Top half: the cap in the air, its lettering on the upper arc
   const top = svgNode('g', { 'clip-path': `url(#${ids.above})` });
@@ -353,12 +359,14 @@ function frostLineArt(group, defs, small) {
     label.append(svgNode('textPath', { href: `#${ids.arc}`, startOffset: '50%', 'text-anchor': 'middle' }, 'THE FROST LINE'));
     top.append(label);
   }
-  // Six branched arms in the middle of the cap; the plain form at small sizes
-  top.append(svgNode('path', { d: snowflakePath(cx, cy - FROST_FLAKE[1], small ? FROST_FLAKE[0] * 1.6 : FROST_FLAKE[0], { plain: small }), stroke: '#3d6f99', 'stroke-width': small ? 3 : 1.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', fill: 'none' }));
+  // Six branched arms on the cap's middle, half of it under the ice; the plain form at small sizes
+  const flake = () => svgNode('path', { class: 'frost-cap-flake', d: snowflakePath(cx, cy, FROST_FLAKE, { plain: small }), stroke: '#3d6f99', 'stroke-width': small ? 3 : 1.7, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', fill: 'none' });
+  top.append(flake());
   // Bottom half seen through the ice, shifted against the tilt
   const frozen = svgNode('g', { 'clip-path': `url(#${ids.below})` });
   const refract = svgNode('g', { class: 'pin-refract' });
   cap(refract, true);
+  refract.append(flake());
   frozen.append(refract);
   group.append(top, frozen);
   group.append(svgNode('path', { d: FROST_ICE, fill: `url(#${ids.ice})`, stroke: '#6fa7cf', 'stroke-width': 1.3, 'stroke-linejoin': 'round' }));
@@ -376,6 +384,41 @@ function frostLineArt(group, defs, small) {
     words.append(svgNode('text', { x: cx, y: 82, class: 'badge-ring-text is-frost', 'font-size': 13, 'text-anchor': 'middle', fill: '#173d5f', style: 'stroke:#eef7fc', 'stroke-width': 2.6, 'stroke-linejoin': 'round', 'paint-order': 'stroke' }, 'WINTER 26'));
     group.append(held);
   }
+}
+
+// The whole cap in a block of ice, before the badge is claimed; css/frost.css cracks it and slides the chunks away
+export function freezeCap(svg) {
+  const [cx, cy] = FROST_BREAK;
+  const fill = nextId('frost-block');
+  const ice = svgNode('linearGradient', { id: fill, gradientUnits: 'userSpaceOnUse', x1: 20, y1: 4, x2: 96, y2: 116 });
+  for (const [offset, colour, opacity] of [[0, '#f6fcff', 0.93], [0.3, '#cfe8f5', 0.84], [0.65, '#a9d3ea', 0.8], [1, '#7fb6d8', 0.84]]) ice.append(svgNode('stop', { offset, 'stop-color': colour, 'stop-opacity': opacity }));
+  svg.querySelector('defs').append(ice);
+  const point = ([x, y]) => `${fix1(x)} ${fix1(y)}`;
+  const block = svgNode('g', { class: 'frost-block', stroke: 'none' });
+  // The veil over the half that stays frozen, and the top block in one piece
+  block.append(svgNode('path', { class: 'ice-veil', d: FROST_ICE, fill: `url(#${fill})` }));
+  block.append(svgNode('path', { class: 'ice-whole', d: `M${FROST_RIM.map(point).join('L')}Z`, fill: `url(#${fill})`, stroke: '#8fc3e0', 'stroke-width': 1.3, 'stroke-linejoin': 'round' }));
+  const ends = FROST_RIM.map((entry, index) => index).filter((index) => FROST_RIM[index][2]);
+  const jag = (index) => {
+    const [x, y] = FROST_RIM[index];
+    const side = index % 4 ? FROST_JAG : -FROST_JAG;
+    return [(cx + x) / 2 - (y - cy) * side, (cy + y) / 2 + (x - cx) * side];
+  };
+  ends.forEach((start, order) => {
+    const end = ends[(order + 1) % ends.length];
+    const rim = end > start ? FROST_RIM.slice(start, end + 1) : [...FROST_RIM.slice(start), ...FROST_RIM.slice(0, end + 1)];
+    const middle = rim.reduce((sum, [x, y]) => [sum[0] + x / rim.length, sum[1] + y / rim.length], [0, 0]);
+    const reach = Math.hypot(middle[0] - cx, middle[1] - cy);
+    const chunk = svgNode('path', { class: 'ice-chunk', d: `M${[[cx, cy], jag(start), ...rim, jag(end)].map(point).join('L')}Z`, fill: `url(#${fill})`, stroke: '#ffffff', 'stroke-width': 0.8, 'stroke-linejoin': 'round' });
+    chunk.setAttribute('style', `--dx:${fix1(((middle[0] - cx) / reach) * FROST_CHUNK_SLIDE)}px;--dy:${fix1(((middle[1] - cy) / reach) * FROST_CHUNK_SLIDE * 0.7 + 14)}px;--spin:${(order % 2 ? -1 : 1) * (14 + order * 5)}deg;--wait:${order * 45}ms`);
+    block.append(chunk);
+  });
+  block.append(svgNode('path', { class: 'ice-glint', d: 'M20 42Q24 22 42 13M50 9L58 8M92 24L99 34M22 72L30 88M92 72L98 82', fill: 'none', stroke: '#ffffff', 'stroke-width': 2.2, 'stroke-linecap': 'round', opacity: 0.85 }));
+  const cracks = ends.map((index) => `M${point([cx, cy])}L${point(jag(index))}L${point(FROST_RIM[index])}`);
+  block.append(svgNode('path', { class: 'ice-cracks', d: cracks.join(''), pathLength: ends.length, fill: 'none', stroke: '#2f6c96', 'stroke-width': 1.1, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+  // Inside the pin's own group, so the block hangs at the badge's tilt
+  svg.querySelector('g').append(block);
+  return block;
 }
 
 const PIN_ART = { 'player-one': playerOneArt, 'frost-line': frostLineArt }; // pin art id to its drawing

@@ -197,7 +197,7 @@ test('unwrapped things: on the account one save at a time; on the test page for 
   assert.equal(saves.length, 2, 'and saves nothing to it');
 });
 
-test('the badge: Claim only when ready, claimed once, with a stamp and paper snow', async () => {
+test('the badge: Claim only when ready, claimed once; the block of ice cracks and its top slides away', async () => {
   const deskWith = async (state, claim, still = true) => {
     const desk = createDesk({ badge: { load: async () => state, claim }, reducedMotion: () => still });
     await desk.fill();
@@ -205,6 +205,7 @@ test('the badge: Claim only when ready, claimed once, with a stamp and paper sno
   };
   const early = await deskWith({ claimed: false, ready: false }, async () => assert.fail('nothing to claim'));
   assert.ok(early.querySelector('.badge-claim').disabled);
+  assert.equal(early.querySelectorAll('.frost-block').length, 1, 'the whole cap in ice');
   assert.equal(early.querySelector('.badge-note').textContent, COPY.frostBadgeNote);
   let claims = 0;
   const ready = await deskWith({ claimed: false, ready: true }, async () => { claims++; return { ok: true }; }, false);
@@ -213,7 +214,10 @@ test('the badge: Claim only when ready, claimed once, with a stamp and paper sno
   assert.equal(claims, 1);
   assert.equal(ready.querySelector('.badge-claim'), null);
   assert.ok(ready.querySelector('.badge-holder').classList.contains('is-claimed'));
-  assert.ok(ready.querySelector('.badge-stamp') && ready.querySelectorAll('.paper-scrap').length > 10);
+  assert.ok(ready.querySelector('.badge-holder').classList.contains('is-cracking') && ready.querySelectorAll('.ice-chip').length > 10);
+  assert.ok(ready.querySelectorAll('.ice-chunk').length >= 5, 'the top breaks into chunks');
+  assert.equal(ready.querySelector('.badge-stamp'), null, 'no stamp tool');
+  assert.equal((await deskWith({ claimed: true })).querySelector('.frost-block'), null, 'a claimed badge has thawed');
   const failed = await deskWith({ claimed: false, ready: true }, async () => ({ ok: false }));
   failed.querySelector('.badge-claim').click();
   await sleep();

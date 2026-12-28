@@ -1691,6 +1691,7 @@ export const COPY = {
   ladderSignIn: 'Sign in to climb the Ladder. Your rungs and snowflakes are kept on your account.',
   ladderLoading: 'Unclipping the rungs...',
   ladderFailed: 'The Ladder could not be loaded. Try again in a moment.',
+  ladderOpening: 'Laying out the rung', // draft (Run FL4): on the dimmed desk
   ladderClosed: 'The Ladder is closed.',
   ladderEnded: 'The Frost Line has ended. Your rungs are kept here.', // draft: the clipboard after the event
   ladderEndedNone: 'The Frost Line has ended. No rungs were climbed.', // draft

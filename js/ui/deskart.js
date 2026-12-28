@@ -157,7 +157,16 @@ export function photoEnvelopeArt() {
     ['rect', { x: x + 6, y: y + 6, width: 56, height: 54, fill }],
     ...inside,
   ]];
+  const [back, defs] = [uniqueId('packet-back'), svgNode('defs')];
+  defs.append(gradient(back, [[0, '#b8925a'], [0.45, '#8a6737'], [1, '#6d4f28']]));
+  svg.append(defs);
   return draw(svg, [
+    // Back panel and side folds of the packet, the prints stand in front of them
+    ['path', { d: 'M12 64L22 30H228L238 64V164H12Z', fill: '#000000', opacity: 0.3, transform: 'translate(3 5)' }],
+    ['path', { d: 'M22 30Q22 24 28 24H222Q228 24 228 30V150H22Z', fill: `url(#${back})`, stroke: '#6b4f28', 'stroke-width': 1.2 }],
+    ['path', { d: 'M27 29H223', stroke: '#e3c48e', 'stroke-width': 1.4, opacity: 0.8 }],
+    ['path', { d: 'M12 64L22 30V150L12 164Z', fill: '#a9834b', stroke: '#6b4f28', 'stroke-width': 1 }],
+    ['path', { d: 'M238 64L228 30V150L238 164Z', fill: '#7d5c30', stroke: '#6b4f28', 'stroke-width': 1 }],
     print(28, 12, -11, '#7fa9c6', [['circle', { cx: 62, cy: 36, r: 9, fill: '#ffffff' }], ['circle', { cx: 62, cy: 56, r: 14, fill: '#ffffff' }], ['path', { d: 'M62 37l9 2l-9 2z', fill: '#e0782a' }], ['path', { d: 'M52 28h20v-3h-5v-9h-10v9h-5z', fill: '#2a2a2c' }]]),
     print(94, 4, 3, '#2c4f73', [['path', { d: 'M108 62V44L128 28L148 44V62Z', fill: '#b8743a' }], ['path', { d: 'M103 46L128 24L153 46L148 49L128 32L108 49Z', fill: '#ffffff' }], ['path', { d: 'M123 62V50h10v12z', fill: '#ffd98f' }]]),
     print(158, 14, 12, '#8d3a31', [['circle', { cx: 192, cy: 42, r: 10, fill: '#efc9a2' }], ['path', { d: 'M181 38Q188 18 203 38Z', fill: '#3f8f5a' }], ['path', { d: 'M178 74Q180 53 192 53T206 74Z', fill: '#3f8f5a' }]]),
@@ -186,17 +195,6 @@ export function tinLidArt() {
     ['text', { x: 125, y: 70, class: 'tin-word', 'text-anchor': 'middle' }, COPY.frostSeedTitle.split(' ')[0].toUpperCase()],
     ['text', { x: 125, y: 97, class: 'tin-word', 'text-anchor': 'middle' }, COPY.frostSeedTitle.split(' ').slice(1).join(' ').toUpperCase()],
     ['path', { d: 'M28 20Q90 14 150 20L70 128H34Q18 124 18 108V36Q18 24 28 20Z', fill: '#ffffff', opacity: 0.16 }],
-  ]);
-}
-
-// The rubber stamp that presses the badge
-export function stampArt() {
-  const svg = picture('badge-stamp-art', 90, 120);
-  return draw(svg, [
-    ['path', { d: 'M36 6Q45 0 54 6Q60 16 54 30L52 62H38L36 30Q30 16 36 6Z', fill: '#7a3f1c', stroke: '#2f1507', 'stroke-width': 1.6 }],
-    ['path', { d: 'M41 10Q39 20 42 32V58', fill: 'none', stroke: '#c98a55', 'stroke-width': 2.4, 'stroke-linecap': 'round' }],
-    ['path', { d: 'M20 62H70Q78 62 78 72V86H12V72Q12 62 20 62Z', fill: '#54290f', stroke: '#2f1507', 'stroke-width': 1.6 }],
-    ['path', { d: 'M10 86H80V96H10Z', fill: '#24435e', stroke: '#0f2540', 'stroke-width': 1.4 }],
   ]);
 }
 

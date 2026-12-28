@@ -1866,17 +1866,29 @@ function redeemCode() {
     reducedMotion: () => reducedMotion,
   });
 }
-// An open or finished rung from the clipboard: the puzzle tab, the rung's world, then its weather card
+const RUNG_WAIT_MS = 8000; // longest the desk stays dimmed while a rung is built
+// Settles once the scene holds this puzzle's build
+const rungBuilt = (rungPuzzle) => new Promise((done) => {
+  waitingRung = { puzzle: rungPuzzle, done };
+  setTimeout(done, RUNG_WAIT_MS);
+});
+let waitingRung = null;
+app.analysisListeners.push(() => {
+  if (waitingRung && app.puzzle === waitingRung.puzzle) waitingRung.done();
+});
+// An open or finished rung from the clipboard: the puzzle tab, the rung's world; settles to its weather card, shown once the desk has closed
 async function playRung(row) {
   const rungPuzzle = await ladder.rung(row.id).catch(() => null);
   if (!rungPuzzle) {
     showToast(COPY.ladderFailed);
-    return;
+    return null;
   }
+  const built = rungBuilt(rungPuzzle);
   // The rung goes on show first, so the Puzzle tab keeps it and loads no Daily
   puzzle.playGame({ kind: LADDER_WORLD, puzzle: rungPuzzle, rung: row.id, number: row.number, date: null, seed: rungPuzzle.seed, ranked: false });
   goTo('puzzle');
-  openWeatherCard(rungPuzzle.weather, { special: rungPuzzle.special ? rungPuzzle.special.fv : null });
+  await built;
+  return () => openWeatherCard(rungPuzzle.weather, { special: rungPuzzle.special ? rungPuzzle.special.fv : null });
 }
 // Test page: sample rewards after a rung or Daily, nothing saved (Run FL1)
 function showSample(game, report) {

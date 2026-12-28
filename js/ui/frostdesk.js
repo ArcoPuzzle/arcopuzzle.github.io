@@ -4,18 +4,18 @@ import { FESTIVE_MODULE_IDS } from '../core/festive.js';
 import { WINTER_CROP_IDS, WINTER_SEED_IDS, cropById } from '../core/crops.js';
 import { flakeMarks } from '../core/ladder.js';
 import { cropIcon, cropName } from './garden.js';
-import { badgeSvg, pinLight } from './badgeart.js';
+import { badgeSvg, freezeCap, pinLight } from './badgeart.js';
 import { clipboardRows } from './ladderplay.js';
 import { mountExchange, mountGifts } from './frostforms.js';
 import { node, pressButton, fill } from './svgkit.js';
 import { snowflakeIcon } from './snowflake.js';
-import { bowArt, clipArt, deskTitleArt, exchangeCoverArt, flakeRow, photoEnvelopeArt, stampArt, tinLidArt, tornHalf, weatherGlyph } from './deskart.js';
+import { bowArt, clipArt, deskTitleArt, exchangeCoverArt, flakeRow, photoEnvelopeArt, tinLidArt, tornHalf, weatherGlyph } from './deskart.js';
 
 // The Frost Line desk (Run FL2): six things under a lamp, wrapped until first opened
 const TEAR_MS = 620; // paper tearing off a present
-const PRESS_MS = 760; // the badge's stamp press
+const THAW_MS = 1700; // the badge's ice cracking and sliding away
 const GIFT_FLY_MS = 1250; // a sent envelope sealing and flying off
-const CONFETTI = 34; // paper snow from a claimed badge
+const CONFETTI = 34; // ice chips from a claimed badge
 const BADGE_PX = 232; // the badge on the desk
 const SEED_PX = 46; // plants in the open tin
 const TILTS = { ladder: -0.7, badge: 0, gifts: -1.4, exchange: 2.2, contact: -2.4, tin: 1.6 }; // each thing lies a little crooked, degrees
@@ -165,7 +165,7 @@ export function openTin(found) {
   return tin;
 }
 
-// hooks: load() what the player has; ladder {load, play, explain}; exchange {load, order}; gifts {load, send, open}
+// hooks: load() what the player has; ladder {load, play, explain}, play settles to what happens once the desk has closed, or null; exchange {load, order}; gifts {load, send, open}
 // badge {load, claim}; memory {has, open} for unwrapped things; pictures {resident(kind), module(fv)}
 export function createDesk({ load = async () => null, ladder = null, exchange = null, gifts = null, badge = null, memory = null, pictures = null, reducedMotion = () => false, onShelf = () => {}, onClose = () => {} }) {
   const desk = node('div', 'frost-pane frost-desk');
@@ -259,6 +259,7 @@ export function createDesk({ load = async () => null, ladder = null, exchange = 
       if (box.width > 0) pinLight(art, Math.min(1, Math.max(0, (event.clientX - box.left) / box.width)), Math.min(1, Math.max(0, (event.clientY - box.top) / box.height)));
     });
     holder.append(art);
+    const block = state && state.claimed ? null : freezeCap(art);
     const foot = node('div', 'badge-foot');
     let now = state || { error: 'failed' };
     let busy = false;
@@ -277,33 +278,51 @@ export function createDesk({ load = async () => null, ladder = null, exchange = 
       busy = false;
       if (!result || !result.ok) return show(true);
       now = { ...now, claimed: true };
-      if (wait(PRESS_MS) > 0) {
-        const stamp = node('span', 'badge-stamp');
-        stamp.append(stampArt());
-        holder.append(stamp, paperSnow());
-        holder.classList.add('is-pressing');
+      const thawed = () => {
+        block.remove();
+        holder.classList.remove('is-cracking');
+      };
+      if (wait(THAW_MS) > 0) {
+        const chips = iceChips();
+        holder.append(chips);
+        holder.classList.add('is-cracking');
         setTimeout(() => {
-          stamp.remove();
-          holder.classList.remove('is-pressing');
-        }, PRESS_MS * 2);
-      }
+          thawed();
+          chips.remove();
+        }, THAW_MS);
+      } else thawed();
       show();
     }
     show();
     return [holder, foot];
   }
 
-  // Paper snow thrown up by the stamp
-  function paperSnow() {
-    const burst = node('span', 'paper-snow');
+  // Chips thrown off as the block breaks
+  function iceChips() {
+    const burst = node('span', 'ice-chips');
     for (let index = 0; index < CONFETTI; index++) {
       const angle = index * 2.399;
       const reach = 70 + ((index * 0.618) % 1) * 130;
-      const scrap = node('i', 'paper-scrap');
+      const scrap = node('i', 'ice-chip');
       for (const [name, value] of Object.entries({ '--dx': `${(Math.cos(angle) * reach).toFixed(0)}px`, '--dy': `${(Math.sin(angle) * reach * 0.7 - 40).toFixed(0)}px`, '--spin': `${(index * 77) % 540}deg`, '--size': `${(4 + (index % 4) * 1.6).toFixed(1)}px` })) scrap.style.setProperty(name, value);
       burst.append(scrap);
     }
     return burst;
+  }
+
+  // The desk dims while a rung loads and closes on the finished puzzle; a rung that will not load leaves it open
+  async function dimUntil(loading) {
+    if (desk.classList.contains('is-dimmed')) return;
+    desk.classList.add('is-dimmed');
+    const veil = node('p', 'desk-veil', COPY.ladderOpening);
+    veil.setAttribute('role', 'status');
+    desk.append(veil);
+    const start = await Promise.resolve(loading).catch(() => null);
+    veil.remove();
+    desk.classList.remove('is-dimmed');
+    if (!start) return;
+    onClose();
+    if (typeof start === 'function') start();
   }
 
   // Reads everything, then lays the desk out
@@ -317,8 +336,7 @@ export function createDesk({ load = async () => null, ladder = null, exchange = 
     closeView();
     const paper = node('div', 'clip-paper');
     paper.append(node('h3', 'clip-title', COPY.frostLadderTitle), ...(ladder ? clipboardList(view, (row) => {
-      onClose();
-      ladder.play(row);
+      dimUntil(ladder.play(row));
     }) : [node('p', 'frost-placeholder', COPY.frostLadderSoon)]));
     const clip = node('div', 'clip-metal');
     clip.append(clipArt());
