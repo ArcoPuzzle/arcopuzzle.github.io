@@ -1,5 +1,5 @@
 import { SIDES, instanceCells, moduleAt, cellInPlinth } from './grid.js';
-import { FAMILIES, BUTT_SIDES, canSupport } from './catalog.js';
+import { FAMILIES, BUTT_SIDES, ARCH_FAMILY, canSupport } from './catalog.js';
 
 // Steps and ramps: foot on a walkable level, top on the next
 export const CLIMB_FAMILIES = ['steps', 'ramp'];
@@ -29,7 +29,9 @@ function otherAt(world, x, y, level, id) {
 // True when a cell has a floor to walk on at this level
 export function walkableAt(world, x, y, level, id) {
   if (!cellInPlinth(x, y)) return false;
-  const here = otherAt(world, x, y, level, id);
+  const found = otherAt(world, x, y, level, id);
+  // An arch is open underneath, so it never blocks the way
+  const here = found && found.family === ARCH_FAMILY ? null : found;
   if (here) return LANDING_FAMILIES.includes(here.family) && here.z === level;
   if (level === 0) return true;
   const under = otherAt(world, x, y, level - 1, id);

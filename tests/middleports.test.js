@@ -75,7 +75,8 @@ test('beside an arch the middle pair stays open where the usual pair is covered'
 });
 
 // Run FL5: the old power port, at 14.3 mm, went under the longer arches
-test('the pair stays open under every arch opening; only a prop at the foot of one arch 1x2 side can cover the power port', () => {
+// Run L1B: props keep off the open sides, so no arch covers the pair
+test('the pair stays open under every arch opening, whatever stands under the arch', () => {
   const covered = [];
   let spots = 0;
   for (const id of ['arch1', 'arch2', 'arch3']) {
@@ -92,7 +93,24 @@ test('the pair stays open under every arch opening; only a prop at the foot of o
     }
   }
   assert.ok(spots >= 16, `${spots} spots under an opening`);
-  assert.deepEqual(covered, ['home power arch2 2 1,0', 'studio power arch2 2 1,0']);
+  assert.deepEqual(covered, []);
+});
+
+test('arch props of 40 seeds never cover a low port of a Home or Studio beside the opening', () => {
+  const covered = [];
+  let checked = 0;
+  for (const id of ['arch1', 'arch2', 'arch3']) for (let seed = 1; seed <= 40; seed++) {
+    const variant = { ...basicById(id).variant, seed: seed * 977 };
+    for (const rot of [0, 2]) for (const [cellX, cellY] of instanceCells({ ...variant, x: 0, y: 0, z: 0, rot })) {
+      const arch = { ...variant, id: 1002, x: -cellX, y: 1 - cellY, z: 0, rot };
+      for (const entry of HOMES) for (const port of pairOf(variantMounts({ ...entry.variant, hp: 1 }))) {
+        checked++;
+        if (touchedBy(port, arch)) covered.push(`${id} ${seed} ${rot} ${cellX} ${entry.id} ${port.type}`);
+      }
+    }
+  }
+  assert.ok(checked > 1000);
+  assert.deepEqual(covered, []);
 });
 
 test('only new pieces roll the stamp, by cell; it stays through plans, layouts and moves and never reaches other pieces', () => {

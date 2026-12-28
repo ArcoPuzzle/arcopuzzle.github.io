@@ -38,6 +38,19 @@ test('steps climb to a walkable roof and start on clear ground', () => {
   assert.equal(facingProblem(worldFromModules([low]), ramp), '');
 });
 
+test('an arch over the top or the foot of steps never blocks them; the floor under it still counts (Run L1B)', () => {
+  const low = piece('housing', '1x1', 1, 1, 0, 0, 0, 1);
+  const steps = piece('steps', '1x1', 1, 0, 0, 0, 0, 2);
+  const archTop = piece('archway', '1x1', 1, 1, 0, 1, 1, 3);
+  const archFoot = piece('archway', '1x1', 1, -1, 0, 0, 1, 4);
+  assert.equal(facingProblem(worldFromModules([low, archTop]), steps), '', 'arch over the top');
+  assert.equal(facingProblem(worldFromModules([low, archFoot]), steps), '', 'arch over the foot');
+  assert.equal(facingProblem(worldFromModules([low, archTop, archFoot]), steps), '', 'both');
+  assert.equal(facingProblem(worldFromModules([archTop]), steps), CLIMB_REASON, 'nothing under the arch to stand on');
+  // Up onto an arch's own deck
+  assert.equal(facingProblem(worldFromModules([piece('archway', '1x1', 1, 1, 0, 0, 0, 5)]), steps), '');
+});
+
 test('struts and buttresses lean against the building they hold', () => {
   const wall = piece('housing', '1x1', 3, 0, 0, 0, 0, 1);
   // Contact side of struts and buttresses is local -x, so rot 0 leans toward x - 1

@@ -88,6 +88,7 @@ const ARCHWAY_LEAF_MM = [0.25, 0.45, 0.08]; // leaf stand-off, plank width, seam
 const ARCHWAY_STRAP_MM = [0.35, 0.12, 0.72]; // hinge strap height, thickness, reach across the leaf
 const ARCHWAY_DOOR_TRIES = 6; // seeded spots tried before a door is skipped
 const ARCHWAY_PORT_KEEP_MM = 1.5; // door and clutter keep this far from any port
+const ARCHWAY_MOUTH_KEEP_MM = 4; // clutter keeps this far inside an open side, off the ports of a piece beside it
 const ARCHWAY_DOOR_CLEAR = 1; // clear ground in front of a door, in door widths
 const ARCHWAY_CLUTTER_KEEP_MM = 0.3; // gap between clutter pieces, off the path and the arch ends
 const ARCHWAY_CLUTTER_TRIES = 12; // seeded spots tried per piece
@@ -812,7 +813,7 @@ function archClutter(kit, [from, to], heightAt, spring, [front, back], door) {
   const ports = kit.ports || [];
   const placed = door ? [{ ...door, kind: 'door' }] : [];
   const sides = [[from + keep, middle - path], [middle + path, to - keep]];
-  const free = (x0, x1, y0, y1) => placed.every((other) => x1 + keep <= other.x0 || x0 >= other.x1 + keep || y1 + keep <= other.y0 || y0 >= other.y1 + keep)
+  const free = (x0, x1, y0, y1) => y0 >= ARCHWAY_MOUTH_KEEP_MM && y1 <= kit.D - ARCHWAY_MOUTH_KEEP_MM && placed.every((other) => x1 + keep <= other.x0 || x0 >= other.x1 + keep || y1 + keep <= other.y0 || y0 >= other.y1 + keep)
     && ports.every(({ position: [x, y] }) => x < x0 - ARCHWAY_PORT_KEEP_MM || x > x1 + ARCHWAY_PORT_KEEP_MM || y < y0 - ARCHWAY_PORT_KEEP_MM || y > y1 + ARCHWAY_PORT_KEEP_MM);
   const doorSide = door ? door.side : -1;
   // Places one piece on a side; where: 'wall' against the pier, 'out' toward the path, 'door' beside the door, 'any'
