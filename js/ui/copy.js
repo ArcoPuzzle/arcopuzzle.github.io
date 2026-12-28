@@ -1633,9 +1633,10 @@ export const COPY = {
   weirdoStamp: 'Weirdo',
   weirdoTip: "Issued before a rule change. Their wants and hates can't all be met, so they will never leave over it.",
   // Frost Line (Run E1): all draft
-  editionStamp: 'Winter 26', // first-edition stamp on this year's festive residents
   editionTip: 'First edition: found during the first Frost Line.',
   frostTag: 'Frost Line', // the tag on festive residents, modules and crops
+  eventNames: { frostline: 'Frost Line' }, // draft (Run FL5): events by id, on cards and in the Collection filter
+  eventEditions: { frostline: 'Winter 26' }, // draft (Run FL5): follows the name on cards and the ID
   // Frost Line shelf and desk (Run E1, draft)
   fanResident: 'RESIDENT', // draft (Run FL2): lettering on the menu's fanned cards
   fanModule: 'MODULE',
@@ -2142,6 +2143,9 @@ export const COPY = {
   moduleTestSandboxTab: 'Sandbox', // draft: tray tab with the Sandbox families
   filterRarity: 'Rarity', // draft: Collection filter bar
   filterPerk: 'Perk', // draft
+  filterEvent: 'Event', // draft (Run FL5)
+  filterAnyEvent: 'Events', // draft (Run FL5): pieces from any event
+  emptyPiecesFiltered: 'No owned pieces from this event.', // draft (Run FL5)
   filterPlace: 'Where', // draft
   filterSort: 'Sort', // draft
   filterAny: 'Any', // draft

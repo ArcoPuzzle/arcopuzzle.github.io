@@ -1,5 +1,6 @@
 import { COPY } from './copy.js';
-import { DESK_ITEMS, FESTIVE_RESIDENTS } from '../config.js';
+import { dressEventCard } from './eventcard.js';
+import { DESK_ITEMS, FESTIVE_RESIDENTS, FROST_LINE } from '../config.js';
 import { FESTIVE_MODULE_IDS } from '../core/festive.js';
 import { WINTER_CROP_IDS, WINTER_SEED_IDS, cropById } from '../core/crops.js';
 import { flakeMarks } from '../core/ladder.js';
@@ -149,6 +150,7 @@ export function contactSheet(found, pictures = null) {
       if (address) image.src = address;
     });
     photo.append(image);
+    if (known) dressEventCard(photo, { event: FROST_LINE.id });
     item.append(photo, node('span', 'frost-caption', known ? caption : COPY.frostUnknown));
     if (known && sub) item.append(node('span', 'frost-sub', sub));
     if (known) item.append(node('span', 'frost-owned', fill(COPY.contactOwned, { count: found.owned[key] || 0 })));

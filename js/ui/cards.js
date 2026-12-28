@@ -4,6 +4,7 @@ import { COPY } from './copy.js';
 import { pickCounts } from './plural.js';
 import { warmthOf } from '../core/festive.js';
 import { trayNeeds } from './specialview.js';
+import { dressEventCard } from './eventcard.js';
 import { withTip } from './tagtips.js';
 import { floorOf, topFloorOf } from '../core/residents.js';
 import { confirmAt } from './confirm.js';
@@ -110,7 +111,7 @@ function cardShell(entry) {
     const card = node('li', 'card');
     card.dataset.rarity = entry.rarity || 'common';
     moduleCardBody(card, { rarity: entry.rarity || null, thumb: entry.thumb, name: pieceName(entry.variant), facts: entry.variant.fv ? null : entry.facts, size: entry.variant.fv ? footprintText(entry.variant) : '', cost: entry.cost, output: entry.output, costWords: true });
-    return { card, family: FAMILIES[entry.variant.family] };
+    return { card: dressEventCard(card, entry.variant), family: FAMILIES[entry.variant.family] };
   }
   const family = FAMILIES[entry.variant.family];
   const card = node('li', 'card');
@@ -119,7 +120,7 @@ function cardShell(entry) {
   image.alt = '';
   if (entry.thumb) image.src = entry.thumb;
   card.append(image, node('strong', 'card-name', pieceName(entry.variant)), node('small', 'card-size', footprintText(entry.variant)));
-  return { card, family };
+  return { card: dressEventCard(card, entry.variant), family };
 }
 
 function pressable(card, onPress) {

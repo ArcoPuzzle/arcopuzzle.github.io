@@ -5,6 +5,7 @@ import { frostLive } from '../core/frostline.js';
 import { frostState } from './frostevent.js';
 import { isWeirdo } from '../core/wantpairs.js';
 import { COPY } from './copy.js';
+import { eventLine } from './eventcard.js';
 import { PERKS } from '../config.js';
 import { traitText, traitDetail, traitIcon, perkTier, withReason, preferenceLine } from './residentview.js';
 import { residentOrigin } from '../core/roster.js';
@@ -201,16 +202,16 @@ export function weirdoStamp() {
 
 // Winter 26: the first-edition stamp on a festive resident found this year
 export function editionStamp() {
-  const stamp = node('span', 'rid-edition', COPY.editionStamp);
+  const stamp = node('span', 'rid-edition', eventLine(FROST_LINE.id));
   stamp.title = COPY.editionTip;
   stamp.tabIndex = 0;
-  stamp.setAttribute('aria-label', `${COPY.editionStamp}. ${COPY.editionTip}`);
+  stamp.setAttribute('aria-label', `${eventLine(FROST_LINE.id)}. ${COPY.editionTip}`);
   return stamp;
 }
 
 // Frost Line stamp: its bonus while the event runs, dormant otherwise
 function frostStamp() {
-  const tip = frostLive(frostState()) ? COPY.frostTagLive : COPY.frostTagDormant;
+  const tip = `${eventLine(FROST_LINE.id)}. ${frostLive(frostState()) ? COPY.frostTagLive : COPY.frostTagDormant}`;
   const stamp = node('span', 'rid-frost');
   stamp.append(snowflakeIcon(14));
   stamp.title = tip;

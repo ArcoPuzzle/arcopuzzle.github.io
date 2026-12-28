@@ -1271,7 +1271,7 @@ const archive = setupArchive(app, {
     return builder.pickKey(entry.key);
   },
 });
-const residentArchive = setupResidentArchive(app, { store: residentStore, showroom, archive, owned: ownedState, housed: (onReady) => (arcology ? arcology.housedKeys(onReady) : new Set()), perksAt: (id) => (arcology ? arcology.perksAt(residentKey(String(id).replace(/^owned-/, ''))) : null), account: { user: () => api.user(), setAvatar: (avatar) => api.setAvatar(avatar) } });
+const residentArchive = setupResidentArchive(app, { store: residentStore, showroom, archive, owned: ownedState, housed: (onReady) => (arcology ? arcology.housedKeys(onReady) : new Set()), perksAt: (id) => (arcology ? arcology.perksAt(residentKey(String(id).replace(/^owned-/, ''))) : null), account: { user: () => api.user(), setAvatar: (avatar) => api.setAvatar(avatar) }, eventPicked: (choice) => ownedArchive.filterEvent(choice) });
 archive.render();
 
 // Puzzle tab: daily files and live puzzles come from their own worker

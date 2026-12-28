@@ -20,7 +20,7 @@ export const visitorsOf = (records) => records.filter((record) => residentOrigin
 
 // Residents sections of the Collection page: owned residents and visitors, the turning figure and their traits
 // account: user() and setAvatar(avatar), read only while a resident is shown; owned(): {residents, caps} from the server
-export function setupResidentArchive(app, { store, showroom, archive, account, owned = () => ({ residents: [], caps: null }), housed = () => new Set(), perksAt = () => null }) {
+export function setupResidentArchive(app, { store, showroom, archive, account, owned = () => ({ residents: [], caps: null }), housed = () => new Set(), perksAt = () => null, eventPicked = () => {} }) {
   const query = (selector) => document.querySelector(selector);
   const page = query('#archive');
   const section = query('#archiveResidents');
@@ -44,7 +44,10 @@ export function setupResidentArchive(app, { store, showroom, archive, account, o
     perkView = !perkView;
     render();
   });
-  const filters = collectionFilterBar(() => render());
+  const filters = collectionFilterBar((choice) => {
+    eventPicked(choice.event);
+    render();
+  });
   document.querySelector('#ownedResidentList').before(filters.bar);
   // Former residents left on a notice; their cards keep the stamp
   const formerRecords = () => (owned().former || []).map((entry) => ({ ...entry.record, id: `former-${entry.id}` }));
@@ -77,8 +80,9 @@ export function setupResidentArchive(app, { store, showroom, archive, account, o
   function render() {
     const records = visitorsOf(store.list());
     // Owned residents through the filter bar; the count stays the full Collection
-    filters.bar.hidden = owned().residents.length === 0;
+    filters.bar.hidden = owned().residents.length === 0 && (owned().pieces || []).length === 0;
     filters.setPerks(owned().residents);
+    filters.setEvents([...owned().residents.map((entry) => entry.record), ...(owned().pieces || [])]);
     const mine = filterOwned(placedResidents(), filters.choice()).map(ownedRecord);
     // Perks view: each perk of the filtered residents, with its value and owner
     perkToggle.hidden = owned().residents.length === 0;

@@ -9,6 +9,8 @@ import { later, motion } from './motionclock.js';
 import { createRevealProps } from '../render/revealprops.js';
 import { makeThumb } from './collection.js';
 import { moduleCardBody } from './cards.js';
+import { dressEventCard } from './eventcard.js';
+import { matchesEvent } from './collectionfilter.js';
 import { functionBricks } from '../core/modfunctions.js';
 import { ownedBrickCost } from '../core/arcology.js';
 import { bricksText } from './arcologyhelp.js';
@@ -62,6 +64,7 @@ export function pieceCard(piece, onPress, thumb = '') {
   const facts = cardFacts(pieceFunction(piece), piece.family, rarity, pieceExtras(piece).special, piece.fp, pieceRolls(piece));
   const cost = variant ? functionBricks(pieceFunction(piece), ownedBrickCost(variant, rarity)) : null;
   moduleCardBody(card, { rarity, thumb, name: pieceName(piece), facts, cost });
+  dressEventCard(card, piece);
   // A quirk would push the tag about, so it lives in the tooltip
   const quirk = quirkOf(piece);
   card.title = [quirk ? `${pieceName(piece)}, ${COPY.quirkNames[quirk] || quirk}` : pieceName(piece), facts.tip].filter(Boolean).join('\n');
@@ -93,6 +96,7 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
   let state = empty();
   let shownPiece = null;
   let revealing = null;
+  let eventChoice = ''; // the Collection filter's event
   // Gifts still wrapped sit first in the Delivery section (Run FL2)
   let wrapped = [];
   const greeting = createGiftGreeting({ onShow() {
@@ -305,17 +309,18 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
     note.hidden = !!api.user();
     note.textContent = api.user() ? '' : COPY.ownedSignIn;
     query('#deliveryCount').textContent = countText(state.deliveries.length, caps && caps.deliveries);
-    query('#pieceCount').textContent = countText(state.pieces.length, caps && caps.pieces);
+    const pieces = state.pieces.filter((piece) => matchesEvent(piece, eventChoice));
+    query('#pieceCount').textContent = countText(pieces.length, caps && caps.pieces);
     query('#formerCount').textContent = countText(state.former.length, caps && caps.former);
     query('#deliveryList').replaceChildren(...wrapped.map(giftCard), ...state.deliveries.map(deliveryCard));
     query('#deliveryNext').hidden = state.deliveries.length < 2;
     emptyNote(query('#deliveryList'), COPY.emptyDeliveries, !!api.user() && state.deliveries.length + wrapped.length === 0);
-    query('#pieceList').replaceChildren(...state.pieces.map((piece) => {
+    query('#pieceList').replaceChildren(...pieces.map((piece) => {
       const card = pieceCard(piece, showPiece, thumbOf(piece));
       card.classList.toggle('is-shown', piece.id === shownPiece);
       return card;
     }));
-    emptyNote(query('#pieceList'), COPY.emptyPieces, !!api.user() && state.pieces.length === 0);
+    emptyNote(query('#pieceList'), state.pieces.length === 0 ? COPY.emptyPieces : COPY.emptyPiecesFiltered, !!api.user() && pieces.length === 0);
     renderOffers();
     renderCoreSkins();
     fillThumbs();
@@ -369,6 +374,12 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
     openDelivery: (id) => openDelivery(id),
     reveal: (piece) => reveal(piece),
     state: () => state,
+    // The Collection filter's event covers owned pieces too
+    filterEvent(choice) {
+      if (choice === eventChoice) return;
+      eventChoice = choice;
+      render();
+    },
     count: () => state.residents.length + state.pieces.length + state.deliveries.length + coreSkins().length,
     piecePicture,
     coreSkinThumb,

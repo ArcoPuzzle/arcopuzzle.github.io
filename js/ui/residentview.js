@@ -1,4 +1,5 @@
 import { COPY } from './copy.js';
+import { dressEventCard } from './eventcard.js';
 import { happyHelp } from './happyhelp.js';
 import { HAPPY_SEGMENTS, HAPPY_SCORE_START, HAPPY_BONUS_PIPS, PERKS, EXOTIC_DREAM_RULES, OUTWARD_REACH_CELLS, AMENITY_NEAR_CELLS, LIGHT_RADIUS_CELLS, CABLE_CLUTTER_CELLS, GLARE_LEVELS, SERVICE_CATEGORIES } from '../config.js';
 import { COMMUNITY_NEIGHBOURS, unitsText } from '../core/residents.js';
@@ -284,6 +285,7 @@ export function renderResidentCards(list, records, { evaluationOf, portrait, nam
     const tag = node('span', 'rarity-tag', COPY.rarityNames[rarity] || rarity);
     tag.dataset.rarity = rarity;
     card.append(tag, image, node('strong', 'card-name resident-name', record.name));
+    dressEventCard(card, record);
     // An owned resident living in the Arcology: a small green home top right
     if (record.deployed) card.append(traitIcon('home', true, COPY.residentInArcology));
     const extra = extraOf ? extraOf(record) : null;
