@@ -123,6 +123,7 @@ import { openRedeem } from './ui/redeem.js';
 import { createPromo } from './ui/promoplay.js';
 import { deviceKind, openDeviceNote } from './ui/phonecard.js';
 import { setupTouchTip } from './ui/touchtip.js';
+import { announceOnce } from './ui/whatsnew.js';
 import { setupTutorial } from './ui/tutorial.js';
 import { setupAccount } from './ui/account.js';
 import { setupBoard } from './ui/board.js';
@@ -1997,6 +1998,7 @@ const titleScreen = setupTitleScreen(api, {
     howToPlay: () => goTo('howto'),
     frost: (from) => frostShelf.open({ from }),
     moved: () => returningVisitor(deviceStore),
+    announce: (id) => announceOnce(deviceStore, id),
     collection: () => goTo('collection'),
     // Signed in, the player button opens the profile sheet over the title
     profile() {

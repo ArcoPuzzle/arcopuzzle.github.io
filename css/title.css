@@ -232,3 +232,12 @@ body.has-title .toast { z-index: calc(var(--title-z) + 2); }
 /* About and feedback: a small text link under the menu */
 .title-about { margin-top: 14px; padding: 4px 6px; border: 0; background: none; color: var(--ink-soft); font: 400 12px/1.2 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .title-about:hover, .title-about:focus-visible { color: var(--ink); }
+/* What's new: a paper note in the empty top right corner, in the flow where there is no corner */
+.whats-new { display: grid; gap: 6px; box-sizing: border-box; width: min(var(--title-button-width), 100%); margin: 0 0 16px; padding: 14px 16px; border: 1.5px solid #24435e; border-top: 8px solid #3d6f99; background: var(--sheet-paper); color: var(--ink); font: 14px/1.4 var(--font-ui); box-shadow: 0 6px 16px var(--sheet-shadow); }
+.whats-new :is(p, h2) { margin: 0; }
+.whats-new-kicker { font: 12px var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: #3d6f99; }
+.whats-new-title { font: 800 22px/1.05 var(--font-wordmark); letter-spacing: 0.04em; text-transform: uppercase; color: #24435e; }
+.whats-new-row { display: flex; gap: 8px; margin-top: 4px; }
+.whats-new-row button { min-height: 38px; }
+@media (min-width: 1000px) { .title-screen > .whats-new { position: absolute; top: 20px; right: 20px; width: 262px; margin: 0; } }
+.whats-new.is-floating { position: fixed; top: 80px; right: 300px; z-index: 50; width: 262px; }

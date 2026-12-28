@@ -242,3 +242,31 @@ test('locked top bar tabs use the title screen padlock, not a drawn box', async 
   const app = readFileSync(new URL('../js/arco.js', import.meta.url), 'utf8');
   assert.match(app, /tab\.append\(lockIcon\('tab-lock'\)\)/);
 });
+
+// Ken, Run L1B: a small card once when the event is open, never while it is closed
+test('the What is new card shows once while the event is open, its button goes to Events', async () => {
+  const { loadFrostState } = await import('../js/ui/frostevent.js');
+  const { announceOnce } = await import('../js/ui/whatsnew.js');
+  const kept = new Map();
+  const storage = { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value) };
+  const answer = (phase) => loadFrostState({ event: async () => ({ ok: true, data: { on: phase !== 'off', phase } }) });
+  const { screen, title, calls } = screenWith(fakeApi(), { announce: (id) => announceOnce(storage, id), frost: () => calls.push('events') });
+  title.show();
+  assert.equal(screen.querySelector('.whats-new'), null, 'closed: nothing');
+  assert.equal(kept.size, 0);
+  await answer('live');
+  assert.ok(screen.querySelector('.whats-new').textContent.includes(COPY.whatsNewTitle), 'an open menu gets it at the start');
+  screen.querySelector('.whats-new-open').click();
+  assert.equal(calls.at(-1), 'events');
+  assert.equal(screen.querySelector('.whats-new'), null);
+  title.hide();
+  title.show();
+  assert.equal(screen.querySelector('.whats-new'), null, 'once');
+  kept.clear();
+  title.hide();
+  title.show();
+  assert.ok(screen.querySelector('.whats-new'));
+  await answer('off');
+  assert.equal(screen.querySelector('.whats-new'), null, 'gone when the event is switched off');
+  title.hide();
+});

@@ -14,6 +14,7 @@ import { openNoteSheet } from './notesheet.js';
 import { createDailyClock } from './dailyclock.js';
 import { openHelp } from './helpwiki.js';
 import { cardFan, eventsMagazine } from './menuicons.js';
+import { whatsNewCard } from './whatsnew.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const LOCK_PATH = 'M5 7V5a3 3 0 0 1 6 0v2M3.5 7h9v7h-9z'; // small padlock, 16 unit box
@@ -83,7 +84,7 @@ export function openAbout(opener = null, feedbackUrl = feedbackLink(null)) {
 }
 
 // Title screen: drawn ARCO, the tagline and the main menu
-// hooks: today(), dailyDone(), daily(), arcology(), collection(), profile(), afterSignIn(then), accountDailies(), frost(opener), moved()
+// hooks: today(), dailyDone(), daily(), arcology(), collection(), profile(), afterSignIn(then), accountDailies(), frost(opener), moved(), announce(eventId): true the first time an open event is seen here
 export function setupTitleScreen(api, { screen, reducedMotion, hooks }) {
   let shown = false;
   let played = false;
@@ -161,7 +162,22 @@ export function setupTitleScreen(api, { screen, reducedMotion, hooks }) {
     else giftDot.remove();
   }
   showFrost(frostState());
-  onFrostChange(showFrost);
+  // What's new: once, while the event is open and the menu is up
+  let news = null;
+  function dropNews() {
+    if (news) news.remove();
+    news = null;
+  }
+  function showNews(state = frostState()) {
+    if (!frostOpen(state)) return dropNews();
+    if (!shown || news || !hooks.announce || !hooks.announce(state.id)) return;
+    news = whatsNewCard({ onOpen: () => hooks.frost(frost), onGone: () => { news = null; } });
+    row.before(news);
+  }
+  onFrostChange((state) => {
+    showFrost(state);
+    showNews(state);
+  });
   // Second line on a finished Daily, counting down to the next one
   const clock = createDailyClock({
     onTick: (time) => { dailyStatus.textContent = fill(COPY.titleDailyDone, { time }); },
@@ -258,6 +274,7 @@ export function setupTitleScreen(api, { screen, reducedMotion, hooks }) {
     render();
     screen.hidden = false;
     document.body.classList.add('has-title');
+    showNews();
     // The build plays once per page load
     const play = animate && !played && !reducedMotion();
     played = played || animate;
@@ -268,6 +285,7 @@ export function setupTitleScreen(api, { screen, reducedMotion, hooks }) {
 
   function hide() {
     shown = false;
+    dropNews();
     formTab = null;
     clock.stop();
     screen.hidden = true;

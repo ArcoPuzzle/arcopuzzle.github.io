@@ -1,4 +1,5 @@
 import { COPY } from './copy.js';
+import { whatsNewCard } from './whatsnew.js';
 import { ARCOLOGY_CORE, ARCOLOGY_PLAN_PORTS, DELIVERY_FAMILIES, RESIDENT_RARITIES, MODULE_TEST_SEED, MODULE_TEST_STREAM, CELL_MM } from '../config.js';
 import { FAMILIES } from '../core/catalog.js';
 import { CROP_IDS, WINTER_CROP_IDS, isStarter } from '../core/crops.js';
@@ -189,6 +190,16 @@ export function openModuleTest(hooks) {
     shelf.type = 'button';
     shelf.addEventListener('click', () => hooks.shelf());
     panel.append(shelf);
+    // The menu's card, floating here; it is never marked as seen
+    const news = node('button', 'plain debug-button', COPY.moduleTestWhatsNew);
+    news.type = 'button';
+    news.addEventListener('click', () => {
+      document.querySelector('.whats-new')?.remove();
+      const card = whatsNewCard({ onOpen: () => hooks.shelf() });
+      card.classList.add('is-floating');
+      document.body.append(card);
+    });
+    panel.append(news);
   }
   document.body.append(panel);
   return panel;

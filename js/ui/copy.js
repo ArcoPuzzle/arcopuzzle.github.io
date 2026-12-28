@@ -1648,6 +1648,12 @@ export const COPY = {
   titleFrost: 'Frost Line', // main menu entry while the event is open
   titleFrostNote: 'WINTER 26',
   titleEvents: 'Events', // draft (Run FL1): the same entry when no event is open
+  // The card on the main menu when the event opens, all draft (Run L1B)
+  whatsNewKicker: "What's new",
+  whatsNewTitle: 'The Frost Line is here',
+  whatsNewText: 'A winter event with a new puzzle to climb every day, festive residents and an Exchange.',
+  whatsNewOpen: 'Go to Events',
+  whatsNewClose: 'Close',
   frostShelfTitle: 'The shelf', // spoken label of the shelf screen
   // Shelf, Beta file and desk (Run FL2): all draft
   shelfBack: 'Back',
@@ -1883,6 +1889,7 @@ export const COPY = {
   frostUnknown: 'Not found yet',
   frostBack: 'Back to the shelf',
   frostClose: 'Close',
+  moduleTestWhatsNew: "Show the What's new card", // draft (Run L1B)
   moduleTestShelf: 'Open the Frost Line shelf',
   frostTagLive: 'Frost Line: a small bonus while the event runs',
   frostTagDormant: 'Frost Line, returns next winter',
