@@ -17,7 +17,7 @@ const ROSY = 0xe39a8c; // cheeks
 const MOUTH = 0x5a2a2a; // open mouths
 const SACK = 0x8a6a45; // Santa's sack
 const NOG = 0xead9a0; // eggnog in its bottle
-const STRAP = 0x77736c; // the fake beard's elastic
+const STRAP = 0x35302c; // the fake beard's elastic
 const FAKE_BEARD = 0xe6e3da; // cheap beard, a little grey
 const PAINTED = 0xecd0ae; // the nutcracker's painted face and hands
 const HUMBUG_GREEN = 0x7fae3e; // our own green grump
@@ -34,18 +34,21 @@ const UNIFORMS = [0xc23a2e, 0xa82c34, 0x2a5aa0, 0x2f7a50, 0x7a3a80, 0x1f6f78, 0x
 const COOKIES = [0xb8743a, 0xc98a4a, 0x96592c, 0x7a4526]; // baked shades
 const DROPS = [[0xc8553d, 0x3f8f5a, 0xe0b030], [0x8e5aa8, 0x2f9e9e, 0xd4688a], [0xd97a2b, 0xc8553d, 0xe0b030], [0x2a7ab0, 0x3f8f5a, 0xd4688a]]; // gumdrop sets
 const ELF_SUITS = [[0x3f8f5a, 0xc23a2e], [0xc23a2e, 0x3f8f5a], [0x2f6b46, 0xe0b030], [0xa52f3a, 0xf4f6f8], [0x6fae4a, 0xa52f3a], [0xd0503a, 0x2f6b46]]; // tunic and trim: green or red
-const DULL_SUITS = [0xa8544a, 0x96503f, 0xb06a5e, 0x8a4a4a]; // Mall Santa's washed-out reds
+const DULL_SUITS = [0xb5605a, 0x7a2c3c, 0xd48f8c]; // Mall Santa's washed-out red, maroon, pinkish
+const SNEAKERS = [0x2fb4e0, 0xf2cf2a, 0x63cc4e, 0xf0762a]; // his bright shoes
+const PILLOW = 0xefe9da; // the pillow under his jacket
+const TICKING = 0x6f8fb5; // its stripes
 const BOOKS = [0x7a2a2a, 0x2f4a7a, 0x2f5a3a, 0x5a3a6a]; // songbook covers
 
 // Outfit choices rolled per category; every pick shows in the figure
 const OUTFITS = {
   snowman: { scarf: SCARVES, hat: ['tophat', 'beanie', 'pail', 'muffs', 'cap'], hatHex: [0x2a2a2c, 0x3a4a6a, 0x7a2f3a, 0x2f5a46], held: ['broom', 'cane', 'none', 'lantern'], wave: [0, 1, 2], buttons: [2, 3] },
   gingerbread: { cookie: COOKIES, drops: DROPS, mouth: ['smile', 'frown'], wear: ['bow', 'scarf', 'swirl', 'hairbow'], scarf: SCARVES, held: ['none', 'cane', 'lollipop'], waves: [1, 2] },
-  caroler: { coat: COATS, scarf: SCARVES, hat: ['tophat', 'bonnet', 'cap', 'beanie', 'muffs'], hatHex: [0x2a2a2c, 0x5a4436, 0x7a2f3a, 0x2f4a7a], hair: HAIR, book: BOOKS, notes: [1, 2], bottom: DARKS },
-  skater: { jacket: JACKETS, scarf: SCARVES, beanie: SCARVES, bottom: DARKS, skirt: [true, false], hair: HAIR, mitts: [0xc23a2e, 0x2f3a4a, 0xf4f6f8, 0xe0b030], tail: [true, false] },
+  caroler: { coat: COATS, scarf: SCARVES, hat: ['tophat', 'cap', 'beanie', 'muffs'], hatHex: [0x2a2a2c, 0x5a4436, 0x7a2f3a, 0x2f4a7a], hair: HAIR, book: BOOKS, notes: [1, 2], bottom: DARKS },
+  skater: { hat: ['beanie', 'muffs', 'bobble'], jacket: JACKETS, scarf: SCARVES, beanie: SCARVES, bottom: DARKS, skirt: [true, false], hair: HAIR, mitts: [0xc23a2e, 0x2f3a4a, 0xf4f6f8, 0xe0b030], tail: [true, false], skates: [true, false] },
   elf: { suit: ELF_SUITS, lean: [-1, 1, -0.75, 0.75], held: ['present', 'hammer', 'cane', 'none'], gift: SCARVES, tights: [0xf4f6f8, 0xf0c75e], height: [1.4, 1.45, 1.5] },
-  nutcracker: { coat: UNIFORMS, hat: ['shako', 'crown', 'bicorne'], held: ['sabre', 'staff', 'none'], plume: [0xf4f6f8, 0xc23a2e, 0x2a5aa0], trousers: [0xf4f6f8, 0xe6d3a0, 0x2f3a4a, 0x3a3a3c] },
-  mallsanta: { suit: DULL_SUITS, sag: [-1, 1], eyes: ['shades', 'dots', 'glasses'], askew: [-1, 1], cup: [true, false], shoes: [0x6a7684, 0xa8544a, 0x4a4a4c, 0x7f8f5a], label: [0x3f6f4a, 0x3f5f8a, 0xb5772e] },
+  nutcracker: { coat: UNIFORMS, hat: ['shako', 'shako', 'shako', 'shako', 'bearskin', 'bearskin', 'bearskin', 'bearskin', 'crown'], held: ['sabre', 'staff', 'none'], plume: [0xf4f6f8, 0xc23a2e, 0x2a5aa0], trousers: [0xf4f6f8, 0xe6d3a0, 0x2f3a4a, 0x3a3a3c] },
+  mallsanta: { prop: ['shades', 'coffee', 'eggnog'], suit: DULL_SUITS, askew: [-1, 1], shoes: SNEAKERS, label: [0x3f6f4a, 0x3f5f8a, 0xb5772e] },
   humbug: {},
   santa: {},
 };
@@ -56,6 +59,7 @@ export function festiveOutfit(festive, looks) {
   return Object.fromEntries(Object.entries(OUTFITS[festive]).map(([name, options]) => [name, rng.pick(options)]));
 }
 
+const NUT_HEAD = [0.94, 0.94, 1.1]; // the nutcracker's long painted head
 const PLAIN = { feature: 'none', accessory: 'none', pattern: null }; // the peg figure's own extras are left out
 // Base params each category sets over the seeded look
 export const FESTIVE_LOOKS = {
@@ -63,9 +67,9 @@ export const FESTIVE_LOOKS = {
   gingerbread: (own) => ({ ...PLAIN, profile: 'straight', build: 'medium', headSize: 1.05, accent: own.cookie, bottom: own.cookie, skin: own.cookie }),
   caroler: (own) => ({ ...PLAIN, profile: 'base', build: 'medium', headSize: 0.95, accent: own.coat, bottom: own.bottom, hold: 'front' }),
   skater: (own) => ({ ...PLAIN, profile: 'shoulders', build: 'slim', headSize: 0.95, accent: own.jacket, bottom: own.bottom }),
-  mallsanta: (own) => ({ ...PLAIN, height: 1.65, profile: 'base', build: 'stout', width: 1.05, headSize: 0.95, accent: own.suit, bottom: own.suit, ...(own.cup ? { accessory: 'coffee' } : {}) }),
+  mallsanta: (own) => ({ ...PLAIN, height: 1.65, profile: 'base', build: 'stout', width: 1.05, headSize: 0.95, accent: own.suit, bottom: own.suit, ...(own.prop === 'shades' ? {} : { hold: 'raised' }) }),
   elf: (own) => ({ ...PLAIN, height: own.height, profile: 'base', build: 'slim', headSize: 1, accent: own.suit[0], bottom: own.suit[0], ...(own.held === 'none' ? {} : { hold: own.held === 'present' ? 'front' : 'raised' }), pattern: { kind: 'stripes', on: 'bottom', color: own.tights } }),
-  nutcracker: (own) => ({ ...PLAIN, height: 1.8, profile: 'shoulders', build: 'medium', headSize: 0.88, headShape: [0.94, 0.94, 1.1], accent: own.coat, bottom: own.trousers, skin: PAINTED, side: 1 }),
+  nutcracker: (own) => ({ ...PLAIN, height: 1.8, profile: 'shoulders', build: 'medium', headSize: 1.02, headShape: NUT_HEAD, accent: own.coat, bottom: own.trousers, skin: PAINTED, side: 1 }),
   humbug: () => ({ ...PLAIN, height: 1.65, profile: 'base', build: 'medium', headSize: 1, headShape: [1.04, 1, 0.98], accent: HUMBUG_GREEN, bottom: HUMBUG_GREEN, skin: HUMBUG_GREEN, side: 1 }),
   santa: () => ({ ...PLAIN, height: 1.9, profile: 'base', build: 'stout', width: 1.2, headSize: 0.96, accent: RED, bottom: RED, hold: 'raised', side: 1 }),
 };
@@ -124,14 +128,23 @@ export function festiveParts(params, joints, body) {
     put('head', { kind: 'cone', a: at(0, 0, 0.7), b: at(0, 0, 1.55), r1: R * 0.64, r2: R * 0.7 }, { hex, gloss: true });
     put('head', { kind: 'cone', a: at(0, 0, 0.75), b: at(0, 0, 0.95), r1: R * 0.67, r2: R * 0.685 }, { hex: band, ...ACCENT });
   };
-  const beanie = ([hex, stripe]) => {
-    put('head', { kind: 'dome', c: at(0, 0, 0.3), r: R * 1.02, h: R * 0.92 }, { hex });
-    put('head', { kind: 'ring', c: at(0, 0, 0.32), r: R * 0.99, tube: R * 0.14, axis: UP }, { hex: stripe });
-    put('head', { kind: 'sphere', c: at(0, 0, 1.32), r: R * 0.26 }, { hex: stripe, ...ACCENT });
+  // bobble: null for a plain one, else its size in head radii
+  const beanie = ([hex, stripe], bobble = 0.26) => {
+    put('head', { kind: 'dome', c: at(0, 0, 0.3), r: R * 1.02, h: R * (bobble ? 0.92 : 0.78) }, { hex });
+    put('head', { kind: 'ring', c: at(0, 0, 0.32), r: R * 0.99, tube: R * 0.14, axis: UP }, { hex: stripe, ...(bobble ? {} : ACCENT) });
+    if (bobble) put('head', { kind: 'sphere', c: at(0, 0, 1.18 + bobble * 0.55), r: R * bobble }, { hex: stripe, ...ACCENT });
   };
+  // A flat band over the top of the head and a fluffy cup on each ear
   const muffs = (hex) => {
-    put('head', { kind: 'ring', c: head, r: R * 1.08, tube: R * 0.07, axis: [0, 1, 0], start: Math.PI, arc: Math.PI }, { hex: COAL, ...ACCENT });
-    for (const sign of SIDES) put('head', { kind: 'sphere', c: at(sign * 1.06, 0, 0), r: R * 0.32, squash: [0.6, 1, 1] }, { hex });
+    for (const y of [-0.07, 0.07]) put('head', { kind: 'ring', c: at(0, y, 0), r: R * 1.07, tube: R * 0.06, axis: [0, 1, 0], start: Math.PI, arc: Math.PI }, { hex: COAL });
+    for (const sign of SIDES) {
+      put('head', { kind: 'sphere', c: at(sign * 1.08, 0, -0.04), r: R * 0.38, squash: [0.66, 1, 1] }, { hex });
+      for (let tuft = 0; tuft < 9; tuft++) {
+        const angle = (tuft / 9) * Math.PI * 2;
+        put('head', { kind: 'sphere', c: at(sign * (1.06 + (tuft % 2) * 0.05), Math.cos(angle) * 0.24, -0.04 + Math.sin(angle) * 0.24), r: R * 0.18 }, { hex });
+      }
+      put('head', { kind: 'sphere', c: at(sign * 1.02, 0, 0.42), r: R * 0.11 }, { hex: GOLD, ...ACCENT });
+    }
   };
   const flatCap = (hex) => {
     put('head', { kind: 'dome', c: at(0, 0.02, 0.36), r: R * 1.04, h: R * 0.76 }, { hex });
@@ -153,12 +166,13 @@ export function festiveParts(params, joints, body) {
     for (const name of ['handL', 'handR']) put(name, { kind: 'ring', c: add(joints[name], [0, 0.02, drop]), r: 0.07, tube: 0.034, axis: UP }, { hex });
   };
   // A soft pointed hat; its tip leans over and carries a ball
-  const pointedHat = (hex, lean, ball, { trim = WHITE, tall = 1.15, drop = 0 } = {}) => {
-    put('head', { kind: 'ring', c: at(0, 0, 0.5), r: R * 0.9, tube: R * 0.17, axis: UP }, { hex: trim });
-    put('head', { kind: 'dome', c: at(0, 0, 0.46), r: R * 0.96, h: R * 0.66 }, { hex });
-    const bend = at(lean * 0.35, 0, 0.5 + tall * 0.75);
+  const pointedHat = (hex, lean, ball, { trim = WHITE, tall = 1.15, drop = 0, slip = 0 } = {}) => {
+    // slip: how far it slides to one side, in head radii
+    put('head', { kind: 'ring', c: at(slip, 0, 0.5), r: R * 0.9, tube: R * 0.17, axis: [slip * 1.7, 0, 1] }, { hex: trim });
+    put('head', { kind: 'dome', c: at(slip * 0.8, 0, 0.46), r: R * 0.96, h: R * 0.66 }, { hex });
+    const bend = at(lean * 0.35 + slip * 2, 0, 0.5 + tall * 0.75);
     const tip = at(lean * 1.15, -0.05, 0.5 + tall - drop);
-    put('head', { kind: 'cone', a: at(0, 0, 0.5), b: bend, r1: R * 0.92, r2: R * 0.42 }, { hex });
+    put('head', { kind: 'cone', a: at(slip, 0, 0.5), b: bend, r1: R * 0.92, r2: R * 0.42 }, { hex });
     put('head', { kind: 'sphere', c: bend, r: R * 0.42 }, { hex });
     put('head', { kind: 'cone', a: bend, b: tip, r1: R * 0.41, r2: R * 0.12 }, { hex });
     put('head', { kind: 'sphere', c: tip, r: R * 0.22 }, { hex: ball, gloss: true });
@@ -286,10 +300,6 @@ export function festiveParts(params, joints, body) {
     if (own.hat === 'cap') flatCap(own.hatHex);
     if (own.hat === 'beanie') beanie(own.scarf);
     if (own.hat === 'muffs') muffs(own.scarf[0]);
-    if (own.hat === 'bonnet') {
-      put('head', { kind: 'sphere', c: at(0, 0.22, 0.14), r: R, squash: [1.08, 0.98, 1.06] }, { hex: own.hatHex });
-      put('head', { kind: 'ring', c: at(0, -0.3, 0.12), r: R * 1.06, tube: R * 0.1, axis: [0, 1, 0.12] }, { hex: own.scarf[1], ...ACCENT });
-    }
     // Notes on the air beside the singer
     for (let note = 0; note < own.notes; note++) {
       const spot = at(-side * (1.45 + note * 0.5), -0.5, 0.3 + note * 0.62);
@@ -303,7 +313,14 @@ export function festiveParts(params, joints, body) {
   if (festive === 'skater') {
     hair(own.hair);
     if (own.tail) put('head', { kind: 'capsule', a: at(0, 1.02, 0.05), b: at(0, 1.2, -0.75), r: R * 0.17 }, { hex: own.hair });
-    beanie(own.beanie);
+    if (own.hat === 'muffs') muffs(own.beanie[0]);
+    else beanie(own.beanie, own.hat === 'bobble' ? 0.44 : null);
+    // A bobble hat has ear flaps on strings
+    if (own.hat === 'bobble') for (const sign of SIDES) {
+      put('head', { kind: 'sphere', c: at(sign * 0.98, 0, 0.02), r: R * 0.32, squash: [0.45, 0.9, 1.2] }, { hex: own.beanie[0] });
+      put('head', { kind: 'capsule', a: at(sign * 1.02, -0.05, -0.3), b: at(sign * 1.02, -0.2, -1.0), r: R * 0.05 }, { hex: own.beanie[1] });
+      put('head', { kind: 'sphere', c: at(sign * 1.02, -0.2, -1.05), r: R * 0.12 }, { hex: own.beanie[1] });
+    }
     scarf(own.scarf);
     mitts(own.mitts);
     eyes(COAL, 0.06, 0.075);
@@ -313,6 +330,18 @@ export function festiveParts(params, joints, body) {
     put('torso', { kind: 'ring', c: add(waist, [0, 0, 0.02]), r: body.waistR, tube: 0.035, axis: UP }, { hex: own.scarf[1] });
     for (const sign of SIDES) {
       const x = sign * body.baseR * 0.55;
+      // Snow boots while the skates hang from a hand
+      if (own.skates) {
+        put('hips', { kind: 'capsule', a: [x, 0.02, 0.07], b: [x, 0.02, 0.2], r: 0.09 }, { hex: TWIG });
+        put('hips', { kind: 'capsule', a: [x, 0.02, 0.07], b: [x, -0.14, 0.065], r: 0.075 }, { hex: TWIG });
+        put('hips', { kind: 'ring', c: [x, 0.02, 0.23], r: 0.07, tube: 0.035, axis: UP }, { hex: ICING });
+        const boot = add(held, [sign * 0.075, -0.06 - sign * 0.05, -0.3 - (sign > 0 ? 0.05 : 0)]);
+        put(holdName, { kind: 'capsule', a: add(held, [0, -0.04, 0]), b: add(boot, [0, 0.04, 0.1]), r: 0.01 }, { hex: COAL });
+        put(holdName, { kind: 'capsule', a: add(boot, [0, 0.04, 0.02]), b: add(boot, [0, 0.04, 0.1]), r: 0.055 }, { hex: WHITE });
+        put(holdName, { kind: 'capsule', a: add(boot, [0, 0.04, 0]), b: add(boot, [0, -0.09, -0.01]), r: 0.045 }, { hex: WHITE });
+        put(holdName, { kind: 'box', c: add(boot, [0, -0.03, -0.075]), size: [0.02, 0.27, 0.05] }, { hex: ICE_BLUE, gloss: true });
+        continue;
+      }
       put('hips', { kind: 'capsule', a: [x, 0.03, 0.12], b: [x, 0.03, 0.2], r: 0.085 }, { hex: WHITE });
       put('hips', { kind: 'capsule', a: [x, 0.03, 0.1], b: [x, -0.15, 0.09], r: 0.07 }, { hex: WHITE });
       put('hips', { kind: 'box', c: [x, -0.07, 0.015], size: [0.024, 0.42, 0.045] }, { hex: ICE_BLUE, gloss: true });
@@ -360,21 +389,37 @@ export function festiveParts(params, joints, body) {
   }
 
   if (festive === 'nutcracker') {
-    // A hinged jaw: a square block between two dark slots, teeth above it, a white beard below
-    put('head', { kind: 'box', c: at(0, -0.62, -0.42), size: [R * 1.02, R * 0.82, R * 0.2] }, { hex: ICING, gloss: true });
-    for (const x of [-0.26, 0, 0.26]) put('head', { kind: 'box', c: at(x, -1.035, -0.42), size: [R * 0.035, R * 0.02, R * 0.19] }, { hex: COAL });
-    put('head', { kind: 'box', c: at(0, -0.6, -0.55), size: [R * 1.06, R * 0.9, R * 0.06] }, { hex: MOUTH });
-    put('head', { kind: 'box', c: at(0, -0.64, -0.78), size: [R * 0.86, R * 0.9, R * 0.42] }, { color: 'skin', gloss: true });
-    for (const sign of SIDES) put('head', { kind: 'box', c: at(sign * 0.48, -0.62, -0.74), size: [R * 0.09, R * 0.86, R * 0.52] }, { hex: MOUTH });
-    put('head', { kind: 'box', c: at(0, -0.72, -1.16), size: [R * 0.84, R * 0.7, R * 0.4] }, { hex: WHITE });
-    put('head', { kind: 'cone', a: at(0, -0.72, -1.3), b: at(0, -0.86, -1.8), r1: R * 0.42, r2: R * 0.1 }, { hex: WHITE });
-    for (const sign of SIDES) put('head', { kind: 'cone', a: at(sign * 0.05, -1.03, -0.22), b: at(sign * 0.62, -0.94, -0.1), r1: R * 0.13, r2: R * 0.03 }, { hex: WHITE });
-    put('head', { kind: 'sphere', c: at(0, -1.02, 0), r: R * 0.14 }, { color: 'skin', gloss: true });
-    cheeks(-0.08);
+    // The mouth is set into the face: small blocks that follow its curve, teeth in a row
+    const face = (x, z, lift) => at(x, lift - NUT_HEAD[1] * Math.sqrt(Math.max(0.05, 1 - (x / NUT_HEAD[0]) ** 2 - (z / NUT_HEAD[2]) ** 2)), z);
+    const blocks = (count, wide, rows, tall, lift, hex, gap = 0) => {
+      for (const z of rows) for (let index = 0; index < count; index++) {
+        const x = ((index + 0.5) / count - 0.5) * wide;
+        put('head', { kind: 'box', c: face(x, z, lift), size: [R * (wide / count - gap), R * 0.12, R * tall] }, { hex, ...(gap ? { gloss: true } : {}) });
+      }
+    };
+    blocks(9, 1.0, [-0.27, -0.4, -0.53, -0.66], 0.14, 0, MOUTH);
+    blocks(6, 0.84, [-0.38, -0.5], 0.13, -0.035, ICING, 0.025);
+    // The jaw's two slots run on down to the beard
+    for (const sign of SIDES) for (const z of [-0.74, -0.84]) put('head', { kind: 'box', c: face(sign * 0.46, z, 0.01), size: [R * 0.07, R * 0.12, R * 0.12] }, { hex: MOUTH });
+    // A big moustache, whiskers and a full square beard
     for (const sign of SIDES) {
-      put('head', { kind: 'sphere', c: at(sign * 0.33, -0.86, 0.24), r: R * 0.16, squash: [1, 0.6, 1] }, { hex: WHITE, gloss: true });
-      put('head', { kind: 'capsule', a: at(sign * 0.18, -0.95, 0.46), b: at(sign * 0.5, -0.83, 0.48), r: R * 0.04 }, { hex: COAL });
-      put('head', { kind: 'sphere', c: at(sign * 0.9, 0.15, -0.15), r: R * 0.3, squash: [0.6, 1, 1.5] }, { hex: WHITE });
+      put('head', { kind: 'cone', a: at(sign * 0.04, -1.02, -0.16), b: at(sign * 0.62, -0.86, -0.2), r1: R * 0.17, r2: R * 0.13 }, { hex: WHITE });
+      put('head', { kind: 'cone', a: at(sign * 0.6, -0.86, -0.2), b: at(sign * 0.98, -0.72, 0.1), r1: R * 0.13, r2: R * 0.025 }, { hex: WHITE });
+      put('head', { kind: 'sphere', c: at(sign * 0.88, -0.1, -0.22), r: R * 0.3, squash: [0.6, 1.1, 1.7] }, { hex: WHITE });
+      put('head', { kind: 'sphere', c: at(sign * 0.66, -0.42, -0.8), r: R * 0.34, squash: [0.9, 0.9, 1.1] }, { hex: WHITE });
+      put('head', { kind: 'sphere', c: at(sign * 0.3, -0.72, -1.52), r: R * 0.3, squash: [1, 0.75, 1] }, { hex: WHITE });
+    }
+    put('head', { kind: 'sphere', c: at(0, -0.55, -1.2), r: R * 0.66, squash: [1.02, 0.66, 0.72] }, { hex: WHITE });
+    put('head', { kind: 'sphere', c: at(0, -0.76, -1.66), r: R * 0.32, squash: [1, 0.75, 1] }, { hex: WHITE });
+    // The lever that works the jaw, down the back
+    put('head', { kind: 'capsule', a: at(0, 0.8, -0.45), b: at(0, 1.25, -0.55), r: R * 0.11 }, { hex: TWIG });
+    put('head', { kind: 'capsule', a: at(0, 1.25, -0.55), b: at(0, 1.5, -2.0), r: R * 0.11 }, { hex: TWIG });
+    put('head', { kind: 'sphere', c: at(0, 1.52, -2.1), r: R * 0.17 }, { hex: GOLD, gloss: true });
+    put('head', { kind: 'sphere', c: at(0, -0.98, 0.04), r: R * 0.16 }, { color: 'skin', gloss: true });
+    for (const sign of SIDES) {
+      put('head', { kind: 'sphere', c: at(sign * 0.6, -0.68, 0.06), r: R * 0.16, squash: [1, 0.5, 0.9] }, { hex: ROSY });
+      put('head', { kind: 'sphere', c: at(sign * 0.33, -0.86, 0.26), r: R * 0.18, squash: [1, 0.6, 1] }, { hex: WHITE, gloss: true });
+      put('head', { kind: 'capsule', a: at(sign * 0.16, -0.94, 0.5), b: at(sign * 0.52, -0.8, 0.52), r: R * 0.05 }, { hex: COAL });
     }
     eyes(COAL, 0.24, 0.07);
     if (own.hat === 'shako') {
@@ -392,10 +437,17 @@ export function festiveParts(params, joints, body) {
       }
       put('head', { kind: 'dome', c: at(0, 0, 1.0), r: R * 0.9, h: R * 0.5 }, { hex: own.coat });
     }
-    if (own.hat === 'bicorne') {
-      put('head', { kind: 'sphere', c: at(0, 0, 0.78), r: R * 0.85, squash: [1.65, 0.75, 0.75] }, { hex: COAL });
-      put('head', { kind: 'capsule', a: at(-1.15, -0.42, 0.9), b: at(1.15, -0.42, 0.9), r: R * 0.06 }, { hex: GOLD, gloss: true, ...ACCENT });
-      put('head', { kind: 'sphere', c: at(0, -0.64, 0.95), r: R * 0.2, squash: [1, 0.5, 1] }, { hex: own.plume });
+    if (own.hat === 'bearskin') {
+      // Tall and shaggy, a gold chain at the brow and a plume at one side
+      put('head', { kind: 'cone', a: at(0, 0, 0.5), b: at(0, 0, 1.6), r1: R * 1.0, r2: R * 0.98 }, { hex: COAL });
+      put('head', { kind: 'dome', c: at(0, 0, 1.58), r: R * 0.98, h: R * 0.72 }, { hex: COAL });
+      for (let tuft = 0; tuft < 30; tuft++) {
+        const angle = tuft * 2.4;
+        const z = 0.62 + (tuft / 30) * 1.25;
+        put('head', { kind: 'cone', a: at(Math.cos(angle) * 0.9, Math.sin(angle) * 0.9, z + 0.18), b: at(Math.cos(angle) * 1.1, Math.sin(angle) * 1.1, z - 0.1), r1: R * 0.2, r2: R * 0.03 }, { hex: COAL });
+      }
+      put('head', { kind: 'ring', c: at(0, 0, 0.52), r: R * 1.0, tube: R * 0.07, axis: UP }, { hex: GOLD, gloss: true, ...ACCENT });
+      put('head', { kind: 'cone', a: at(1.05, -0.1, 0.8), b: at(1.18, -0.1, 1.7), r1: R * 0.08, r2: R * 0.2 }, { hex: own.plume });
     }
     // Uniform: buttons in two rows, a belt, epaulettes with fringe, black boots
     for (const share of [0.62, 0.78]) for (const sign of SIDES) put('torso', { kind: 'sphere', c: front(neck[2] * share, 0.01, sign * 0.11), r: 0.034 }, { hex: GOLD, gloss: true });
@@ -459,38 +511,83 @@ export function festiveParts(params, joints, body) {
   }
 
   if (festive === 'mallsanta') {
-    pointedHat(own.suit, own.sag * 1.05, FAKE_BEARD, { trim: FAKE_BEARD, tall: 0.95, drop: 1.0 });
-    // A flat fake beard hung off the chin on elastic straps
-    put('head', { kind: 'sphere', c: at(own.askew * 0.1, -0.86, -0.72), r: R * 0.56, squash: [1.05, 0.34, 0.95] }, { hex: FAKE_BEARD });
-    put('head', { kind: 'cone', a: at(own.askew * 0.1, -0.9, -0.95), b: at(own.askew * 0.2, -0.95, -1.5), r1: R * 0.36, r2: R * 0.12 }, { hex: FAKE_BEARD });
-    put('head', { kind: 'ring', c: at(0, 0, -0.18), r: R * 1.0, tube: R * 0.04, axis: [0, -0.42, 1] }, { hex: STRAP });
-    for (const sign of SIDES) put('head', { kind: 'capsule', a: at(sign * 0.93, -0.28, 0.32), b: at(sign * 0.52, -0.84, -0.5), r: R * 0.045 }, { hex: STRAP });
-    mouth('frown', MOUTH, -0.2, 0.17);
-    put('head', { kind: 'sphere', c: at(0, -1.02, -0.04), r: R * 0.13 }, { hex: ROSY, gloss: true });
-    if (own.eyes === 'shades') {
-      for (const sign of SIDES) put('head', { kind: 'sphere', c: at(sign * 0.34, -0.96, 0.18), r: R * 0.24, squash: [1, 0.35, 0.75] }, { hex: COAL, gloss: true });
-      put('head', { kind: 'capsule', a: at(-0.12, -1.02, 0.22), b: at(0.12, -1.02, 0.22), r: R * 0.035 }, { hex: COAL });
+    // The hat has slid to one side
+    pointedHat(own.suit, own.askew * 0.7, FAKE_BEARD, { trim: FAKE_BEARD, tall: 0.9, drop: 0.85, slip: own.askew * 0.24 });
+    // A curly fake beard hung too low, under a bare chin
+    for (const [z, y, spots] of [[-0.8, -0.8, [-0.4, -0.13, 0.13, 0.4]], [-1.04, -0.9, [-0.44, -0.22, 0, 0.22, 0.44]], [-1.28, -0.96, [-0.28, 0, 0.28]], [-1.48, -0.98, [-0.08, 0.14]]]) {
+      for (const x of spots) put('head', { kind: 'sphere', c: at(x + own.askew * 0.08, y + Math.abs(x) * 0.25, z + (Math.abs(x) > 0.4 ? 0.06 : 0)), r: R * 0.2 }, { hex: FAKE_BEARD });
+    }
+    // Dark elastic over each cheek, from the ear to the beard
+    for (const sign of SIDES) {
+      const [ear, chin] = [[sign * 0.95, -0.2, 0.28], [sign * 0.42, -0.8, -0.74]];
+      const spot = (share) => {
+        const point = ear.map((value, axis) => value + (chin[axis] - value) * share);
+        const size = share === 1 ? 1 : 1.03 / Math.hypot(...point);
+        return at(...point.map((value) => value * size));
+      };
+      for (let step = 0; step < 5; step++) put('head', { kind: 'capsule', a: spot(step / 5), b: spot((step + 1) / 5), r: R * 0.05 }, { hex: STRAP });
+    }
+    mouth('frown', MOUTH, -0.24, 0.2);
+    put('head', { kind: 'sphere', c: at(0, -1.02, -0.04), r: R * 0.14 }, { hex: ROSY, gloss: true });
+    if (own.prop === 'shades') {
+      for (const sign of SIDES) {
+        put('head', { kind: 'sphere', c: at(sign * 0.36, -0.93, 0.18), r: R * 0.29, squash: [1, 0.35, 0.8] }, { hex: COAL, gloss: true });
+        put('head', { kind: 'capsule', a: at(sign * 0.62, -0.84, 0.26), b: at(sign * 1.02, -0.1, 0.24), r: R * 0.04 }, { hex: COAL });
+      }
+      put('head', { kind: 'capsule', a: at(-0.14, -1.02, 0.24), b: at(0.14, -1.02, 0.24), r: R * 0.045 }, { hex: COAL });
     } else {
       // Half shut, tired eyes
-      eyes(COAL, 0.14, 0.08);
-      for (const sign of SIDES) put('head', { kind: 'capsule', a: at(sign * 0.2, -0.98, 0.25), b: at(sign * 0.48, -0.87, 0.23), r: R * 0.05 }, { hex: 0x8a7a66 });
-      if (own.eyes === 'glasses') for (const sign of SIDES) put('head', { kind: 'ring', c: at(sign * 0.34, -1.0, 0.14), r: R * 0.2, tube: R * 0.035, axis: [sign * 0.3, -1, 0] }, { hex: STRAP });
+      eyes(COAL, 0.14, 0.09);
+      for (const sign of SIDES) put('head', { kind: 'capsule', a: at(sign * 0.18, -0.98, 0.26), b: at(sign * 0.5, -0.87, 0.22), r: R * 0.055 }, { hex: 0x8a7a66 });
     }
-    belt(own.askew * 0.28, 0xb8a878, { x: own.askew * 0.12, size: 0.16 });
-    put('hips', { kind: 'ring', c: [0, 0, 0.09], r: body.baseR, tube: 0.045, axis: UP }, { hex: FAKE_BEARD });
-    cuffs(FAKE_BEARD, 0.05);
-    // The suit's front gapes over a grey shirt
-    put('torso', { kind: 'capsule', a: front(neck[2] * 0.62, -0.01), b: front(neck[2] * 0.8, -0.01), r: 0.05 }, { hex: 0xb9b6ae });
-    // Eggnog bottle in the waistband
-    const foot = front(waist[2] - 0.05, 0.075, -own.askew * body.waistR * 0.55);
-    put('torso', { kind: 'cone', a: foot, b: add(foot, [0, 0, 0.21]), r1: 0.066, r2: 0.066 }, { hex: NOG, gloss: true });
-    put('torso', { kind: 'cone', a: add(foot, [0, 0, 0.05]), b: add(foot, [0, 0, 0.14]), r1: 0.07, r2: 0.07 }, { hex: own.label });
-    put('torso', { kind: 'cone', a: add(foot, [0, 0, 0.21]), b: add(foot, [0, 0, 0.3]), r1: 0.064, r2: 0.028 }, { hex: NOG, gloss: true });
-    put('torso', { kind: 'cone', a: add(foot, [0, 0, 0.3]), b: add(foot, [0, 0, 0.36]), r1: 0.034, r2: 0.034 }, { hex: RED });
-    // Trainers instead of boots
+    // The jacket hangs open on a striped pillow, its corners out
+    const belly = [0, -body.radiusAt(waist[2]) * 0.72, waist[2] * 0.86];
+    const wide = body.waistR * 0.74;
+    put('torso', { kind: 'sphere', c: belly, r: wide, squash: [1, 0.86, 1.15] }, { hex: PILLOW });
+    for (const sign of SIDES) for (const up of SIDES) put('torso', { kind: 'cone', a: add(belly, [sign * wide * 0.45, -wide * 0.35, up * wide * 0.6]), b: add(belly, [sign * wide * 0.92, -wide * 0.66, up * wide * 1.0]), r1: wide * 0.36, r2: wide * 0.1 }, { hex: PILLOW });
+    for (const x of [-0.5, 0, 0.5]) {
+      const line = (z) => add(belly, [x * wide, -wide * 0.86 * Math.sqrt(Math.max(0, 1 - x * x - (z / 1.15) ** 2)) - 0.004, z * wide]);
+      for (const z of [-0.7, -0.35, 0, 0.35]) put('torso', { kind: 'capsule', a: line(z), b: line(z + 0.35), r: 0.011 }, { hex: TICKING });
+    }
+    // Lapels and hem in the beard's cheap fluff
     for (const sign of SIDES) {
-      put('hips', { kind: 'sphere', c: [sign * body.baseR * 0.5, -body.baseR * 0.8, 0.055], r: 0.12, squash: [0.9, 1.35, 0.5] }, { hex: own.shoes });
-      put('hips', { kind: 'sphere', c: [sign * body.baseR * 0.5, -body.baseR * 0.8, 0.022], r: 0.125, squash: [0.92, 1.36, 0.18] }, { hex: WHITE });
+      const edge = (z) => front(z, 0.02, sign * Math.min(body.radiusAt(z) * 0.72, wide * 1.02));
+      const stops = [neck[2] * 0.92, waist[2] * 1.25, waist[2] * 0.75, 0.13];
+      for (let step = 0; step < 3; step++) put('torso', { kind: 'capsule', a: edge(stops[step]), b: edge(stops[step + 1]), r: 0.042 }, { hex: FAKE_BEARD });
+    }
+    put('hips', { kind: 'ring', c: [0, 0, 0.1], r: body.baseR, tube: 0.045, axis: UP }, { hex: FAKE_BEARD });
+    cuffs(FAKE_BEARD, 0.05);
+    // A name tag on his chest: a red top and a scribble
+    const tag = front(neck[2] * 0.66, 0.075, -own.askew * body.radiusAt(neck[2] * 0.66) * 0.82);
+    put('torso', { kind: 'box', c: tag, size: [0.19, 0.06, 0.14] }, { hex: 0xfdfdfb });
+    put('torso', { kind: 'box', c: add(tag, [0, -0.004, 0.047]), size: [0.192, 0.06, 0.048] }, { hex: 0x2f62b8, ...ACCENT });
+    put('torso', { kind: 'box', c: add(tag, [0, -0.004, -0.024]), size: [0.12, 0.06, 0.02] }, { hex: COAL });
+    // A large paper cup of coffee with a sleeve and a lid
+    if (own.prop === 'coffee') {
+      const foot = add(held, [0, -0.075, -0.08]);
+      const cup = (from, to, r1, r2, hex) => put(holdName, { kind: 'cone', a: add(foot, [0, 0, from]), b: add(foot, [0, 0, to]), r1, r2 }, { hex });
+      cup(0, 0.27, 0.072, 0.096, 0xfdfdfb);
+      cup(0.07, 0.19, 0.083, 0.094, SACK);
+      cup(0.27, 0.3, 0.106, 0.106, COAL);
+      cup(0.3, 0.33, 0.088, 0.08, COAL);
+    }
+    // The eggnog, raised
+    if (own.prop === 'eggnog') {
+      const foot = add(held, [0, -0.05, -0.1]);
+      const glass = (from, to, r1, r2, hex) => put(holdName, { kind: 'cone', a: add(foot, [0, 0, from]), b: add(foot, [0, 0, to]), r1, r2 }, { hex, gloss: true });
+      glass(0, 0.24, 0.075, 0.075, NOG);
+      glass(0.06, 0.17, 0.08, 0.08, own.label);
+      glass(0.24, 0.33, 0.073, 0.032, NOG);
+      glass(0.33, 0.4, 0.038, 0.038, RED);
+    }
+    // Bright sneakers with white soles and toes
+    for (const sign of SIDES) {
+      const x = sign * body.baseR * 0.5;
+      const y = -body.baseR * 0.85;
+      put('hips', { kind: 'sphere', c: [x, y, 0.08], r: 0.145, squash: [0.88, 1.4, 0.6] }, { hex: own.shoes });
+      put('hips', { kind: 'sphere', c: [x, y, 0.03], r: 0.15, squash: [0.92, 1.42, 0.24] }, { hex: WHITE });
+      put('hips', { kind: 'sphere', c: [x, y - 0.13, 0.065], r: 0.08, squash: [1.1, 1, 0.65] }, { hex: WHITE });
+      for (const lace of [0, 0.045]) put('hips', { kind: 'capsule', a: [x - 0.05, y - 0.03 + lace, 0.158], b: [x + 0.05, y - 0.03 + lace, 0.158], r: 0.012 }, { hex: WHITE });
     }
   }
 

@@ -2,6 +2,16 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.4.69 (Dec 28, 2026)
+
+- The events shelf is redrawn: thick magazine files at a slant, packed close, with papers inside, and the Frost Line file leaning in its ice beside the Beta. Escape goes back to the main menu.
+- The Frost Line desk: the badge is frozen in a block of ice that cracks when you claim it, and the desk dims while a rung is laid out.
+- The Exchange is a winter catalogue with a cover, a street to shop from, classifieds and seed packets. Pick anything to see it large, with what it needs, before you order. Prices are unchanged.
+- The Ladder shows a week on each row. Later rungs stay under frost until their day, and Special build rungs open after 3 finished rungs.
+- Festive cards in the build tray are short again: the size, and whether the piece is placed. A placed special module lists what it has and what it is missing.
+- Mall Santa, the Nutcracker, the Caroler and the Skater look more like themselves, and so do the Boiler room, the Gingerbread Mansion, the Pool of Milk, the Snow fence and every peppermint.
+- The Gingerbread Mansion's Special build rung was made again for its new shape.
+
 ## 0.4.68 (Dec 28, 2026)
 
 - Two new Homes and two new Studios in the Arcology. Their door wall has no windows, and its power and water ports sit one over the other right beside the door, at middle height, so they stay open next to an arch. Newly placed Homes and Studios can come out as one of them; everything already built keeps its look and ports.

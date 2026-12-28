@@ -73,3 +73,15 @@ test('every festive part has real sizes and stands on the ground', () => {
     }
   }
 });
+
+test('Mall Santa has one prop at a time, crowns are rare, and skaters and carolers vary their hats', () => {
+  const outfits = (kind) => rolls[kind].map((record) => festiveOutfit(kind, record.looks));
+  const shares = (kind, key) => outfits(kind).reduce((found, own) => ({ ...found, [own[key]]: (found[own[key]] || 0) + 1 / PER_KIND }), {});
+  assert.deepEqual(Object.keys(shares('mallsanta', 'prop')).sort(), ['coffee', 'eggnog', 'shades']);
+  assert.equal(Object.keys(shares('mallsanta', 'suit')).length, 3);
+  const hats = shares('nutcracker', 'hat');
+  assert.ok(hats.shako + hats.bearskin > 0.75 && (hats.crown || 0) < 0.25);
+  assert.deepEqual(Object.keys(shares('skater', 'hat')).sort(), ['beanie', 'bobble', 'muffs']);
+  assert.ok(shares('skater', 'skates').true > 0.2, 'some carry their skates');
+  assert.ok(!('bonnet' in shares('caroler', 'hat')));
+});

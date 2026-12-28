@@ -3,7 +3,7 @@ import {
   HAPPY_SCORE_START, HAPPY_SCORE_WANT, HAPPY_SCORE_HATE, RENT_DROP_PER_POINT, RENT_FLOOR_PERCENT, RENT_BONUS_PERCENT, RENT_SOFT_STEPS, PERK_CHANCE,
   OFFER_BASE, DELIVERY_CHANCE, OWNED_CAPS, SYNC_CAPS, SERVICE_RANGE, AMENITY_NEAR_CELLS, PLOT_TYPES, CROP_PITY_TRIES, CROP_CHANCE,
   RESIDENT_LIKE_BOOST, FAVOURITE_AMENITY_BOOST, ARCOLOGY_SLOT_DEMAND, ARCOLOGY_SOURCE_BRICKS, ARCOLOGY_WATER_SUPPLY,
-  WEATHER_RULES, FESTIVE_MODULES, SPECIAL_BONUS, SNOW_MACHINE, CABLE_CLUTTER_CELLS, GLARE_LEVELS,
+  WEATHER_RULES, FESTIVE_MODULES, SPECIAL_BONUS, SPECIAL_RUNG, SNOW_MACHINE, CABLE_CLUTTER_CELLS, GLARE_LEVELS,
 } from '../config.js';
 import { flakeMarks } from '../core/ladder.js';
 import { rentStep } from '../core/happyscore.js';
@@ -39,7 +39,7 @@ export const helpValues = () => ({
   coldWater: percent(WEATHER_RULES.lightsnow.coldWater), windShare: percent(WEATHER_RULES.snowstorm.wind - 1), nightSolar: percent(WEATHER_RULES.longnight.solar),
   blizzardFloor: WEATHER_RULES.blizzard.above, shelterCells: WEATHER_RULES.blizzard.shelter, floodFloor: WEATHER_RULES.thaw.floor, thawRain: WEATHER_RULES.thaw.rain,
   hearthWarmth: FESTIVE_MODULES.hearth.warmth, flakeOne: flakeMarks()[0][0], flakeTwo: flakeMarks()[1][0], flakeThree: flakeMarks()[2][0],
-  specialRunning: POINTS.specialRunning, specialFull: POINTS.specialFull, runningReach: SPECIAL_BONUS.running.reach, runningServes: SPECIAL_BONUS.running.serves, fullReach: SPECIAL_BONUS.full.reach, fullServes: SPECIAL_BONUS.full.serves,
+  specialNeeds: SPECIAL_RUNG.needs, specialRunning: POINTS.specialRunning, specialFull: POINTS.specialFull, runningReach: SPECIAL_BONUS.running.reach, runningServes: SPECIAL_BONUS.running.serves, fullReach: SPECIAL_BONUS.full.reach, fullServes: SPECIAL_BONUS.full.serves,
   cableCells: CABLE_CLUTTER_CELLS, glareLevels: GLARE_LEVELS,
   snowPower: FESTIVE_MODULES[SNOW_MACHINE.fv].power, snowIgloo: SNOW_MACHINE.igloo, snowSnowman: SNOW_MACHINE.snowman,
 });
@@ -245,7 +245,7 @@ export const HELP_PAGES = [
         'Rain catchers make {thawRain} times their water. Meltwater collects on floor {floodFloor}: residents whose home starts there count it as a hate.',
       ] },
       { id: 'special', heading: 'Special build', text: [
-        'A Special build rung is built around one special module, with its companion pieces in the tray and the residents it needs. Running it scores points, but it takes room and residents that others may want.',
+        'A Special build rung is built around one special module, with its companion pieces in the tray and the residents it needs. Running it scores points, but it takes room and residents that others may want. It opens once you have finished {specialNeeds} ordinary rungs.',
       ] },
       { id: 'specials', heading: 'Special modules', text: [
         'A special module works at three levels. Placed, it is decoration with its Frost Line tag. Running, its core needs are met: it adds {specialRunning} points, residents within {runningReach} cells get a little happier, and the nearest {runningServes} count it as an amenity. Full, its whole chain is met: {specialFull} points, a reach of {fullReach} cells and {fullServes} residents served.',

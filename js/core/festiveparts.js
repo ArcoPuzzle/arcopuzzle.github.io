@@ -284,3 +284,45 @@ export function deerHead(kit, x, y, z, s, red = false, dir = -1) {
     }),
   ]);
 }
+
+const SWIRL = { arms: 6, turn: 1.15, steps: 6 }; // peppermint: red arms, how far each turns on its way out in radians, points along an arm
+// A peppermint sweet on a wall: a white round with curved red stripes from its middle to its edge
+export function peppermint(kit, wall, a, z, radius, group = 'festiveRed') {
+  const parts = [['snowStub', wall.poly(ngon(a, z, radius, 20), 0.45)]];
+  const half = Math.PI / SWIRL.arms / 2;
+  for (let arm = 0; arm < SWIRL.arms; arm++) {
+    const start = (arm / SWIRL.arms) * Math.PI * 2;
+    const spot = (share, dir) => {
+      const angle = start + share * SWIRL.turn + dir * half;
+      const reach = radius * (0.06 + share * 0.94);
+      return [a + Math.cos(angle) * reach, z + Math.sin(angle) * reach];
+    };
+    // One band at a time keeps every outline simple
+    for (let step = 0; step < SWIRL.steps; step++) {
+      const [from, to] = [step / SWIRL.steps, (step + 1) / SWIRL.steps];
+      parts.push([group, wall.poly([spot(from, -1), spot(to, -1), spot(to, 1), spot(from, 1)], 0.65)]);
+    }
+  }
+  deco(kit, parts);
+}
+
+// The same sweet lying flat as a roof: a white round with curved red stripes over its top and down its side
+export function peppermintRoof(kit, x, y, from, top, radius) {
+  const lip = radius * 0.92;
+  kit.add('snow', cyl(x, y, from, top - 0.9, radius, radius, 36));
+  kit.add('snow', cyl(x, y, top - 0.95, top - 0.3, radius, lip, 36));
+  const flat = (points, low, high) => prism([x, y, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], points, low, high);
+  const half = Math.PI / SWIRL.arms / 2;
+  for (let arm = 0; arm < SWIRL.arms; arm++) {
+    const start = (arm / SWIRL.arms) * Math.PI * 2;
+    const spot = (angle, reach) => [Math.cos(angle) * reach, Math.sin(angle) * reach];
+    for (let step = 0; step < SWIRL.steps; step++) {
+      const [a, b] = [step / SWIRL.steps, (step + 1) / SWIRL.steps];
+      const at = (share, dir) => spot(start + share * SWIRL.turn + dir * half, lip * (0.05 + share * 0.95));
+      deco(kit, [['festiveRed', flat([at(a, -1), at(b, -1), at(b, 1), at(a, 1)], top - 0.6, top)]]);
+    }
+    const end = start + SWIRL.turn;
+    const rim = [-1, -0.33, 0.33, 1].map((dir) => end + dir * half);
+    deco(kit, [['festiveRed', flat([...rim.map((angle) => spot(angle, radius * 1.025)), ...rim.map((angle) => spot(angle, radius * 0.9)).reverse()], from + 0.1, top - 0.25)]]);
+  }
+}

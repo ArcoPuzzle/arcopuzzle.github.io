@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { inflateSync } from 'node:zlib';
 
 // Frost Line lineup: every festive figure and piece rendered alone through the Collection showroom
-// node tools/lineup.js [--out screenshots/lineup] [--no-zip]
+// node tools/lineup.js [--out screenshots/lineup] [--no-zip] [--only mallsanta,milk]
 const ROOT = fileURLToPath(new URL('..', import.meta.url)); // repo root
 const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'; // headless browser
 const SITE_PORT = 8093; // local server for this run only
@@ -229,6 +229,7 @@ export function cropAround(box, page, shot, margin = CROP_MARGIN) {
 async function run() {
   const args = process.argv.slice(2);
   const outArg = args.includes('--out') ? args[args.indexOf('--out') + 1] : 'screenshots/lineup';
+  const only = args.includes('--only') ? args[args.indexOf('--only') + 1].split(',') : null;
   const out = resolve(ROOT, outArg);
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
@@ -247,6 +248,7 @@ async function run() {
     await browser.send('Page.navigate', { url: `http://127.0.0.1:${SITE_PORT}/screenshots/.lineup-page/index.html` });
     for (let tries = 0; tries < 100 && !(await browser.evaluate('!!window.lineupReady').catch(() => false)); tries++) await sleep(200);
     const kinds = await browser.evaluate('window.lineup.kinds()');
+    if (only) for (const list of Object.keys(kinds)) kinds[list] = kinds[list].filter((name) => only.includes(name));
     const take = async (name, crop = false) => {
       await sleep(SETTLE_MS);
       const file = join(out, name);
