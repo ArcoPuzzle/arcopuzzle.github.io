@@ -9,10 +9,10 @@ export { HOME_LOOK_FAMILIES };
 export const LEGACY_STYLES = { housing: ['grid', 'strip', 'slit', 'egg', 'fins', 'loggia', 'oct', 'blank'], studio: ['strip', 'loggia', 'grid', 'oct'] }; // legacy looks per family, in the order the old roll used
 export const DOOR_SIDE = { housing: 1, studio: 0 }; // face the door looks out of, toward the opening camera
 
-// Middle ports: power over water beside the door on side 1, that wall windowless
+// Middle ports: water over power, both low beside the door on side 1, that wall windowless (lowered in Run FL5)
 export const MIDDLE_SHAPE = 3; // mo value of a look with middle ports
 export const MIDDLE_SIDE = 1; // local side of the door and the port pair
-export const MIDDLE_PORTS_MM = { housing: 10.8, studio: 13, power: 14.3, water: 8.8 }; // pair along the wall by family, height by type
+export const MIDDLE_PORTS_MM = { housing: 12.2, studio: 12.2, power: 4, water: 9.2 }; // pair along the wall by family, height by type; under every arch's opening
 const PORT_STRIP_MM = [2.8, 4]; // solid strip behind the pair on other looks: half width, depth
 const homeKeyOf = (piece) => [piece.family, piece.fp, piece.h, piece.seed >>> 0, piece.ps | 0].join(':');
 const BASIC_HOMES = new Set(ARCOLOGY_BASIC.filter((entry) => HOME_LOOK_FAMILIES.includes(entry.family)).map((entry) => homeKeyOf({ ...entry, ps: entry.ports })));

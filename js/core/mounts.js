@@ -650,7 +650,7 @@ export function variantMounts(variant, rules = portRulesOf(variant)) {
   return ports;
 }
 
-// Ports with the door wall's power and one wall water inlet at middle height; every index stays
+// Ports with the door wall's power and one wall water inlet low beside the door; every index stays
 function middleSpots(variant, ports) {
   const wall = CELL_MM - CONNECTOR_CLEARANCE_MM / 2;
   const power = ports.find((port) => port.type === 'power' && port.side === MIDDLE_SIDE && !port.relay && !port.extra);

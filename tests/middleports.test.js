@@ -5,10 +5,10 @@ import { variantMounts, seated, stemClear, touchedBy } from '../js/core/mounts.j
 import { groupAt } from '../js/core/kit.js';
 import { buildRecipe } from '../js/core/recipes.js';
 import { faceClashes } from '../js/core/facefit.js';
-import { variantKey } from '../js/core/grid.js';
+import { variantKey, instanceCells } from '../js/core/grid.js';
 import { variantOf } from '../js/core/collection.js';
 import { stampLook, stampMiddle, withLooks, savedLook } from '../js/core/basiclooks.js';
-import { HOME_HOOKS, STUDIO_HOOKS, LEGACY_STYLES, madeOverMark, MIDDLE_SHAPE } from '../js/core/homelooks.js';
+import { HOME_HOOKS, STUDIO_HOOKS, LEGACY_STYLES, madeOverMark, MIDDLE_SHAPE, DOOR_TALL_MM } from '../js/core/homelooks.js';
 import { MIDDLE_ENTRANCES } from '../js/core/homevariety.js';
 import { MIDDLE_PORTS_SHARE, LOOK_ERA, PIECE_ID_BASE } from '../js/config.js';
 import { layoutModules } from '../js/core/puzzle.js';
@@ -24,7 +24,7 @@ const strings = (ports) => ports.filter((port) => port.type !== 'line');
 const pairOf = (ports) => strings(ports).filter((port) => port.side === DOOR_WALL);
 const wallGlass = (ops) => ops.filter((op) => op.group === 'glass' && op.shape.kind === 'box' && op.shape.max[1] > 20 && op.shape.max[1] - op.shape.min[1] < 1);
 
-test('middle ports: power over water, stacked beside the door at middle height, every other port and index as before', () => {
+test('middle ports: water over power, stacked low beside the door, every other port and index as before', () => {
   for (const entry of HOMES) {
     const before = variantMounts(entry.variant);
     const after = variantMounts({ ...entry.variant, hp: 1 });
@@ -33,7 +33,8 @@ test('middle ports: power over water, stacked beside the door at middle height, 
     const pair = pairOf(after);
     assert.deepEqual(pair.map((port) => port.type).sort(), ['power', 'water-in']);
     assert.equal(pair[0].position[0], pair[1].position[0], 'stacked');
-    for (const port of pair) assert.ok(port.position[2] > 7 && port.position[2] < 18, `${entry.id}: middle height`);
+    const [power, water] = ['power', 'water-in'].map((type) => pair.find((port) => port.type === type).position[2]);
+    assert.ok(power < water && water < DOOR_TALL_MM, `${entry.id}: power under water, both lower than the door`);
   }
 });
 
@@ -71,6 +72,27 @@ test('beside an arch the middle pair stays open where the usual pair is covered'
       assert.ok(pairOf(variantMounts(entry.variant)).some((port) => touchedBy(port, arch)), `${entry.id} ${rot}: usual pair covered`);
     }
   }
+});
+
+// Run FL5: the old power port, at 14.3 mm, went under the longer arches
+test('the pair stays open under every arch opening; only a prop at the foot of one arch 1x2 side can cover the power port', () => {
+  const covered = [];
+  let spots = 0;
+  for (const id of ['arch1', 'arch2', 'arch3']) {
+    const { variant } = basicById(id);
+    for (const rot of [0, 1, 2, 3]) {
+      for (const [cellX, cellY] of instanceCells({ ...variant, x: 0, y: 0, z: 0, rot })) {
+        const arch = { ...variant, id: 1002, x: -cellX, y: 1 - cellY, z: 0, rot };
+        // A leg stands flat against the wall: nothing on it can stay open
+        const probe = pairOf(variantMounts({ ...HOMES[0].variant, hp: 1 }))[0];
+        if ([4, 6, 8, 10, 12].every((height) => touchedBy({ ...probe, position: [probe.position[0], probe.position[1], height] }, arch))) continue;
+        spots++;
+        for (const entry of HOMES) for (const port of pairOf(variantMounts({ ...entry.variant, hp: 1 }))) if (touchedBy(port, arch)) covered.push(`${entry.id} ${port.type} ${id} ${rot} ${cellX},${cellY}`);
+      }
+    }
+  }
+  assert.ok(spots >= 16, `${spots} spots under an opening`);
+  assert.deepEqual(covered, ['home power arch2 2 1,0', 'studio power arch2 2 1,0']);
 });
 
 test('only new pieces roll the stamp, by cell; it stays through plans, layouts and moves and never reaches other pieces', () => {

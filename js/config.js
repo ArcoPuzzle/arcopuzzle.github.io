@@ -757,7 +757,7 @@ export const LOOK_ERA = 4; // look lists as they stand now; raise when one grows
 export const SURFACE_ERA = 4; // first look era whose basic pump stands on the surface, no slab (Run M10); older pumps keep it so lines drawn on it stay; the water main has no slab at any era (Run M10A)
 export const LOOK_SPAN = 2 ** 32; // a stored look is era * span + its seed
 export const HOME_LOOK_FAMILIES = ['housing', 'studio']; // basic pieces with made-over looks (Run M7); a design of one may carry that shape (mo)
-export const MIDDLE_PORTS_SHARE = 0.35; // draft: share of newly placed basic Homes and Studios with mid-height ports beside the door
+export const MIDDLE_PORTS_SHARE = 0.35; // draft: share of newly placed basic Homes and Studios with low ports beside the door
 export const PORT_ERA = 1; // source port layout new pieces get; 0 is before Run T9
 export const ARCOLOGY_BASIC = [
   { id: 'home', family: 'housing', fp: '1x1', h: 1, seed: 4101, ports: 3 },
