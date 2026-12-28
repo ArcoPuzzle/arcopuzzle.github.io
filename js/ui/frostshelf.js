@@ -3,6 +3,8 @@ import { node, pressButton } from './svgkit.js';
 import { betaFileArt, frostFileArt, competitionsFileArt } from './shelffiles.js';
 import { betaPage } from './betafile.js';
 import { createDesk } from './frostdesk.js';
+import { frostState, onFrostChange } from './frostevent.js';
+import { frostShelfShown } from '../core/frostline.js';
 
 // The events screen (Run FL2): a warehouse shelf of files, the Beta page and the Frost Line desk
 const FADE_MS = 320; // one view to the next
@@ -52,8 +54,8 @@ function aisle() {
   return back;
 }
 
-// hooks: load(), reducedMotion(), ladder, exchange, gifts, badge, memory, pictures as the desk takes them; beta(): the Beta file's counts or null
-export function setupFrostShelf({ reducedMotion = () => false, beta = async () => null, storage = globalThis.sessionStorage, ...hooks }) {
+// hooks: load(), reducedMotion(), ladder, exchange, gifts, badge, memory, pictures as the desk takes them; beta(): the Beta file's counts or null; frost(): the Frost Line file is out
+export function setupFrostShelf({ reducedMotion = () => false, beta = async () => null, frost = () => frostShelfShown(frostState()), storage = globalThis.sessionStorage, ...hooks }) {
   const room = node('div', 'frost-room');
   room.hidden = true;
   room.setAttribute('role', 'dialog');
@@ -99,7 +101,8 @@ export function setupFrostShelf({ reducedMotion = () => false, beta = async () =
 
   function drawShelf() {
     const top = node('div', 'shelf-row is-top');
-    top.append(fileOf('beta', betaFileArt().svg, COPY.betaFileOpen, () => showBeta()), fileOf('frost', frostFileArt().svg, COPY.frostFileOpen, () => showDesk()));
+    top.append(fileOf('beta', betaFileArt().svg, COPY.betaFileOpen, () => showBeta()));
+    if (frost()) top.append(fileOf('frost', frostFileArt().svg, COPY.frostFileOpen, () => showDesk()));
     const bottom = node('div', 'shelf-row is-bottom');
     bottom.append(fileOf('competitions', competitionsFileArt().svg, COPY.competitionsLabel, null));
     shelf.replaceChildren(aisle(), top, bottom, pressButton('room-button room-back', COPY.shelfBack, close));
@@ -135,6 +138,7 @@ export function setupFrostShelf({ reducedMotion = () => false, beta = async () =
   }
 
   async function showDesk() {
+    if (!frost()) return;
     await desk.fill();
     if (firstOpening()) desk.playOpening(OPENING_MS, FADE_MS);
     swap(desk.element);
@@ -153,16 +157,24 @@ export function setupFrostShelf({ reducedMotion = () => false, beta = async () =
   }
 
   // desk: straight to the desk, as the top bar tab does
-  function open({ from = null, desk: toDesk = false } = {}) {
+  function open({ from = null, desk: wantDesk = false } = {}) {
+    const toDesk = wantDesk && frost();
     opener = from || document.activeElement;
     drawShelf();
     for (const pane of panes) pane.hidden = toDesk || pane !== shelf;
     room.hidden = false;
     document.addEventListener('keydown', onKey);
-    const file = shelf.querySelector('.shelf-file.is-frost');
+    const file = shelf.querySelector('.shelf-file.is-frost') || shelf.querySelector('.shelf-file.is-beta');
     if (file) file.focus({ preventScroll: true });
     if (toDesk) showDesk();
   }
+
+  // The switch's answer may land while the shelf is open
+  onFrostChange(() => {
+    if (room.hidden) return;
+    if (!shelf.hidden) drawShelf();
+    else if (!desk.element.hidden && !frost()) showShelf();
+  });
 
   return { open, close, isOpen: () => !room.hidden, showDesk };
 }

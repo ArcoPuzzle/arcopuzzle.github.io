@@ -504,10 +504,10 @@ async function claimFrostBadge(request, env) {
   return { status: row.claimed ? 200 : 201, body: { claimed: true, ready: true } };
 }
 
-// Beta file counts (Run FL2): accounts and ranked Dailies, nothing about anyone
+// Beta file counts: accounts, ranked Dailies, best percent of par
 async function betaStats(request, env) {
-  const row = await env.DB.prepare('SELECT (SELECT COUNT(*) FROM users) AS players, (SELECT COUNT(*) FROM results WHERE ranked = 1 AND verified >= 0) AS dailies').first();
-  return { status: 200, body: { players: row.players, dailies: row.dailies } };
+  const row = await env.DB.prepare('SELECT (SELECT COUNT(*) FROM users) AS players, (SELECT COUNT(*) FROM results WHERE ranked = 1 AND verified >= 0) AS dailies, (SELECT MAX(percent) FROM results WHERE ranked = 1 AND verified >= 0) AS best').first();
+  return { status: 200, body: { players: row.players, dailies: row.dailies, best: row.best } };
 }
 
 // After the event the clipboard keeps the finished rungs, read only

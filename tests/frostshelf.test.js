@@ -71,7 +71,7 @@ test('a red dot on Events while a gift waits', () => {
 });
 
 test('the shelf: Beta then the Frost Line on top, Competitions below, no title, Back; the Beta file opens its page', async () => {
-  const shelf = setupFrostShelf({ reducedMotion: () => true, beta: async () => ({ players: 5, dailies: 1234 }), storage: memoryStore() });
+  const shelf = setupFrostShelf({ reducedMotion: () => true, frost: () => true, beta: async () => ({ players: 5, dailies: 1234, best: 164 }), storage: memoryStore() });
   shelf.open();
   const room = document.querySelector('.frost-room');
   assert.deepEqual(room.querySelectorAll('.shelf-row.is-top .shelf-file').map((file) => file.getAttribute('aria-label')), [COPY.betaFileOpen, COPY.frostFileOpen]);
@@ -86,12 +86,26 @@ test('the shelf: Beta then the Frost Line on top, Competitions below, no title, 
   await sleep();
   const page = room.querySelector('.beta-page');
   assert.equal(page.querySelectorAll('.beta-milestone').length, COPY.betaMilestones.length);
-  assert.deepEqual(page.querySelectorAll('.beta-number').map((element) => element.textContent), ['5', '1,234']);
-  assert.ok(page.querySelector('.beta-letter'));
+  assert.deepEqual(page.querySelectorAll('.beta-number').map((element) => element.textContent), ['5', '1,234', '164%']);
+  assert.ok(page.querySelector('.beta-letter .beta-seal .is-seal'), 'the wax seal on the note');
   page.querySelector('.room-back').click();
   assert.equal(room.querySelector('.frost-shelf').hidden, false);
   room.querySelector('.frost-shelf .room-back').click();
   assert.ok(!shelf.isOpen());
+  room.remove();
+});
+
+test('switch off: only the Beta file and Competitions, and no way to the desk', async () => {
+  const shelf = setupFrostShelf({ frost: () => false, reducedMotion: () => true, storage: memoryStore() });
+  const room = document.querySelector('.frost-room');
+  for (const desk of [false, true]) {
+    shelf.open({ desk });
+    await shelf.showDesk();
+    assert.deepEqual(room.querySelectorAll('.shelf-file').map((file) => file.getAttribute('aria-label')), [COPY.betaFileOpen, COPY.competitionsLabel]);
+    assert.equal(room.querySelector('.frost-shelf').hidden, false);
+    assert.equal(room.querySelector('.frost-desk').hidden, true);
+    shelf.close();
+  }
   room.remove();
 });
 
@@ -108,7 +122,7 @@ test('hovering never moves the target: the button stays, its drawing rises and c
 test('the desk: six wrapped things, each unwrapped once and remembered', async () => {
   const data = testArcology(Date.now(), { frost: true });
   const memory = memoryOf(['tin']);
-  const shelf = setupFrostShelf({ load: async () => data, reducedMotion: () => true, memory, storage: memoryStore() });
+  const shelf = setupFrostShelf({ frost: () => true, load: async () => data, reducedMotion: () => true, memory, storage: memoryStore() });
   shelf.open();
   const room = document.querySelector('.frost-room');
   room.querySelector('.shelf-file.is-frost').click();
@@ -185,7 +199,7 @@ test('the badge: Claim only when ready, claimed once, with a stamp and paper sno
 
 test('the opening plays in full once per session and a click skips it', async () => {
   const storage = memoryStore();
-  const shelf = setupFrostShelf({ reducedMotion: () => false, storage });
+  const shelf = setupFrostShelf({ frost: () => true, reducedMotion: () => false, storage });
   shelf.open({ desk: true });
   await sleep();
   const room = document.querySelector('.frost-room');

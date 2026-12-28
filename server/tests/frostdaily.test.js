@@ -155,7 +155,12 @@ test('the Beta file counts players and ranked Dailies; the desk keeps its unwrap
   const plain = read(date);
   const env = makeEnv(date, true);
   const { token } = await submitAs(env, date, plain.par.layout, withFestivePiece(plain, true));
-  assert.deepEqual((await call(env, 'GET', '/beta', {})).body, { players: 1, dailies: 1 });
+  assert.equal((await call(makeEnv(date, true), 'GET', '/beta', {})).body.best, null, 'no Daily yet');
+  const { percent } = env.DB.db.prepare('SELECT percent FROM results').get();
+  assert.ok(percent > 0);
+  // A better rung never counts as a Daily
+  env.DB.db.prepare("INSERT INTO ladder_results (user_id, event, rung, puzzle_id, first_points, first_percent, points, percent, flakes, layout, finished, updated) SELECT id, 'frostline', 'r01', 'r01', 1, 900, 1, 900, 0, '{}', 1, 1 FROM users").run();
+  assert.deepEqual((await call(env, 'GET', '/beta', {})).body, { players: 1, dailies: 1, best: percent });
   const kept = await call(env, 'POST', '/account/settings', { token, body: { settings: { 'desk.ladder': true, 'desk.tin': true } } });
   assert.equal(kept.status, 200);
   assert.deepEqual(kept.body.user.settings, { 'desk.ladder': true, 'desk.tin': true });

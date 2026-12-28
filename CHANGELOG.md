@@ -2,6 +2,12 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.4.67 (Dec 28, 2026)
+
+- The events shelf shows the Frost Line file only while the event is open. Until then it holds the Beta file and Competitions.
+- The Beta page also counts the best Daily anyone has reached, as a percentage of par.
+- The thank-you note on the Beta page has a new last line and a Groundbreaker wax seal pressed on its corner.
+
 ## 0.4.66 (Dec 28, 2026)
 
 - Every festive resident is redrawn, and each kind now rolls its own outfit, so two snowmen or two elves rarely look alike. Snowmen have stick arms instead of white hands.
