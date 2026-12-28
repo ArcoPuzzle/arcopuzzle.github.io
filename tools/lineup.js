@@ -1,12 +1,12 @@
 import { spawn, execFileSync } from 'node:child_process';
-import { writeFileSync, mkdirSync, rmSync, readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { inflateSync } from 'node:zlib';
 
 // Frost Line lineup: every festive figure and piece rendered alone through the Collection showroom
-// node tools/lineup.js [--out screenshots/lineup] [--no-zip] [--only mallsanta,milk]
+// node tools/lineup.js [--out screenshots/lineup] [--no-zip] [--only mallsanta,milk] [--gpu]
 const ROOT = fileURLToPath(new URL('..', import.meta.url)); // repo root
 const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'; // headless browser
 const SITE_PORT = 8093; // local server for this run only
@@ -22,6 +22,11 @@ const SINGLE_KINDS = ['humbug', 'santa']; // one figure each
 const SETTLE_MS = 400; // render frames before a shot
 const BACKGROUND = '#e8e6e1'; // plain neutral backdrop
 const MIN_INK_SHARE = 0.01; // a shot needs this share of pixels off the backdrop
+const MAX_INK_SHARE = 0.97; // a crashed page has no backdrop left
+const SHOTS_A_BROWSER = 20; // a fresh browser after this many shots
+const LOOKS_A_SHOT = 12; // looks at a page before calling it blank
+const SHOT_TRIES = 3; // tries per shot when the page crashes
+const ANSWER_MS = 45000; // longest wait for one browser answer
 const BACKDROP_RGB = [0xe8, 0xe6, 0xe1]; // backdrop colour for the pixel check
 const BACKDROP_TOLERANCE = 6; // colour distance still counted as backdrop
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -96,9 +101,9 @@ window.lineupReady = true;
 `;
 
 // Minimal CDP session over the browser's debugging socket
-async function openBrowser(profile) {
+async function openBrowser(profile, gpu = false) {
   mkdirSync(profile, { recursive: true });
-  const proc = spawn(EDGE, ['--headless=new', `--remote-debugging-port=${DEBUG_PORT}`, `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', 'about:blank'], { stdio: 'ignore' });
+  const proc = spawn(EDGE, ['--headless=new', `--remote-debugging-port=${DEBUG_PORT}`, `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-background-networking', '--disable-component-update', '--disable-sync', ...(gpu ? [] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), 'about:blank'], { stdio: 'ignore' });
   let targets = null;
   for (let tries = 0; tries < 80 && !targets; tries++) {
     await sleep(250);
@@ -114,18 +119,32 @@ async function openBrowser(profile) {
   let next = 0;
   const waiting = new Map();
   const errors = [];
+  let crashed = false;
   socket.addEventListener('message', (event) => {
     const message = JSON.parse(event.data);
     if (message.id && waiting.has(message.id)) {
       waiting.get(message.id)(message);
       waiting.delete(message.id);
+    } else if (message.method === 'Inspector.targetCrashed') {
+      crashed = true;
+      for (const done of waiting.values()) done({ error: { message: 'page crashed' } });
+      waiting.clear();
     } else if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.exception?.description || message.params.exceptionDetails.text);
   });
-  const send = (method, params = {}) => new Promise((done) => {
+  const send = async (method, params = {}) => {
     const id = ++next;
-    waiting.set(id, done);
-    socket.send(JSON.stringify({ id, method, params }));
-  });
+    let timer = null;
+    const answer = await new Promise((done) => {
+      if (crashed && method !== 'Browser.close') return done({ error: { message: 'page crashed' } });
+      timer = setTimeout(() => done({ error: { message: `${method} gave no answer` } }), ANSWER_MS);
+      waiting.set(id, done);
+      socket.send(JSON.stringify({ id, method, params }));
+    });
+    clearTimeout(timer);
+    if (answer.error) throw new Error(answer.error.message);
+    return answer;
+  };
+  await send('Inspector.enable');
   await send('Runtime.enable');
   await send('Page.enable');
   const evaluate = async (expression) => {
@@ -230,78 +249,116 @@ async function run() {
   const args = process.argv.slice(2);
   const outArg = args.includes('--out') ? args[args.indexOf('--out') + 1] : 'screenshots/lineup';
   const only = args.includes('--only') ? args[args.indexOf('--only') + 1].split(',') : null;
+  const gpu = args.includes('--gpu');
   const out = resolve(ROOT, outArg);
-  rmSync(out, { recursive: true, force: true });
-  mkdirSync(out, { recursive: true });
+  const fresh = `${out}-new`;
+  rmSync(fresh, { recursive: true, force: true });
+  mkdirSync(fresh, { recursive: true });
   mkdirSync(PAGE_DIR, { recursive: true });
   writeFileSync(join(PAGE_DIR, 'index.html'), PAGE_HTML);
   writeFileSync(join(PAGE_DIR, 'lineup-page.js'), PAGE_JS);
   const server = spawn(process.execPath, [resolve(ROOT, 'tools/serve.js')], { env: { ...process.env, PORT: String(SITE_PORT) }, stdio: 'ignore' });
-  const profile = resolve(tmpdir(), `edgeprof-lineup-${process.pid}`);
-  let browser = null;
+  const profiles = [];
   const saved = [];
   const problems = [];
+  let browser = null;
+  let taken = 0;
+  const closeBrowser = async () => {
+    if (browser) await browser.close();
+    browser = null;
+  };
+  const readyBrowser = async (px) => {
+    if (browser && taken >= SHOTS_A_BROWSER) await closeBrowser();
+    if (!browser) {
+      profiles.push(resolve(tmpdir(), `edgeprof-lineup-${process.pid}-${profiles.length}`));
+      browser = await openBrowser(profiles.at(-1), gpu);
+      taken = 0;
+      await browser.send('Page.navigate', { url: `http://127.0.0.1:${SITE_PORT}/screenshots/.lineup-page/index.html` });
+      for (let tries = 0; tries < 100 && !(await browser.evaluate('!!window.lineupReady').catch(() => false)); tries++) await sleep(200);
+    }
+    await browser.size(px);
+  };
+  // One shot, tried again in a fresh browser after a crash
+  const take = async (name, px, stage, crop = false) => {
+    for (let tries = 1; ; tries++) {
+      try {
+        await readyBrowser(px);
+        const answer = await browser.evaluate(stage);
+        if (answer.error) throw new Error(answer.error);
+        const file = join(fresh, name);
+        let share = 0;
+        // A cold browser can need several looks before its first frame
+        for (let looks = 0; looks < LOOKS_A_SHOT && (share < MIN_INK_SHARE || share > MAX_INK_SHARE); looks++) {
+          await sleep(SETTLE_MS);
+          const box = crop ? inkBox(await browser.raw()) : null;
+          if (crop && !box) continue;
+          await browser.shot(file, box ? cropAround(box, MODULE_STAGE_PX, MODULE_PX) : null);
+          share = inkShare(readFileSync(file));
+        }
+        if (share < MIN_INK_SHARE || share > MAX_INK_SHARE) throw new Error(`looks blank (${(share * 100).toFixed(2)}% drawn)`);
+        if (browser.errors.length > 0) throw new Error(`page error: ${browser.errors[0]}`);
+        taken++;
+        saved.push(name);
+        return;
+      } catch (error) {
+        await closeBrowser();
+        if (tries >= SHOT_TRIES) {
+          problems.push(`${name}: ${error.message}`);
+          return;
+        }
+        console.log(`${name}: ${error.message}, trying again.`);
+      }
+    }
+  };
   try {
     await sleep(800);
-    browser = await openBrowser(profile);
-    await browser.size(FIGURE_PX);
-    await browser.send('Page.navigate', { url: `http://127.0.0.1:${SITE_PORT}/screenshots/.lineup-page/index.html` });
-    for (let tries = 0; tries < 100 && !(await browser.evaluate('!!window.lineupReady').catch(() => false)); tries++) await sleep(200);
+    await readyBrowser(FIGURE_PX);
     const kinds = await browser.evaluate('window.lineup.kinds()');
     if (only) for (const list of Object.keys(kinds)) kinds[list] = kinds[list].filter((name) => only.includes(name));
-    const take = async (name, crop = false) => {
-      await sleep(SETTLE_MS);
-      const file = join(out, name);
-      const box = crop ? inkBox(await browser.raw()) : null;
-      if (crop && !box) problems.push(`${name}: nothing drawn`);
-      await browser.shot(file, box ? cropAround(box, MODULE_STAGE_PX, MODULE_PX) : null);
-      const share = inkShare(readFileSync(file));
-      if (share < MIN_INK_SHARE) problems.push(`${name} looks blank (${(share * 100).toFixed(2)}% drawn)`);
-      saved.push({ name, bytes: statSync(file).size, share });
-    };
     // Residents: three rolls per category, one Humbug and one Santa
     for (const kind of kinds.residents) {
       const count = SINGLE_KINDS.includes(kind) ? 1 : ROLLS_PER_KIND;
       for (let index = 0; index < count; index++) {
         for (const back of [false, true]) {
-          await browser.evaluate(`window.lineup.figure(${JSON.stringify(kind)}, ${index}, ${back})`);
-          await take(`resident-${kind}${count > 1 ? `-${index + 1}` : ''}-${back ? 'back' : 'front'}.png`);
+          await take(`resident-${kind}${count > 1 ? `-${index + 1}` : ''}-${back ? 'back' : 'front'}.png`, FIGURE_PX, `window.lineup.figure(${JSON.stringify(kind)}, ${index}, ${back})`);
         }
       }
     }
     // Modules: every festive and special piece and the Snow machine
-    await browser.size(MODULE_STAGE_PX);
     for (const fv of kinds.modules) {
-      for (const back of [false, true]) {
-        const answer = await browser.evaluate(`window.lineup.module(${JSON.stringify(fv)}, ${back})`);
-        if (answer.error) {
-          problems.push(`${fv}: ${answer.error}`);
-          continue;
-        }
-        await take(`module-${fv}-${back ? 'back' : 'front'}.png`, true);
-      }
+      for (const back of [false, true]) await take(`module-${fv}-${back ? 'back' : 'front'}.png`, MODULE_STAGE_PX, `window.lineup.module(${JSON.stringify(fv)}, ${back})`, true);
     }
-    if (browser.errors.length > 0) problems.push(...browser.errors.map((error) => `page error: ${error}`));
   } finally {
-    if (browser) await browser.close();
+    await closeBrowser();
     server.kill();
     rmSync(PAGE_DIR, { recursive: true, force: true });
-    // Browser helpers can hold the profile for a moment after closing
-    try {
-      rmSync(profile, { recursive: true, force: true, maxRetries: 20, retryDelay: 500 });
-    } catch {
-      console.log(`Could not delete ${profile}; delete it by hand.`);
+    // Browser helpers can hold a profile for a moment after closing
+    for (const profile of profiles) {
+      try {
+        rmSync(profile, { recursive: true, force: true, maxRetries: 20, retryDelay: 500 });
+      } catch {
+        console.log(`Could not delete ${profile}; delete it by hand.`);
+      }
     }
   }
-  console.log(`Saved ${saved.length} images to ${outArg}.`);
+  console.log(`Drew ${saved.length} images.`);
   for (const problem of problems) console.log(`Problem: ${problem}`);
+  process.exitCode = problems.length > 0 ? 1 : 0;
+  // The old lineup stays until a whole run is good
+  if (problems.length > 0) {
+    console.log(`Left ${outArg} as it was; the good images are in ${outArg}-new.`);
+    return;
+  }
+  if (!only) rmSync(out, { recursive: true, force: true });
+  cpSync(fresh, out, { recursive: true });
+  rmSync(fresh, { recursive: true, force: true });
+  console.log(`Saved to ${outArg}.`);
   if (!args.includes('--no-zip')) {
     const zip = `${out}.zip`;
     rmSync(zip, { force: true });
     execFileSync('tar', ['-a', '-c', '-f', zip, '-C', resolve(out, '..'), readdirSync(resolve(out, '..')).find((name) => resolve(out, '..', name) === out)]);
     if (existsSync(zip)) console.log(`Zipped to ${outArg}.zip (${Math.round(statSync(zip).size / 1024)} KB).`);
   }
-  process.exitCode = problems.length > 0 ? 1 : 0;
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) run();
