@@ -7,12 +7,14 @@ const SEAL_PX = 104; // seal size
 
 // The Beta file, open: a timeline, live counts and Ken's note (Run FL2)
 // stats: {players, dailies, best} or null when the Worker did not answer
-export function betaPage(stats, onBack) {
+// frost: the event is open, so its milestone may show
+export function betaPage(stats, onBack, { frost = false } = {}) {
   const page = node('div', 'beta-page');
   const sheet = node('article', 'beta-sheet');
   const past = node('section', 'beta-timeline');
   const list = node('ol', 'beta-milestones');
-  for (const [date, text] of COPY.betaMilestones) {
+  for (const [date, text, event] of COPY.betaMilestones) {
+    if (event && !frost) continue;
     const entry = node('li', 'beta-milestone');
     entry.append(node('span', 'beta-date', date), node('span', 'beta-text', text));
     list.append(entry);

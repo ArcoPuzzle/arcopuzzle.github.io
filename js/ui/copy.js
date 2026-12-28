@@ -1661,7 +1661,7 @@ export const COPY = {
     ['Dec 11', 'Learn the basics, twelve short hands-on chapters.'],
     ['Dec 23', 'Rent starts to follow how happy each resident is.'],
     ['Dec 26', 'The Handbook, with a page on every part of the game.'],
-    ['Dec 27', 'The Frost Line, the first event on this shelf.'],
+    ['Dec 27', 'The Frost Line, the first event on this shelf.', 'frostline'],
   ],
   betaStats: 'So far',
   betaPlayers: 'players',

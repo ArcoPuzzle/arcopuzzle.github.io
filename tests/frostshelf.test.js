@@ -79,7 +79,9 @@ test('the shelf: Beta then the Frost Line on top, Competitions below, no title, 
   assert.equal(soon.getAttribute('aria-label'), COPY.competitionsLabel);
   assert.equal(soon.tagName, 'DIV', 'nothing to open yet');
   assert.equal(room.querySelector('.frost-shelf h2'), null, 'no title');
-  assert.ok(room.querySelectorAll('.dust-outline').length >= 2, 'room for later files');
+  assert.ok(soon.classList.contains('is-soon') && soon.tabIndex !== 0, 'out of reach while it is coming soon');
+  assert.equal(room.querySelectorAll('.dust-outline').length + room.querySelectorAll('.lamp-head').length, 0, 'no outlines, no lamps on show');
+  for (const file of room.querySelectorAll('.shelf-file')) assert.equal(file.querySelectorAll('.file-inner').length, 1, 'an open back panel');
   assert.ok(room.querySelector('.shelf-file.is-frost .lights'), 'lights round the Frost Line file');
   assert.equal(room.querySelector('.frost-shelf .room-back').textContent, 'Back');
   room.querySelector('.shelf-file.is-beta').click();
@@ -92,6 +94,29 @@ test('the shelf: Beta then the Frost Line on top, Competitions below, no title, 
   assert.equal(room.querySelector('.frost-shelf').hidden, false);
   room.querySelector('.frost-shelf .room-back').click();
   assert.ok(!shelf.isOpen());
+  room.remove();
+});
+
+test('Escape leaves the shelf for the menu, which keeps other keys to itself; the Beta page and desk step back first', async () => {
+  const shelf = setupFrostShelf({ frost: () => false, reducedMotion: () => true, storage: memoryStore() });
+  const opener = document.createElement('button');
+  const before = window.listeners.keydown.length;
+  shelf.open({ from: opener });
+  const room = document.querySelector('.frost-room');
+  let reached = true;
+  const escape = () => { for (const handler of [...window.listeners.keydown]) handler({ key: 'Escape', preventDefault() {}, stopPropagation() { reached = false; } }); };
+  room.querySelector('.shelf-file.is-beta').click();
+  await sleep();
+  assert.equal(room.querySelectorAll('.beta-milestone').length, COPY.betaMilestones.length - 1, 'the Frost Line milestone waits for the event');
+  escape();
+  assert.equal(room.querySelector('.frost-shelf').hidden, false, 'the page goes back to the shelf');
+  assert.ok(shelf.isOpen());
+  escape();
+  assert.ok(!shelf.isOpen() && !reached);
+  assert.equal(document.activeElement, opener, 'back on the menu');
+  assert.equal(window.listeners.keydown.length, before);
+  // Heard at the window first: the menu's own capture handler stops keys there
+  assert.match(read('../js/ui/frostshelf.js'), /window\.addEventListener\('keydown', onKey, true\)/);
   room.remove();
 });
 
@@ -142,7 +167,7 @@ test('the desk: six wrapped things, each unwrapped once and remembered', async (
   // The tin and the photos open at the centre; Escape puts them back before it leaves the desk
   desk.querySelector('.desk-press.is-tin').click();
   assert.equal(desk.querySelectorAll('.tin-seed.is-found').length, WINTER_CROP_IDS.length, 'the test page knows every winter seed');
-  const escape = () => { for (const handler of [...document.listeners.keydown]) handler({ key: 'Escape', preventDefault() {}, stopPropagation() {} }); };
+  const escape = () => { for (const handler of [...window.listeners.keydown]) handler({ key: 'Escape', preventDefault() {}, stopPropagation() {} }); };
   escape();
   assert.equal(desk.querySelector('.desk-view'), null);
   assert.equal(desk.hidden, false);
@@ -204,10 +229,11 @@ test('the opening plays in full once per session and a click skips it', async ()
   await sleep();
   const room = document.querySelector('.frost-room');
   const desk = room.querySelector('.frost-desk');
-  assert.ok(desk.classList.contains('is-opening') && desk.querySelector('.desk-fallen .is-frost'));
+  assert.ok(desk.classList.contains('is-opening') && desk.querySelector('.desk-skip'));
+  assert.equal(desk.querySelector('.desk-fallen'), null, 'no knocked-over file');
   desk.dispatch('click');
   assert.ok(!desk.classList.contains('is-opening'));
-  assert.equal(desk.querySelector('.desk-fallen'), null);
+  assert.equal(desk.querySelector('.desk-skip'), null);
   shelf.close();
   shelf.open({ desk: true });
   await sleep();
@@ -231,7 +257,8 @@ test('nothing needs scrolling at 1366x768: menu, shelf and desk fit by their own
   const vh = (name) => Number(frost.match(new RegExp(`--${name}: ([\\d.]+)vh`))[1]);
   const tall = (name) => Number(frost.match(new RegExp(`\\.shelf-file\\.is-${name} \\{ height: (\\d+)vh`))[1]);
   assert.ok(tall('frost') + 5 < vh('shelf-top') && tall('beta') < tall('frost'));
-  assert.ok(tall('competitions') < vh('shelf-low') - vh('shelf-top') - 24 / height * 100);
+  assert.equal(tall('competitions'), tall('beta'), 'one size of file');
+  for (const screen of [720, height]) assert.ok(tall('competitions') < vh('shelf-low') - vh('shelf-top') - 24 / screen * 100, `full-height files fit below at ${screen}`);
   assert.ok(vh('shelf-low') + 24 / height * 100 <= 99);
 });
 

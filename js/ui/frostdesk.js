@@ -9,7 +9,6 @@ import { clipboardRows } from './ladderplay.js';
 import { mountExchange, mountGifts } from './frostforms.js';
 import { node, pressButton, fill } from './svgkit.js';
 import { snowflakeIcon } from './snowflake.js';
-import { frostFileArt } from './shelffiles.js';
 import { bowArt, clipArt, deskTitleArt, exchangeCoverArt, flakeRow, photoEnvelopeArt, stampArt, tinLidArt, tornHalf, weatherGlyph } from './deskart.js';
 
 // The Frost Line desk (Run FL2): six things under a lamp, wrapped until first opened
@@ -20,7 +19,6 @@ const CONFETTI = 34; // paper snow from a claimed badge
 const BADGE_PX = 232; // the badge on the desk
 const SEED_PX = 46; // plants in the open tin
 const TILTS = { ladder: -0.7, badge: 0, gifts: -1.4, exchange: 2.2, contact: -2.4, tin: 1.6 }; // each thing lies a little crooked, degrees
-const FILE_FROM = [0.1, 0.62]; // where the fallen file lies, share of the desk
 
 // The badge as the desk shows it, before the server says it is earned
 export const FROST_BADGE_VIEW = { id: 'frost-line', name: 'The Frost Line', art: 'frost-line', style: 'pin', colour: '#3d6f99' };
@@ -189,9 +187,8 @@ export function createDesk({ load = async () => null, ladder = null, exchange = 
     layer.addEventListener('click', (event) => {
       if (event.target === layer) closeView();
     });
-    layer.addEventListener('keydown', (event) => onKey && onKey(event));
     desk.append(layer);
-    opened = { layer, from };
+    opened = { layer, from, onKey };
     close.focus();
   }
   function closeView() {
@@ -374,17 +371,14 @@ export function createDesk({ load = async () => null, ladder = null, exchange = 
     desk.replaceChildren(light, items, title, nav);
   }
 
-  // The file slides on, knocked over, and its things slide out to their places
+  // The wrapped things drop onto the desk one after another
   function playOpening(length, after = 0) {
     endOpening();
-    const file = node('div', 'desk-fallen');
-    file.setAttribute('aria-hidden', 'true');
-    file.append(frostFileArt().svg);
     const skip = node('p', 'desk-skip', COPY.deskSkip);
     desk.style.setProperty('--opening', `${length}ms`);
     desk.style.setProperty('--opening-wait', `${after}ms`);
     desk.classList.add('is-opening');
-    desk.append(file, skip);
+    desk.append(skip);
     const timer = setTimeout(endOpening, length + after);
     const stop = (event) => {
       event.stopPropagation();
@@ -392,25 +386,13 @@ export function createDesk({ load = async () => null, ladder = null, exchange = 
       endOpening();
     };
     desk.addEventListener('click', stop, true);
-    opening = { file, skip, timer, stop };
-    aimItems();
-    setTimeout(aimItems, after);
-  }
-  // Each thing starts at the file: the way from there to its own place
-  function aimItems() {
-    const box = desk.getBoundingClientRect();
-    for (const thing of desk.querySelectorAll('.desk-item')) {
-      const place = { left: thing.offsetLeft || 0, top: thing.offsetTop || 0, width: thing.offsetWidth || 0, height: thing.offsetHeight || 0 };
-      thing.style.setProperty('--from-x', `${(box.width * FILE_FROM[0] - place.left - place.width / 2).toFixed(0)}px`);
-      thing.style.setProperty('--from-y', `${(box.height * FILE_FROM[1] - place.top - place.height / 2).toFixed(0)}px`);
-    }
+    opening = { skip, timer, stop };
   }
   function endOpening() {
     if (!opening) return;
-    const { file, skip, timer, stop } = opening;
+    const { skip, timer, stop } = opening;
     opening = null;
     clearTimeout(timer);
-    file.remove();
     skip.remove();
     desk.removeEventListener('click', stop, true);
     desk.classList.remove('is-opening');
@@ -427,6 +409,10 @@ export function createDesk({ load = async () => null, ladder = null, exchange = 
         return true;
       }
       return closeView();
+    },
+    // Any other key goes to the thing open at the centre
+    key(event) {
+      if (opened && opened.onKey) opened.onKey(event);
     },
     leave() {
       endOpening();

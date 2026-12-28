@@ -1,6 +1,6 @@
 /* The events shelf, the Beta file and the Frost Line desk (Run FL2) */
 :root {
-  --shelf-top: 57vh; /* front edge of the upper shelf */
+  --shelf-top: 51vh; /* front edge of the upper shelf */
   --shelf-low: 95vh; /* front edge of the lower shelf */
   --shelf-deep: 4.6vh; /* depth of a shelf's top, foreshortened */
   --lamp-warm: 255, 214, 150; /* spotlight colour */
@@ -50,22 +50,19 @@
 .shelf-board.is-top { top: calc(var(--shelf-top) - var(--shelf-deep)); }
 .shelf-board.is-bottom { top: calc(var(--shelf-low) - var(--shelf-deep)); }
 .shelf-surface { height: var(--shelf-deep); clip-path: polygon(2.6% 0, 97.4% 0, 100% 100%, 0 100%); background:
-  radial-gradient(ellipse 15% 90% at 13.5% 70%, rgba(var(--lamp-warm), 0.5), transparent 75%),
-  radial-gradient(ellipse 17% 95% at 32.5% 70%, rgba(var(--lamp-warm), 0.62), transparent 75%),
-  radial-gradient(ellipse 17% 95% at 62% 70%, rgba(var(--lamp-warm), 0.55), transparent 75%),
-  radial-gradient(ellipse 14% 85% at 86% 70%, rgba(var(--lamp-warm), 0.4), transparent 75%),
+  radial-gradient(ellipse 17% 95% at 13.5% 70%, rgba(var(--lamp-warm), 0.6), transparent 75%),
+  radial-gradient(ellipse 17% 95% at 24% 70%, rgba(var(--lamp-warm), 0.6), transparent 75%),
+  radial-gradient(ellipse 17% 95% at 57% 70%, rgba(var(--lamp-warm), 0.36), transparent 75%),
+  radial-gradient(ellipse 14% 85% at 84% 70%, rgba(var(--lamp-warm), 0.3), transparent 75%),
   var(--grain), linear-gradient(180deg, #2a2521, #4a433c); }
 .shelf-board.is-bottom .shelf-surface { filter: brightness(0.66); }
 .shelf-lip { height: 24px; background:
   radial-gradient(circle 3.5px at 30px 12px, #14110f 0 80%, transparent), radial-gradient(circle 3.5px at calc(100% - 30px) 12px, #14110f 0 80%, transparent),
   radial-gradient(ellipse 60% 200% at 42% 0%, rgba(var(--lamp-warm), 0.35), transparent 70%),
   linear-gradient(180deg, #a39b90 0 2px, #6b655d 2px, #46413b 70%, #1c1917); box-shadow: 0 22px 34px rgba(0, 0, 0, 0.75); }
-/* Clean rectangles in the dust, kept for later files */
-.dust-outline { position: absolute; left: var(--x); top: 14%; width: var(--w); height: calc(var(--shelf-deep) * 0.66); border: 1.5px solid rgba(255, 238, 208, 0.34); background: rgba(12, 9, 7, 0.34); box-shadow: 0 0 5px rgba(255, 238, 208, 0.22), inset 0 0 6px rgba(0, 0, 0, 0.5); transform: skewX(calc((50 - 74) * 0.6deg)); }
 .shelf-lamp { position: absolute; left: var(--x); top: 0; opacity: var(--strength); }
 .lamp-beam { position: absolute; left: -17vw; top: -2vh; width: 34vw; height: 104vh; filter: blur(11px); mix-blend-mode: screen; }
 .lamp-beam::before { content: ''; position: absolute; inset: 0; clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%); background: linear-gradient(180deg, rgba(var(--lamp-warm), 0.5) 0%, rgba(var(--lamp-warm), 0.17) 34%, rgba(var(--lamp-warm), 0.05) 66%, transparent 92%); }
-.lamp-head { position: absolute; left: -36px; top: -12px; width: 72px; height: 32px; clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%); background: linear-gradient(180deg, #14110f 0 74%, #fff0cf 75%); filter: drop-shadow(0 4px 16px rgba(var(--lamp-warm), 0.9)); }
 .mote { position: absolute; left: var(--x); top: var(--y); width: var(--size); height: var(--size); border-radius: 50%; background: rgba(255, 233, 196, 0.8); opacity: 0; animation: mote-drift var(--time) linear var(--wait) infinite; }
 @keyframes mote-drift {
   0% { opacity: 0; transform: none; }
@@ -75,19 +72,21 @@
 }
 
 /* Files: the button holds still as the target, the drawing comes forward */
-.shelf-row { position: absolute; left: 9vw; right: 9vw; display: flex; align-items: flex-end; gap: 3.5vw; transform-style: preserve-3d; }
+.shelf-row { position: absolute; left: 9vw; right: 9vw; display: flex; align-items: flex-end; transform-style: preserve-3d; }
 .shelf-row.is-top { bottom: calc(100vh - var(--shelf-top) + var(--shelf-deep) * 0.32); }
 .shelf-row.is-bottom { bottom: calc(100vh - var(--shelf-low) + var(--shelf-deep) * 0.32); }
 .shelf-file { position: relative; display: block; flex: none; padding: 0; border: 0; background: none; transform-style: preserve-3d; cursor: pointer; }
-.shelf-file.is-beta { height: 39vh; aspect-ratio: 172 / 340; }
-.shelf-file.is-frost { height: 47vh; aspect-ratio: 266 / 384; }
-.shelf-file.is-competitions { height: 27vh; aspect-ratio: 172 / 270; margin-left: 5vw; cursor: default; }
+.shelf-file.is-beta { height: 38vh; aspect-ratio: 190 / 374; }
+/* Drawn at the same scale; pulled in so the ice stands against the Beta file */
+.shelf-file.is-frost { height: 42vh; aspect-ratio: 222 / 410; margin-left: -7.2vh; }
+.shelf-file.is-competitions { height: 38vh; aspect-ratio: 190 / 374; }
+.shelf-file.is-soon { cursor: default; pointer-events: none; }
 .shelf-file:focus { outline: none; }
 .shelf-file:focus-visible .file-art { filter: drop-shadow(0 0 3px #ffd98a) drop-shadow(0 0 2px #ffd98a); }
 .file-body { position: absolute; inset: 0; pointer-events: none; transform-origin: 50% 100%; transform: translate3d(0, 0, 0); transition: transform 420ms cubic-bezier(0.22, 0.9, 0.3, 1.08); will-change: transform; }
 .file-art { display: block; width: 100%; height: 100%; overflow: visible; }
 .file-shadow { position: absolute; left: -4%; right: -10%; bottom: -1.2vh; height: 3vh; border-radius: 50%; background: radial-gradient(ellipse, rgba(0, 0, 0, 0.85), transparent 70%); pointer-events: none; transition: transform 420ms ease, opacity 420ms ease; }
-.shelf-file:is(:hover, :focus-visible) .file-body { transform: translate3d(0, -4.6vh, 90px) scale(1.03); }
+.shelf-file:is(:hover, :focus-visible) .file-body { transform: translate3d(0, -4.6vh, 24px) scale(1.03); }
 .shelf-file:is(:hover, :focus-visible) .file-art { animation: file-wobble 3.6s ease-in-out 420ms infinite; transform-origin: 50% 100%; }
 .shelf-file:is(:hover, :focus-visible) .file-shadow { transform: scale(1.25, 1.5); opacity: 0.95; }
 /* The pointer wins over an earlier keyboard focus: one file up at a time */
@@ -99,10 +98,10 @@
 }
 .file-typed { font: 13px var(--font-mono); fill: #2b2620; letter-spacing: 0.02em; }
 .file-stamp { font: 800 15px var(--font-wordmark); fill: #a3241f; letter-spacing: 0.1em; }
-.file-title { font: 800 27px var(--font-wordmark); fill: var(--ice-ink); letter-spacing: 0.03em; text-transform: uppercase; }
-.file-title.is-line-1 { font-size: 41px; }
-.file-title.is-line-2 { font-size: 36px; }
-.file-edition { font: 10.5px var(--font-mono); fill: var(--ice-blue); letter-spacing: 0.16em; text-transform: uppercase; }
+.file-title { font: 800 23px var(--font-wordmark); fill: var(--ice-ink); letter-spacing: 0.03em; text-transform: uppercase; }
+.file-title.is-line-1 { font-size: 35px; }
+.file-title.is-line-2 { font-size: 30px; }
+.file-edition { font: 9.6px var(--font-mono); fill: var(--ice-blue); letter-spacing: 0.16em; text-transform: uppercase; }
 .file-plain { font: 800 17px var(--font-wordmark); fill: #3c3e41; letter-spacing: 0.06em; }
 .file-note { font: 600 17px var(--font-ui); fill: #4a3c0c; }
 
@@ -385,17 +384,12 @@ body:has(.frost-room:not([hidden])) .module-test { visibility: hidden; }
 .frost-envelope-open { min-height: 0; padding: 5px 14px; }
 .frost-sent-row { padding: 4px 0; font-size: 13px; }
 
-/* The opening: the file slides on, knocked over, and its things slide out */
-.desk-fallen { position: absolute; left: -2%; top: 30%; width: 262px; z-index: 4; pointer-events: none; transform: translateX(-130%) rotate(78deg); animation: file-fall var(--opening) cubic-bezier(0.2, 0.8, 0.3, 1) var(--opening-wait) both; filter: drop-shadow(0 20px 18px rgba(0, 0, 0, 0.6)); }
-@keyframes file-fall {
-  0% { transform: translateX(-130%) rotate(52deg); }
-  30%, 70% { transform: translateX(0) rotate(83deg); }
-  100% { transform: translateX(-150%) rotate(88deg); }
-}
-.is-opening .desk-item { animation: item-slide calc(var(--opening) * 0.48) cubic-bezier(0.2, 0.75, 0.3, 1) calc(var(--opening-wait) + var(--opening) * 0.26 + var(--order) * var(--opening) * 0.045) both; }
-@keyframes item-slide {
-  0% { opacity: 0; transform: translate(var(--from-x), var(--from-y)) rotate(-34deg) scale(0.34); }
-  16% { opacity: 1; }
+/* The opening: each wrapped thing drops onto the desk in turn */
+.is-opening .desk-item { animation: item-drop calc(var(--opening) * 0.5) cubic-bezier(0.3, 0.9, 0.4, 1) calc(var(--opening-wait) + var(--order) * var(--opening) * 0.09) both; }
+@keyframes item-drop {
+  0% { opacity: 0; transform: translateY(-120px) scale(1.22); }
+  35% { opacity: 1; }
+  68% { transform: translateY(0) scale(0.985); }
   100% { opacity: 1; transform: none; }
 }
 .desk-skip { position: absolute; left: 50%; bottom: 18px; z-index: 5; margin: 0; transform: translateX(-50%); font: 12px var(--font-mono); color: #f6ead4; text-shadow: 0 1px 3px #000000; }
@@ -417,8 +411,8 @@ body:has(.frost-room:not([hidden])) .module-test { visibility: hidden; }
   .is-ladder .desk-inside { height: 640px; }
   .is-gifts .desk-inside { height: 280px; }
   .desk-title { top: 62px; width: 84vw; }
-  .shelf-file.is-beta { height: 26vh; }
-  .shelf-file.is-frost { height: 32vh; }
+  .shelf-file.is-beta, .shelf-file.is-competitions { height: 26vh; }
+  .shelf-file.is-frost { height: 28.5vh; margin-left: -4.9vh; }
   .beta-sheet, .open-tin, .mag-spread { grid-template-columns: 1fr; height: auto; max-height: none; }
   .beta-letter { padding-bottom: 64px; }
   .mag-photo { height: 220px; }

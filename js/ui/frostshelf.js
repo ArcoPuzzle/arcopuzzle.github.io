@@ -8,11 +8,10 @@ import { frostShelfShown } from '../core/frostline.js';
 
 // The events screen (Run FL2): a warehouse shelf of files, the Beta page and the Frost Line desk
 const FADE_MS = 320; // one view to the next
-const OPENING_MS = 1500; // the file sliding onto the desk, first visit of a session
+const OPENING_MS = 1000; // the wrapped things dropping onto the desk, first visit of a session
 const OPENED_KEY = 'arco.frostOpened'; // session key: the opening has played
-const BEAMS = [[14.5, 0.85], [32.8, 1], [62, 0.8], [86, 0.6]]; // spotlights: place across the screen in percent, strength
+const BEAMS = [[13.5, 0.95], [23, 1], [57, 0.5], [84, 0.4]]; // pools of light: place across the screen in percent, strength
 const MOTES = 30; // dust in the beams
-const OUTLINES = [[56, 11], [70, 9], [82, 10]]; // dust outlines on the top shelf: place and width in percent
 
 // Dust hanging in the light, each mote with its own slow path
 function dust() {
@@ -27,7 +26,7 @@ function dust() {
   return layer;
 }
 
-// The aisle: far racks, the steel unit, its two boards and the lamps
+// The aisle: far racks, the steel unit, its two boards and the light from above
 function aisle() {
   const back = node('div', 'shelf-scene');
   back.setAttribute('aria-hidden', 'true');
@@ -35,19 +34,13 @@ function aisle() {
   for (const place of ['top', 'bottom']) {
     const board = node('div', `shelf-board is-${place}`);
     board.append(node('div', 'shelf-surface'), node('div', 'shelf-lip'));
-    if (place === 'top') for (const [at, width] of OUTLINES) {
-      const mark = node('span', 'dust-outline');
-      mark.style.setProperty('--x', `${at}%`);
-      mark.style.setProperty('--w', `${width}%`);
-      board.append(mark);
-    }
     back.append(board);
   }
   for (const [at, strength] of BEAMS) {
     const lamp = node('div', 'shelf-lamp');
     lamp.style.setProperty('--x', `${at}%`);
     lamp.style.setProperty('--strength', String(strength));
-    lamp.append(node('span', 'lamp-beam'), node('span', 'lamp-head'));
+    lamp.append(node('span', 'lamp-beam'));
     back.append(lamp);
   }
   back.append(dust());
@@ -74,11 +67,13 @@ export function setupFrostShelf({ reducedMotion = () => false, beta = async () =
   function close() {
     room.hidden = true;
     desk.leave();
-    document.removeEventListener('keydown', onKey);
+    window.removeEventListener('keydown', onKey, true);
     if (opener && opener.focus) opener.focus();
   }
+  // Heard on the window first: the main menu behind keeps every key to itself
   function onKey(event) {
-    if (event.key !== 'Escape') return;
+    event.stopPropagation();
+    if (event.key !== 'Escape') return desk.key(event);
     event.preventDefault();
     if (!desk.element.hidden && desk.back()) return;
     if (!shelf.hidden) close();
@@ -89,9 +84,10 @@ export function setupFrostShelf({ reducedMotion = () => false, beta = async () =
   function fileOf(name, art, label, onOpen) {
     const file = onOpen ? pressButton(`shelf-file is-${name}`, undefined, onOpen) : node('div', `shelf-file is-${name}`);
     file.setAttribute('aria-label', label);
+    // Nothing to open yet: a picture, out of reach of pointer and keyboard
     if (!onOpen) {
       file.setAttribute('role', 'img');
-      file.tabIndex = 0;
+      file.classList.add('is-soon');
     }
     const body = node('span', 'file-body');
     body.append(art);
@@ -146,7 +142,7 @@ export function setupFrostShelf({ reducedMotion = () => false, beta = async () =
 
   async function showBeta() {
     const stats = await Promise.resolve().then(beta).catch(() => null);
-    paper.replaceChildren(betaPage(stats, () => showShelf()));
+    paper.replaceChildren(betaPage(stats, () => showShelf(), { frost: frost() }));
     swap(paper);
   }
 
@@ -163,7 +159,7 @@ export function setupFrostShelf({ reducedMotion = () => false, beta = async () =
     drawShelf();
     for (const pane of panes) pane.hidden = toDesk || pane !== shelf;
     room.hidden = false;
-    document.addEventListener('keydown', onKey);
+    window.addEventListener('keydown', onKey, true);
     const file = shelf.querySelector('.shelf-file.is-frost') || shelf.querySelector('.shelf-file.is-beta');
     if (file) file.focus({ preventScroll: true });
     if (toDesk) showDesk();
