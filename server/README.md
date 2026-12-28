@@ -53,8 +53,8 @@ Residents with a notice leave on the player's next request after their midnight,
 6. Set the pepper secret. Make a random value with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`, keep a copy in a password manager, then run `npx.cmd wrangler secret put PASSWORD_PEPPER` and paste it. If this secret is lost or changed, nobody can sign in again. Until it is set, sign up and sign in answer `not-set-up`.
 7. Check it: open `https://arco-api.<subdomain>.workers.dev/health` in a browser. It should show `{"ok":true}`.
 8. Point the site at it: in `js/config.js`, replace `SUBDOMAIN` in `API_BASE.production` with your subdomain, and commit.
-9. Turn on GitHub Pages: on GitHub, the Arco repo, Settings, Pages. Under Build and deployment, Source "Deploy from a branch", branch `main`, folder `/ (root)`, Save. After the next push to main the site is at `https://kenchollacoop2005.github.io/Arco/`. The Worker only answers pages from `https://kenchollacoop2005.github.io` and localhost.
-10. Push main when you're happy with it. The Worker reads daily files from `https://kenchollacoop2005.github.io/Arco/puzzles/`, so Pages has to be live before ranked submissions work.
+9. Turn on GitHub Pages: on GitHub, the arcopuzzle.github.io repo, Settings, Pages. Under Build and deployment, Source "Deploy from a branch", branch `main`, folder `/ (root)`, Save. After the next push to main the site is at `https://arcopuzzle.github.io/`. The Worker only answers pages from `https://arcopuzzle.github.io`, the old address `https://kenchollacoop2005.github.io` and localhost.
+10. Push main when you're happy with it. The Worker reads daily files from `https://arcopuzzle.github.io/puzzles/`, then the old address, so Pages has to be live before ranked submissions work.
 
 ## Deploy this update (0.4.1, run G1: farming)
 

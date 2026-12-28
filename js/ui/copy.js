@@ -8,6 +8,7 @@ export const COPY = {
   wordmarkTitle: 'Back to the title screen',
   titleTagline: 'A daily puzzle in concrete.',
   titleMenu: 'Main menu',
+  movedLine: 'Arco has moved to a new address, so please sign in again. Forgot your password? Your recovery code still works.', // draft (Run L1A): once per browser, signed out, after an old link
   titleAbout: 'About and feedback', // draft
   aboutTitle: 'About Arco', // draft
   aboutLine1: 'Arco is a small building game made by Ken. Stack brutalist concrete modules on a round plinth, run water and power to the people who live there, and see whether it all stands.', // draft

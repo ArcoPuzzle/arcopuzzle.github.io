@@ -124,6 +124,8 @@ body.has-title .toast { z-index: calc(var(--title-z) + 2); }
 .title-menu > .title-howto, .title-menu > .title-help { grid-column: auto; }
 .title-menu > .title-howto .title-button-label, .title-menu > .title-help .title-button-label { font-size: 18px; }
 /* Collection and Events stand either side of the column (Run FL2) */
+.title-moved { max-width: 46ch; margin: -14px 0 20px; font-size: 14px; line-height: 1.4; color: var(--ink); text-align: center; }
+.title-moved[hidden] { display: none; }
 .title-row { display: grid; grid-template-columns: 1fr min(var(--title-button-width), 100%) 1fr; align-items: center; column-gap: 34px; width: min(900px, 100%); }
 .title-row .title-menu { grid-column: 2; width: 100%; }
 .title-side { position: relative; display: grid; justify-items: center; gap: 4px; width: var(--title-side-width); padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; }

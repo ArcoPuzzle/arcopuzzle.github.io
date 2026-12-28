@@ -1450,7 +1450,8 @@ export const SERVICE_NEEDS = {
 export const ARCH_TRIES = { unit: [0, 0, 0], block: [2, 3, 4], mega: [1, 1, 2] }; // draft: arches the generator adds across gaps, by scale and density
 export const VERSION = "0.4.70"; // shown on the title stamp and the profile menu
 export const FEEDBACK_URL = ''; // feedback form address for the About sheet; empty shows a placeholder (Ken to fill in)
-export const SITE_URL = 'https://kenchollacoop2005.github.io/Arco/'; // public address; share tags in index.html follow it (tools/site-address.js)
+export const SITE_URL = 'https://arcopuzzle.github.io/'; // public address; share tags in index.html follow it (tools/site-address.js)
+export const MOVED_NOTE_UNTIL = '2027-03-01'; // draft: the sign-in form mentions the new address before this day
 export const PHONE_SHORT_SIDE_MAX = 760; // touch screens this short or shorter get the phone card
 
 // Amenity colours by category, life layer only (render, never printed)

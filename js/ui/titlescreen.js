@@ -82,7 +82,7 @@ export function openAbout(opener = null, feedbackUrl = FEEDBACK_URL) {
 }
 
 // Title screen: drawn ARCO, the tagline and the main menu
-// hooks: today(), dailyDone(), daily(), arcology(), collection(), profile(), afterSignIn(then), accountDailies(), frost(opener)
+// hooks: today(), dailyDone(), daily(), arcology(), collection(), profile(), afterSignIn(then), accountDailies(), frost(opener), moved()
 export function setupTitleScreen(api, { screen, reducedMotion, hooks }) {
   let shown = false;
   let played = false;
@@ -102,6 +102,9 @@ export function setupTitleScreen(api, { screen, reducedMotion, hooks }) {
   art.style.setProperty('--title-total', `${drawing.getAttribute('data-total')}ms`);
   art.append(stamp);
   const tagline = node('p', 'title-tagline', COPY.titleTagline);
+  // Signed in at the old address, not yet here
+  const moved = node('p', 'title-moved', COPY.movedLine);
+  moved.hidden = true;
   const menu = node('nav', 'title-menu');
   menu.setAttribute('aria-label', COPY.titleMenu);
   // A small text link under the menu: About and feedback
@@ -110,7 +113,7 @@ export function setupTitleScreen(api, { screen, reducedMotion, hooks }) {
   about.addEventListener('click', () => openAbout(about));
   // The column between its two side icons (Run FL2)
   const row = node('div', 'title-row');
-  screen.replaceChildren(art, tagline, row, about);
+  screen.replaceChildren(art, tagline, moved, row, about);
 
   const button = (className, label) => {
     const element = node('button', `title-button ${className}`);
@@ -245,6 +248,7 @@ export function setupTitleScreen(api, { screen, reducedMotion, hooks }) {
       if (!user) element.append(lockIcon());
       element.title = user ? '' : locked;
     }
+    moved.hidden = !!user || !(hooks.moved && hooks.moved());
     renderAccount(user);
   }
 

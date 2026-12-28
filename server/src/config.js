@@ -1,4 +1,4 @@
-export const SITE_ORIGIN = 'https://kenchollacoop2005.github.io'; // the only public origin allowed
+export const SITE_ORIGINS = ['https://arcopuzzle.github.io', 'https://kenchollacoop2005.github.io']; // public origins allowed: the site and its old address
 export const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/; // local dev pages
 export const MAX_BODY_BYTES = 65536; // largest request body read
 export const MAX_LAYOUT_BYTES = 49152; // largest stored layout JSON

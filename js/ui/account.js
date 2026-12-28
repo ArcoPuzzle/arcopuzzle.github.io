@@ -6,6 +6,7 @@ import { applyFrame } from './residentview.js';
 import { playerHash, boardsHash, friendsHash, settingsHash } from '../core/route.js';
 import { VERSION } from '../config.js';
 import { withEye } from './passwordeye.js';
+import { signInNote } from './moved.js';
 
 const RECOVERY_INPUT_MAX = 40; // typed recovery code with spaces or dashes
 
@@ -118,6 +119,7 @@ export function createSignInForm(api, { tab: first = 'signin', withTabs = true, 
     });
     parts.push(form);
     if (tab === 'signin') parts.push(linkButton(COPY.recoveryForgot, 'recover'));
+    if (tab === 'signin' && signInNote()) parts.push(node('p', 'account-hint account-moved', COPY.movedLine));
     parts.push(node('p', 'account-hint', COPY.accountOptional), status);
     element.replaceChildren(...parts);
   }

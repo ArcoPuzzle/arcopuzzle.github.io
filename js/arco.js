@@ -107,6 +107,7 @@ import { useOldFloorWords } from './ui/perktext.js';
 import { uiScale } from './core/uiscale.js';
 import { setupLoadingCard } from './ui/loadingcard.js';
 import { createApi } from './ui/api.js';
+import { noteArrival, returningVisitor, forgetMove } from './ui/moved.js';
 import { loadFrostState, useFrostTest, onFrostChange, frostState } from './ui/frostevent.js';
 import { setupFrostShelf } from './ui/frostshelf.js';
 import { createDeskMemory } from './ui/deskmemory.js';
@@ -165,6 +166,9 @@ const moduleTestRoute = location.hash === MODULE_TEST_HASH || frostTestRoute;
 const moduleTestOptions = { unlimited: true, instant: false, stream: testStream() };
 const pageStore = moduleTestRoute ? memoryStore() : null;
 if (pageStore) Object.defineProperty(window, 'localStorage', { value: pageStore, configurable: true });
+
+// The old address marks a browser that was signed in there
+noteArrival(window.localStorage);
 
 // Page errors go to the feedback table; queued until the accounts client exists
 const pendingErrors = [];
@@ -1991,6 +1995,7 @@ const titleScreen = setupTitleScreen(api, {
     arcology: () => goTo('arcology'),
     howToPlay: () => goTo('howto'),
     frost: (from) => frostShelf.open({ from }),
+    moved: () => returningVisitor(deviceStore),
     collection: () => goTo('collection'),
     // Signed in, the player button opens the profile sheet over the title
     profile() {
@@ -2003,6 +2008,9 @@ const titleScreen = setupTitleScreen(api, {
   },
 });
 accountListeners.push(() => titleScreen.render());
+// Signed in here: the move is behind them
+if (api.user()) forgetMove(deviceStore);
+api.onChange((user) => user && forgetMove(deviceStore));
 noteGifts();
 
 // Phones get a paper card instead of the game

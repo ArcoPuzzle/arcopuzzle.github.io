@@ -1,5 +1,5 @@
 import {
-  SITE_ORIGIN, LOCAL_ORIGIN, MAX_BODY_BYTES, MAX_LAYOUT_BYTES, PASSWORD_MIN, PASSWORD_MAX,
+  SITE_ORIGINS, LOCAL_ORIGIN, MAX_BODY_BYTES, MAX_LAYOUT_BYTES, PASSWORD_MIN, PASSWORD_MAX,
   SESSION_DAYS, DAY_MS, LEADERBOARD_TOP, VERIFIED, RESCORE_SETTING, RESCORE_MODES, PUZZLE_CACHE_S, RENAME_WAIT_MS,
   SYNC_KINDS, SYNC_BODY_BYTES, SYNC_TOMBSTONE_DAYS, SHOWCASE_MAX, ALL_TIME_BOARDS, PASSWORD_TICKET_MS, AVATAR_NAME_MAX, AVATAR_LOOKS_MAX, FRAMED_RARITIES,
   FRIENDS_MAX, BOARD_OFFSET_MAX, RELEASE_BADGE, RELEASE_BADGE_UNTIL, MAKEOVER_BADGE, FROST_BADGE, MAKEOVER_CLOSED, RECOVER_TICKET_MS,
@@ -55,7 +55,7 @@ class Refusal extends Error {
 // CORS headers for an allowed origin, else none
 function corsFor(request) {
   const origin = request.headers.get('Origin');
-  if (!origin || (origin !== SITE_ORIGIN && !LOCAL_ORIGIN.test(origin))) return {};
+  if (!origin || (!SITE_ORIGINS.includes(origin) && !LOCAL_ORIGIN.test(origin))) return {};
   return { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': `Content-Type, Authorization, ${PUZZLE_BASE_HEADER}`, 'Access-Control-Max-Age': '86400', Vary: 'Origin' };
 }
 
@@ -381,13 +381,26 @@ export function localPuzzleBase(request, env) {
   }
 }
 
-// Today's daily file from the site, cached at the edge
+// A file under puzzles/ from the site, cached at the edge, or null
+// The old address answers until the move; a last uncached try passes a kept 404
+export async function loadSiteFile(env, path, request) {
+  const local = localPuzzleBase(request, env);
+  const cached = { cf: { cacheTtl: PUZZLE_CACHE_S, cacheEverything: true } };
+  const tries = [[`${local || env.PUZZLE_BASE}${path}`, cached]];
+  if (!local && env.PUZZLE_BASE_OLD) tries.push([`${env.PUZZLE_BASE_OLD}${path}`, cached], [`${env.PUZZLE_BASE}${path}?fresh`, {}]);
+  for (const [url, options] of tries) {
+    const response = await fetch(url, options);
+    if (response.ok) return response.text();
+  }
+  return null;
+}
+
+// Today's daily file
 async function loadPuzzle(env, date, request) {
-  const base = localPuzzleBase(request, env) || env.PUZZLE_BASE;
-  const response = await fetch(`${base}${date}.json`, { cf: { cacheTtl: PUZZLE_CACHE_S, cacheEverything: true } });
-  if (!response.ok) return null;
+  const text = await loadSiteFile(env, `${date}.json`, request);
+  if (text === null) return null;
   // While the switch is on, a Frost Line Daily carries its milk or cookies, as the browser's does
-  return withFestivePiece(parsePuzzle(await response.text()), frostOn(env));
+  return withFestivePiece(parsePuzzle(text), frostOn(env));
 }
 
 // The score a Daily submit stores: the Worker's own unless RESCORE_SUBMITS says log or off; a difference is logged
@@ -453,13 +466,6 @@ async function submit(request, env) {
   } catch {
     throw new Refusal(409, 'already-submitted');
   }
-}
-
-// A file under puzzles/ from the site, cached at the edge, or null
-async function loadSiteFile(env, path, request) {
-  const base = localPuzzleBase(request, env) || env.PUZZLE_BASE;
-  const response = await fetch(`${base}${path}`, { cf: { cacheTtl: PUZZLE_CACHE_S, cacheEverything: true } });
-  return response.ok ? response.text() : null;
 }
 
 // The Ladder is open while the Frost Line is live and through its grace week

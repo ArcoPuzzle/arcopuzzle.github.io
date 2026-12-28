@@ -4,7 +4,8 @@ compatibility_date = "2026-11-01"
 workers_dev = true
 
 [vars]
-PUZZLE_BASE = "https://kenchollacoop2005.github.io/Arco/puzzles/" # daily files on the site
+PUZZLE_BASE = "https://arcopuzzle.github.io/puzzles/" # daily files on the site
+PUZZLE_BASE_OLD = "https://kenchollacoop2005.github.io/Arco/puzzles/" # tried next, until the site has moved
 
 [[d1_databases]]
 binding = "DB"

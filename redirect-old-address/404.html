@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Arco has moved</title>
+  <link rel="canonical" href="https://arcopuzzle.github.io/">
+  <script>
+    (function () {
+      var home = 'https://arcopuzzle.github.io'; // the new address
+      var rest = location.pathname.replace(/^\/arco(?=\/|$)/i, '') || '/';
+      var signedIn = false;
+      try { signedIn = localStorage.getItem('arco.session') !== null; } catch (error) { signedIn = false; }
+      // Opened on the new address itself: the main page, never a loop
+      if (location.origin === home) { location.replace(home + '/'); return; }
+      // A browser that was signed in here is told about the move there
+      var search = signedIn ? (location.search ? location.search + '&' : '?') + 'moved=1' : location.search;
+      location.replace(home + rest + search + location.hash);
+    })();
+  </script>
+</head>
+<body>
+  <p>Arco has moved to <a href="https://arcopuzzle.github.io/">arcopuzzle.github.io</a>.</p>
+</body>
+</html>
