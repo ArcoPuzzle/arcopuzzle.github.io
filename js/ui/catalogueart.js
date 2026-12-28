@@ -5,6 +5,7 @@ import { lightString } from './festivelights.js';
 
 // Drawings of the Exchange catalogue (Run FL4): cover, snowy corner, festive street, seed packets, tag
 const COVER = [400, 540]; // cover drawing box
+const LINE_STEP = 54; // from one cover line to the next
 const LINE = '#14304a'; // cartoon outline
 const BURST_POINTS = 18; // starburst spikes
 const STREET = [1040, 560]; // street drawing box
@@ -92,15 +93,15 @@ export function exchangeCoverArt({ pages, prices }) {
   defs.append(gradient(sky, [[0, '#a9d5ee'], [0.7, '#e2f2fa'], [1, '#f7fcff']]), gradient(ground, [[0, '#ffffff'], [1, '#d3e7f3']]));
   svg.append(defs);
   const lines = COPY.exchangeCoverLines.map((entry) => entry.map((text) => fill(text, { headline: pages.headline, specials: pages.specials })));
-  let y = 196;
+  let y = 192;
   const words = lines.flatMap(([first, second], index) => {
     const at = y;
-    y += 70;
+    y += LINE_STEP;
     return [
       ['text', { x: 24, y: at, class: 'cover-line' }, first],
-      ['text', { x: 24, y: at + 23, class: 'cover-line is-second' }, index === lines.length - 1 ? fill(second, { price: prices.least }) : second],
-      ...(index === lines.length - 1 ? [['path', { d: snowflakePath(24 + 9 * second.replace('{price}', prices.least).length + 12, at + 16, 8), fill: 'none', stroke: '#b3261d', 'stroke-width': 2, 'stroke-linecap': 'round' }]] : []),
-      ['path', { d: `M24 ${at + 34}H62`, stroke: '#b3261d', 'stroke-width': 3 }],
+      ['text', { x: 24, y: at + 17, class: 'cover-line is-second' }, index === lines.length - 1 ? fill(second, { price: prices.least }) : second],
+      ...(index === lines.length - 1 ? [['path', { d: snowflakePath(24 + 6.5 * second.replace('{price}', prices.least).length + 8, at + 12, 5.6), fill: 'none', stroke: '#b3261d', 'stroke-width': 2, 'stroke-linecap': 'round' }]] : []),
+      ['path', { d: `M24 ${at + 26}H52`, stroke: '#b3261d', 'stroke-width': 3 }],
     ];
   });
   return draw(svg, [

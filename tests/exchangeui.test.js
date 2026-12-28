@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { installFakeDom } from './fakedom.js';
 import { COPY } from '../js/ui/copy.js';
 import { EXCHANGE_PRICES, FESTIVE_RESIDENTS, GIFT_TAGS, SNOW_MACHINE } from '../js/config.js';
@@ -9,6 +10,7 @@ import { giftTagCount, sendProblem, giftRoll, postOfficePlaced, wrapperTags } fr
 installFakeDom();
 const { mountGifts } = await import('../js/ui/frostforms.js');
 const { mountExchange, lineName, lineText, lineNeeds, spreadLines, pageOf, coverArt, SPREADS } = await import('../js/ui/catalogue.js');
+const { turnPage, leafParts } = await import('../js/ui/pageturn.js');
 const { createExchange, createGifts } = await import('../js/ui/exchangeplay.js');
 const { cutOffApi } = await import('../js/ui/moduletest.js');
 
@@ -67,6 +69,31 @@ test('the catalogue: a cover, then five spreads; every item on sale is listed, w
   assert.ok(cover.includes(`from ${Math.min(...lines.map((line) => line.price))}`) && cover.includes(String(EXCHANGE_PRICES.snowmachine)));
   container.querySelectorAll('.mag-tab')[0].click();
   assert.equal(magazine.page(), 0);
+});
+
+test('a page turns like a magazine: the leaf shows the old page, then the new one, and comes up towards the reader', () => {
+  assert.deepEqual(leafParts(true), { left: ['old', 'left'], right: ['new', 'right'], front: ['old', 'right'], back: ['new', 'left'] });
+  assert.deepEqual(leafParts(false), { left: ['new', 'left'], right: ['old', 'right'], front: ['old', 'left'], back: ['new', 'right'] });
+  const spreadOf = (name) => {
+    const element = document.createElement('div');
+    element.className = `mag-spread is-${name}`;
+    return element;
+  };
+  const copy = (sheets) => spreadOf(sheets.className.split('is-')[1].split(' ')[0]);
+  const magazine = document.createElement('div');
+  const [cover, first] = [spreadOf('cover'), spreadOf('headline')];
+  const stage = turnPage(magazine, cover, first, true, { copy });
+  assert.ok(stage.classList.contains('is-opening') && first.classList.contains('is-under'));
+  assert.equal(stage.querySelector('.turn-half.is-left'), null, 'nothing left of a shut cover');
+  const leaf = stage.querySelector('.turn-leaf');
+  leaf.dispatch('animationend', { target: leaf });
+  assert.ok(!first.classList.contains('is-under') && !magazine.querySelector('.mag-turning'), 'the real spread takes over');
+  // Halfway round, the free edge stands off the page on the reader's side: z = -x sin(angle)
+  const css = readFileSync(new URL('../css/frost.css', import.meta.url), 'utf8');
+  for (const [name, freeEdge] of [['leaf-on', 1], ['leaf-back', -1]]) {
+    const angle = Number(css.match(new RegExp(`@keyframes ${name} \\{.*to \\{ transform: rotateY\\((-?\\d+)deg\\)`))[1]);
+    assert.ok(-freeEdge * Math.sin((angle / 2) * Math.PI / 180) > 0.99, name);
+  }
 });
 
 test('listings: what is missing on a greyed tag, copies owned on a sticker, residents never for sale', () => {

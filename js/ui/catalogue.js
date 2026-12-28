@@ -8,6 +8,7 @@ import { node, pressButton, fill } from './svgkit.js';
 import { snowflakeIcon } from './snowflake.js';
 import { needText } from './specialview.js';
 import { needsLine } from './functiontext.js';
+import { turnPage } from './pageturn.js';
 import { exchangeCoverArt, snowyCornerArt, streetArt, burstArt } from './catalogueart.js';
 
 // The Exchange as a winter catalogue (Run FL4): a cover, laid-out spreads, index tabs and an order card
@@ -21,6 +22,7 @@ const FESTIVE_LEFT = [3, 15]; // price tiers on the left page of the festive spr
 const FESTIVE_RIGHT = [6, 10]; // and on the right
 // Tags over the street picture: where the string hangs from, percent across and down
 const STREET_TAGS = [['toystore', 10.8, 27], ['cocoastand', 25.4, 53], ['stringlights', 33.7, 33], ['hearth', 38.2, 58], ['treeplaza', 61.8, 58], ['gingerbreadhouse', 78.3, 45], ['postoffice', 92.3, 32]];
+const ONE_COLUMN = '(max-width: 900px)'; // stacked pages do not turn
 const button = (className, text, onClick) => pressButton(`plain ${className}`, text, onClick);
 
 // A spread's left page number, as printed
@@ -92,6 +94,7 @@ export function mountExchange(container, view, { order, head = () => [], picture
   let status = null;
   let busy = false;
   let opener = null;
+  let open = null; // the spread on show
 
   const readable = () => !view.signedOut && (!view.error || view.error === 'closed');
   const shown = () => (view.closed || view.error === 'closed' ? { ...view, closed: true } : view);
@@ -294,13 +297,16 @@ export function mountExchange(container, view, { order, head = () => [], picture
   function draw(turn = 0) {
     if (!readable()) return container.replaceChildren(...head(view), node('p', 'frost-placeholder', view.signedOut ? COPY.exchangeSignIn : COPY.exchangeFailed));
     const name = SPREADS[spread];
-    const sheets = node('div', `mag-spread is-${name}${turn && !still ? turn > 0 ? ' is-turning-on' : ' is-turning-back' : ''}`);
+    const sheets = node('div', `mag-spread is-${name}`);
     sheets.append(...DRAWN[name](pageOf(spread)));
     if (shown().closed) sheets.append(node('p', 'frost-stamp', COPY.exchangeClosed));
     const magazine = node('div', 'magazine');
     magazine.append(sheets, tabs());
     container.replaceChildren(magazine, turner(), ...(shown().closed ? [node('p', 'frost-placeholder', COPY.exchangeClosedNote)] : []));
     if (card) sheets.append(orderCard(card));
+    const before = open;
+    open = sheets;
+    if (turn && before && !still && !globalThis.matchMedia?.(ONE_COLUMN).matches) turnPage(magazine, before, sheets, turn > 0);
   }
 
   // The order card: a large picture, what it is, what it needs and what it costs
