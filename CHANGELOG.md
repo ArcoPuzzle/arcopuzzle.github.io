@@ -2,6 +2,15 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.4.70 (Dec 28, 2026)
+
+- The events shelf is seen from a little further back, and a file you let go of settles without touching the one beside it.
+- Pages of the Exchange catalogue turn like a real magazine, lifting off the book towards you. The lines on its cover are smaller and clear of the Snow machine.
+- New festive residents only want and hate things that suit them, and only bring perks that do: Santa no longer wants to live alone and a Caroler no longer hates noise. Residents you already have keep theirs.
+- Frost Line residents and modules have a winter scene behind them on their cards, in the Collection, the trays and the contact sheet. Pointing at one names the event, and so does the ID card.
+- The Collection filter has an Event list: All, Events, and each event you own something from.
+- The new Homes and Studios with ports beside the door have them lower, water above power, so both stay open under an arch.
+
 ## 0.4.69 (Dec 28, 2026)
 
 - The events shelf is redrawn: thick magazine files at a slant, packed close, with papers inside, and the Frost Line file leaning in its ice beside the Beta. Escape goes back to the main menu.
