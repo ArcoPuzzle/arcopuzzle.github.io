@@ -4,6 +4,7 @@ import {
   OFFER_BASE, DELIVERY_CHANCE, OWNED_CAPS, SYNC_CAPS, SERVICE_RANGE, AMENITY_NEAR_CELLS, PLOT_TYPES, CROP_PITY_TRIES, CROP_CHANCE,
   RESIDENT_LIKE_BOOST, FAVOURITE_AMENITY_BOOST, ARCOLOGY_SLOT_DEMAND, ARCOLOGY_SOURCE_BRICKS, ARCOLOGY_WATER_SUPPLY,
   WEATHER_RULES, FESTIVE_MODULES, SPECIAL_BONUS, SPECIAL_RUNG, SNOW_MACHINE, CABLE_CLUTTER_CELLS, GLARE_LEVELS,
+  GIFT_TAGS, EXCHANGE_PRICES, FROST_LINE,
 } from '../config.js';
 import { flakeMarks } from '../core/ladder.js';
 import { rentStep } from '../core/happyscore.js';
@@ -16,8 +17,12 @@ const RENT_DEEP_AT = RENT_SOFT_AT * 10; // a score well past the last mark
 
 const percent = (share) => `${Math.round(share * 100)}%`;
 
+// A stored date as Feb 3
+const dayName = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+
 // Numbers the pages name, read from config
 export const helpValues = () => ({
+  eventEnd: dayName(FROST_LINE.end), eventGrace: dayName(FROST_LINE.grace),
   needMet: POINTS.needMet, needMissed: Math.abs(POINTS.needMissed), wantMet: POINTS.wantMet, wantMissed: Math.abs(POINTS.wantMissed),
   hateTriggered: Math.abs(POINTS.hateTriggered), dreamMet: POINTS.dreamMet, happyBonus: POINTS.happy, unusedPiece: POINTS.unusedPiece,
   unusedCap: POINTS.unusedCap, demolition: Math.abs(POINTS.demolition), siteMove: Math.abs(POINTS.siteMove),
@@ -31,7 +36,7 @@ export const helpValues = () => ({
   capResidents: OWNED_CAPS.residents, capPieces: OWNED_CAPS.pieces, capDeliveries: OWNED_CAPS.deliveries, capDesigns: SYNC_CAPS.collection,
   mainLift: ARCOLOGY_MAIN_LIFT, pumpHead: ARCOLOGY_PUMP_HEAD.smallpump, headPerStory: HEAD_PER_STORY_UP,
   pumpFloors: Math.floor(ARCOLOGY_PUMP_HEAD.smallpump / HEAD_PER_STORY_UP), joinedFloors: ARCOLOGY_MAIN_LIFT + Math.floor(ARCOLOGY_PUMP_HEAD.smallpump / HEAD_PER_STORY_UP),
-  sourceBricks: ARCOLOGY_SOURCE_BRICKS.water, sourceSlots: ARCOLOGY_WATER_SUPPLY.tank / ARCOLOGY_SLOT_DEMAND.water,
+  slotNeed: ARCOLOGY_SLOT_DEMAND.water, sourceBricks: ARCOLOGY_SOURCE_BRICKS.water, sourceSlots: ARCOLOGY_WATER_SUPPLY.tank / ARCOLOGY_SLOT_DEMAND.water,
   rangeSpirit: SERVICE_RANGE.spirit, rangeLeisure: SERVICE_RANGE.leisure, nearCells: AMENITY_NEAR_CELLS,
   planterSlots: PLOT_TYPES.planter.slots, plotSlots: PLOT_TYPES.farmplot.slots, hydroSlots: PLOT_TYPES.hydro.slots, hydroUnlock: PLOT_TYPES.hydro.unlock,
   hydrofullUnlock: PLOT_TYPES.hydrofull.unlock, rareChance: percent(CROP_CHANCE[4]), pityTries: CROP_PITY_TRIES,
@@ -41,6 +46,7 @@ export const helpValues = () => ({
   hearthWarmth: FESTIVE_MODULES.hearth.warmth, flakeOne: flakeMarks()[0][0], flakeTwo: flakeMarks()[1][0], flakeThree: flakeMarks()[2][0],
   specialNeeds: SPECIAL_RUNG.needs, specialRunning: POINTS.specialRunning, specialFull: POINTS.specialFull, runningReach: SPECIAL_BONUS.running.reach, runningServes: SPECIAL_BONUS.running.serves, fullReach: SPECIAL_BONUS.full.reach, fullServes: SPECIAL_BONUS.full.serves,
   cableCells: CABLE_CLUTTER_CELLS, glareLevels: GLARE_LEVELS,
+  treatCost: Math.abs(POINTS.festivePiece), giftTags: GIFT_TAGS.base, priceLow: EXCHANGE_PRICES.festive.common, priceMachine: EXCHANGE_PRICES.snowmachine, priceWorkshop: EXCHANGE_PRICES.workshop, priceTag: EXCHANGE_PRICES.tag,
   snowPower: FESTIVE_MODULES[SNOW_MACHINE.fv].power, snowIgloo: SNOW_MACHINE.igloo, snowSnowman: SNOW_MACHINE.snowman,
 });
 
@@ -100,7 +106,7 @@ export const HELP_PAGES = [
         'A want can name one amenity, such as an arcade. In the [[arcology|Arcology]] any working amenity of the same kind in reach meets it, and the line says so. The named amenity itself is their favourite and adds +{favouriteBoost} happiness.',
       ] },
       { id: 'happiness', heading: 'Happiness and rent', text: [
-        'In the [[arcology|Arcology]] each resident starts at {happyStart}. Each unmet want takes {happyWant} off, each hate nearby takes {happyHate} off, and boosts from perks, pieces and liked crops add theirs.',
+        'In the [[arcology|Arcology]] each resident starts at {happyStart}. Each unmet want takes {happyWant} off, each hate nearby takes {happyHate} off, and boosts add theirs. Boosts come from perks, functions on owned pieces, a favourite amenity (+{favouriteBoost}) and a liked crop in reach (+{likeBoost}).',
         'Rent follows happiness at your last filing. At {happyStart} a resident pays full rent. Each point under that takes {rentDrop}% off, never below {rentFloor}%, and the first three points over it add up to {rentTop}% more. Past that each point still adds rent, but less: {rentHalf}% until {rentSoft}% rent, then {rentQuarter}%. There is no limit.',
         'The ? beside a resident\'s rent shows their breakdown, line by line.',
       ] },
@@ -109,7 +115,8 @@ export const HELP_PAGES = [
         'Hover a perk on a card, in the inspector or in Active perks to see where it reaches: a green outline on the plinth, the pieces it touches and the residents it helps, even with resident pins turned off.',
       ] },
       { id: 'notices', heading: 'Notices', text: [
-        'When you file plans, each resident is checked against their wants and hates. One who is unhappy gets a notice and leaves at midnight Eastern, whatever you change after. Former residents are listed in the [[collection|Collection]].',
+        'When you file plans, each resident is checked against their wants and hates. One who is too unhappy to stay gets a notice and leaves at midnight Eastern, whatever you change after. Former residents are listed in the [[collection|Collection]].',
+        'How much a resident puts up with depends on their temperament. A Common stays while about half of what they ask for is met. Rarer residents each have a rule of their own, from staying while half is met to staying only while perfectly happy. Their card shows the exact rule after a happy filing or a notice.',
         'Before you file, the unfiled list beside File plans shows who changed: red when a need is missing, green when they are perfectly happy, and yellow for anything in between.',
       ] },
     ],
@@ -143,12 +150,19 @@ export const HELP_PAGES = [
       { id: 'bricks', heading: 'Bricks and capacity', text: [
         'Bricks are space to build, not money. You start with {baseBricks}, and every housed resident adds rent: {rentCommon} for a Common up to {rentExotic} for an Exotic at full rent. Nothing piles up over time.',
         'Every piece uses Bricks while it stands, by its size in cells, and homes use {shelter} more for each resident they hold. Click the Bricks bar for the full breakdown.',
+        'Bricks are your capacity: the pieces standing may use up to that many and no more. Take a piece out and its Bricks are free again at once. If rent falls and you go over, nothing is taken away, but you cannot file until you are back under.',
+      ] },
+      { id: 'pieces', heading: 'Basic and owned pieces', text: [
+        'Basic pieces are always in the tray, as many as you have Bricks for, and always cost the same. They carry no functions.',
+        'Owned pieces come from [[daily#delivery|Permit Deliveries]]. You can place as many of each as you own, rarer ones cost more Bricks, and some carry [[arcology#traits|functions]]. Taking one out puts it back in your tray.',
       ] },
       { id: 'filing', heading: 'Filing plans', text: [
-        'Everything is a draft until you press File plans. Filing sets rent and checks every resident. See [[residents#notices|notices]] for what happens to an unhappy one.',
+        'Everything is a draft until you press File plans. The draft saves as you build, and Revert to last filed puts the last filed plans back.',
+        'Filing first checks the plans: they must fit your Bricks, use no more copies than you own, and give every resident a home with room for them. If something is wrong, a line says what and nothing changes.',
+        'Then it checks each resident\'s needs, wants and hates and sets their rent. A resident pays rent only while their water and power needs are met. See [[residents#notices|notices]] for what happens to an unhappy one.',
       ] },
       { id: 'supply', heading: 'The Core and supply', text: [
-        'The Core in the middle of the plinth is fixed and supplies your first homes. For more, place a Water main or a generator room ({sourceBricks} Bricks, enough for {sourceSlots} residents each) and draw lines from it. See [[building#water|water and lift]].',
+        'The Core in the middle of the plinth is fixed and supplies your first homes. Draw water and power lines from its ports to each home; every resident needs {slotNeed} of each. For more, place a Water main or a generator room ({sourceBricks} Bricks, enough for {sourceSlots} residents each) and draw lines from it. See [[building#water|water and lift]].',
       ] },
       { id: 'amenities', heading: 'Amenities and services', text: [
         'Amenities such as a gym, clinic or shrine serve homes within their range, from {rangeSpirit} cells for spirit up to {rangeLeisure} for leisure. Some need water or power to work, and the inspector lists what is missing.',
@@ -158,7 +172,7 @@ export const HELP_PAGES = [
       ] },
       { id: 'skins', heading: 'Skins', text: [
         'Pick an owned piece and press Change skin to wear one of your saved designs of the same kind and size. A skin changes the look and which faces join, never the ports or what the piece does, and it never blocks building on top.',
-        'Basic slabs and the basic relay have built-in skins of their own.',
+        'Basic slabs and the basic relay have built-in skins of their own, and some events give a skin for the Core.',
       ] },
     ],
   },
@@ -185,6 +199,7 @@ export const HELP_PAGES = [
       ] },
       { id: 'crops', heading: 'Water and soil crops', text: [
         'Most crops grow in soil. Water crops grow only in a hydroponic, and a few grow in both. A crop stops growing while its bed is short of water.',
+        'Press Garden in the Arcology to tend every bed in turn: pick a seed packet, then click a slot. Crops grow in real time, also while you are away.',
       ] },
       { id: 'cross', heading: 'Cross-breeding', text: [
         'Leave a slot empty next to grown crops. When its neighbours match a known cross, a ? seedling sprouts there. Some crosses also need open light, shade or a certain height.',
@@ -212,16 +227,35 @@ export const HELP_PAGES = [
     ],
   },
   {
-    id: 'ladder', title: 'The Ladder', event: 'frostline', words: 'frost line winter event rung rungs weather card snow snowflakes warmth heat',
+    id: 'ladder', title: 'The Frost Line', event: 'frostline', words: 'ladder frost line winter event rung rungs weather card snow snowflakes warmth heat exchange catalogue gifts badge promotional code',
     sections: [
+      { id: 'about', heading: 'The winter event', text: [
+        'The Frost Line is a winter event. Open Events on the main menu and pick its file to reach the desk, where the Ladder, the Exchange, gifts, the badge and the rest are waiting. Click a parcel to unwrap it.',
+        'New rungs open until {eventEnd}. After that there is one more week, until {eventGrace}, to finish rungs, spend snowflakes and send gifts.',
+        'Some Dailies in the event also offer milk or cookies. Placing one costs {treatCost} points. Milk brings a festive Permit Delivery and cookies bring a festive resident, once per Daily.',
+      ] },
       { id: 'climb', heading: 'Climbing the Ladder', text: [
         'While the Frost Line runs, one rung of the Ladder opens each day. Rungs are winter puzzles, often with festive residents and more residents than a Daily. You find the Ladder on the clipboard on the Frost Line desk.',
-        'Climb them in order: finishing a rung opens the next one that is open by date straight away. Every opened rung stays playable until the event ends, and each player gets the rungs in their own order.',
+        'Climb them in order: finishing a rung opens the next one that is open by date straight away. Every opened rung stays playable until the event ends, and each player gets the rungs in their own order. A locked rung is waiting for its day, for the rung before it, or, for a Special build, for {specialNeeds} finished ordinary rungs.',
         'The weather doesn\'t follow a schedule: a gentle first day can be followed by the storm of the season. Rungs stay open until the Frost Line ends, so if one doesn\'t feel right today, come back to it.',
       ] },
       { id: 'rewards', heading: 'Rewards and snowflakes', text: [
         'A finished rung rewards you like a [[daily#signing|Daily]]: residents apply by happiness and you sign one, there is a Permit Delivery roll and a roll for a winter seed packet. Each rung rewards you once.',
-        'A rung also pays snowflakes: 1 at {flakeOne}% of par, 2 at {flakeTwo}% and 3 at {flakeThree}%, once per rung. Replaying for a better score keeps your best, but pays no more. Snowflakes are counted on the Exchange order form.',
+        'A rung also pays snowflakes: 1 at {flakeOne}% of par, 2 at {flakeTwo}% and 3 at {flakeThree}%, once per rung. Replaying for a better score keeps your best, but pays no more. Spend them at the Exchange.',
+      ] },
+      { id: 'exchange', heading: 'The Exchange', text: [
+        'The Exchange is the catalogue on the desk. It sells festive modules from {priceLow} snowflakes, special modules, the Snow machine ({priceMachine}), Santa\'s Workshop ({priceWorkshop}), winter seed packets and one more gift tag ({priceTag}). What you order goes to your [[collection|Collection]], and seeds go to your seed tin.',
+        'Residents are never sold. Festive residents sign on the Ladder, come for the cookies in a Daily, arrive in a gift or come with a promotional code. Snowflakes melt when the Frost Line ends, but everything you ordered is yours to keep.',
+      ] },
+      { id: 'gifts', heading: 'Gifts', text: [
+        'You start with {giftTags} gift tags. Each sends one gift to another player, by player id or username: a festive resident or a festive Permit Delivery. You can send each player one gift.',
+        'Santa, a Gift wrapper, a Post office placed in your filed plans and the tag in the Exchange each add tags. Gifts sent to you wait on the desk and in your [[collection|Collection]].',
+      ] },
+      { id: 'badge', heading: 'The badge', text: [
+        'Play a Daily or finish a rung while the Frost Line runs, then press Claim on the desk to get the Frost Line badge. It is yours to keep.',
+      ] },
+      { id: 'code', heading: 'The code FROSTLINE26', text: [
+        'Open the account menu, choose Redeem promotional code and enter FROSTLINE26. It gives a festive module, a festive resident and the Frost Line skin for your Core, once per account, while the Frost Line runs.',
       ] },
       { id: 'warmth', heading: 'Warmth', text: [
         'Warmth spreads from heat sources: a hearth warms cells within {hearthWarmth} cells, a chimney stack and a boiler room further, and the generator room and bathhouse a little. A piece is warm when warmth reaches any of its cells.',
