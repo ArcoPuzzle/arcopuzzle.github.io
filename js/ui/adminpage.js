@@ -161,6 +161,7 @@ async function overviewView() {
   const parts = [
     header('#overview'),
     ...(data.event ? [eventLine(data.event)] : []),
+    ...(data.event && data.event.preview ? [el('p', 'admin-event admin-preview', fill(TEXT.frostPreview, { ids: data.event.preview.join(', ') }))] : []),
     runway,
     facts([
       [TEXT.accounts, data.accounts],

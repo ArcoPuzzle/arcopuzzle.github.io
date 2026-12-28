@@ -25,7 +25,7 @@ import { planSync, itemView, SYNCED_ROW_SQL } from './sync.js';
 import { ADD_RESULT_SQL, rebuildStatsSql, STATS_SQL, RECENT_SQL, BADGES_SQL, badgesJsonSql, boardStatements, BOARD_TOP, statsView, orderBadges, firstBadge, showcaseBadges, avatarOf, badgeStyle, boardView, releaseOpen, GRANT_BADGE_SQL, badgeAllowed } from './stats.js';
 import { formatPlayerId, parsePlayerId } from '../../js/core/playerid.js';
 import { isAdmin, seenDue, SEEN_SQL, ACTIVE_DAY_SQL, overview, players, player } from './admin.js';
-import { PUZZLE_BASE_HEADER, OLD_FLOOR_SETTING, FROST_LINE_SETTING, FROST_LINE_AUTO, FROST_LINE, LADDER, SNOW_MACHINE, DESK_ITEMS, deskSetting } from '../../js/config.js';
+import { PUZZLE_BASE_HEADER, OLD_FLOOR_SETTING, FROST_LINE_SETTING, FROST_PREVIEW_SETTING, FROST_LINE_ON, FROST_LINE_AUTO, FROST_LINE, LADDER, SNOW_MACHINE, DESK_ITEMS, deskSetting } from '../../js/config.js';
 import { ladderRolls, ladderKey, LADDER_KEY, isSpecialChoice } from '../../js/core/ladderrewards.js';
 import { withoutWeather, rungFlakes, coverLocked } from '../../js/core/ladder.js';
 import { LADDER_DONE_SQL, LADDER_ROW_SQL, LADDER_FIRST_SQL, LADDER_BEST_SQL, SNOWFLAKES_ADD_SQL, SNOWFLAKES_SQL, poolIds, parseRung, accountLadder, rungOpen, rescoreRung, indexPath, rungPath, RUNG_ID_TEXT, rungSpecials } from './ladder.js';
@@ -87,11 +87,25 @@ function pepperOf(env) {
 // Public view of a user row
 // Frost Line switch: the Worker setting, read on every request; auto turns on with the start day
 export const frostOn = (env) => frostSwitch(env[FROST_LINE_SETTING], today(env));
+// The event's day: today, or the start day for a preview account before it
+const eventDay = (env) => env.PREVIEW_DAY || today(env);
+const phaseNow = (env) => frostPhase(eventDay(env), frostOn(env));
 // The event runs today: switch on and inside its dates
-export const frostLiveToday = (env) => frostPhase(today(env), frostOn(env)) === PHASES.live;
+export const frostLiveToday = (env) => phaseNow(env) === PHASES.live;
+
+// Player ids in a Worker setting, split by commas or spaces
+const listedIds = (value) => new Set(String(value ?? '').split(/[\s,]+/).map(parsePlayerId).filter(Number.isInteger));
+// Preview accounts (Run L1B): the event is open for them now, real and saved, whatever FROST_LINE says
+export const previewListed = (env, userId) => listedIds(env[FROST_PREVIEW_SETTING]).has(userId);
+const previewing = (env, user) => !!user && phaseNow(env) === PHASES.off && previewListed(env, user.id);
+export function eventEnv(env, user) {
+  if (!previewing(env, user)) return env;
+  const day = today(env);
+  return { ...env, [FROST_LINE_SETTING]: FROST_LINE_ON, PREVIEW_DAY: day < FROST_LINE.start ? FROST_LINE.start : day };
+}
 
 // Accounts on the old floor rule: Worker setting of player ids; floorRuleOn ends it at OLD_FLOOR_UNTIL
-export const oldFloorIds = (env) => new Set(String(env[OLD_FLOOR_SETTING] ?? '').split(/[\s,]+/).map(parsePlayerId).filter(Number.isInteger));
+export const oldFloorIds = (env) => listedIds(env[OLD_FLOOR_SETTING]);
 export const oldFloorListed = (env, userId) => oldFloorIds(env).has(userId);
 // Floor rule for an account's Arcology today
 export const arcologyFloorRule = (env, userId) => floorRuleOn(oldFloorListed(env, userId), today(env));
@@ -418,6 +432,7 @@ function rescoredSubmit(env, user, puzzle, layout, date, claimed) {
 
 async function submit(request, env) {
   const user = await needUser(request, env);
+  env = eventEnv(env, user);
   const body = await readBody(request);
   const { puzzleId, layout, points, percent, happiness } = body;
   const layoutText = JSON.stringify(layout ?? null);
@@ -473,7 +488,7 @@ async function submit(request, env) {
 const TOOK_PART_SQL = `SELECT EXISTS (SELECT 1 FROM user_badges WHERE user_id = ?1 AND badge_id = ?2) AS claimed,
   (EXISTS (SELECT 1 FROM ladder_results WHERE user_id = ?1 AND event = ?3) OR EXISTS (SELECT 1 FROM results WHERE user_id = ?1 AND ranked = 1 AND puzzle_date BETWEEN ?4 AND ?5)) AS played`;
 const tookPart = (env, userId) => env.DB.prepare(TOOK_PART_SQL).bind(userId, FROST_BADGE, LADDER.event, FROST_LINE.start, FROST_LINE.end).first();
-const ladderOpenNow = (env) => [PHASES.live, PHASES.grace].includes(frostPhase(today(env), frostOn(env)));
+const ladderOpenNow = (env) => [PHASES.live, PHASES.grace].includes(phaseNow(env));
 
 // The pool from its index and this account's rungs
 async function ladderOf(env, request, userId) {
@@ -481,14 +496,19 @@ async function ladderOf(env, request, userId) {
   const pool = text ? poolIds(text) : null;
   if (!pool) throw new Refusal(404, 'no-ladder');
   const rows = (await env.DB.prepare(LADDER_DONE_SQL).bind(userId, LADDER.event).all()).results;
-  return accountLadder(userId, pool, rows, today(env), FROST_LINE);
+  return accountLadder(userId, pool, rows, eventDay(env), FROST_LINE);
 }
 
 // The event state; after the event, whether the signed-in player took part (a badge or a rung)
 async function readEvent(request, env) {
   const view = eventView(frostOn(env), today(env));
-  if (view.phase !== PHASES.ended) return { status: 200, body: view };
+  const closed = view.phase === PHASES.off && env[FROST_PREVIEW_SETTING];
+  if (view.phase !== PHASES.ended && !closed) return { status: 200, body: view };
   const user = await sessionUser(request, env);
+  if (closed) {
+    const own = eventEnv(env, user);
+    return { status: 200, body: own === env ? view : { ...view, on: true, phase: phaseNow(own), preview: true } };
+  }
   const row = user ? await tookPart(env, user.id) : null;
   return { status: 200, body: { ...view, ...(row && (row.claimed || row.played) ? { tookPart: true } : {}) } };
 }
@@ -496,6 +516,7 @@ async function readEvent(request, env) {
 // The desk's badge: claimed, or ready for anyone who played a Daily or a rung during the event (Run FL2)
 async function readFrostBadge(request, env) {
   const user = await needUser(request, env);
+  env = eventEnv(env, user);
   if (!frostOn(env)) throw new Refusal(403, 'event-closed');
   const row = await tookPart(env, user.id);
   return { status: 200, body: { claimed: !!row.claimed, ready: !!row.played } };
@@ -503,6 +524,7 @@ async function readFrostBadge(request, env) {
 
 async function claimFrostBadge(request, env) {
   const user = await needUser(request, env);
+  env = eventEnv(env, user);
   if (!frostOn(env)) throw new Refusal(403, 'event-closed');
   const row = await tookPart(env, user.id);
   if (!row.claimed && !row.played) throw new Refusal(409, 'not-earned');
@@ -525,11 +547,12 @@ async function endedLadder(request, env, user) {
 // The clipboard: the account's order, each rung's state and the snowflakes earned so far
 async function readLadder(request, env) {
   const user = await needUser(request, env);
-  if (frostPhase(today(env), frostOn(env)) === PHASES.ended) return endedLadder(request, env, user);
+  env = eventEnv(env, user);
+  if (phaseNow(env) === PHASES.ended) return endedLadder(request, env, user);
   if (!ladderOpenNow(env)) throw new Refusal(403, 'event-closed');
   const ladder = await ladderOf(env, request, user.id);
   const flakes = await env.DB.prepare(SNOWFLAKES_SQL).bind(user.id, LADDER.event).first();
-  return { status: 200, body: { states: coverLocked(ladder.states), today: today(env), snowflakes: flakes ? flakes.earned - flakes.spent : 0 } };
+  return { status: 200, body: { states: coverLocked(ladder.states), today: eventDay(env), snowflakes: flakes ? flakes.earned - flakes.spent : 0 } };
 }
 
 // The score a rung submit stores, under the same RESCORE_SUBMITS modes as the Daily
@@ -546,6 +569,7 @@ function rescoredRung(env, user, puzzle, layout, claimed) {
 // A finished rung: the first finish rolls the rewards and snowflakes once; a replay keeps the best score only
 async function submitRung(request, env) {
   const user = await needUser(request, env);
+  env = eventEnv(env, user);
   if (!ladderOpenNow(env)) throw new Refusal(403, 'event-closed');
   const body = await readBody(request);
   const { rung, layout, points, percent, happiness } = body;
@@ -602,6 +626,7 @@ async function submitRung(request, env) {
 // The Exchange (Run E4): the balance, a Snow machine owned, seeds known; open while the Ladder is
 async function readExchange(request, env) {
   const user = await needUser(request, env);
+  env = eventEnv(env, user);
   if (!ladderOpenNow(env)) throw new Refusal(403, 'event-closed');
   const [flakes, machine, seeds] = await env.DB.batch([
     env.DB.prepare(SNOWFLAKES_SQL).bind(user.id, LADDER.event),
@@ -614,6 +639,7 @@ async function readExchange(request, env) {
 // One order: only snowflakes are spent, and only when the balance covers the price; refused after the grace end
 async function orderItem(request, env) {
   const user = await needUser(request, env);
+  env = eventEnv(env, user);
   const body = await readBody(request);
   const line = lineOf(typeof body.item === 'string' ? body.item : '');
   const [flakes, machine, seeds, counts] = await env.DB.batch([
@@ -659,6 +685,7 @@ async function tagsOf(env, userId) {
 // Gift tags, gifts sent and gifts received; the roll of an unopened gift stays hidden
 async function readGifts(request, env) {
   const user = await needUser(request, env);
+  env = eventEnv(env, user);
   if (!ladderOpenNow(env)) throw new Refusal(403, 'event-closed');
   const [tags, sent, received] = await Promise.all([
     tagsOf(env, user.id),
@@ -671,6 +698,7 @@ async function readGifts(request, env) {
 // A gift to another account by player id or username: never yourself, once per receiver, while a tag is left
 async function sendGift(request, env) {
   const user = await needUser(request, env);
+  env = eventEnv(env, user);
   const body = await readBody(request);
   const to = typeof body.to === 'string' ? body.to.trim() : '';
   const id = parsePlayerId(to);
@@ -692,6 +720,7 @@ async function sendGift(request, env) {
 // The note shown once: every received gift counts as noted
 async function giftsNoted(request, env) {
   const user = await needUser(request, env);
+  env = eventEnv(env, user);
   if (!ladderOpenNow(env)) throw new Refusal(403, 'event-closed');
   await env.DB.prepare(GIFTS_NOTED_SQL).bind(LADDER.event, user.id, nowOf(env).getTime()).run();
   return { status: 200, body: { ok: true } };
@@ -700,6 +729,7 @@ async function giftsNoted(request, env) {
 // Opening a gift rolls it from its stored seed and grants it once: a festive resident, or a festive Delivery
 async function openGift(request, env) {
   const user = await needUser(request, env);
+  env = eventEnv(env, user);
   if (!ladderOpenNow(env)) throw new Refusal(403, 'event-closed');
   const body = await readBody(request);
   if (!Number.isInteger(body.id)) throw new Refusal(400, 'bad-gift');
@@ -736,10 +766,11 @@ async function openGift(request, env) {
 }
 
 // A promotional code: the Worker checks it, its dates and the account, then rolls and grants once
-const eventPhaseNow = (env) => (id) => (id === FROST_LINE.id ? frostPhase(today(env), frostOn(env)) : PHASES.off);
+const eventPhaseNow = (env) => (id) => (id === FROST_LINE.id ? phaseNow(env) : PHASES.off);
 const rewardSeed = (env) => (env.TEST_REWARD_SEED ? Number(env.TEST_REWARD_SEED) : crypto.getRandomValues(new Uint32Array(1))[0]);
 async function redeemCode(request, env) {
   const user = await needUser(request, env);
+  env = eventEnv(env, user);
   const body = await readBody(request);
   if (!(await allowAttempt(env.DB, 'code', user.id))) throw new Refusal(429, 'code-slow');
   const code = normalizeCode(typeof body.code === 'string' ? body.code : '');
@@ -1336,11 +1367,12 @@ function frostStatus(env) {
   const mode = frostMode(env[FROST_LINE_SETTING]);
   const waiting = mode !== PHASES.off && !frostStarted(today(env));
   const opensAt = easternMidnightAfter(new Date(dayBefore(FROST_LINE.start) + TEST_NOON_UTC));
-  return { mode, phase: frostPhase(today(env), frostOn(env)), opensIn: waiting ? opensAt - nowOf(env).getTime() : null };
+  const preview = [...listedIds(env[FROST_PREVIEW_SETTING])].map(formatPlayerId);
+  return { mode, phase: phaseNow(env), ...(preview.length > 0 ? { preview } : {}), opensIn: waiting ? opensAt - nowOf(env).getTime() : null };
 }
 async function adminOverview(request, env) {
-  await needAdmin(request, env);
-  return { status: 200, body: { ...(await overview(env.DB, today(env), ladderOpenNow(env) ? LADDER.event : null)), event: frostStatus(env) } };
+  const user = await needAdmin(request, env);
+  return { status: 200, body: { ...(await overview(env.DB, today(env), ladderOpenNow(eventEnv(env, user)) ? LADDER.event : null)), event: frostStatus(env) } };
 }
 async function adminPlayers(request, env) {
   await needAdmin(request, env);

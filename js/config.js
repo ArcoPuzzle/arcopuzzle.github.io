@@ -546,6 +546,7 @@ export const FROST_LINE_DAYS = { live: 37, grace: 7 }; // draft: live days, one 
 const daysAfter = (date, days) => new Date(Date.parse(`${date}T12:00:00Z`) + days * 86400000).toISOString().slice(0, 10);
 export const FROST_LINE = { id: 'frostline', start: FROST_LINE_START, end: daysAfter(FROST_LINE_START, FROST_LINE_DAYS.live - 1), grace: daysAfter(FROST_LINE_START, FROST_LINE_DAYS.live - 1 + FROST_LINE_DAYS.grace), edition: 'winter26' }; // first day, last live day, last grace day
 export const FROST_LINE_SETTING = 'FROST_LINE'; // Worker setting: 'on', or 'auto' to open by itself on the start day; unset or anything else is off
+export const FROST_PREVIEW_SETTING = 'FROST_LINE_PREVIEW'; // Worker setting: player ids the event is open for before it starts
 export const FROST_LINE_ON = 'on'; // the setting value that means on
 export const FROST_LINE_AUTO = 'auto'; // the setting value that waits for the start day; MAKEOVER_BADGE closes on it
 export const CORE_SKINS = { frostline: { event: 'frostline' } }; // Arcology Core skins by id, each kept for good once given

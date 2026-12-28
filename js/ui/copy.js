@@ -1669,6 +1669,7 @@ export const COPY = {
     'Thank you for all of your help.',
   ],
   betaNoteSign: 'Ken',
+  frostPreview: 'Preview', // draft (Run L1B): on the file of an account that sees the event early
   frostFileOpen: 'Open the Frost Line file',
   frostFileName: 'The Frost Line',
   frostFileEdition: 'Winter 26',
@@ -2192,6 +2193,7 @@ export const COPY = {
     frostGrace: 'Frost Line is in its last week', // draft
     frostEnded: 'Frost Line has ended', // draft
     frostOff: 'Frost Line is off: FROST_LINE is not set to auto or on', // draft
+    frostPreview: 'Preview: open now for {ids}', // draft (Run L1B)
     rungs: 'Ladder rungs climbed',
     climbers: 'Players on the Ladder',
     flakesEarned: 'Snowflakes earned',

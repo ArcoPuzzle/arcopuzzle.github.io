@@ -205,6 +205,13 @@ If `verify-scores.js` later marks a result as a mismatch, it rebuilds that playe
 
 `node tools/grant-badge.js --player 000-002 --badge creator [--note "text"]` grants a badge on the live database (a second grant only updates the note); add `--remove` to take it away, `--local` for the local dev database. New badges are added with a migration. There is no admin page or endpoint.
 
+## Frost Line preview (Run L1B)
+
+Worker secret `FROST_LINE_PREVIEW`: player ids the Frost Line is open for before it starts, comma separated. Everything they do is real and saved. Everyone else follows `FROST_LINE`. It takes effect at once and does nothing once the event is open for everyone.
+
+- Set it: `cd server; "#000-002" | npx.cmd wrangler secret put FROST_LINE_PREVIEW; cd ..`
+- Clear it: `cd server; npx.cmd wrangler secret delete FROST_LINE_PREVIEW; cd ..`
+
 ## Old floor rule accounts (Run M9A)
 
 Worker secret `OLD_FLOOR_ACCOUNTS`: player ids kept on the floor rule from before Run M9 (a home judged by its lowest floor), comma separated, for example `#000-003,#000-007`. From the Dec 28 Daily (`OLD_FLOOR_UNTIL` in js/config.js) every account uses the new rule whatever the list says. Changing or deleting the secret takes effect at once, no deploy needed.

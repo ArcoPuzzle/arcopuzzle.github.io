@@ -98,7 +98,11 @@ export function setupFrostShelf({ reducedMotion = () => false, beta = async () =
   function drawShelf() {
     const top = node('div', 'shelf-row is-top');
     top.append(fileOf('beta', betaFileArt().svg, COPY.betaFileOpen, () => showBeta()));
-    if (frost()) top.append(fileOf('frost', frostFileArt().svg, COPY.frostFileOpen, () => showDesk()));
+    if (frost()) {
+      const file = fileOf('frost', frostFileArt().svg, COPY.frostFileOpen, () => showDesk());
+      if (frostState().preview) file.querySelector('.file-body').append(node('span', 'file-preview', COPY.frostPreview));
+      top.append(file);
+    }
     const bottom = node('div', 'shelf-row is-bottom');
     bottom.append(fileOf('competitions', competitionsFileArt().svg, COPY.competitionsLabel, null));
     shelf.replaceChildren(aisle(), top, bottom, pressButton('room-button room-back', COPY.shelfBack, close));

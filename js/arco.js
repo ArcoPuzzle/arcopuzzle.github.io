@@ -1963,12 +1963,12 @@ async function noteGifts(again = false) {
   titleScreen.setGiftWaiting((await ownedArchive.refreshGifts().catch(() => 0)) > 0);
 }
 api.onChange(() => noteGifts());
-// After the event, ask again on sign in or out whether this player took part, so the shelf entry follows
-let endedAskedFor = null;
+// Ask again on sign in or out: a preview account, or one that took part, sees the event when others do not
+let eventAskedFor = api.user() ? api.user().playerId : null;
 api.onChange(() => {
   const who = api.user() ? api.user().playerId : null;
-  if (frostTestRoute || frostState().phase !== 'ended' || endedAskedFor === who) return;
-  endedAskedFor = who;
+  if (frostTestRoute || eventAskedFor === who) return;
+  eventAskedFor = who;
   loadFrostState(api);
 });
 onFrostChange(() => noteGifts());

@@ -36,7 +36,7 @@ export const eventView = (on, date, event = FROST_LINE) => ({ id: event.id, on: 
 // A state from the Worker's answer, off when anything is missing
 export function cleanEventState(raw) {
   if (!raw || typeof raw !== 'object' || !Object.values(PHASES).includes(raw.phase)) return offState();
-  return { id: FROST_LINE.id, on: !!raw.on, phase: raw.phase, test: !!raw.test, ...(typeof raw.date === 'string' ? { day: raw.date } : {}), ...(raw.tookPart ? { tookPart: true } : {}) };
+  return { id: FROST_LINE.id, on: !!raw.on, phase: raw.phase, test: !!raw.test, ...(typeof raw.date === 'string' ? { day: raw.date } : {}), ...(raw.tookPart ? { tookPart: true } : {}), ...(raw.preview ? { preview: true } : {}) };
 }
 
 export const offState = () => ({ id: FROST_LINE.id, on: false, phase: PHASES.off, test: false });

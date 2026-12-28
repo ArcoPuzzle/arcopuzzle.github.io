@@ -91,6 +91,7 @@
 /* Clear of the Beta file all the way up and down; only the rise may overshoot, never the settling */
 .shelf-file.is-frost .file-body { transform-origin: 0 100%; }
 .shelf-file.is-frost:is(:hover, :focus-visible) .file-body { translate: 2vh 0; }
+.file-preview { position: absolute; left: 50%; bottom: 100%; translate: -30% -0.6vh; padding: 2px 8px; background: #f6f0df; color: #22313c; border: 1px solid #22313c; font-size: 12px; line-height: 1.3; }
 .shelf-file:is(:hover, :focus-visible) .file-art { animation-play-state: running; }
 .shelf-file:is(:hover, :focus-visible) .file-shadow { transform: scale(1.25, 1.5); opacity: 0.95; }
 /* The pointer wins over an earlier keyboard focus: one file up at a time */
