@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { SITE_URL, FEEDBACK_URL } from '../js/config.js';
+import { SITE_URL, FEEDBACK_URL, FROST_LINE } from '../js/config.js';
 import { addressesIn, withAddress } from '../tools/site-address.js';
 import { icoOf, ICONS } from '../tools/make-icons.js';
 import { firstDailyDue, FIRST_DAILY_KEY } from '../js/ui/firstdaily.js';
@@ -14,7 +14,13 @@ const head = html.slice(0, html.indexOf('</head>'));
 const pngSize = (path) => { const data = readFileSync(new URL(path, ROOT)); return [data.readUInt32BE(16), data.readUInt32BE(20)]; };
 
 test('the page has a title, a description and share tags; only the share tags hold the address, and they follow SITE_URL', () => {
-  assert.match(head, /<title>Arco<\/title>/, 'the plain name; the brick is the favicon (Run FL2)');
+  assert.match(head, /<title>Arco: a daily puzzle in concrete<\/title>/, 'leads with the Daily (Ken, Run L1B)');
+  const told = head.match(/name="description" content="([^"]+)"/)[1];
+  assert.ok(told.startsWith(COPY.titleTagline), 'the tagline opens the description');
+  const day = (date) => new Date(`${date}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  assert.ok(told.includes(`The Frost Line, a winter event, runs ${day(FROST_LINE.start)} to ${day(FROST_LINE.end)}`), 'the event dates follow the config');
+  assert.ok(!/print|STL/i.test(told));
+  for (const tag of ['property="og:description"', 'name="twitter:description"']) assert.ok(head.includes(`${tag} content="${told}"`), tag);
   assert.match(head, /<meta name="description" content="[^"]{60,160}">/);
   for (const tag of ['og:title', 'og:description', 'og:image', 'og:url', 'og:image:alt']) assert.match(head, new RegExp(`property="${tag}" content="[^"]+"`), tag);
   assert.match(head, /name="twitter:card" content="summary_large_image"/);

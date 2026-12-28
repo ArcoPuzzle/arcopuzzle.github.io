@@ -117,11 +117,12 @@ import { createExchange, createFrostBadge, createGifts } from './ui/exchangeplay
 import { snowyLayout, machinesOn } from './core/snow.js';
 import { frostOpen } from './core/frostline.js';
 import { createErrorReporter, browserOf } from './core/errorreport.js';
-import { setupRecoveryCodes } from './ui/recoverycode.js';
+import { setupRecoveryCodes, copyText } from './ui/recoverycode.js';
 import { openFeedback } from './ui/feedback.js';
 import { openRedeem } from './ui/redeem.js';
 import { createPromo } from './ui/promoplay.js';
-import { setupPhoneCard, isSmallTouch } from './ui/phonecard.js';
+import { deviceKind, openDeviceNote } from './ui/phonecard.js';
+import { setupTouchTip } from './ui/touchtip.js';
 import { setupTutorial } from './ui/tutorial.js';
 import { setupAccount } from './ui/account.js';
 import { setupBoard } from './ui/board.js';
@@ -137,7 +138,7 @@ import { setCategoryStandIn, effectHates, triggerText } from './ui/residentview.
 import { setupTimePopover } from './ui/timepop.js';
 import { setupArcology } from './ui/arcology.js';
 import { memoryStore, cutOffApi, testStream } from './ui/moduletest.js';
-import { parseRoute, playerHash, boardsHash } from './core/route.js';
+import { parseRoute, playerHash } from './core/route.js';
 import { createTutorialSession } from './tutorial/session.js';
 import { screenSteps, runListeners } from './core/screens.js';
 import { residentKey, isBasicPiece } from './core/arcology.js';
@@ -2012,22 +2013,16 @@ if (api.user()) forgetMove(deviceStore);
 api.onChange((user) => user && forgetMove(deviceStore));
 noteGifts();
 
-// Phones get a paper card instead of the game
-const coarsePointer = window.matchMedia('(pointer: coarse)');
-const phoneCard = setupPhoneCard({
-  host: query('#phoneCard'),
-  hooks: {
-    small: () => isSmallTouch({ coarse: coarsePointer.matches, width: window.innerWidth, height: window.innerHeight }),
-    mode: () => app.mode,
-    titleOpen: () => titleScreen.isOpen(),
-    user: () => api.user(),
-    boards: () => { location.hash = boardsHash(); },
-    profile: () => { location.hash = playerHash(api.user().playerId); },
-    signIn: () => account.open('signin'),
-    feedback: reportFeedback,
-  },
+// A phone or tablet's first visit gets one note, over the title; the test pages never do
+const touchFirst = window.matchMedia('(pointer: coarse)').matches;
+const showDeviceNote = () => openDeviceNote(debugRoute || moduleTestRoute ? null : deviceKind({ coarse: touchFirst, width: window.screen.width, height: window.screen.height }), {
+  storage: deviceStore,
+  controls: controlsSetting,
+  link: location.origin + location.pathname,
+  share: navigator.share ? (data) => navigator.share(data) : null,
+  copy: copyText,
 });
-app.modeListeners.push(() => phoneCard.update());
+setupTouchTip({ storage: deviceStore, controls: controlsSetting, ready: () => !titleScreen.isOpen() && !document.body.classList.contains('has-pop') && !document.body.classList.contains('tutorial-on') && ['puzzle', 'arcology', 'generate'].includes(app.mode) });
 
 // How to play: the lesson menu
 const chapterIndex = (id) => BASICS_TUTORIAL.chapters.findIndex((chapter) => chapter.id === id);
@@ -2112,7 +2107,7 @@ function dailyPlayed() {
 }
 // First Daily: the tutorial is offered once, before any Daily is played
 const offerTutorial = () => {
-  if (app.mode !== 'puzzle' || app.tutorial || titleScreen.isOpen() || phoneCard.isShown() || tutorial.isOpen() || !dailyChosen()) return;
+  if (app.mode !== 'puzzle' || app.tutorial || titleScreen.isOpen() || tutorial.isOpen() || !dailyChosen()) return;
   const played = dailyPlayed();
   const progress = readProgress();
   if (api.user() && api.user().tutorialSeen) progress.finished = true;
@@ -2123,8 +2118,6 @@ const offerTutorial = () => {
 app.modeListeners.push(offerTutorial);
 for (const input of document.querySelectorAll('input[name="puzzleKind"]')) input.addEventListener('change', offerTutorial);
 query('#puzzleHowTo').addEventListener('click', () => goTo('howto'));
-api.onChange(() => phoneCard.update());
-window.addEventListener('resize', () => phoneCard.update());
 api.onChange((user) => {
   if (!user) afterSignIn = null;
   if (user && (afterSignIn === 'collection' || afterSignIn === 'arcology') && titleScreen.isOpen()) {
@@ -2157,7 +2150,6 @@ function goTo(screen) {
     else if (step === 'closeSignIn') account.close();
     else if (step === 'showTitle') {
       titleScreen.show();
-      phoneCard.update();
     } else if (step === 'hideTitle') {
       if (titleScreen.isOpen()) titleScreen.hide();
     } else if (step === 'openLessons') tutorial.show({ origin: value });
@@ -2188,6 +2180,6 @@ else if (moduleTestRoute) import('./ui/moduletest.js').then(({ openModuleTest })
   setMode('arcology');
 });
 else if (!parseRoute(location.hash)) titleScreen.show({ animate: true });
-phoneCard.update();
+showDeviceNote();
 // Start up done: the paper cover lifts
 document.body.classList.remove('is-booting');

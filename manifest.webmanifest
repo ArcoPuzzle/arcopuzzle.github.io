@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Arco",
   "short_name": "Arco",
-  "description": "Stack brutalist modules on a round plinth, give residents water and power, and play a new Daily puzzle each day.",
+  "description": "A daily puzzle in concrete. Stack modules, house the residents and beat par.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

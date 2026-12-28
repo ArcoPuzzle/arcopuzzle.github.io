@@ -10,7 +10,7 @@ function node(tag, className, text) {
 }
 
 // Copies text; false when the clipboard is blocked
-async function copyText(text) {
+export async function copyText(text) {
   try {
     await navigator.clipboard.writeText(text);
     return true;

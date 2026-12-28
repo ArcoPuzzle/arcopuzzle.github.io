@@ -2,47 +2,85 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { installFakeDom } from './fakedom.js';
 import { COPY } from '../js/ui/copy.js';
-import { PHONE_SHORT_SIDE_MAX } from '../js/config.js';
 
 installFakeDom();
-const { setupPhoneCard, isSmallTouch, phoneCardShown, PHONE_BLOCKED_MODES } = await import('../js/ui/phonecard.js');
+const { deviceKind, openDeviceNote, DEVICE_NOTE_KEY } = await import('../js/ui/phonecard.js');
+const { setupTouchTip, TOUCH_TIP_KEY } = await import('../js/ui/touchtip.js');
 
-test('phones and small touch screens count, in either orientation; mice and big tablets do not', () => {
-  assert.equal(isSmallTouch({ coarse: true, width: 390, height: 844 }), true);
-  assert.equal(isSmallTouch({ coarse: true, width: 844, height: 390 }), true);
-  assert.equal(isSmallTouch({ coarse: true, width: PHONE_SHORT_SIDE_MAX, height: 1100 }), true);
-  assert.equal(isSmallTouch({ coarse: true, width: 1024, height: 1366 }), false);
-  assert.equal(isSmallTouch({ coarse: false, width: 390, height: 700 }), false, 'a narrow desktop window plays');
+const memory = () => {
+  const kept = new Map();
+  return { getItem: (key) => (kept.has(key) ? kept.get(key) : null), setItem: (key, value) => kept.set(key, String(value)), kept };
+};
+const switchOf = (on = false) => ({ value: on, on() { return this.value; }, set(next) { this.value = next; } });
+const settle = () => new Promise((done) => setImmediate(done));
+
+// Ken, Run L1B: a phone is a touch device with a shorter side under 600 CSS px, a tablet one at or above it
+test('phones, tablets and computers are told apart by touch and the shorter screen side', () => {
+  assert.equal(deviceKind({ coarse: true, width: 390, height: 844 }), 'phone');
+  assert.equal(deviceKind({ coarse: true, width: 932, height: 430 }), 'phone', 'on its side');
+  assert.equal(deviceKind({ coarse: true, width: 599, height: 960 }), 'phone');
+  assert.equal(deviceKind({ coarse: true, width: 600, height: 960 }), 'tablet');
+  assert.equal(deviceKind({ coarse: true, width: 744, height: 1133 }), 'tablet', 'iPad mini');
+  assert.equal(deviceKind({ coarse: true, width: 1366, height: 1024 }), 'tablet');
+  assert.equal(deviceKind({ coarse: false, width: 390, height: 700 }), null, 'a mouse is a computer at any size');
+  assert.equal(deviceKind({ coarse: false, width: 1366, height: 768 }), null);
 });
 
-// Ken, Run E1 and Run F3-fix: Daily, Infinite, Sandbox and the Arcology show the card; profiles, boards, settings and the title keep working
-test('the card stands in for the Daily, Infinite, Sandbox and the Arcology only', () => {
-  assert.deepEqual(PHONE_BLOCKED_MODES, ['generate', 'puzzle', 'drawing', 'arcology']);
-  const base = { small: true, titleOpen: false, tried: false };
-  assert.equal(phoneCardShown({ ...base, mode: 'arcology' }), true, 'the Arcology is a 3D build screen');
-  assert.equal(phoneCardShown({ ...base, mode: 'puzzle' }), true);
-  assert.equal(phoneCardShown({ ...base, mode: 'generate' }), true);
-  assert.equal(phoneCardShown({ ...base, mode: 'collection' }), false);
-  assert.equal(phoneCardShown({ ...base, mode: 'puzzle', titleOpen: true }), false, 'the title screen works');
-  assert.equal(phoneCardShown({ ...base, mode: 'puzzle', tried: true }), false);
-  assert.equal(phoneCardShown({ ...base, mode: 'puzzle', small: false }), false);
+test('a phone gets the strong note with the link to copy or send, once', async () => {
+  const storage = memory();
+  const copied = [];
+  const sent = [];
+  const hooks = { storage, controls: switchOf(), link: 'https://arco.example/', copy: async (text) => copied.push(text) > 0, share: async (data) => sent.push(data.url) };
+  const note = openDeviceNote('phone', hooks);
+  assert.ok(note.body.textContent.includes(COPY.phoneNoteTitle) && note.body.textContent.includes(COPY.phoneNoteText));
+  note.body.querySelector('.device-copy').click();
+  await settle();
+  note.body.querySelector('.device-share').click();
+  assert.deepEqual([copied, sent], [['https://arco.example/'], ['https://arco.example/']]);
+  assert.ok(note.body.textContent.includes(COPY.phoneLinkCopied));
+  assert.equal(storage.kept.has(DEVICE_NOTE_KEY), false, 'kept only once it is closed');
+  note.body.querySelector('.device-continue').click();
+  assert.equal(note.isOpen(), false);
+  assert.equal(openDeviceNote('phone', hooks), null, 'remembered');
+  const plain = openDeviceNote('phone', { ...hooks, storage: memory(), share: null });
+  assert.equal(plain.body.querySelector('.device-share'), null, 'no share sheet, no button');
+  plain.close();
 });
 
-test('the card offers Leaderboards, My profile or Sign in, Report a bug, and Try anyway hides it', () => {
-  const calls = [];
-  let user = null;
-  const host = document.createElement('section');
-  const card = setupPhoneCard({ host, hooks: { small: () => true, mode: () => 'puzzle', titleOpen: () => false, user: () => user, boards: () => calls.push('boards'), profile: () => calls.push('profile'), signIn: () => calls.push('signin'), feedback: () => calls.push('feedback') } });
-  assert.equal(host.hidden, false);
-  assert.ok(host.textContent.includes(COPY.phoneTitle));
-  for (const name of ['.phone-boards', '.phone-signin', '.phone-feedback']) host.querySelector(name).click();
-  assert.deepEqual(calls, ['boards', 'signin', 'feedback']);
-  user = { username: 'ken' };
-  card.update();
-  assert.equal(host.querySelector('.phone-signin'), null);
-  host.querySelector('.phone-profile').click();
-  assert.equal(calls.at(-1), 'profile');
-  host.querySelector('.phone-anyway').click();
-  assert.equal(host.hidden, true);
-  assert.ok(!document.body.classList.contains('has-phone-card'));
+test('a tablet gets the friendly note with the on-screen controls tip folded in; a computer gets nothing', () => {
+  const storage = memory();
+  const controls = switchOf();
+  const note = openDeviceNote('tablet', { storage, controls, link: '', copy: async () => true });
+  assert.ok(note.body.textContent.includes(COPY.tabletNoteTitle) && note.body.textContent.includes(COPY.touchTipText));
+  note.body.querySelector('.device-controls').click();
+  assert.equal(controls.value, true);
+  assert.equal(note.isOpen(), true, 'Continue closes it');
+  note.body.querySelector('.device-continue').click();
+  assert.ok(storage.kept.has(TOUCH_TIP_KEY), 'no second message about touch');
+  assert.equal(openDeviceNote(null, { storage: memory(), controls }), null);
+  const blocked = openDeviceNote('tablet', { storage: { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } }, controls, link: '', copy: async () => true });
+  blocked.close();
+});
+
+test('the first touch in a play screen shows the tip once and can turn the controls on', () => {
+  const storage = memory();
+  const controls = switchOf();
+  let listener = null;
+  let ready = false;
+  const target = { addEventListener: (type, heard) => { listener = heard; } };
+  const tip = setupTouchTip({ storage, controls, ready: () => ready, target });
+  listener({ pointerType: 'touch' });
+  assert.equal(tip.isShown(), false, 'waits for a play screen');
+  ready = true;
+  listener({ pointerType: 'mouse' });
+  assert.equal(tip.isShown(), false, 'a mouse never brings it');
+  listener({ pointerType: 'touch' });
+  assert.equal(tip.isShown(), true);
+  document.body.querySelector('.touch-tip-on').click();
+  assert.deepEqual([controls.value, tip.isShown()], [true, false]);
+  listener({ pointerType: 'touch' });
+  assert.equal(tip.isShown(), false);
+  const again = setupTouchTip({ storage, controls: switchOf(), ready: () => true, target });
+  listener({ pointerType: 'touch' });
+  assert.equal(again.isShown(), false, 'once per device');
 });

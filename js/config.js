@@ -1454,7 +1454,7 @@ export const VERSION = "0.4.71"; // shown on the title stamp and the profile men
 export const FEEDBACK_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSdRv6_DM6RO6fGZY2v8I9CXF0UzFmWZWSX6ucmEwkdcC7Fi_g/viewform?usp=pp_url&entry.1080053549=PLAYER&entry.431350980=VERSION'; // feedback form; PLAYER and VERSION are filled in (js/ui/feedback.js)
 export const SITE_URL = 'https://arcopuzzle.github.io/'; // public address; share tags in index.html follow it (tools/site-address.js)
 export const MOVED_NOTE_UNTIL = '2027-03-01'; // draft: the sign-in form mentions the new address before this day
-export const PHONE_SHORT_SIDE_MAX = 760; // touch screens this short or shorter get the phone card
+export const PHONE_SHORT_SIDE_UNDER = 600; // CSS px: a touch screen with a shorter side under this is a phone, from it on a tablet
 
 // Amenity colours by category, life layer only (render, never printed)
 export const AMENITY_COLOURS = {

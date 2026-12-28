@@ -1,7 +1,10 @@
 import { COPY } from './copy.js';
-import { PHONE_SHORT_SIDE_MAX } from '../config.js';
+import { PHONE_SHORT_SIDE_UNDER } from '../config.js';
+import { openPaperPop } from './paperpop.js';
+import { noteTipShown } from './touchtip.js';
 
-export const PHONE_BLOCKED_MODES = ['generate', 'puzzle', 'drawing', 'arcology']; // 3D build views a phone gets the card for
+// The first visit on a phone or tablet (Run L1B): one friendly note, kept away once closed
+export const DEVICE_NOTE_KEY = 'arco.deviceNote'; // on this device: the note was closed
 
 function node(tag, className, text) {
   const element = document.createElement(tag);
@@ -10,52 +13,65 @@ function node(tag, className, text) {
   return element;
 }
 
-// A phone or small touch screen: touch first, short side at most PHONE_SHORT_SIDE_MAX
-export function isSmallTouch({ coarse, width, height }) {
-  return coarse && Math.min(width, height) <= PHONE_SHORT_SIDE_MAX;
+// 'phone', 'tablet' or null for a computer: touch first, told apart by the screen's shorter side
+export function deviceKind({ coarse, width, height }) {
+  if (!coarse) return null;
+  return Math.min(width, height) < PHONE_SHORT_SIDE_UNDER ? 'phone' : 'tablet';
 }
 
-// True when the card stands in for the game
-export const phoneCardShown = ({ small, mode, titleOpen, tried }) => small && !titleOpen && !tried && PHONE_BLOCKED_MODES.includes(mode);
+const readKey = (storage, key) => {
+  try {
+    return storage.getItem(key);
+  } catch {
+    return null;
+  }
+};
 
-// Paper card over the game on phones, with the pages that do work there
-// hooks: small(), mode(), titleOpen(), user(), boards(), profile(), signIn(), feedback()
-export function setupPhoneCard({ host, hooks }) {
-  let tried = false;
-  const card = node('article', 'phone-card');
-  card.setAttribute('aria-labelledby', 'phoneCardTitle');
-  host.append(card);
-
+// Shows the note once per device; onClosed runs when it goes
+// hooks: storage, controls (the on-screen controls setting), link, share(data) or null, copy(text)
+export function openDeviceNote(kind, { storage, controls, link, share = null, copy, onClosed = () => {} }) {
+  if (!kind || readKey(storage, DEVICE_NOTE_KEY)) return null;
+  const phone = kind === 'phone';
+  const pop = openPaperPop({ className: `device-note is-${kind}`, kicker: COPY.deviceNoteKicker, closable: false, onClose() {
+    try {
+      storage.setItem(DEVICE_NOTE_KEY, kind);
+    } catch {
+      // storage blocked: the note comes back next visit
+    }
+    if (!phone) noteTipShown(storage);
+    onClosed();
+  } });
   const button = (className, label, action) => {
     const element = node('button', className, label);
     element.type = 'button';
     element.addEventListener('click', action);
     return element;
   };
-
-  function render() {
-    const title = node('h2', 'phone-card-title', COPY.phoneTitle);
-    title.id = 'phoneCardTitle';
-    const actions = node('div', 'phone-card-actions');
-    actions.append(
-      button('primary phone-boards', COPY.phoneBoards, hooks.boards),
-      hooks.user() ? button('plain phone-profile', COPY.phoneProfile, hooks.profile) : button('plain phone-signin', COPY.phoneSignIn, hooks.signIn),
-      button('plain phone-feedback', COPY.phoneFeedback, hooks.feedback),
-    );
-    const anyway = button('phone-anyway', COPY.phoneTryAnyway, () => {
-      tried = true;
-      update();
-    });
-    card.replaceChildren(node('span', 'sheet-kicker', COPY.phoneKicker), title, node('p', 'phone-card-text', COPY.phoneText), actions, anyway);
+  const status = node('p', 'sheet-status device-note-status');
+  status.setAttribute('role', 'status');
+  const title = node('h2', 'paper-pop-title', phone ? COPY.phoneNoteTitle : COPY.tabletNoteTitle);
+  const actions = node('div', 'device-note-actions');
+  if (phone) {
+    actions.append(button('primary device-copy', COPY.phoneCopyLink, async () => {
+      status.textContent = (await copy(link)) ? COPY.phoneLinkCopied : link;
+    }));
+    // The phone's own share sheet, where there is one
+    if (share) actions.append(button('plain device-share', COPY.phoneShareLink, () => Promise.resolve(share({ title: COPY.wordmark, url: link })).catch(() => {})));
+    pop.body.append(title, node('p', 'paper-pop-text', COPY.phoneNoteText), actions, status, button('phone-anyway device-continue', COPY.phoneContinue, pop.close));
+  } else {
+    pop.body.append(title);
+    if (!controls.on()) {
+      const turnOn = button('plain device-controls', COPY.touchTipOn, () => {
+        controls.set(true);
+        turnOn.disabled = true;
+        turnOn.textContent = COPY.touchTipDone;
+      });
+      pop.body.append(node('p', 'paper-pop-text', COPY.touchTipText), node('p', 'paper-pop-text', COPY.touchTipWhere));
+      actions.append(turnOn);
+    }
+    actions.append(button('primary device-continue', COPY.tabletContinue, pop.close));
+    pop.body.append(actions);
   }
-
-  function update() {
-    const shown = phoneCardShown({ small: hooks.small(), mode: hooks.mode(), titleOpen: hooks.titleOpen(), tried });
-    if (shown) render();
-    host.hidden = !shown;
-    document.body.classList.toggle('has-phone-card', shown);
-  }
-
-  update();
-  return { update, isShown: () => !host.hidden };
+  pop.body.querySelector('.primary').focus();
+  return pop;
 }
