@@ -20,7 +20,8 @@ export function leafParts(on) {
 }
 
 // from, to: spreads already drawn; to is hidden under the turn until the leaf lands
-export function turnPage(magazine, from, to, on, { copy = copyOf } = {}) {
+// onLand() runs when the leaf is down
+export function turnPage(magazine, from, to, on, { copy = copyOf, onLand = () => {} } = {}) {
   const spreads = { old: from, new: to };
   const half = (className, [which, side]) => {
     const box = node('div', `${className} shows-${side}`);
@@ -51,6 +52,7 @@ export function turnPage(magazine, from, to, on, { copy = copyOf } = {}) {
     if (event.target !== leaf) return;
     stage.remove();
     to.classList.remove('is-under');
+    onLand();
   });
   return stage;
 }

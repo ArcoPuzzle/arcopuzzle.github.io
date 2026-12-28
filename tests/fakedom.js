@@ -94,6 +94,14 @@ export class FakeElement {
     node.parentNode = parent;
     parent.children.splice(parent.children.indexOf(this), 0, node);
   }
+  // Structure, classes and text only
+  cloneNode(deep) {
+    const copy = new FakeElement(this.tagName, this.ownerDocument);
+    copy.className = this.className;
+    copy.ownText = this.ownText;
+    if (deep) copy.append(...this.children.map((child) => child.cloneNode(true)));
+    return copy;
+  }
   replaceWith(node) {
     this.before(node);
     this.remove();

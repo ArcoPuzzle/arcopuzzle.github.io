@@ -57,6 +57,7 @@ test('the catalogue: a cover, then five spreads; every item on sale is listed, w
     assert.equal(magazine.page(), index);
     for (const entry of container.querySelectorAll('.frost-line')) seen.add(entry.dataset.line);
     assert.equal(container.querySelectorAll('.cat-folio').at(-1).textContent, String(index * 2 + 1));
+    assert.equal(container.querySelector('.mag-count').textContent, `Pages ${index * 2} and ${index * 2 + 1}`, 'the label names the printed pages');
   }
   for (const line of lines) assert.ok(seen.has(line.id), `${line.id} is on a page`);
   assert.ok(container.querySelector('.mag-turn.is-on').disabled);
@@ -82,12 +83,18 @@ test('a page turns like a magazine: the leaf shows the old page, then the new on
   const copy = (sheets) => spreadOf(sheets.className.split('is-')[1].split(' ')[0]);
   const magazine = document.createElement('div');
   const [cover, first] = [spreadOf('cover'), spreadOf('headline')];
-  const stage = turnPage(magazine, cover, first, true, { copy });
+  let landed = 0;
+  const stage = turnPage(magazine, cover, first, true, { copy, onLand: () => { landed += 1; } });
   assert.ok(stage.classList.contains('is-opening') && first.classList.contains('is-under'));
   assert.equal(stage.querySelector('.turn-half.is-left'), null, 'nothing left of a shut cover');
   const leaf = stage.querySelector('.turn-leaf');
+  assert.equal(landed, 0);
   leaf.dispatch('animationend', { target: leaf });
+  assert.equal(landed, 1);
   assert.ok(!first.classList.contains('is-under') && !magazine.querySelector('.mag-turning'), 'the real spread takes over');
+  // The pages under the spread stay in sight: a still half carries the same stack as the spread
+  const styles = readFileSync(new URL('../css/frost.css', import.meta.url), 'utf8');
+  for (const rule of [/\.mag-spread \{[^}]*var\(--mag-stack\)/, /\.turn-half \{[^}]*var\(--mag-stack\)/]) assert.match(styles, rule);
   // Halfway round, the free edge stands off the page on the reader's side: z = -x sin(angle)
   const css = readFileSync(new URL('../css/frost.css', import.meta.url), 'utf8');
   for (const [name, freeEdge] of [['leaf-on', 1], ['leaf-back', -1]]) {
@@ -102,6 +109,7 @@ test('listings: what is missing on a greyed tag, copies owned on a sticker, resi
   magazine.goTo('hearth');
   const hearth = rowOf(container, 'hearth');
   assert.equal(hearth.querySelector('.cat-sticker').textContent, 'Owned x2');
+  assert.ok(hearth.querySelector('.cat-frame .cat-sticker'), 'on the picture, never over the name');
   assert.equal(hearth.querySelector('.is-short .cat-price-more').textContent, '1 more');
   assert.equal(rowOf(container, 'stringlights').querySelector('.is-short'), null);
   magazine.goTo('seed:holly');
@@ -251,4 +259,18 @@ test('gift rules: tags from Santa, Gift wrappers, a Post office and the shop; ne
   assert.ok(giftRoll('delivery', 5).delivery.fv, 'a festive Delivery');
   assert.deepEqual(giftRoll('resident', 5), giftRoll('resident', 5), 'the stored seed replays the roll');
   assert.notEqual(giftRoll('resident', 11, { santaOwned: true }).resident.festive, 'santa');
+});
+
+// Ken, Run L1B: mid-turn the label named the next pages while the old ones were still printed
+test('while a page turns the label keeps the pages on show, and names the new ones when it lands', () => {
+  const container = document.createElement('div');
+  const magazine = mountExchange(container, { snowflakes: 5, seeds: [] }, { order: async () => ({ ok: true }), still: false });
+  magazine.goTo(3);
+  const land = () => { const leaf = container.querySelector('.turn-leaf'); leaf.dispatch('animationend', { target: leaf }); };
+  land();
+  assert.equal(container.querySelector('.mag-count').textContent, 'Pages 6 and 7');
+  magazine.goTo(4);
+  assert.equal(container.querySelector('.mag-count').textContent, 'Pages 6 and 7');
+  land();
+  assert.equal(container.querySelector('.mag-count').textContent, 'Pages 8 and 9');
 });

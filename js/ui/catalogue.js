@@ -147,7 +147,8 @@ export function mountExchange(container, view, { order, head = () => [], picture
     words.append(priceTag(line));
     press.append(frame, words);
     const mark = sticker(line);
-    if (mark) press.append(mark);
+    // On the picture, or after the words where the picture is too small; never over text
+    if (mark) (line.kind === 'tag' ? words : frame).append(mark);
     return press;
   }
   function page(className, number, ...inside) {
@@ -272,6 +273,9 @@ export function mountExchange(container, view, { order, head = () => [], picture
     });
     return bar;
   }
+  // The page numbers as printed on a spread
+  const pagesText = (index) => (index === 0 ? COPY.exchangeTabs.cover : fill(COPY.exchangePages, { first: pageOf(index), last: pageOf(index) + 1 }));
+  let landed = 0; // the spread last read flat, named under the magazine until a turn lands
   function turner() {
     const bar = node('div', 'mag-turner');
     const back = button('mag-turn is-back', COPY.exchangePrevious, () => goTo(spread - 1));
@@ -279,7 +283,7 @@ export function mountExchange(container, view, { order, head = () => [], picture
     back.disabled = spread === 0;
     on.disabled = spread === SPREADS.length - 1;
     const middle = node('div', 'mag-foot');
-    const count = node('span', 'mag-count', spread === 0 ? COPY.exchangeTabs.cover : fill(COPY.exchangePages, { first: pageOf(spread), last: pageOf(spread) + 1 }));
+    const count = node('span', 'mag-count', pagesText(spread));
     count.setAttribute('aria-live', 'polite');
     middle.append(count, ...head(shown()));
     bar.append(back, middle, on);
@@ -306,7 +310,15 @@ export function mountExchange(container, view, { order, head = () => [], picture
     if (card) sheets.append(orderCard(card));
     const before = open;
     open = sheets;
-    if (turn && before && !still && !globalThis.matchMedia?.(ONE_COLUMN).matches) turnPage(magazine, before, sheets, turn > 0);
+    if (turn && before && !still && !globalThis.matchMedia?.(ONE_COLUMN).matches) {
+      const count = container.querySelector('.mag-count');
+      count.textContent = pagesText(landed);
+      const target = spread;
+      turnPage(magazine, before, sheets, turn > 0, { onLand() {
+        landed = target;
+        count.textContent = pagesText(target);
+      } });
+    } else landed = spread;
   }
 
   // The order card: a large picture, what it is, what it needs and what it costs
