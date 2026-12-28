@@ -578,6 +578,8 @@ export function setupBuild(app, canvas, moduleView, collectionPanel, hooks) {
       refreshPalette();
       return true;
     },
+    // True when a placed module may be picked up
+    canLift: () => active() && !picked,
     // Right-click on a placed module picks it up to move; false when refused
     lift(id) {
       if (!active() || picked) return false;

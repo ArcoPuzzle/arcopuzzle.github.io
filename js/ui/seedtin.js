@@ -178,6 +178,10 @@ export function createSeedTin(hooks) {
   }
 
   return {
+    // The help line at the foot
+    help(text) {
+      help.textContent = text;
+    },
     element,
     render() {
       renderConditions();

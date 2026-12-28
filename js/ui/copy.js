@@ -795,6 +795,18 @@ export const COPY = {
   controlsRedo: 'Redo', // draft
   controlsZoom: 'Zoom', // draft
   controlsReset: 'Reset view', // draft
+  controlsTurn: 'Turn', // draft (Run L1B): shown while a piece is held
+  controlsTurnTitle: 'Turn the piece you hold', // draft
+  controlsLower: 'Lower', // draft
+  controlsLowerTitle: 'Place it one level lower', // draft
+  controlsHigher: 'Higher', // draft
+  controlsHigherTitle: 'Place it one level higher', // draft
+  controlsBend: 'Undo bend', // draft: while a line is drawn
+  controlsBendTitle: 'Take back the last bend', // draft
+  controlsCancel: 'Cancel', // draft
+  controlsCancelTitle: 'Put down what you hold, or drop the line you are drawing', // draft
+  controlsMove: 'Move', // draft: one placed piece is selected
+  controlsMoveTitle: 'Pick up the selected piece to move it', // draft
   controlsResetTitle: 'Reset the view, like double clicking empty space', // draft
   friendsKicker: 'Friends',
   friendsCount: '{count} of {max}',
@@ -938,7 +950,11 @@ export const COPY = {
   gardenHoursMinutes: '{hours} h {minutes} min',
   gardenRefused: { taken: 'That slot is already planted.', unknown: 'That seed is not in the Field Journal yet.', wet: 'That crop grows only in a hydroponic.', soil: 'That crop grows only in soil.', none: '' },
   // draft: Garden mode seed tin and Field Journal book (Run T10 UI)
+  gardenRemove: 'Remove plant', // draft (Run L1B): bubble on a tapped plant
+  gardenRemoveAsk: 'Remove {name}? The plant and its growth are lost.', // draft
+  gardenRemoveYes: 'Remove', // draft
   gardenTinTitle: 'Seed tin',
+  gardenTinHelpTouch: 'Tap a packet, then a slot. Tap a plant to remove it. Tap another plot to tend it.', // draft (Run L1B): with on-screen controls on
   gardenTinHelp: 'Click a packet, then a slot. Right-click clears. Arrows or Tab change plot, Esc leaves.',
   gardenTierFilter: 'Tier',
   gardenConditionFilter: 'Condition',

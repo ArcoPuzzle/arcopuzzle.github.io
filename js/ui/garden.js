@@ -9,6 +9,7 @@ import { plotFacts } from '../core/breeding.js';
 import { bedWith, bedShape, plotConditions, seedsFor } from '../core/gardenbook.js';
 import { createSeedTin } from './seedtin.js';
 import { createFieldBook, PLOT_BOX } from './fieldbook.js';
+import { openPlantBubble, closePlantBubble } from './plantbubble.js';
 import { pickCounts, withArticles } from './plural.js';
 
 // Garden mode: the seed tin on the left, the Field Journal on the right, the farm between; a seed stays held like a brush
@@ -74,7 +75,7 @@ export function cropIcon(id, size = 22) {
   return svg;
 }
 
-// hooks: canvas, rig, moduleView, picker, plants, button, states, farm(), changed(), claim(), likedBy(), select(id), busy(), dim(on, box, restore, reach), drawers [elements], reducedMotion()
+// hooks: canvas, rig, moduleView, picker, plants, button, states, farm(), changed(), claim(), likedBy(), select(id), busy(), dim(on, box, restore, reach), drawers [elements], reducedMotion(), touchControls() true with on-screen controls on
 export function setupGarden(app, hooks) {
   let focus = null;
   let seed = null;
@@ -111,7 +112,7 @@ export function setupGarden(app, hooks) {
     conditions: () => farm().conditions(),
     plot: plotView,
     likedBy: (id) => (hooks.likedBy ? hooks.likedBy(id) : []),
-    pickSlot: (id, index) => slotPressed(modules().find((instance) => instance.id === id), index),
+    pickSlot: (id, index, event) => slotPressed(modules().find((instance) => instance.id === id), index, event),
     clearSlot: (id, index) => clearAt(modules().find((instance) => instance.id === id), index),
     reducedMotion,
   });
@@ -177,12 +178,16 @@ export function setupGarden(app, hooks) {
     for (const drawer of [tin.element, book.element]) drawer.classList.toggle('is-shown', on);
   }
 
+  // The tin's help line fits the way the player plays
+  const helpText = () => (hooks.touchControls && hooks.touchControls() ? COPY.gardenTinHelpTouch : COPY.gardenTinHelp);
+
   function enter(id = null) {
     const list = plotList();
     if (app.mode !== 'arcology' || list.length === 0 || hooks.busy()) return false;
     app.tool = 'garden';
     document.body.classList.add('is-garden');
     showDrawers(true);
+    tin.help(helpText());
     renderTin(true);
     setFocus(list.some((instance) => instance.id === id) ? id : list[0].id);
     hooks.button.setAttribute('aria-pressed', 'true');
@@ -191,6 +196,7 @@ export function setupGarden(app, hooks) {
 
   function leave() {
     if (!active()) return;
+    closePlantBubble();
     app.tool = null;
     document.body.classList.remove('is-garden');
     showDrawers(false);
@@ -239,6 +245,13 @@ export function setupGarden(app, hooks) {
     if (plot && index >= 0 && farm().clear(plot, index)) hooks.changed();
   }
 
+  // On-screen controls: a tap, never a mouse click, offers to remove the plant
+  function offerRemove(plot, index, event) {
+    const slot = farm().slotAt(plot.pid, index);
+    if (!slot || !event || event.pointerType === 'mouse' || !hooks.touchControls || !hooks.touchControls()) return;
+    openPlantBubble({ x: event.clientX, y: event.clientY }, slot.q === 1 ? COPY.gardenUnknown : cropName(slot.c), () => clearAt(plot, index));
+  }
+
   // A grown "?" is recorded; the new crop gets its moment
   function claimAt(plot, index) {
     const slot = farm().slotAt(plot.pid, index);
@@ -250,12 +263,14 @@ export function setupGarden(app, hooks) {
   const grownSeedling = (plot, slot) => slot && slot.q === 1 && growthOf(slot, farm().now(), farm().gardenOf(plot).pa) >= 1;
 
   // A slot pressed in the book: record a grown "?", pick up what grows there, or plant the held seed
-  function slotPressed(plot, index) {
+  function slotPressed(plot, index, event) {
     if (!active() || !plot) return;
     const slot = farm().slotAt(plot.pid, index);
     if (grownSeedling(plot, slot)) claimAt(plot, index);
-    else if (slot && slot.q !== 1) hold(slot.c);
-    else if (!slot) plantInto(plot, index);
+    else if (slot) {
+      if (slot.q !== 1) hold(slot.c);
+      offerRemove(plot, index, event);
+    } else plantInto(plot, index);
   }
 
   // A click while tending: another bed takes focus; on this bed a slot plants or records
@@ -276,6 +291,7 @@ export function setupGarden(app, hooks) {
     const slot = farm().slotAt(hit.plot.pid, hit.index);
     if (grownSeedling(hit.plot, slot)) claimAt(hit.plot, hit.index);
     else if (!slot) plantInto(hit.plot, hit.index);
+    else offerRemove(hit.plot, hit.index, event);
     return true;
   }
 

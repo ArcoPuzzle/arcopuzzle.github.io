@@ -132,7 +132,7 @@ test('moving a plot keeps its plants and their progress', () => {
 });
 
 // Garden mode on a fake page: hooks record what the app would do
-function gardenRig() {
+function gardenRig(more = {}) {
   installFakeDom();
   const { first, second, modules } = twoPlots();
   const farm = createFarm();
@@ -157,6 +157,7 @@ function gardenRig() {
     select: (id) => calls.selected.push(id),
     busy: () => false,
     dim: () => {},
+    ...more,
   });
   const aim = (instance, index) => {
     const slot = slotLayout(instance)[index];
@@ -213,6 +214,35 @@ test('Garden mode: only plots answer, arrows step plots, the held seed stays, sl
   key('Escape');
   assert.equal(app.tool, null);
   assert.equal(calls.homes, 1);
+});
+
+test('on-screen controls: a tapped plant offers Remove plant and asks first; a mouse click and the controls off change nothing (Run L1B)', async () => {
+  globalThis.Element = FakeElement;
+  let on = false;
+  const { garden, farm, first, aim } = gardenRig({ touchControls: () => on });
+  garden.enter(first.id);
+  farm.plant(first, 1, 'wheat');
+  const tap = (pointerType) => garden.click(first.id, { ...aim(first, 1), pointerType, clientX: 200, clientY: 150 });
+  const bubble = () => document.body.querySelector('.plant-bubble');
+  tap('touch');
+  assert.equal(bubble(), null, 'controls off');
+  on = true;
+  tap('mouse');
+  assert.equal(bubble(), null, 'a mouse');
+  tap('touch');
+  assert.ok(bubble().textContent.includes('Remove plant'));
+  bubble().querySelector('button').click();
+  assert.equal(bubble(), null);
+  const answers = () => document.body.querySelector('.popover').querySelectorAll('button');
+  assert.equal(farm.slotAt(first.pid, 1).c, 'wheat', 'asks first');
+  answers()[1].click();
+  await new Promise((done) => setTimeout(done, 0));
+  assert.equal(farm.slotAt(first.pid, 1).c, 'wheat', 'Cancel keeps it');
+  tap('touch');
+  bubble().querySelector('button').click();
+  answers()[0].click();
+  await new Promise((done) => setTimeout(done, 0));
+  assert.equal(farm.slotAt(first.pid, 1), null);
 });
 
 test('seed tin filters by tier and name and lists every known crop', () => {

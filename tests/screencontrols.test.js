@@ -46,3 +46,30 @@ test('with the on-screen controls on, the wire bar is lifted above them by their
   const css = readFileSync(new URL('../css/arco.css', import.meta.url), 'utf8');
   assert.ok(css.includes('body.has-screen-controls .wire-bar { bottom: calc((var(--gap) + var(--screen-controls-height, 38px)) / var(--ui) + var(--gap)); }'));
 });
+
+test('the bar offers Turn, Cancel, Undo bend and Move only while they apply, through the usual keys (Run L1B)', async () => {
+  const { installFakeDom } = await import('./fakedom.js');
+  installFakeDom();
+  let frame = null;
+  globalThis.requestAnimationFrame = (run) => { frame = run; return 1; };
+  globalThis.KeyboardEvent = class { constructor(type, init) { Object.assign(this, { type }, init); } };
+  const keys = [];
+  window.dispatchEvent = (event) => keys.push(event.key);
+  let held = null;
+  let moved = 0;
+  const { setupScreenControls } = await import('../js/ui/screencontrols.js');
+  const { element } = setupScreenControls({ mode: 'puzzle', modeListeners: [] }, { zoom: () => 1 }, { on: () => true, onChange() {} }, { held: () => held, move: () => { moved++; } });
+  const shown = () => element.querySelectorAll('.is-held').filter((button) => !button.hidden);
+  const now = (state) => { held = state; frame(); return shown().map((button) => button.textContent); };
+  assert.deepEqual(now(null), []);
+  assert.deepEqual(now('piece'), ['Turn', 'Lower', 'Higher', 'Cancel']);
+  for (const button of shown()) button.click();
+  assert.deepEqual(keys, ['r', 'q', 'e', 'Escape']);
+  assert.deepEqual(now('line'), ['Undo bend', 'Cancel']);
+  shown()[0].click();
+  assert.equal(keys.at(-1), 'Backspace');
+  assert.deepEqual(now('resident'), ['Cancel']);
+  assert.deepEqual(now('selected'), ['Move']);
+  shown()[0].click();
+  assert.equal(moved, 1);
+});

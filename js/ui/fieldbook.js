@@ -108,7 +108,7 @@ export function createFieldBook(hooks) {
       const title = svgNode('title');
       title.textContent = state.title || COPY.gardenEmptySlot;
       group.append(title);
-      group.addEventListener('click', () => hooks.pickSlot(slot.module, slot.index));
+      group.addEventListener('click', (event) => hooks.pickSlot(slot.module, slot.index, event));
       group.addEventListener('contextmenu', (event) => {
         event.preventDefault();
         hooks.clearSlot(slot.module, slot.index);

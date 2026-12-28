@@ -1,4 +1,4 @@
-// On-screen controls: Undo, Redo, a zoom slider and Reset view, for players without a wheel or shortcuts
+// On-screen controls: Undo, Redo, a zoom slider, Reset view, and buttons for what is held, for players without a wheel or shortcuts
 import { CAMERA_ZOOM_MIN, CAMERA_ZOOM_MAX } from '../config.js';
 import { COPY } from './copy.js';
 import { readSetting, writeSetting } from './legend.js';
@@ -49,8 +49,14 @@ const button = (label, title) => {
 // Undo and Redo go through the same path as Ctrl+Z and Ctrl+Y
 const press = (key, shiftKey = false) => window.dispatchEvent(new KeyboardEvent('keydown', { key, code: `Key${key.toUpperCase()}`, ctrlKey: true, shiftKey, bubbles: true, cancelable: true }));
 
+// A shortcut key without Ctrl, for the buttons that stand in for one
+const tapKey = (key) => window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+// Buttons by what the player is doing: a held piece, a carried resident, a line being drawn, one selected piece
+export const HELD_BUTTONS = { piece: ['turn', 'lower', 'higher', 'cancel'], resident: ['cancel'], line: ['bend', 'cancel'], selected: ['move'] };
+
+// hands: held() names one of HELD_BUTTONS or null; move() picks up the selected piece
 // The bar at the bottom centre; hidden in the tutorial and on other screens
-export function setupScreenControls(app, rig, setting) {
+export function setupScreenControls(app, rig, setting, hands = null) {
   const bar = document.createElement('div');
   bar.className = 'screen-controls';
   bar.setAttribute('role', 'toolbar');
@@ -66,7 +72,30 @@ export function setupScreenControls(app, rig, setting) {
   zoom.title = COPY.controlsZoom;
   const reset = button(COPY.controlsReset, COPY.controlsResetTitle);
   reset.classList.add('is-word');
-  bar.append(undo, redo, zoom, reset);
+  const word = (label, title, act) => {
+    const element = button(label, title);
+    element.classList.add('is-word', 'is-held');
+    element.addEventListener('click', act);
+    element.hidden = true;
+    return element;
+  };
+  const held = {
+    turn: word(COPY.controlsTurn, COPY.controlsTurnTitle, () => tapKey('r')),
+    lower: word(COPY.controlsLower, COPY.controlsLowerTitle, () => tapKey('q')),
+    higher: word(COPY.controlsHigher, COPY.controlsHigherTitle, () => tapKey('e')),
+    bend: word(COPY.controlsBend, COPY.controlsBendTitle, () => tapKey('Backspace')),
+    cancel: word(COPY.controlsCancel, COPY.controlsCancelTitle, () => tapKey('Escape')),
+    move: word(COPY.controlsMove, COPY.controlsMoveTitle, () => hands.move()),
+  };
+  bar.append(undo, redo, zoom, reset, ...Object.values(held));
+  let holding = null;
+  function showHeld() {
+    const now = (hands && hands.held()) || null;
+    if (now === holding) return;
+    holding = now;
+    for (const [id, element] of Object.entries(held)) element.hidden = !(HELD_BUTTONS[now] || []).includes(id);
+    measure();
+  }
   bar.hidden = true;
   document.body.append(bar);
   undo.addEventListener('click', () => press('z'));
@@ -85,15 +114,19 @@ export function setupScreenControls(app, rig, setting) {
   function follow() {
     frame = 0;
     if (bar.hidden) return;
+    showHeld();
     if (!sliding) zoom.value = String(zoomToSlider(rig.zoom()));
     frame = requestAnimationFrame(follow);
+  }
+  // Bars docked at the bottom sit just above this one
+  function measure() {
+    if (!bar.hidden && bar.offsetHeight > 0) document.body.style.setProperty('--screen-controls-height', `${bar.offsetHeight}px`);
   }
   function refresh() {
     const shown = setting.on() && SHOWN_MODES.includes(app.mode) && !document.body.classList.contains('tutorial-on') && !document.body.classList.contains('has-title');
     bar.hidden = !shown;
     document.body.classList.toggle('has-screen-controls', shown);
-    // Bars docked at the bottom sit just above this one
-    if (shown && bar.offsetHeight > 0) document.body.style.setProperty('--screen-controls-height', `${bar.offsetHeight}px`);
+    measure();
     if (shown && !frame) follow();
   }
   setting.onChange(refresh);

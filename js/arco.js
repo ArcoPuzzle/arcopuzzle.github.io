@@ -1383,7 +1383,15 @@ api.onChange((user) => {
   useOldFloorWords(floorRuleFor(null) !== FLOOR_RULES.covered);
 });
 const controlsSetting = createControlsSetting(api);
-setupScreenControls(app, rig, controlsSetting);
+setupScreenControls(app, rig, controlsSetting, {
+  held() {
+    if (lineTool.drawing()) return 'line';
+    if (residentPanel.placing() !== null) return 'resident';
+    if (builder.holding()) return 'piece';
+    return builder.canLift() && app.tool !== 'garden' && app.selection.length === 1 && !builder.isLocked(app.selection[0]) ? 'selected' : null;
+  },
+  move: () => builder.lift(app.selection[0]),
+});
 // Animation replays: fake data only, so the reward and ownership endpoints are cut off here
 const debugRoute = location.hash === DEBUG_HASH;
 if (debugRoute) for (const name of DEBUG_OFFLINE) api[name] = async () => ({ ok: false, error: 'offline' });
@@ -1567,6 +1575,7 @@ garden = setupGarden(app, {
   claim: (instance, index) => arcology.claim && arcology.claim(instance, index),
   likedBy: (crop) => arcology.likedBy(crop),
   select: (id) => select(id, false),
+  touchControls: () => controlsSetting.on(),
   busy: () => builder.holding() || builder.carrying() || residentPanel.placing() !== null || lineTool.drawing(),
   // Normal drawers slide off while tending
   drawers: ['#leftColumn', '#rightColumn', '.legend', '#leftTab', '#rightTab'].map(query).filter(Boolean),
