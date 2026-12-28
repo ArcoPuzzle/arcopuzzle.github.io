@@ -2,6 +2,12 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.4.71 (Dec 28, 2026)
+
+- Arco has a new address: https://arcopuzzle.github.io/. Old links lead there. You need to sign in once more; accounts and everything saved to them are safe.
+- The Frost Line opens by itself on Dec 29 at midnight Eastern. A page left open follows along.
+- Feedback opens a short form in a new tab, with your player id and the game version already filled in.
+
 ## 0.4.70 (Dec 28, 2026)
 
 - The events shelf is seen from a little further back, and a file you let go of settles without touching the one beside it.
