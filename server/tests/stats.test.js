@@ -1,5 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { FESTIVE_RESIDENTS } from '../../js/config.js';
+import { eventOf } from '../../js/core/events.js';
+import { avatarFigure } from '../../js/core/avatar.js';
+import { makeResidentFigure } from '../../js/core/figure.js';
 import { readFileSync } from 'node:fs';
 import worker from '../src/index.js';
 import { createD1, applyMigration, MIGRATION_FILES } from './d1shim.js';
@@ -194,6 +198,22 @@ test('avatar: an owned Exotic brings its Exotic and event from the row; a strang
   assert.deepEqual(await shown(), { looks: 1234, name: 'Ada Vance' }, 'only an Exotic carries an Exotic design');
   await set({ looks: 1234, name: 'Ada Vance', owned: add(other.user.id, 'exotic', { exotic: 'mentor', event: 'winter' }) });
   assert.deepEqual(await shown(), { looks: 1234, name: 'Ada Vance' }, 'a stranger\'s row');
+});
+
+test('avatar: every festive kind keeps its whole look, outfit and event from the owned row (Run L1B)', async () => {
+  const env = makeEnv();
+  const player = await signUp(env, 'festive_owner');
+  for (const [kind, { rarities }] of Object.entries(FESTIVE_RESIDENTS)) for (const rarity of rarities) {
+    const record = { v: 1, id: 'r1', name: 'Ada Vance', looks: 4321, festive: kind, event: 'frostline' };
+    const { id } = env.DB.db.prepare("INSERT INTO owned_residents (user_id, data, seed, rarity, source, temperament, status, acquired, origin) VALUES (?, ?, 1, ?, 'daily', 'threshold', 'collection', 1, ?) RETURNING id").get(player.user.id, JSON.stringify(record), rarity, `festive:${kind}:${rarity}`);
+    await call(env, 'POST', '/account/avatar', { token: player.token, body: { avatar: { looks: 4321, name: 'Ada Vance', owned: id } } });
+    const { avatar } = (await call(env, 'GET', `/profile?id=${player.user.playerId.replace('#', '')}`)).body;
+    assert.equal(avatar.festive, kind, kind);
+    assert.equal(eventOf(avatar), 'frostline', kind);
+    assert.deepEqual(avatarFigure(avatar).figure.parts, makeResidentFigure({ ...record, rarity }).parts, `${kind} ${rarity}: drawn as on its card`);
+  }
+  await call(env, 'POST', '/account/avatar', { token: player.token, body: { avatar: { looks: 4321, name: 'Ada Vance', festive: 'santa' } } });
+  assert.deepEqual((await call(env, 'GET', `/profile?id=${player.user.playerId.replace('#', '')}`)).body.avatar, { looks: 4321, name: 'Ada Vance' }, 'never from the request');
 });
 
 test('midnight: yesterday\'s Daily is still ranked within the grace, then refused; a late result keeps the streak in order', async () => {

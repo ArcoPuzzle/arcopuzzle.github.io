@@ -29,6 +29,8 @@ export function amenityTypeOf(instance, familyAmenity) {
 }
 // Heat radius in cells: festive heat sources, then the generator room and bathhouse
 export const warmthOf = (instance) => (festiveModule(instance.fv) ? festiveModule(instance.fv).warmth || 0 : WARMTH_SOURCES[instance.family] || 0);
+// A resident's festive kind, or null
+export const festiveKindOf = (record) => (isFestiveResident(record) ? record.festive : null);
 export const isFestiveResident = (record) => !!record && Object.hasOwn(FESTIVE_RESIDENTS, record.festive);
 
 // The variant a festive module is built from

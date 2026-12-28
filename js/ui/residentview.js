@@ -6,6 +6,7 @@ import { COMMUNITY_NEIGHBOURS, unitsText } from '../core/residents.js';
 import { happiness } from '../core/roster.js';
 import { FAMILIES } from '../core/catalog.js';
 import { frameFor } from '../core/frames.js';
+import { eventOf } from '../core/events.js';
 import { rarityOf } from '../core/rarity.js';
 import { perkName, perkLine, perkDownside, perkValue, floorWords } from './perktext.js';
 import { PREFERENCE_PERK } from '../core/perkeffects.js';
@@ -18,6 +19,10 @@ export function applyFrame(image, resident) {
   const frame = frameFor(resident);
   Object.assign(image.dataset, { frame: frame.id, ornament: frame.ornament, motif: frame.itemMotif, mark: frame.eventMark });
   image.style.setProperty('--frame-colour', frame.colour);
+  // An event resident's picture keeps its event card background
+  const event = eventOf(resident);
+  if (event) image.dataset.event = event;
+  else delete image.dataset.event;
 }
 
 const SVG_NS = 'http://www.w3.org/2000/svg';

@@ -231,7 +231,7 @@ export function setupProfilePage(api, { page, close }) {
       const entries = result.ok ? result.data.residents || [] : [];
       for (const entry of entries) {
         const avatar = { looks: entry.record.looks, name: entry.record.name, owned: entry.id };
-        grid.append(option(avatar, entry.record.name, `owned-${entry.id}`, { ...avatar, rarity: entry.rarity, exotic: entry.record.exotic, event: entry.record.event }));
+        grid.append(option(avatar, entry.record.name, `owned-${entry.id}`, { ...avatar, rarity: entry.rarity, exotic: entry.record.exotic, event: entry.record.event, festive: entry.record.festive }));
       }
       none.hidden = entries.length > 0;
       filter();

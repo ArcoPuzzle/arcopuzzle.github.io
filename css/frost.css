@@ -618,6 +618,8 @@ button.cat-item:hover { background: #eef6fb; }
 .card[data-event] { background: var(--event-scene) top center / 100% auto no-repeat, var(--field-bg); }
 .frost-frame .frost-photo[data-event] { background: var(--event-scene) 50% 100% / cover no-repeat; }
 .card[data-event] > img, .frost-photo[data-event] > img, [data-event] > .event-mark { grid-area: 1 / 1; }
+/* A profile picture stands before its event's scene too */
+img[data-event] { background: var(--event-scene) 50% 100% / cover no-repeat; }
 /* The event's stamp and name, over the foot of the picture while it is pointed at */
 .event-mark { z-index: 1; align-self: end; justify-self: center; display: flex; align-items: center; gap: 4px; max-width: 100%; padding: 2px 5px; border: 1px solid var(--event-ink); background: rgba(255, 255, 255, 0.94); color: var(--event-ink); font: 600 12px/1.15 var(--font-ui); text-align: left; opacity: 0; transition: opacity 140ms ease; pointer-events: none; }
 .event-stamp { flex: none; display: grid; place-items: center; }
