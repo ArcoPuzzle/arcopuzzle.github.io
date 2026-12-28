@@ -6,10 +6,11 @@ import { flakeMarks } from '../core/ladder.js';
 import { cropIcon, cropName } from './garden.js';
 import { badgeSvg, freezeCap, pinLight } from './badgeart.js';
 import { clipboardRows } from './ladderplay.js';
-import { mountExchange, mountGifts } from './frostforms.js';
+import { mountGifts } from './frostforms.js';
+import { mountExchange, coverArt } from './catalogue.js';
 import { node, pressButton, fill } from './svgkit.js';
 import { snowflakeIcon } from './snowflake.js';
-import { bowArt, clipArt, deskTitleArt, exchangeCoverArt, flakeRow, photoEnvelopeArt, tinLidArt, tornHalf, weatherGlyph } from './deskart.js';
+import { bowArt, clipArt, deskTitleArt, flakeRow, photoEnvelopeArt, tinLidArt, tornHalf, weatherGlyph } from './deskart.js';
 
 // The Frost Line desk (Run FL2): six things under a lamp, wrapped until first opened
 const TEAR_MS = 620; // paper tearing off a present
@@ -174,7 +175,7 @@ export function createDesk({ load = async () => null, ladder = null, exchange = 
   const wait = (ms) => (reducedMotion() ? 0 : ms);
 
   // A thing brought to the centre of the desk; Escape, its Close or the desk behind puts it back
-  function openView(name, title, content, { from = null, onKey = null } = {}) {
+  function openView(name, title, content, { from = null, onKey = null, onBack = null } = {}) {
     closeView();
     const layer = node('div', 'desk-view');
     layer.setAttribute('role', 'dialog');
@@ -188,7 +189,7 @@ export function createDesk({ load = async () => null, ladder = null, exchange = 
       if (event.target === layer) closeView();
     });
     desk.append(layer);
-    opened = { layer, from, onKey };
+    opened = { layer, from, onKey, onBack };
     close.focus();
   }
   function closeView() {
@@ -349,10 +350,12 @@ export function createDesk({ load = async () => null, ladder = null, exchange = 
       if (!magazine) magazine = mountExchange(catalogue, exchange ? shop : { error: 'failed' }, {
         still: reducedMotion(),
         order: (line) => exchange.order(line),
-        picture: (line) => (pictures && line.fv ? pictures.module(line.fv, true) : null),
+        picture: (line, large) => (pictures && line.fv ? pictures.module(line.fv, large) : null),
+        portrait: (kind) => (pictures ? pictures.resident(kind) : null),
+        owned: (line) => found.owned[`module:${line.fv}`] || 0,
         head: (current) => orderLines(current, first),
       });
-      openView('exchange', COPY.frostExchangeTitle, catalogue, { from, onKey: (event) => {
+      openView('exchange', COPY.frostExchangeTitle, catalogue, { from, onBack: () => magazine.closeCard(), onKey: (event) => {
         if (event.key === 'ArrowRight') magazine.step(1);
         if (event.key === 'ArrowLeft') magazine.step(-1);
       } });
@@ -373,7 +376,7 @@ export function createDesk({ load = async () => null, ladder = null, exchange = 
       item('ladder', COPY.frostLadderTitle, [paper, clip]),
       item('badge', COPY.frostBadgeTitle, badgeThing(badge ? claimed : { ready: false })),
       item('gifts', COPY.frostTagsTitle, [envelope]),
-      item('exchange', COPY.frostExchangeTitle, [opener('magazine', COPY.exchangeOpen, exchangeCoverArt(), showExchange)]),
+      item('exchange', COPY.frostExchangeTitle, [opener('magazine', COPY.exchangeOpen, coverArt(), showExchange)]),
       item('contact', COPY.frostContactTitle, [opener('photos', COPY.contactOpen, photoEnvelopeArt(), (from) => openView('contact', COPY.frostContactTitle, contactSheet(found, pictures), { from }))]),
       item('tin', COPY.frostSeedTitle, [opener('tin', COPY.tinOpen, tinLidArt(), (from) => openView('tin', COPY.frostSeedTitle, openTin(found), { from }))]),
     );
@@ -426,6 +429,7 @@ export function createDesk({ load = async () => null, ladder = null, exchange = 
         endOpening();
         return true;
       }
+      if (opened && opened.onBack && opened.onBack()) return true;
       return closeView();
     },
     // Any other key goes to the thing open at the centre

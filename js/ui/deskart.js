@@ -123,31 +123,6 @@ export function houseCutout() {
   ]);
 }
 
-// The Exchange magazine, closed: a Snow machine at work under the masthead
-export function exchangeCoverArt() {
-  const svg = picture('exchange-cover', 250, 176);
-  const [sky, defs] = [uniqueId('exchange-sky'), svgNode('defs')];
-  defs.append(gradient(sky, [[0, '#10294a'], [0.55, '#2c628f'], [1, '#8fc0de']]));
-  svg.append(defs);
-  const flakes = [[40, 78, 5], [66, 60, 3.5], [206, 66, 6], [224, 96, 4], [150, 56, 4], [28, 108, 4], [186, 92, 3.5], [94, 82, 3]];
-  return draw(svg, [
-    ['path', { d: 'M4 8L246 4L249 172L8 175Z', fill: '#d9d4c6', transform: 'translate(2 1)' }],
-    ['path', { d: 'M3 4H245V170H3Z', fill: `url(#${sky})`, stroke: '#0c1d33', 'stroke-width': 1.2 }],
-    ['text', { x: 124, y: 38, class: 'exchange-masthead', 'text-anchor': 'middle' }, COPY.frostExchangeTitle.toUpperCase()],
-    ['text', { x: 124, y: 50, class: 'exchange-strap', 'text-anchor': 'middle' }, COPY.exchangeCover.toUpperCase()],
-    ['path', { d: 'M3 146Q60 128 120 142T245 136V170H3Z', fill: '#f1f8fc' }],
-    ['path', { d: 'M88 140V104H160V140Z', fill: '#c9ccd0', stroke: '#0c1d33', 'stroke-width': 1.6 }],
-    ['path', { d: 'M94 110H122V134H94ZM128 112h26M128 118h26M128 124h26M128 130h26', fill: '#8fa3b2', stroke: '#0c1d33', 'stroke-width': 1.2 }],
-    ['circle', { cx: 108, cy: 122, r: 8.5, fill: '#e9f3f9', stroke: '#0c1d33', 'stroke-width': 1.2 }],
-    ['path', { d: snowflakePath(108, 122, 6.5), fill: 'none', stroke: '#2f6fa8', 'stroke-width': 1.2, 'stroke-linecap': 'round' }],
-    ['path', { d: 'M116 104V92L106 78H142L132 92V104Z', fill: '#d0453a', stroke: '#0c1d33', 'stroke-width': 1.6, 'stroke-linejoin': 'round' }],
-    ['path', { d: 'M104 78Q124 58 144 78Z', fill: '#ffffff', stroke: '#0c1d33', 'stroke-width': 1.2 }],
-    ...flakes.map(([x, y, r]) => ['path', { d: snowflakePath(x, y, r), fill: 'none', stroke: '#eaf6fd', 'stroke-width': 1, 'stroke-linecap': 'round' }]),
-    ['path', { d: 'M3 4H12V170H3Z', fill: '#000000', opacity: 0.22 }],
-    ['path', { d: 'M30 4L96 4L20 170H3V110Z', fill: '#ffffff', opacity: 0.07 }],
-  ]);
-}
-
 // Photo envelope with prints sliding out
 export function photoEnvelopeArt() {
   const svg = picture('envelope-photos', 250, 170);
