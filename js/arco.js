@@ -363,6 +363,8 @@ const occupantsOf = (id) => residents.list().filter((record) => record.home === 
 // Residents a piece makes hate a line, by name
 const hatedBy = (id) => residents.list().filter((record) => record.home !== null && effectHates(residents.evaluation(record.id)).some((group) => group.triggered && group.modules.includes(id))).map((record) => record.name);
 // A selected special module's level and needs from the last score, or its needs alone (Run E3)
+// Festive pieces on the plinth, by variant
+const standingFestive = () => [...new Set((app.structure ? app.structure.modules : []).map((instance) => instance.fv).filter(Boolean))].sort();
 const specialStateOf = (variant) => (isSpecial(variant.fv) ? (app.specials || []).find((special) => special.id === variant.id) || { fv: variant.fv } : null);
 function showInspector() {
   const selected = selectedModule();
@@ -584,8 +586,15 @@ const builder = setupBuild(app, canvas, modules, collectionPanel, {
   moved: (id, instance) => residents.follow(id, instance),
   rewire: () => rewire(),
   allow: (action) => !app.tutorial || app.tutorial.allow(action),
-  // A special module's card: the placed one's level and needs, else its needs alone (Run E3)
-  specialOf: (entry) => ({ special: (app.specials || []).find((special) => special.fv === entry.variant.fv) || { fv: entry.variant.fv }, hover: (focus) => showFocus(focus) }),
+  // A festive piece's card: whether one stands, and a placed special's needs (Run E3)
+  specialOf: (entry) => ({ special: (app.specials || []).find((special) => special.fv === entry.variant.fv) || { fv: entry.variant.fv }, placed: standingFestive().includes(entry.variant.fv), hover: (focus) => showFocus(focus) }),
+});
+let festiveShown = '';
+app.structureListeners.push(() => {
+  const now = standingFestive().join();
+  if (now === festiveShown) return;
+  festiveShown = now;
+  builder.refreshCards();
 });
 setupSlideovers(app);
 const growTool = setupGrowTool(app, canvas, { pointAt: (event, back) => picker.pointAt(event, back), zone: createZone(view), builder });

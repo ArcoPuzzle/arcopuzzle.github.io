@@ -1,8 +1,9 @@
 import { FROST_SPECIALS, SPECIAL_NEAR_CELLS, SPECIAL_KIND_CELLS, SPECIAL_CROWD, SPECIAL_BONUS, EVENT_WARM_CELLS, WINTER_CROSS_CELLS, FESTIVE_RESIDENTS } from '../config.js';
 import { COPY } from './copy.js';
 import { pickCounts, withArticles } from './plural.js';
+import { traitIcon } from './residentview.js';
 
-// Frost Line special modules (Run E3): level and each need on the tray card and in the inspector, with a hover that lights what meets or misses it
+// Frost Line special modules (Run E3): level and each need in the inspector, and in short on the tray card, with a hover that lights what meets or misses it
 
 function node(tag, className, text) {
   const element = document.createElement(tag);
@@ -41,27 +42,54 @@ export function needFocus(need, specialId) {
   return { modules, residents: [...(need.residents || [])], level: null, rings: [], lines: [], shapes: [], tone: need.met ? 'want' : 'hate' };
 }
 
+// Hovering or focusing a need lights what meets or misses it
+function hoverNeed(line, need, specialId, hover) {
+  if (!hover) return;
+  line.tabIndex = 0;
+  const on = () => hover(needFocus(need, specialId));
+  const off = () => hover(null);
+  line.addEventListener('pointerenter', on);
+  line.addEventListener('focus', on);
+  line.addEventListener('pointerleave', off);
+  line.addEventListener('blur', off);
+}
+
 // One need line: words and a Met or Missing chip; needs of a piece not placed show the words alone
 function needLine(need, specialId, hover) {
   const line = node('li', `special-need${need.met === undefined ? '' : need.met ? ' is-met' : ' is-missing'}`);
   line.append(node('span', 'special-need-text', needText(need)));
   if (need.met !== undefined) line.append(node('span', `chip ${need.met ? 'chip-full' : 'chip-dry'}`, need.met ? COPY.specialMet : COPY.specialMissing));
-  if (hover && need.met !== undefined) {
-    line.tabIndex = 0;
-    const on = () => hover(needFocus(need, specialId));
-    const off = () => hover(null);
-    line.addEventListener('pointerenter', on);
-    line.addEventListener('focus', on);
-    line.addEventListener('pointerleave', off);
-    line.addEventListener('blur', off);
-  }
+  if (need.met !== undefined) hoverNeed(line, need, specialId, hover);
   return line;
 }
 
-// The level and both need lists; special: a judged special, or {fv} for one not placed; compact for the tray card
-export function specialBlock(special, { hover = null, compact = false } = {}) {
+// One need in a word or two, for the tray card
+export function needShort(need) {
+  const kind = need.kind ? COPY.festiveKindRunning[need.kind] || need.kind : '';
+  const named = need.kind && COPY.festiveKindNamed.includes(need.kind) ? COPY.specialNeedsShort.named : '';
+  const text = fill(named || COPY.specialNeedsShort[need.id] || need.id, { floor: need.floor, piece: need.fv ? COPY.festiveModuleNames[need.fv] || need.fv : '', count: SPECIAL_CROWD.count, kind, crop: need.crop && COPY.crops[need.crop] ? COPY.crops[need.crop].name : need.crop || '' });
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+// A festive piece's one line on its tray card: not placed, placed, or a special's needs met and missing
+export function trayNeeds(special, { placed = false, hover = null } = {}) {
+  if (special.level === undefined) return node('span', 'card-placing', placed ? COPY.specialLevels.placed : COPY.specialNotPlaced);
+  const list = node('ul', 'card-needs trait-list');
+  for (const need of [...special.running, ...special.full]) {
+    const words = `${needText(need)}: ${need.met ? COPY.specialMet : COPY.specialMissing}`;
+    const line = node('li', `trait-line${need.met ? ' is-met' : ' is-missing'}`);
+    line.title = words;
+    line.append(traitIcon('want', need.met, words), node('span', 'trait-label', needShort(need)));
+    hoverNeed(line, need, special.id, hover);
+    list.append(line);
+  }
+  return list;
+}
+
+// The level and both need lists; special: a judged special, or {fv} for one not placed
+export function specialBlock(special, { hover = null } = {}) {
   const rule = FROST_SPECIALS[special.fv];
-  const box = node('div', `special-block${compact ? ' is-compact' : ''}`);
+  const box = node('div', 'special-block');
   const placed = special.level !== undefined;
   const head = node('p', 'special-level');
   const level = node('span', `special-chip${placed ? ` is-${special.level}` : ''}`, placed ? COPY.specialLevels[special.level] : COPY.specialNotPlaced);
@@ -74,6 +102,6 @@ export function specialBlock(special, { hover = null, compact = false } = {}) {
     for (const need of list) lines.append(needLine(need, special.id, hover));
     box.append(lines);
   }
-  if (!compact) for (const step of ['running', 'full']) box.append(node('p', `special-bonus${placed && special.level === step ? ' is-now' : ''}`, bonusText(special.fv, step)));
+  for (const step of ['running', 'full']) box.append(node('p', `special-bonus${placed && special.level === step ? ' is-now' : ''}`, bonusText(special.fv, step)));
   return box;
 }

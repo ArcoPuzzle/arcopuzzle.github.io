@@ -2,8 +2,8 @@ import { FAMILIES } from '../core/catalog.js';
 import { footprintSize } from '../core/grid.js';
 import { COPY } from './copy.js';
 import { pickCounts } from './plural.js';
-import { isSpecial, warmthOf } from '../core/festive.js';
-import { specialBlock } from './specialview.js';
+import { warmthOf } from '../core/festive.js';
+import { trayNeeds } from './specialview.js';
 import { withTip } from './tagtips.js';
 import { floorOf, topFloorOf } from '../core/residents.js';
 import { confirmAt } from './confirm.js';
@@ -84,7 +84,7 @@ function brickAmount(className, count, signed = false, withWord = false) {
 }
 
 // cost and output: whole Bricks, output only for placed amenities
-export function moduleCardBody(card, { rarity = null, thumb = '', name, facts = null, cost = null, output = 0, costWords = false }) {
+export function moduleCardBody(card, { rarity = null, thumb = '', name, facts = null, size = '', cost = null, output = 0, costWords = false }) {
   card.classList.add('module-card');
   if (rarity) {
     const tag = node('span', 'rarity-tag', COPY.rarityNames[rarity] || rarity);
@@ -99,7 +99,7 @@ export function moduleCardBody(card, { rarity = null, thumb = '', name, facts = 
   title.title = name;
   if (name.length > CARD_NAME_LONG) title.dataset.long = name.length > CARD_NAME_LONGER ? '2' : '1';
   card.append(image, title);
-  card.append((facts && factsRow(facts)) || node('span', 'card-facts'));
+  card.append((facts && factsRow(facts)) || node('span', 'card-facts', size || undefined));
   const foot = node('span', 'card-foot');
   foot.append(brickAmount('card-cost', cost, false, costWords), brickAmount('card-output', output, true));
   card.append(foot);
@@ -109,7 +109,7 @@ function cardShell(entry) {
   if (entry.module) {
     const card = node('li', 'card');
     card.dataset.rarity = entry.rarity || 'common';
-    moduleCardBody(card, { rarity: entry.rarity || null, thumb: entry.thumb, name: pieceName(entry.variant), facts: entry.facts, cost: entry.cost, output: entry.output, costWords: true });
+    moduleCardBody(card, { rarity: entry.rarity || null, thumb: entry.thumb, name: pieceName(entry.variant), facts: entry.variant.fv ? null : entry.facts, size: entry.variant.fv ? footprintText(entry.variant) : '', cost: entry.cost, output: entry.output, costWords: true });
     return { card, family: FAMILIES[entry.variant.family] };
   }
   const family = FAMILIES[entry.variant.family];
@@ -135,19 +135,20 @@ function pressable(card, onPress) {
 
 // Build drawer cards: entries carry count (Infinity in the sandbox)
 // Arcology entries may carry countLabel (Bricks in place of a count), note, and refused (why it cannot go now)
-// special(entry): a Frost Line special's judged state and hover for its card, or null (Run E3)
+// special(entry): a festive piece's judged state, whether one stands, and hover for its card (Run E3)
 export function renderBuildCards(list, entries, { onPick, onDrag, onRefuse = null, pressedKey = '', special = null }) {
   list.replaceChildren();
   for (const entry of entries) {
     const { card, family } = cardShell(entry);
+    const own = special && entry.variant.fv ? special(entry) : null;
     const count = entry.count === undefined ? Infinity : entry.count;
     if (entry.key) card.dataset.key = entry.key;
     card.title = `${categoryLabel(family)}, ${family.group}`;
     // Owned module cards are the Collection card; copies left go in the tooltip and label (Run M2)
     if (!entry.module) card.append(node('span', 'card-count', entry.countLabel || countText(count)));
     const copies = entry.module && entry.rarity ? fill(COPY.cardCopiesLeft, { count: entry.countLabel || countText(count) }) : '';
-    if (entry.note && !entry.module) card.append(node('span', 'card-note', entry.note));
-    const facts = entry.facts && !entry.module ? factsRow(entry.facts) : null;
+    if (entry.note && !entry.module && !own) card.append(node('span', 'card-note', entry.note));
+    const facts = entry.facts && !entry.module && !entry.variant.fv ? factsRow(entry.facts) : null;
     if (facts) card.append(facts);
     if (entry.facts && entry.facts.tip) card.title += `\n${entry.facts.tip}`;
     if (copies) {
@@ -163,13 +164,12 @@ export function renderBuildCards(list, entries, { onPick, onDrag, onRefuse = nul
       card.append(lock);
       card.title = entry.locked;
     }
-    // A special module: its level and needs, compact
-    const own = special && isSpecial(entry.variant.fv) ? special(entry) : null;
-    if (own) card.append(specialBlock(own.special, { hover: own.hover, compact: true }));
-    // A heat source says how far its warmth reaches; hovering the card shows it round the placed ones (Run FL1)
+    // A festive piece: its size, then whether it stands or a special's needs; the rest is in the info card (Run FL4)
+    if (own) card.append(trayNeeds(own.special, own));
+    // Hovering a heat source's card shows its reach round the placed ones; the words are in its tooltip (Run FL1)
     const warmth = warmthOf(entry.variant);
     if (warmth > 0) {
-      card.append(node('span', 'card-warmth', warmthText(warmth)));
+      card.title += `\n${warmthText(warmth)}`;
       card.dataset.warmthKind = entry.variant.fv || entry.variant.family;
     }
     // A returned site piece still off the plinth shows its demolition cost

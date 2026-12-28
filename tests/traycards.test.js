@@ -5,12 +5,17 @@ import { installFakeDom } from './fakedom.js';
 
 installFakeDom();
 globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
-const { renderBuildCards } = await import('../js/ui/cards.js');
+const { renderBuildCards, footprintText } = await import('../js/ui/cards.js');
 const { pieceCard } = await import('../js/ui/ownedarchive.js');
 const { ownedGroups } = await import('../js/core/arcology.js');
 const { cardFacts } = await import('../js/ui/functiontext.js');
 const { meshKey } = await import('../js/core/amenityfit.js');
 const { variantKey } = await import('../js/core/grid.js');
+const { normalizeVariant } = await import('../js/core/catalog.js');
+const { festiveVariant } = await import('../js/core/festive.js');
+const { needShort } = await import('../js/ui/specialview.js');
+const { COPY } = await import('../js/ui/copy.js');
+const { FROST_SPECIALS } = await import('../js/config.js');
 
 const KEN = [{ id: 1, family: 'laundromat', fp: '1x1', rarity: 'common', seed: 11 }, { id: 12, family: 'clinic', fp: '1x1', rarity: 'common', seed: 13 }]; // stand-ins with Ken's ids
 
@@ -37,6 +42,34 @@ test('an owned tray card is the Collection card: same parts in the same order, c
   assert.match(tray.title, /Copies left: 2/);
   const labels = (node) => [node.getAttribute ? node.getAttribute('aria-label') || '' : '', ...[...(node.children || [])].map(labels)].join(' ');
   assert.match(labels(tray), /Greywater/, 'the trait symbol and its words show');
+});
+
+// Run FL4: a festive card stays short; its long text is in the info card
+test('a festive tray card shows its size and whether it stands; a placed special lists its needs in a word or two', () => {
+  const cardOf = (fv, state, facts = null) => {
+    const list = document.createElement('ul');
+    renderBuildCards(list, [{ key: fv, variant: normalizeVariant(festiveVariant(fv, 5)), count: 1, module: !!facts, rarity: 'rare', thumb: '', facts, note: 'A long note' }], { onPick() {}, special: () => state });
+    return list.children[0];
+  };
+  const alone = cardOf('workshop', { special: { fv: 'workshop' } });
+  assert.equal(alone.querySelector('.card-size').textContent, footprintText(normalizeVariant(festiveVariant('workshop', 5))));
+  assert.equal(alone.querySelector('.card-placing').textContent, COPY.specialNotPlaced);
+  assert.doesNotMatch(alone.textContent, /within|needs|note/i);
+  const hearth = cardOf('hearth', { special: { fv: 'hearth' }, placed: true }, { category: 'social', categoryName: 'Social', capacity: null, chip: 'Long chip' });
+  assert.equal(hearth.querySelector('.card-facts').textContent, footprintText(normalizeVariant(festiveVariant('hearth', 5))));
+  assert.equal(hearth.querySelector('.card-placing').textContent, COPY.specialLevels.placed);
+  assert.doesNotMatch(hearth.textContent, /warmth|chip/i);
+  assert.match(hearth.title, /warmth within/, 'the reach moves to the tooltip');
+  const rule = FROST_SPECIALS.workshop;
+  const lit = [];
+  const placed = cardOf('workshop', { special: { id: 9, fv: 'workshop', level: 'placed', running: rule.running.map((need, index) => ({ ...need, met: index === 0 })), full: rule.full.map((need) => ({ ...need, met: false })) }, placed: true, hover: (focus) => lit.push(focus) });
+  const lines = placed.querySelectorAll('.trait-line');
+  assert.equal(lines.length, rule.running.length + rule.full.length);
+  assert.deepEqual(lines.map((line) => line.classList.contains('is-met')), lines.map((line, index) => index === 0));
+  assert.ok(lines.every((line) => line.querySelector('.trait-label').textContent.length <= 20 && !/within/.test(line.querySelector('.trait-label').textContent) && line.title));
+  lines[0].dispatch('pointerenter');
+  assert.equal(lit.length, 1, 'a hover still lights what meets it');
+  for (const special of Object.values(FROST_SPECIALS)) for (const need of [...special.running, ...special.full]) assert.ok(!/[{}]|undefined/.test(needShort(need)), need.id);
 });
 
 // Ken, Run M3: the cost reads symbol, number, word

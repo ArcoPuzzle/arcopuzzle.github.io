@@ -1646,8 +1646,6 @@ body.has-reveal > :not(.reveal-page):not(.toast):not(.debug-page):not(.reveal-co
 .arcology-breakdown p { margin: 0; font-size: 12px; color: var(--ink-soft); }
 .build-panel .seg.arcology-only { margin-bottom: 8px; }
 .card-note { justify-self: start; font: 12px var(--font-mono); color: var(--ink-soft); }
-/* A heat source's warmth reach on its card (Run FL1) */
-.card-warmth { justify-self: start; font: 12px var(--font-mono); color: var(--ink-soft); }
 .inspector-warmth { cursor: default; }
 .card-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; justify-self: start; font: 12px/1.3 var(--font-mono); color: var(--ink); } /* owned piece: category, capacity, function */
 .card-cat { padding: 0 4px; background: var(--chip-colour, var(--ink)); color: var(--paper); text-transform: uppercase; letter-spacing: 0.08em; }
@@ -2106,5 +2104,9 @@ body.is-garden .farm-corner { right: calc(var(--gap) + var(--book-drawer-width) 
 .special-need[tabindex]:hover, .special-need[tabindex]:focus-visible { background: #eef4f9; outline: none; }
 .special-bonus { margin: 2px 0 0; color: var(--ink-soft); }
 .special-bonus.is-now { color: var(--ink); }
-.special-block.is-compact { font-size: 12px; }
-.special-block.is-compact .chip { padding: 0 4px; }
+/* A festive piece's tray card: one line, or a special's needs once it stands (Run FL4) */
+.card-placing { justify-self: start; font: 600 12px/1.4 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
+.card-needs { justify-self: stretch; gap: 1px; }
+.card-needs .trait-line { grid-template-columns: 14px minmax(0, 1fr); gap: 0 5px; line-height: 1.3; }
+.card-needs .is-missing { color: var(--ink-soft); }
+.card-needs .trait-line:focus-visible, .card-needs .trait-line:hover { background: #eef4f9; outline: none; }
