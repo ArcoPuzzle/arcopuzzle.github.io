@@ -1262,6 +1262,7 @@ const archive = setupArchive(app, {
   collectionPanel,
   moduleView: modules,
   showroom,
+  playDaily: () => goTo('daily'),
   residentCount: () => visitorsOf(residentStore.list()).length + (ownedArchive ? ownedArchive.count() : 0),
   onModule: () => residentArchive.leave(),
   exporter,
@@ -1486,7 +1487,7 @@ async function offerGuestItems(user) {
 }
 sendError = (entry) => api.sendFeedback(entry);
 for (const entry of pendingErrors.splice(0)) sendError(entry).catch(() => {});
-setupRecoveryCodes(api);
+const recoveryCodes = setupRecoveryCodes(api);
 const reportFeedback = () => openFeedback(api.user());
 const account = setupAccount(api, { button: query('#profileButton'), panel: query('#accountPanel'), feedback: reportFeedback, redeem: () => redeemCode() });
 // First Daily result: a once-per-account note on signing residents
@@ -2015,7 +2016,7 @@ noteGifts();
 
 // A phone or tablet's first visit gets one note, over the title; the test pages never do
 const touchFirst = window.matchMedia('(pointer: coarse)').matches;
-const showDeviceNote = () => openDeviceNote(debugRoute || moduleTestRoute ? null : deviceKind({ coarse: touchFirst, width: window.screen.width, height: window.screen.height }), {
+const showDeviceNote = () => openDeviceNote(debugRoute || moduleTestRoute ? null : deviceKind({ coarse: touchFirst, width: window.screen.width, height: window.screen.height, agent: navigator.userAgent }), {
   storage: deviceStore,
   controls: controlsSetting,
   link: location.origin + location.pathname,
@@ -2134,7 +2135,11 @@ let signing = false;
 api.onChange((user) => {
   if (!user || !user.signPrompt || signing) return;
   signing = true;
-  openSignaturePicker({ username: user.username, save: (choice) => api.saveSignature(choice) }).finally(() => {
+  // After the recovery code sheet, never on top of it
+  recoveryCodes.clear().then(() => {
+    const now = api.user();
+    return now && now.signPrompt ? openSignaturePicker({ username: now.username, save: (choice) => api.saveSignature(choice) }) : null;
+  }).finally(() => {
     signing = false;
   });
 });

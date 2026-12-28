@@ -27,7 +27,7 @@ const SORTS = {
 const asModules = (entries) => entries.map((entry, index) => ({ ...entry.variant, id: index + 1, x: index * EXPORT_SPACING_CELLS, y: 0, z: 0, rot: 0 }));
 
 // Collection page: inventory grid, showroom and the shared inspector
-export function setupArchive(app, { collectionPanel, moduleView, showroom, exporter, onPlace, readSetting, writeSetting, residentCount = () => 0, onModule = () => {}, skinTargets = async () => [], applySkin = () => {}, signedIn = () => false }) {
+export function setupArchive(app, { collectionPanel, moduleView, showroom, exporter, onPlace, readSetting, writeSetting, residentCount = () => 0, onModule = () => {}, skinTargets = async () => [], applySkin = () => {}, signedIn = () => false, playDaily = () => {} }) {
   const query = (selector) => document.querySelector(selector);
   const list = query('#collectionList');
   const search = query('#archiveSearch');
@@ -36,6 +36,13 @@ export function setupArchive(app, { collectionPanel, moduleView, showroom, expor
   const inspector = createInspector(query('#archiveInspector'), 'arco.archive');
   let entries = [];
   let shownKey = '';
+  // Nothing on the plinth yet: a few friendly words instead of a dark room
+  const setEmpty = (empty) => {
+    query('#showroomEmpty').hidden = !empty;
+    query('.archive-showroom').classList.toggle('is-empty', empty);
+  };
+  query('#showroomDaily').addEventListener('click', () => playDaily());
+  setEmpty(true);
   let selected = new Set();
 
   sort.value = SORTS[readSetting(SORT_KEY, 'category')] ? readSetting(SORT_KEY, 'category') : 'category';
@@ -60,6 +67,7 @@ export function setupArchive(app, { collectionPanel, moduleView, showroom, expor
   // Shows one saved module on the showroom plinth
   function show(entry) {
     shownKey = entry ? entry.key : '';
+    setEmpty(!entry);
     for (const id of ['#archivePlace', '#archiveStl', '#archiveDelete', '#archiveSkin']) query(id).disabled = !entry;
     query('#archiveSkinPick').hidden = true;
     refreshInspector();
@@ -80,7 +88,6 @@ export function setupArchive(app, { collectionPanel, moduleView, showroom, expor
   function render() {
     const shown = visible();
     query('#archiveEmpty').hidden = entries.length > 0 || residentCount() > 0;
-    query('.archive-showroom').hidden = entries.length === 0 && residentCount() === 0;
     query('#designCount').textContent = fill(COPY.sectionCount, { count: entries.length, cap: SYNC_CAPS.collection });
     query('#archiveExport').disabled = selected.size === 0;
     query('#archiveExport').textContent = selected.size > 0 ? `${COPY.exportSelectedStl} (${selected.size})` : COPY.exportSelectedStl;
@@ -159,6 +166,7 @@ export function setupArchive(app, { collectionPanel, moduleView, showroom, expor
   // An owned piece on the showroom plinth with its function lines; saved design actions stay off
   async function showPiece(variant, pieceLines = null) {
     shownKey = '';
+    setEmpty(false);
     for (const id of ['#archivePlace', '#archiveStl', '#archiveDelete', '#archiveSkin']) query(id).disabled = true;
     query('#archiveSkinPick').hidden = true;
     inspector.render({ printOf: () => null, socketsOf: () => null, fit: app.fit, pieceLines }, variant);

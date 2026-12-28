@@ -656,6 +656,12 @@ body[data-mode='arcology'] .column-right > *, body[data-mode='arcology'] .column
   background-size: var(--blueprint-cell) var(--blueprint-cell);
 }
 #showroom { display: block; width: 100%; height: 100%; touch-action: none; outline: none; }
+/* Nothing picked: words over the dark room, no dead buttons under it */
+.showroom-empty { position: absolute; left: 50%; top: 50%; display: grid; justify-items: center; gap: 10px; width: max-content; max-width: calc(100% - 32px); padding: 18px 24px 20px; transform: translate(-50%, -50%); border: 1px solid var(--ink); background: var(--paper); color: var(--ink); text-align: center; }
+.showroom-empty[hidden], .archive[data-shown='resident'] .showroom-empty, .reveal-slot .showroom-empty { display: none; }
+.showroom-empty p { max-width: 34ch; margin: 0; font-size: 15px; line-height: 1.45; }
+.showroom-empty .archive-empty-title { font-size: 26px; }
+.archive-showroom.is-empty .archive-actions { display: none; }
 .archive-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 12px 14px 0; } /* 2x2: Place in Build first, never one button alone on a row */
 .archive-status { padding: 8px 14px 0; }
 .archive .primary { background: var(--ink); color: var(--paper); }
@@ -1195,7 +1201,7 @@ body[data-mode='arcology'] :is(#buildReturn, #duplicateModule, #saveModule) { di
   left: 50%;
   transform: translateX(-50%);
   width: min(var(--results-width), calc(100vw - 2 * var(--gap)));
-  max-height: calc(100vh - var(--bar-height) - 2 * var(--gap));
+  max-height: calc(100vh / var(--ui) - var(--bar-height) - 2 * var(--gap));
   overflow-y: auto;
   display: grid;
   gap: 14px;
@@ -1236,6 +1242,19 @@ body[data-mode='arcology'] :is(#buildReturn, #duplicateModule, #saveModule) { di
 .results-actions #resultsShareButton { grid-column: 1 / -1; }
 .results-share { margin: 0; padding: 10px 12px; background: var(--field-bg); border: 1px solid var(--hairline); font: 15px/1.5 var(--font-mono); white-space: pre-wrap; user-select: all; }
 .results .status:empty { display: none; }
+
+/* Laptop heights: the score packs down and the envelope moves up, so it is never below the fold */
+@media (max-height: 900px) {
+  .results { gap: 10px; padding-block: 12px 14px; }
+  .results-score { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; column-gap: 8px; padding: 6px 0; }
+  .results-points { font-size: 52px; }
+  .results-percent { flex: 1 0 100%; text-align: center; }
+  .results > * { order: 2; }
+  .results > .results-head, .results > .results-score, .results > .results-stats { order: 0; }
+  .results > .results-application, .results > .results-actions, .results > .status { order: 1; }
+  .results-application { padding-top: 8px; }
+  .results-application .reward-envelope { width: min(270px, 100%); }
+}
 
 /* Today's board in the results sheet */
 .results-board { display: grid; gap: 6px; padding-top: 10px; border-top: 1px solid var(--hairline); }

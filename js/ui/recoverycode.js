@@ -99,13 +99,18 @@ function askRecoveryPassword(api, problem = null) {
 export function setupRecoveryCodes(api) {
   let busy = false; // a code flow is on screen
   let asked = false; // saved session asked once per page load
+  const waiting = []; // sheets that open once no code flow is on screen
+  const done = () => {
+    busy = false;
+    for (const go of waiting.splice(0)) go();
+  };
   api.onRecoveryTicket(async (ticket) => {
     busy = true;
     asked = true;
     const result = await api.makeRecovery(ticket);
     if (result.ok) await showRecoveryCode(result.data.code);
     else await askRecoveryPassword(api, result.error);
-    busy = false;
+    done();
   });
   // Waits a microtask, so a sign in ticket goes first
   api.onChange((user) => {
@@ -117,7 +122,9 @@ export function setupRecoveryCodes(api) {
       asked = true;
       busy = true;
       await askRecoveryPassword(api);
-      busy = false;
+      done();
     });
   });
+  // Settles when no code sheet is up; a flow started by the same sign in counts
+  return { clear: () => new Promise((resolve) => setTimeout(() => (busy ? waiting.push(resolve) : resolve()))) };
 }

@@ -24,6 +24,9 @@ test('phones, tablets and computers are told apart by touch and the shorter scre
   assert.equal(deviceKind({ coarse: true, width: 1366, height: 1024 }), 'tablet');
   assert.equal(deviceKind({ coarse: false, width: 390, height: 700 }), null, 'a mouse is a computer at any size');
   assert.equal(deviceKind({ coarse: false, width: 1366, height: 768 }), null);
+  const windows = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36';
+  assert.equal(deviceKind({ coarse: true, width: 1366, height: 768, agent: windows }), null, 'a touchscreen laptop');
+  assert.equal(deviceKind({ coarse: true, width: 1024, height: 1366, agent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/18.0 Safari/605.1.15' }), 'tablet', 'an iPad calls itself a Mac');
 });
 
 test('a phone gets the strong note with the link to copy or send, once', async () => {

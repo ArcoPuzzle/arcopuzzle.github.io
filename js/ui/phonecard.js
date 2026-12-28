@@ -13,9 +13,11 @@ function node(tag, className, text) {
   return element;
 }
 
+const LAPTOP_SYSTEM = /Windows NT|CrOS/; // a touchscreen laptop can report touch first
+
 // 'phone', 'tablet' or null for a computer: touch first, told apart by the screen's shorter side
-export function deviceKind({ coarse, width, height }) {
-  if (!coarse) return null;
+export function deviceKind({ coarse, width, height, agent = '' }) {
+  if (!coarse || LAPTOP_SYSTEM.test(agent)) return null;
   return Math.min(width, height) < PHONE_SHORT_SIDE_UNDER ? 'phone' : 'tablet';
 }
 

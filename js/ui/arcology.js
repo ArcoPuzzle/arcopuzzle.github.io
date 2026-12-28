@@ -89,6 +89,7 @@ export function setupArcology(app, hooks) {
   const fileButton = query('#arcologyFile');
   const revertButton = query('#arcologyRevert');
   const stateLine = query('#arcologyState');
+  const draftHint = query('#arcologyDraftHint');
   let overdraft = false; // Bricks below 0 at the last count
   const statusWrap = query('#arcologyStatusWrap');
   const statusButton = query('#arcologyStatus');
@@ -634,6 +635,7 @@ export function setupArcology(app, hooks) {
   function gateFiling() {
     const ready = here() && !!data;
     fileButton.disabled = !ready || filing || overdraft;
+    if (draftHint) draftHint.hidden = !ready || !!data.arcology.filedAt;
     if (ready && !loading) stateLine.textContent = overdraft ? COPY.arcologyOverdrawn : message || (data.arcology.filedAt ? fill(COPY.arcologyFiledAt, { date: new Date(data.arcology.filedAt).toLocaleString('en-US', DATE_STYLE) }) : COPY.arcologyDraft);
   }
 

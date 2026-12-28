@@ -145,3 +145,26 @@ test('a sign in ticket goes first, and a failed code request falls back to the p
   await tick();
   assert.equal(document.body.querySelector('.recovery-sheet'), null, 'Later closes it');
 });
+
+// Ken, Run L1B: the signature sheet opened on top of the recovery code after sign up
+test('a sheet that waits its turn opens only once the recovery code is put away', async () => {
+  let listener = null;
+  const api = { onRecoveryTicket: (heard) => { listener = heard; }, onChange() {}, user: () => null, makeRecovery: async () => ({ ok: true, data: { code: CODE } }) };
+  const codes = setupRecoveryCodes(api);
+  await codes.clear();
+  // As at sign up: the waiting sheet asks first, the ticket arrives in the same turn
+  let open = false;
+  const next = codes.clear().then(() => { open = true; });
+  listener('ticket');
+  await new Promise((done) => setTimeout(done, 10));
+  const sheet = document.body.querySelector('.recovery-sheet');
+  assert.ok(sheet);
+  assert.equal(open, false);
+  const tick = sheet.querySelector('.recovery-saved input');
+  tick.checked = true;
+  tick.dispatch('change');
+  sheet.querySelector('.recovery-continue').click();
+  await next;
+  assert.equal(open, true);
+  assert.equal(document.body.querySelector('.recovery-sheet'), null);
+});

@@ -110,6 +110,9 @@ export const COPY = {
   sortSaved: 'Newest saved first',
   exportSelectedStl: 'Export selected',
   archiveHint: 'Click a card to show it. Ctrl or Shift click picks several for one export.',
+  showroomEmptyTitle: 'Nothing on show yet', // draft (Run L1B)
+  showroomEmptyText: 'Pick a card on the left to see it here. New residents and pieces come from the Daily.', // draft (Run L1B)
+  showroomEmptyDaily: 'Play the Daily', // draft (Run L1B)
   archiveEmptyTitle: 'The drawer is empty',
   archiveEmptyText: 'Click a module on the plinth and press Save. It lands here, ready to place again or print.',
   placeInBuild: 'Place in Build',
@@ -734,7 +737,7 @@ export const COPY = {
   accountPassword: 'Password',
   accountUsernameHint: '2 to 20 letters, digits or marks like :D or <3. No spaces, accents, emoji, or # @ / \\ ` ".',
   accountPasswordHint: 'At least 8 characters.',
-  accountOptional: 'Arco works without an account. With one, your Daily goes on the board.',
+  accountOptional: 'Arco works without an account. Signing in keeps your residents, your Collection and your Arcology, and puts your Daily on the board.', // draft (Run L1B)
   accountWorking: 'One moment...',
   accountSignOut: 'Sign out',
   accountDelete: 'Delete my account',
@@ -894,6 +897,7 @@ export const COPY = {
   arcologyScoreError: 'Not filed: the resident check stopped with an error. Your plan is unchanged; try Filing again.', // draft: the resident scorer threw
   arcologyScoreChanged: 'Not filed: the plan changed while residents were being checked. File again when it settles.', // draft: the score is for another plan
   arcologyDraft: 'Draft, not filed yet',
+  arcologyDraftHint: 'Your changes save as a draft while you build. File plans to move your residents in and start their rent.', // draft (Run L1B)
   arcologyFiledAt: 'Filed {date}',
   arcologyFiled: 'Plans filed.',
   arcologyFiledNotices: 'Plans filed. Notices given: {names}.',

@@ -125,7 +125,7 @@
       <!-- Arcology commands: File plans first, then Revert, notices and help -->
       <section class="panel arcology-panel arcology-only" id="arcologyPanel" aria-label="Arcology">
         <div class="drawer-body">
-          <button type="button" class="primary" id="arcologyFile" data-copy="arcologyFile" disabled></button>
+          <button type="button" class="primary" id="arcologyFile" data-copy="arcologyFile" data-copy-title="arcologyDraftHint" disabled></button>
           <div class="arcology-unfiled" id="arcologyUnfiled" hidden>
             <button type="button" class="plain arcology-unfiled-count" id="arcologyUnfiledCount" aria-haspopup="true"></button>
             <ul class="arcology-unfiled-list" id="arcologyUnfiledList"></ul>
@@ -133,6 +133,7 @@
           <button type="button" class="plain arcology-blocked" id="arcologyBlocked" hidden></button>
           <button type="button" class="plain" id="arcologyRevert" data-copy="arcologyRevert" disabled></button>
           <p class="status arcology-state" id="arcologyState" role="status"></p>
+          <p class="hint arcology-draft-hint" id="arcologyDraftHint" data-copy="arcologyDraftHint" hidden></p>
           <div class="arcology-notices" id="arcologyNoticeBox" hidden>
             <p class="sheet-kicker" data-copy="arcologyNoticesTitle"></p>
             <ul class="arcology-notice-list" id="arcologyNotices"></ul>
@@ -496,7 +497,13 @@
       </div>
     </section>
     <section class="archive-showroom">
-      <div class="showroom-stage" id="showroomStage"><canvas id="showroom" aria-label="Selected module"></canvas></div>
+      <div class="showroom-stage" id="showroomStage"><canvas id="showroom" aria-label="Selected module"></canvas>
+        <div class="showroom-empty" id="showroomEmpty" hidden>
+          <p class="archive-empty-title" data-copy="showroomEmptyTitle"></p>
+          <p data-copy="showroomEmptyText"></p>
+          <button type="button" class="primary" id="showroomDaily" data-copy="showroomEmptyDaily"></button>
+        </div>
+      </div>
       <div class="archive-actions">
         <button type="button" class="primary" id="archivePlace" data-copy="placeInBuild"></button>
         <button type="button" class="plain" id="archiveSkin" data-copy="applySkin"></button>
