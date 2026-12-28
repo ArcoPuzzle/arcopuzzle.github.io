@@ -267,6 +267,11 @@ h2 {
 }
 
 /* Days of Dailies left */
+.admin-event {
+  margin: 0 0 6px;
+  font-weight: 600;
+}
+
 .admin-runway {
   margin: 0;
   font-size: 15px;

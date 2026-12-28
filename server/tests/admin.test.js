@@ -5,7 +5,7 @@ import { createD1 } from './d1shim.js';
 import { ADMIN_PLAYER_ID, ADMIN_PAGE_SIZE, LAST_SEEN_STEP_MS } from '../src/config.js';
 
 // Admin stats routes (Run M14): only #000-002, read only, nothing private
-const TEST_DATE = '2026-12-27'; // pinned Eastern today, first Frost Line day
+const TEST_DATE = '2026-12-29'; // pinned Eastern today, first Frost Line day
 const PEPPER = 'local test pepper'; // never the production secret
 const PASSWORD = 'concrete slab 9'; // shared test password
 const ROUTES = ['/admin/overview', '/admin/players', '/admin/players?q=slab', '/admin/player?id=1', '/admin/player?id=%23000-003'];
@@ -31,20 +31,20 @@ async function seeded(extra) {
   for (const name of ['slab_fan', 'ken_admin', 'slab_two', 'plain_tower']) sessions.push(json(await call(env, 'POST', '/signup', { body: { username: name, password: PASSWORD } })));
   const db = env.DB.db;
   const addResult = db.prepare("INSERT INTO results (user_id, puzzle_id, puzzle_date, points, percent, layout, submitted, verified, ranked) VALUES (?, ?, ?, ?, ?, '{}', ?, 0, 1)");
-  addResult.run(1, 'daily-2026-12-26', '2026-12-26', 900, 90, Date.parse('2026-12-26T18:00:00Z'));
-  addResult.run(1, 'daily-2026-12-27', '2026-12-27', 1100, 110, Date.parse('2026-12-27T18:00:00Z'));
-  addResult.run(3, 'daily-2026-12-27', '2026-12-27', 700, 70, Date.parse('2026-12-27T18:00:00Z'));
+  addResult.run(1, 'daily-2026-12-28', '2026-12-28', 900, 90, Date.parse('2026-12-28T18:00:00Z'));
+  addResult.run(1, 'daily-2026-12-29', '2026-12-29', 1100, 110, Date.parse('2026-12-29T18:00:00Z'));
+  addResult.run(3, 'daily-2026-12-29', '2026-12-29', 700, 70, Date.parse('2026-12-29T18:00:00Z'));
   // Account 1 joined Dec 20 and came back the next day; account 3 joined Dec 18 and never came back
   const day = db.prepare('INSERT OR IGNORE INTO activity_days (user_id, day) VALUES (?, ?)');
   db.prepare("DELETE FROM activity_days WHERE user_id IN (1, 3)").run();
-  for (const [user, date] of [[1, '2026-12-20'], [1, '2026-12-21'], [1, '2026-12-26'], [1, '2026-12-27'], [3, '2026-12-18']]) day.run(user, date);
+  for (const [user, date] of [[1, '2026-12-22'], [1, '2026-12-23'], [1, '2026-12-28'], [1, '2026-12-29'], [3, '2026-12-20']]) day.run(user, date);
   const resident = db.prepare("INSERT INTO owned_residents (user_id, data, seed, rarity, source, temperament, status, acquired, origin) VALUES (?, '{}', 1, ?, 'daily', 'calm', ?, 1, ?)");
   resident.run(1, 'common', 'collection', 'a');
   resident.run(1, 'rare', 'collection', 'b');
   resident.run(1, 'common', 'former', 'c');
   resident.run(3, 'exotic', 'collection', 'd');
   db.prepare("INSERT INTO owned_pieces (user_id, family, fp, rarity, seed, acquired) VALUES (1, 'slab', '1x1', 'rare', 5, 1)").run();
-  db.prepare("INSERT INTO arcologies (user_id, seed, started, created, filed, facts, filed_at) VALUES (3, 1, '2026-12-20', 1, NULL, NULL, NULL)").run();
+  db.prepare("INSERT INTO arcologies (user_id, seed, started, created, filed, facts, filed_at) VALUES (3, 1, '2026-12-22', 1, NULL, NULL, NULL)").run();
   db.prepare("INSERT INTO ladder_results (user_id, event, rung, puzzle_id, first_points, first_percent, points, percent, flakes, layout, finished, updated) VALUES (1, 'frostline', '1', 'r1', 100, 120, 100, 120, 2, '{}', 5, 5)").run();
   db.prepare("INSERT INTO snowflakes (user_id, event, earned, spent) VALUES (1, 'frostline', 7, 3)").run();
   db.prepare("INSERT INTO exchange_orders (token, user_id, event, item, price, ordered) VALUES ('o1', 1, 'frostline', 'tin', 3, 5)").run();
@@ -92,9 +92,9 @@ test('overview counts accounts, activity, Dailies, returning players, rarities a
   assert.deepEqual(body.residents, { common: 2, rare: 1, exotic: 1 });
   assert.equal(body.arcologiesFiled, 0);
   assert.equal(body.days.length, 30);
-  assert.deepEqual(body.days[0], { day: '2026-12-27', signups: 2, active: 3, dailies: 2, average: 90 });
-  assert.deepEqual(body.days[1], { day: '2026-12-26', signups: 0, active: 1, dailies: 1, average: 90 });
-  assert.equal(body.days.find((entry) => entry.day === '2026-12-20').signups, 1);
+  assert.deepEqual(body.days[0], { day: '2026-12-29', signups: 2, active: 3, dailies: 2, average: 90 });
+  assert.deepEqual(body.days[1], { day: '2026-12-28', signups: 0, active: 1, dailies: 1, average: 90 });
+  assert.equal(body.days.find((entry) => entry.day === '2026-12-22').signups, 1);
   assert.deepEqual(body.frost, { event: 'frostline', rungs: 1, climbers: 1, snowflakesEarned: 7, snowflakesSpent: 3, orders: 1, gifts: 1 });
   const quiet = await seeded();
   assert.equal(json(await call(quiet.env, 'GET', '/admin/overview', { token: quiet.admin })).frost, null);
@@ -123,7 +123,7 @@ test('player page shows Dailies, streak, rarities, badges and Ladder progress', 
   const { player } = json(await call(env, 'GET', '/admin/player?id=1', { token: admin }));
   assert.equal(player.playerId, '#000-001');
   assert.equal(player.username, 'slab_fan');
-  assert.deepEqual(player.dailies.map((row) => [row.date, row.percent]), [['2026-12-27', 110], ['2026-12-26', 90]]);
+  assert.deepEqual(player.dailies.map((row) => [row.date, row.percent]), [['2026-12-29', 110], ['2026-12-28', 90]]);
   assert.deepEqual(player.residents, { common: 1, rare: 1 });
   assert.deepEqual(player.residentsGone, { common: 1 });
   assert.deepEqual(player.pieces, { rare: 1 });
@@ -179,4 +179,14 @@ test('a filed Arcology shows its pieces, housed residents and resident rent', as
   const summary = arcologySummary({ filed: JSON.stringify(plan), facts: JSON.stringify(facts), filed_at: 5, draft_saved: 6 }, live);
   // o9 has left, o2's water or power was not met, so only o1 pays
   assert.deepEqual(summary, { filed: true, pieces: 2, housed: 2, rent: rentOf('rare'), capacity: capacityOf(['rare']).total, filedAt: 5, draftSaved: 6 });
+});
+
+test('the admin page hears when the event opens, and its phase from then on', async () => {
+  const { env, admin } = await seeded();
+  const start = Date.parse('2026-12-29T05:00:00Z'); // Eastern midnight on the start day
+  const told = async (time, value) => json(await call({ ...env, TEST_NOW: String(time), FROST_LINE: value }, 'GET', '/admin/overview', { token: admin })).event;
+  assert.deepEqual(await told(start - (13 * 60 + 20) * 60000, 'auto'), { mode: 'auto', phase: 'off', opensIn: (13 * 60 + 20) * 60000 });
+  assert.deepEqual(await told(start - 1, 'on'), { mode: 'on', phase: 'off', opensIn: 1 });
+  assert.deepEqual(await told(start, 'auto'), { mode: 'auto', phase: 'live', opensIn: null });
+  assert.deepEqual(await told(start - 1, 'off'), { mode: 'off', phase: 'off', opensIn: null });
 });

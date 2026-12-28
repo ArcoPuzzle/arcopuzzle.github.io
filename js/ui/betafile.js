@@ -1,9 +1,13 @@
 import { COPY } from './copy.js';
 import { node, pressButton } from './svgkit.js';
 import { badgeSvg } from './badgeart.js';
+import { FROST_LINE } from '../config.js';
 
 const SEAL_BADGE = { id: 'groundbreaker', art: 'groundbreaker', style: 'seal', colour: '#6e1b24' }; // the wax seal on the note
 const SEAL_PX = 104; // seal size
+
+// The event's first day, as the timeline writes its dates
+const startDay = () => new Date(`${FROST_LINE.start}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 
 // The Beta file, open: a timeline, live counts and Ken's note (Run FL2)
 // stats: {players, dailies, best} or null when the Worker did not answer
@@ -16,7 +20,7 @@ export function betaPage(stats, onBack, { frost = false } = {}) {
   for (const [date, text, event] of COPY.betaMilestones) {
     if (event && !frost) continue;
     const entry = node('li', 'beta-milestone');
-    entry.append(node('span', 'beta-date', date), node('span', 'beta-text', text));
+    entry.append(node('span', 'beta-date', date || startDay()), node('span', 'beta-text', text));
     list.append(entry);
   }
   past.append(node('h3', 'beta-heading', COPY.betaTimeline), list);

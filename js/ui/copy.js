@@ -1665,7 +1665,7 @@ export const COPY = {
     ['Dec 11', 'Learn the basics, twelve short hands-on chapters.'],
     ['Dec 23', 'Rent starts to follow how happy each resident is.'],
     ['Dec 26', 'The Handbook, with a page on every part of the game.'],
-    ['Dec 27', 'The Frost Line, the first event on this shelf.', 'frostline'],
+    [null, 'The Frost Line, the first event on this shelf.', 'frostline'], // dated from FROST_LINE_START
   ],
   betaStats: 'So far',
   betaPlayers: 'players',
@@ -2197,6 +2197,11 @@ export const COPY = {
     ofPlayers: '{back} of {asked}',
     residentsSigned: 'Residents signed',
     frostTitle: 'Frost Line',
+    frostOpensIn: 'Frost Line opens in {hours} h {minutes} min', // draft (Run L1A)
+    frostOpen: 'Frost Line is open', // draft
+    frostGrace: 'Frost Line is in its last week', // draft
+    frostEnded: 'Frost Line has ended', // draft
+    frostOff: 'Frost Line is off: FROST_LINE is not set to auto or on', // draft
     rungs: 'Ladder rungs climbed',
     climbers: 'Players on the Ladder',
     flakesEarned: 'Snowflakes earned',

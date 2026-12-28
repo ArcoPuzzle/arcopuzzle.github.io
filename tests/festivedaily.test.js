@@ -31,7 +31,7 @@ function withPiecePlaced(puzzle) {
 
 test('only Dailies inside the event offer milk or cookies, about one in three, fixed by the date', () => {
   assert.equal(frostDailyPiece('2026-12-20'), null, 'before the event');
-  assert.equal(frostDailyPiece('2027-02-02'), null, 'after the last live day');
+  assert.equal(frostDailyPiece('2027-02-04'), null, 'after the last live day');
   const dates = datesOf(FROST_LINE.start, FROST_LINE.end);
   for (const date of dates) {
     const piece = frostDailyPiece(date);

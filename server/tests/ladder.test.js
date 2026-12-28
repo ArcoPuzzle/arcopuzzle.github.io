@@ -17,7 +17,7 @@ const BASE = 'http://127.0.0.1:1/'; // stands in for the site's puzzles folder
 const PEPPER = 'local test pepper'; // never the production secret
 const PASSWORD = 'concrete slab 9'; // shared test password
 const SEED = 4242; // stored reward seed for these tests
-const DAY3 = '2026-12-29'; // three rungs open
+const DAY3 = '2026-12-31'; // three rungs open
 
 const ids = JSON.parse(readFileSync(new URL(indexPath(), PUZZLES), 'utf8')).rungs.map((rung) => rung.id);
 const readRung = (id) => parsePuzzle(readFileSync(new URL(rungPath(id), PUZZLES), 'utf8'));
@@ -86,7 +86,7 @@ test('the clipboard: the account\'s own order, one open rung, the rest waiting o
   assert.ok(read.body.states.slice(3).every((entry) => entry.id === null && entry.weather === null), 'later rungs are not given away');
   assert.equal(read.body.order, undefined);
   assert.deepEqual(read.body.states.slice(0, 5).map((entry) => entry.state), ['open', 'waiting', 'waiting', 'locked', 'locked']);
-  assert.equal(read.body.states[3].opens, '2026-12-30');
+  assert.equal(read.body.states[3].opens, '2027-01-01');
   assert.equal(read.body.snowflakes, 0);
   assert.equal(read.body.states.length, 37);
 });
@@ -145,7 +145,7 @@ test('during the grace week the Ladder stays open, and after it closes to a read
   const grace = makeEnv('2027-02-05', true);
   const { token } = await player(grace);
   assert.equal((await serveFiles(() => call(grace, 'GET', '/ladder', { token }))).status, 200);
-  const over = makeEnv('2027-02-09', true);
+  const over = makeEnv('2027-02-11', true);
   const late = await player(over);
   const order = ladderOrder(late.id, ids);
   over.DB.db.prepare('INSERT INTO ladder_results (user_id, event, rung, puzzle_id, first_points, first_percent, points, percent, flakes, layout, finished, updated) VALUES (?, ?, ?, ?, 120, 110, 120, 110, 1, ?, ?, ?)').run(late.id, LADDER.event, order[0], order[0], '{}', Date.parse('2027-01-02'), Date.parse('2027-01-02'));
@@ -155,11 +155,11 @@ test('during the grace week the Ladder stays open, and after it closes to a read
   assert.deepEqual(ended.body.states.map((entry) => [entry.id, entry.state, entry.result.points]), [[order[0], 'done', 120]], 'only finished rungs, with their scores');
   const submit = await serveFiles(() => call(over, 'POST', '/ladder/submit', { token: late.token, body: entryFor(order[1]) }));
   assert.equal(submit.status, 403, 'nothing can be climbed after the grace week');
-  assert.ok(FROST_LINE.grace < '2027-02-09');
+  assert.ok(FROST_LINE.grace < '2027-02-11');
 });
 
 test('after the event, /event says whether the signed-in player took part', async () => {
-  const over = makeEnv('2027-02-09', true);
+  const over = makeEnv('2027-02-11', true);
   const climber = await player(over);
   const idle = await player(over);
   over.DB.db.prepare('INSERT INTO ladder_results (user_id, event, rung, puzzle_id, first_points, first_percent, points, percent, flakes, layout, finished, updated) VALUES (?, ?, ?, ?, 120, 110, 120, 110, 1, ?, ?, ?)').run(climber.id, LADDER.event, 'r01', 'r01', '{}', Date.parse('2027-01-02'), Date.parse('2027-01-02'));

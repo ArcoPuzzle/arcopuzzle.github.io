@@ -3,10 +3,12 @@ import { COPY } from './copy.js';
 import { DAILY_ZONE } from '../core/daily.js';
 import { dailyRunway } from '../core/runway.js';
 import { DAILY_RUNWAY_LEAST } from '../config.js';
+import { hoursAndMinutes, PHASES } from '../core/frostline.js';
 
 // Admin stats page (Run M14): the Worker decides who sees anything
 const TEXT = COPY.admin;
 const RARITIES = ['common', 'rare', 'landmark', 'exotic', 'event']; // listed in this order
+const EVENT_TICK_MS = 20000; // the event line is redrawn this often
 const SEARCH_WAIT_MS = 250; // typing pause before a search
 const PLAYER_HASH = /^#player=(\d{1,6})$/; // a player page's address
 const PLAYERS_HASH = '#players'; // the player list's address
@@ -130,6 +132,26 @@ export function runwayLines({ days, until }) {
   return lines;
 }
 
+const EVENT_TEXT = { [PHASES.live]: TEXT.frostOpen, [PHASES.grace]: TEXT.frostGrace, [PHASES.ended]: TEXT.frostEnded, [PHASES.off]: TEXT.frostOff };
+
+// The event in one line, counting down to its start; the page loads again once it opens
+function eventLine(event) {
+  const line = el('p', 'admin-event');
+  if (event.opensIn === null) {
+    line.textContent = EVENT_TEXT[event.phase];
+    return line;
+  }
+  const opensAt = Date.now() + event.opensIn;
+  const draw = () => { line.textContent = fill(TEXT.frostOpensIn, hoursAndMinutes(opensAt - Date.now())); };
+  draw();
+  const timer = setInterval(() => {
+    if (line.isConnected && Date.now() < opensAt) return draw();
+    clearInterval(timer);
+    if (line.isConnected) route();
+  }, EVENT_TICK_MS);
+  return line;
+}
+
 async function overviewView() {
   const data = await ask('/admin/overview');
   if (!data) return;
@@ -138,6 +160,7 @@ async function overviewView() {
   dailyRunway(served).then((found) => runway.replaceChildren(...runwayLines(found)));
   const parts = [
     header('#overview'),
+    ...(data.event ? [eventLine(data.event)] : []),
     runway,
     facts([
       [TEXT.accounts, data.accounts],

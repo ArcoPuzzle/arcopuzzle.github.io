@@ -1,13 +1,31 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FROST_LINE, FROST_TEST_HASH, MODULE_TEST_HASH } from '../js/config.js';
-import { frostSwitch, frostPhase, eventView, cleanEventState, offState, testState, frostLive, frostOpen, frostShelfShown, PHASES } from '../js/core/frostline.js';
+import { frostSwitch, frostMode, hoursAndMinutes, frostPhase, eventView, cleanEventState, offState, testState, frostLive, frostOpen, frostShelfShown, PHASES } from '../js/core/frostline.js';
 import { cutOffApi, memoryStore } from '../js/ui/moduletest.js';
 
 test('only the word on switches the event on', () => {
   assert.equal(frostSwitch('on'), true);
   assert.equal(frostSwitch(' ON '), true);
   for (const value of [undefined, null, '', 'off', 'yes', '1', 'true']) assert.equal(frostSwitch(value), false, String(value));
+});
+
+test('auto is off before the start day and on from it; on and off keep working', () => {
+  assert.equal(frostSwitch('auto', '2026-12-28'), false);
+  assert.equal(frostSwitch(' Auto\n', FROST_LINE.start), true, 'read loosely, as a piped value arrives');
+  assert.equal(frostSwitch('auto', FROST_LINE.grace), true);
+  assert.equal(frostSwitch('auto'), false, 'no date, no start');
+  assert.equal(frostSwitch('on', '2026-12-28'), true);
+  assert.equal(frostSwitch('off', FROST_LINE.start), false);
+  assert.deepEqual(['on', 'AUTO', 'off', 'later', undefined].map(frostMode), ['on', 'auto', 'off', 'off', 'off']);
+  assert.equal(FROST_LINE.start, '2026-12-29');
+});
+
+test('time left reads in hours and minutes, a started minute counted whole', () => {
+  assert.deepEqual(hoursAndMinutes((13 * 60 + 20) * 60000), { hours: 13, minutes: 20 });
+  assert.deepEqual(hoursAndMinutes(1), { hours: 0, minutes: 1 });
+  assert.deepEqual(hoursAndMinutes(-5), { hours: 0, minutes: 0 });
+  assert.deepEqual(hoursAndMinutes(59 * 60000 + 59001), { hours: 1, minutes: 0 });
 });
 
 test('the phase follows the switch and the dates in config', () => {

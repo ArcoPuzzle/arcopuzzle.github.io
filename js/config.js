@@ -540,13 +540,14 @@ export const DAILY_NEAR_RULES_AFTER = '2026-12-27'; // Dailies dated after this 
 // Old floor rule (lowest floor) for the accounts in Worker setting OLD_FLOOR_ACCOUNTS
 export const OLD_FLOOR_SETTING = 'OLD_FLOOR_ACCOUNTS'; // Worker setting: player ids, comma separated
 export const OLD_FLOOR_UNTIL = '2026-12-28'; // from this Daily on, every account uses the new floor rule
-// Frost Line (Winter 26), the first event: off for everyone until Ken turns on the Worker setting
-export const FROST_LINE_START = '2026-12-27'; // draft: the event's first day (Eastern); the one date to change, every other event date follows it
+// Frost Line (Winter 26), the first event: off for everyone until the Worker setting opens it
+export const FROST_LINE_START = '2026-12-29'; // the event's first day (Eastern); the one date to change, every other event date follows it
 export const FROST_LINE_DAYS = { live: 37, grace: 7 }; // draft: live days, one rung each, then days to finish things
 const daysAfter = (date, days) => new Date(Date.parse(`${date}T12:00:00Z`) + days * 86400000).toISOString().slice(0, 10);
 export const FROST_LINE = { id: 'frostline', start: FROST_LINE_START, end: daysAfter(FROST_LINE_START, FROST_LINE_DAYS.live - 1), grace: daysAfter(FROST_LINE_START, FROST_LINE_DAYS.live - 1 + FROST_LINE_DAYS.grace), edition: 'winter26' }; // first day, last live day, last grace day
-export const FROST_LINE_SETTING = 'FROST_LINE'; // Worker setting: 'on' switches the event on; unset or anything else is off
+export const FROST_LINE_SETTING = 'FROST_LINE'; // Worker setting: 'on', or 'auto' to open by itself on the start day; unset or anything else is off
 export const FROST_LINE_ON = 'on'; // the setting value that means on
+export const FROST_LINE_AUTO = 'auto'; // the setting value that waits for the start day; MAKEOVER_BADGE closes on it
 export const CORE_SKINS = { frostline: { event: 'frostline' } }; // Arcology Core skins by id, each kept for good once given
 export const FROST_TEST_HASH = '#winter26-test'; // the one route to the event test page, linked from nowhere
 export const DESK_ITEMS = ['ladder', 'badge', 'gifts', 'exchange', 'contact', 'tin']; // things on the Frost Line desk, wrapped until first opened (Run FL2)

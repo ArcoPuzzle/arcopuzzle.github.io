@@ -10,7 +10,7 @@ const PEPPER = 'local test pepper'; // never the production secret
 const PASSWORD = 'concrete slab 9'; // shared test password
 const LIVE = '2026-12-29'; // a live event day
 const GRACE = '2027-02-05'; // inside the grace week
-const AFTER = '2027-02-09'; // the day after the grace end
+const AFTER = '2027-02-11'; // the day after the grace end
 
 const makeEnv = (date, on = true, db = createD1()) => ({ DB: db, PASSWORD_PEPPER: PEPPER, TEST_DATE: date, TEST_RELEASE_UNTIL: '2026-01-01', ...(on ? { [FROST_LINE_SETTING]: 'on' } : {}) });
 

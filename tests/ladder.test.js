@@ -14,16 +14,16 @@ test('rung ids, files and the ladder length: one rung per live day', () => {
   assert.equal(rungId(41), 'r42');
   assert.equal(rungPath('r07'), `${LADDER.folder}/r07.json`);
   assert.equal(indexPath(), `${LADDER.folder}/${LADDER.index}.json`);
-  assert.equal(ladderLength(), 37, 'Dec 27 to Feb 1');
+  assert.equal(ladderLength(), 37, 'Dec 29 to Feb 3');
   assert.equal(opensOn(0), FROST_LINE.start);
-  assert.equal(opensOn(5), '2027-01-01');
+  assert.equal(opensOn(5), '2027-01-03');
   assert.equal(opensOn(36), FROST_LINE.end);
 });
 
 test('one rung unlocks per day of the event, none before it and none after its last day', () => {
-  assert.equal(unlockedCount('2026-12-26'), 0);
+  assert.equal(unlockedCount('2026-12-28'), 0);
   assert.equal(unlockedCount(FROST_LINE.start), 1);
-  assert.equal(unlockedCount('2026-12-31'), 5);
+  assert.equal(unlockedCount('2027-01-02'), 5);
   assert.equal(unlockedCount(FROST_LINE.end), 37);
   assert.equal(unlockedCount('2027-02-05'), 37, 'the grace week opens nothing new');
 });
@@ -41,10 +41,10 @@ test('each account has its own shuffled order, the same on every load', () => {
 
 test('rungs are climbed in order: the next one opens as soon as the one before is done', () => {
   const order = ladderOrder(5, ids);
-  const day4 = '2026-12-30';
+  const day4 = '2027-01-01';
   let states = rungStates(order, {}, day4);
   assert.deepEqual(states.slice(0, 6).map((entry) => entry.state), ['open', 'waiting', 'waiting', 'waiting', 'locked', 'locked']);
-  assert.equal(states[4].opens, '2026-12-31');
+  assert.equal(states[4].opens, '2027-01-02');
   assert.ok(playable(states, order[0]));
   assert.ok(!playable(states, order[1]), 'a later rung waits for the one before');
   const done = { [order[0]]: { points: 120, percent: 104, flakes: 1 } };
@@ -55,7 +55,7 @@ test('rungs are climbed in order: the next one opens as soon as the one before i
   // Everything unlocked so far done: the next locked rung stays locked until its day
   const all = Object.fromEntries(order.slice(0, 4).map((id) => [id, { points: 1, percent: 100, flakes: 1 }]));
   assert.deepEqual(rungStates(order, all, day4).slice(3, 6).map((entry) => entry.state), ['done', 'locked', 'locked']);
-  assert.deepEqual(rungStates(order, all, '2026-12-31').slice(4, 6).map((entry) => entry.state), ['open', 'locked']);
+  assert.deepEqual(rungStates(order, all, '2027-01-02').slice(4, 6).map((entry) => entry.state), ['open', 'locked']);
 });
 
 test('the test page opens every rung', () => {
@@ -99,7 +99,7 @@ const firstOrder = (account) => makeRng(hashString(`ladder-order:${FROST_LINE.id
 test('special build rungs join later places only: every place before their first day keeps its rung (Run E3)', () => {
   const specials = Array.from({ length: 10 }, (unused, index) => rungId(42 + index));
   const kept = SPECIAL_RUNG.after;
-  assert.equal(opensOn(kept), '2027-01-03', 'a week after the start');
+  assert.equal(opensOn(kept), '2027-01-05', 'a week after the start');
   for (let account = 0; account < 300; account++) {
     assert.deepEqual(ladderOrder(account, ids), firstOrder(account), 'with the first pool alone nothing moved');
     const order = ladderOrder(account, [...ids, ...specials]);

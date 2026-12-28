@@ -24,9 +24,9 @@ test('the runway counts generated days after today up to the first gap', async (
 test('every event date follows the one start date', () => {
   assert.equal(FROST_LINE.start, FROST_LINE_START);
   assert.equal(ladderLength(), FROST_LINE_DAYS.live);
-  assert.equal(FROST_LINE.end, '2027-02-01');
-  assert.equal(FROST_LINE.grace, '2027-02-08');
-  assert.equal(opensOn(SPECIAL_RUNG.after), '2027-01-03');
+  assert.equal(FROST_LINE.end, '2027-02-03');
+  assert.equal(FROST_LINE.grace, '2027-02-10');
+  assert.equal(opensOn(SPECIAL_RUNG.after), '2027-01-05');
 });
 
 test('a rung\'s par is 90% of the solver\'s best; snowflakes still ask for 100, 125 and 150% of the best', () => {

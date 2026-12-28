@@ -55,7 +55,7 @@ export const RELEASE_BADGE = 'groundbreaker'; // granted at sign up while the re
 export const RELEASE_BADGE_UNTIL = ''; // last Eastern date of the window, YYYY-MM-DD; empty means open
 export const FROST_BADGE = 'frost-line'; // the Frost Line, Winter 26: granted on a Daily played while the event is live (Run E1)
 export const MAKEOVER_BADGE = 'home-makeover'; // earned by placing a made-over Studio or Home before the public beta
-export const MAKEOVER_CLOSED = 'closed'; // value of the MAKEOVER_BADGE Worker secret that ends new grants; unset means open
+export const MAKEOVER_CLOSED = 'closed'; // value of the MAKEOVER_BADGE Worker secret that ends new grants; auto ends them on the Frost Line's start day, unset means open
 
 // Collection and Arcology (0.4): the Worker's mirror of the site's draft numbers, one source
 export {

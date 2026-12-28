@@ -108,7 +108,7 @@ import { uiScale } from './core/uiscale.js';
 import { setupLoadingCard } from './ui/loadingcard.js';
 import { createApi } from './ui/api.js';
 import { noteArrival, returningVisitor, forgetMove } from './ui/moved.js';
-import { loadFrostState, useFrostTest, onFrostChange, frostState } from './ui/frostevent.js';
+import { loadFrostState, watchFrostDay, useFrostTest, onFrostChange, frostState } from './ui/frostevent.js';
 import { setupFrostShelf } from './ui/frostshelf.js';
 import { createDeskMemory } from './ui/deskmemory.js';
 import { createDeskPictures } from './ui/deskpictures.js';
@@ -1390,6 +1390,7 @@ if (frostTestRoute) cutOffApi(api, { frost: true });
 // The event switch: forced on for the test page, else asked of the Worker (off on failure)
 if (frostTestRoute) useFrostTest();
 else loadFrostState(api);
+if (!frostTestRoute) watchFrostDay(api);
 // Another player or signing out swaps the device lists; runs before sync
 api.onChange((user) => {
   const scope = scopeOf(playerNumberOf(user));

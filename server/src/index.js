@@ -25,11 +25,11 @@ import { planSync, itemView, SYNCED_ROW_SQL } from './sync.js';
 import { ADD_RESULT_SQL, rebuildStatsSql, STATS_SQL, RECENT_SQL, BADGES_SQL, badgesJsonSql, boardStatements, BOARD_TOP, statsView, orderBadges, firstBadge, showcaseBadges, avatarOf, badgeStyle, boardView, releaseOpen, GRANT_BADGE_SQL, badgeAllowed } from './stats.js';
 import { formatPlayerId, parsePlayerId } from '../../js/core/playerid.js';
 import { isAdmin, seenDue, SEEN_SQL, ACTIVE_DAY_SQL, overview, players, player } from './admin.js';
-import { PUZZLE_BASE_HEADER, OLD_FLOOR_SETTING, FROST_LINE_SETTING, FROST_LINE, LADDER, SNOW_MACHINE, DESK_ITEMS, deskSetting } from '../../js/config.js';
+import { PUZZLE_BASE_HEADER, OLD_FLOOR_SETTING, FROST_LINE_SETTING, FROST_LINE_AUTO, FROST_LINE, LADDER, SNOW_MACHINE, DESK_ITEMS, deskSetting } from '../../js/config.js';
 import { ladderRolls, ladderKey, LADDER_KEY, isSpecialChoice } from '../../js/core/ladderrewards.js';
 import { withoutWeather, rungFlakes, coverLocked } from '../../js/core/ladder.js';
 import { LADDER_DONE_SQL, LADDER_ROW_SQL, LADDER_FIRST_SQL, LADDER_BEST_SQL, SNOWFLAKES_ADD_SQL, SNOWFLAKES_SQL, poolIds, parseRung, accountLadder, rungOpen, rescoreRung, indexPath, rungPath, RUNG_ID_TEXT, rungSpecials } from './ladder.js';
-import { frostSwitch, eventView, frostPhase, PHASES } from '../../js/core/frostline.js';
+import { frostSwitch, frostMode, frostStarted, eventView, frostPhase, PHASES } from '../../js/core/frostline.js';
 import { lineOf, orderProblem, orderContents, balanceOf } from '../../js/core/exchange.js';
 import { giftTagCount, wrapperTags, postOfficePlaced, sendProblem, giftRoll, giftOrigin } from '../../js/core/gifts.js';
 import { perksOfRow } from '../../js/core/perks.js';
@@ -85,8 +85,8 @@ function pepperOf(env) {
 }
 
 // Public view of a user row
-// Frost Line switch: the Worker setting, off unless it says on
-export const frostOn = (env) => frostSwitch(env[FROST_LINE_SETTING]);
+// Frost Line switch: the Worker setting, read on every request; auto turns on with the start day
+export const frostOn = (env) => frostSwitch(env[FROST_LINE_SETTING], today(env));
 // The event runs today: switch on and inside its dates
 export const frostLiveToday = (env) => frostPhase(today(env), frostOn(env)) === PHASES.live;
 
@@ -1162,7 +1162,11 @@ async function readArcology(request, env) {
 // Home Makeover (Run M7): held, or earned now by a placed made-over Studio or Home while grants are open
 const MAKEOVER_HELD_SQL = 'SELECT 1 AS held FROM user_badges WHERE user_id = ?1 AND badge_id = ?2';
 const BADGE_ROW_SQL = 'SELECT id, name, description, art, colour, style FROM badges WHERE id = ?1';
-export const makeoverOpen = (env) => String(env.MAKEOVER_BADGE ?? '').trim().toLowerCase() !== MAKEOVER_CLOSED;
+// Closed ends it, auto ends it on the Frost Line's start day, anything else leaves it open
+export function makeoverOpen(env) {
+  const value = String(env.MAKEOVER_BADGE ?? '').trim().toLowerCase();
+  return value === FROST_LINE_AUTO ? !frostStarted(today(env)) : value !== MAKEOVER_CLOSED;
+}
 async function makeoverFor(env, userId, plan, now) {
   const held = await env.DB.prepare(MAKEOVER_HELD_SQL).bind(userId, MAKEOVER_BADGE).first();
   if (held) return { legacy: true, earned: null };
@@ -1327,9 +1331,16 @@ async function needAdmin(request, env) {
   if (!isAdmin(user)) throw new Refusal(403, 'not-admin');
   return user;
 }
+// The event for the admin page: its phase, and the time left before a set start
+function frostStatus(env) {
+  const mode = frostMode(env[FROST_LINE_SETTING]);
+  const waiting = mode !== PHASES.off && !frostStarted(today(env));
+  const opensAt = easternMidnightAfter(new Date(dayBefore(FROST_LINE.start) + TEST_NOON_UTC));
+  return { mode, phase: frostPhase(today(env), frostOn(env)), opensIn: waiting ? opensAt - nowOf(env).getTime() : null };
+}
 async function adminOverview(request, env) {
   await needAdmin(request, env);
-  return { status: 200, body: await overview(env.DB, today(env), ladderOpenNow(env) ? LADDER.event : null) };
+  return { status: 200, body: { ...(await overview(env.DB, today(env), ladderOpenNow(env) ? LADDER.event : null)), event: frostStatus(env) } };
 }
 async function adminPlayers(request, env) {
   await needAdmin(request, env);
