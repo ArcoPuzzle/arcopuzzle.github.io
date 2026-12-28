@@ -54,8 +54,8 @@ test('the How to play menu keeps the head note until the water lesson has been o
 
 test('first screens: Sign up in view on short screens, open drawers, and copy that says what to do', () => {
   const title = read('css/title.css');
-  assert.match(title, /--title-art-by-height: \d+vh;/);
-  assert.match(title, /\.title-art-wrap \{ width: min\(var\(--title-art-width\), 100%, var\(--title-art-by-height\)\); \}/);
+  assert.match(title, /--title-rest: \d+px;/, 'the menu keeps its height');
+  assert.match(title, /\.title-art-wrap \{ flex: none; width: max\(var\(--title-art-least\), min\(var\(--title-art-width\), 82%, \(100dvh [^;]*var\(--title-rest\)[^;]*var\(--title-art-shape\)\)\); \}/, 'the drawn title takes only the height left over');
   const html = read('index.html');
   assert.match(html, /id="residentsDrawer" data-drawer-key="arco\.drawer\.residents" data-drawer-default="open"/);
   assert.match(html, /id="buildDrawer" data-drawer-key="arco\.drawer\.build" data-drawer-default="open"/);

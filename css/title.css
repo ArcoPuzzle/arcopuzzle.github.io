@@ -1,9 +1,14 @@
 /* Title screen: drawn ARCO on drafting paper, menu below */
 :root {
   --title-z: 25; /* over the app and the loading card */
-  --title-art-width: 760px; /* widest drawn title */
-  --title-art-by-height: 70vh; /* title narrows on short screens so Sign up stays in view */
-  --title-room: clamp(32px, 9vh, 110px); /* paper above the title */
+  --title-art-width: 900px; /* widest drawn title */
+  --title-art-least: 220px; /* narrowest drawn title */
+  --title-art-shape: 0.47; /* drawn title height over its width */
+  --title-room: clamp(10px, 4vh, 48px); /* least paper above the title */
+  --title-foot: clamp(6px, 2.5vh, 32px); /* least paper under the last link */
+  --title-rest: 380px; /* height of everything under the drawn title */
+  --title-news-room: 0px; /* height the What's new card takes in the column */
+  --title-form-room: 0px; /* height the open sign in form takes */
   --title-button-width: 340px; /* menu column width */
   --title-side-width: 176px; /* side icons, left and right of the column */
   --title-button-height: 56px; /* menu buttons, easy to hit */
@@ -34,8 +39,9 @@ body.is-booting::before { content: ''; position: fixed; inset: 0; z-index: 100; 
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: safe center;
   overflow-y: auto;
-  padding: var(--title-room) var(--gap) 32px;
+  padding: var(--title-room) var(--gap) var(--title-foot);
   color: var(--ink);
   font-family: var(--font-ui);
 }
@@ -48,7 +54,8 @@ body.has-title .topbar .account-panel, body.has-title .topbar .account-panel * {
 body.has-title .topbar:has(.account-panel:not([hidden])) { z-index: calc(var(--title-z) + 1); }
 body.has-title .toast { z-index: calc(var(--title-z) + 2); }
 
-.title-art-wrap { width: min(var(--title-art-width), 100%, var(--title-art-by-height)); }
+/* The drawn title takes the height the menu leaves, with room for the stamp at its side */
+.title-art-wrap { flex: none; width: max(var(--title-art-least), min(var(--title-art-width), 82%, (100dvh - var(--title-room) - var(--title-foot) - var(--title-rest) - var(--title-news-room) - var(--title-form-room)) / var(--title-art-shape))); }
 .title-art { display: block; width: 100%; height: auto; overflow: visible; }
 .title-art path { stroke: var(--ink); }
 .title-art .title-ink { stroke: var(--title-ink-wash); fill: var(--title-ink-wash); }
@@ -127,7 +134,7 @@ body.has-title .toast { z-index: calc(var(--title-z) + 2); }
 .title-moved[hidden] { display: none; }
 .title-row { display: grid; grid-template-columns: 1fr min(var(--title-button-width), 100%) 1fr; align-items: center; column-gap: 34px; width: min(900px, 100%); }
 .title-row .title-menu { grid-column: 2; width: 100%; }
-.title-side { position: relative; display: grid; justify-items: center; gap: 4px; width: var(--title-side-width); padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; }
+.title-side { position: relative; display: grid; justify-items: center; gap: 4px; width: min(var(--title-side-width), 100%); padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; }
 .title-side.title-collection { justify-self: end; }
 .title-side.title-frost { justify-self: start; }
 .title-side:focus-visible { outline: 2px solid var(--blue); outline-offset: 6px; }
@@ -194,6 +201,7 @@ body.has-title .toast { z-index: calc(var(--title-z) + 2); }
 .title-id { font: 12px var(--font-mono); color: var(--ink-soft); }
 
 @media (max-width: 520px) {
+  .title-art-wrap { width: min(100%, var(--title-art-width)); }
   .title-tagline { font-size: 15px; margin-bottom: 22px; }
   .title-dim-label { font-size: 22px; }
 }
@@ -241,3 +249,36 @@ body.has-title .toast { z-index: calc(var(--title-z) + 2); }
 .whats-new-row button { min-height: 38px; }
 @media (min-width: 1000px) { .title-screen > .whats-new { position: absolute; top: 20px; right: 20px; width: 262px; margin: 0; } }
 .whats-new.is-floating { position: fixed; top: 80px; right: 300px; z-index: 50; width: 262px; }
+/* Below the corner's width the card sits in the column, so the title gives it room */
+@media (max-width: 999px) { .title-screen:has(> .whats-new) { --title-news-room: 200px; } }
+@media (min-width: 1000px) { .title-screen:has(> .whats-new) .title-art-wrap { max-width: calc((100vw - 2 * 300px) / 1.22); } }
+/* The open sign in form and the moved line push the drawn title smaller */
+.title-screen:has(.title-signin-form:not([hidden])) { --title-form-room: 304px; }
+.title-screen:has(> .title-moved:not([hidden])) { --title-form-room: 40px; }
+@media (max-height: 800px) and (min-width: 761px) {
+  .title-screen:has(.title-signin-form:not([hidden])) :is(.title-art-wrap, .title-tagline) { display: none; }
+}
+@media (max-height: 670px) and (min-width: 761px) { .title-screen:has(.title-signin-form:not([hidden])) .title-about { display: none; } }
+@media (max-height: 560px) and (min-width: 761px) { .title-screen:has(.title-signin-form:not([hidden])) :is(.title-howto, .title-help, .title-arcology) { display: none; } }
+/* Short windows: tighter rows, so every button stays in view */
+@media (max-height: 640px) and (min-width: 761px) {
+  :root { --title-button-height: 46px; --title-rest: 314px; --title-side-width: 150px; }
+  .title-tagline { margin: 2px 0 14px; font-size: 15px; }
+  .title-menu { gap: 8px; }
+  .title-button { padding: 5px 14px; }
+  .title-button.is-primary { min-height: 56px; }
+  .title-button-label { font-size: 20px; }
+  .title-account { margin-top: 2px; }
+  .title-avatar { width: 34px; height: 34px; }
+  .title-about { margin-top: 8px; }
+}
+@media (max-height: 520px) and (min-width: 761px) {
+  :root { --title-button-height: 40px; --title-rest: 276px; --title-side-width: 128px; }
+  .title-tagline { margin: 0 0 8px; font-size: 14px; }
+  .title-menu { gap: 6px; }
+  .title-button { padding: 3px 12px; }
+  .title-button.is-primary { min-height: 48px; }
+  .title-button-label { font-size: 18px; }
+  .title-avatar { width: 28px; height: 28px; }
+  .title-about { margin-top: 5px; }
+}
