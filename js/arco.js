@@ -1486,9 +1486,7 @@ async function offerGuestItems(user) {
 sendError = (entry) => api.sendFeedback(entry);
 for (const entry of pendingErrors.splice(0)) sendError(entry).catch(() => {});
 setupRecoveryCodes(api);
-// Feedback names the part of the site the player was on
-const feedbackTab = () => (titleScreen.isOpen() ? 'title' : app.mode);
-const reportFeedback = () => openFeedback(api, { tab: feedbackTab() });
+const reportFeedback = () => openFeedback(api.user());
 const account = setupAccount(api, { button: query('#profileButton'), panel: query('#accountPanel'), feedback: reportFeedback, redeem: () => redeemCode() });
 // First Daily result: a once-per-account note on signing residents
 const firstDaily = createFirstDaily(api, deviceStore, () => (accountDailies ? accountDailies.stats.played : null));

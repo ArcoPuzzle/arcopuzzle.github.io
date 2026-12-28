@@ -8,7 +8,8 @@ import { avatarFigure } from '../core/avatar.js';
 import { applyFrame } from './residentview.js';
 import { createSignInForm } from './account.js';
 import { betaStampSvg } from './badgeart.js';
-import { VERSION, FEEDBACK_URL } from '../config.js';
+import { VERSION } from '../config.js';
+import { feedbackLink } from './feedback.js';
 import { openNoteSheet } from './notesheet.js';
 import { createDailyClock } from './dailyclock.js';
 import { openHelp } from './helpwiki.js';
@@ -72,7 +73,7 @@ export const lockIcon = (className = 'title-lock') => {
 };
 
 // About sheet: a short draft about Arco and the feedback link
-export function openAbout(opener = null, feedbackUrl = FEEDBACK_URL) {
+export function openAbout(opener = null, feedbackUrl = feedbackLink(null)) {
   return openNoteSheet({
     title: COPY.aboutTitle,
     lines: [COPY.aboutLine1, COPY.aboutLine2, COPY.aboutLine3],
@@ -110,7 +111,7 @@ export function setupTitleScreen(api, { screen, reducedMotion, hooks }) {
   // A small text link under the menu: About and feedback
   const about = node('button', 'title-about', COPY.titleAbout);
   about.type = 'button';
-  about.addEventListener('click', () => openAbout(about));
+  about.addEventListener('click', () => openAbout(about, feedbackLink(api.user())));
   // The column between its two side icons (Run FL2)
   const row = node('div', 'title-row');
   screen.replaceChildren(art, tagline, moved, row, about);

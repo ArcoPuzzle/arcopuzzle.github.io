@@ -5,44 +5,32 @@ import { COPY } from '../js/ui/copy.js';
 import { VERSION } from '../js/config.js';
 
 installFakeDom();
-const { openFeedback, FEEDBACK_MAX } = await import('../js/ui/feedback.js');
+const { openFeedback, feedbackLink } = await import('../js/ui/feedback.js');
+const { openAbout } = await import('../js/ui/titlescreen.js');
 const { setupAccount } = await import('../js/ui/account.js');
 
 // Ken, Run E1: text up to 2000 characters, Bug or Idea, Send; version and tab go along
-test('the feedback pop-up sends the text, type, tab and version, then thanks the player', async () => {
-  const sent = [];
-  const api = { sendFeedback: async (entry) => { sent.push(entry); return { ok: true }; } };
-  openFeedback(api, { tab: 'puzzle' });
-  const sheet = document.body.querySelector('.feedback-sheet');
-  const text = sheet.querySelector('.feedback-text');
-  assert.equal(text.maxLength, FEEDBACK_MAX);
-  assert.equal(FEEDBACK_MAX, 2000);
-  const send = sheet.querySelector('.feedback-send');
-  assert.equal(send.disabled, true, 'nothing to send yet');
-  const idea = sheet.querySelectorAll('.feedback-type').find((choice) => choice.textContent === COPY.feedbackKinds.idea);
-  idea.click();
-  text.value = '  More bridge pieces.  ';
-  text.dispatch('input');
-  assert.equal(send.disabled, false);
-  sheet.querySelector('.feedback-form').dispatch('submit', { preventDefault() {} });
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  assert.deepEqual(sent, [{ text: 'More bridge pieces.', kind: 'idea', tab: 'puzzle', version: VERSION }]);
-  assert.ok(sheet.textContent.includes(COPY.feedbackThanks));
-  sheet.querySelector('.primary').click();
-  assert.equal(document.body.querySelector('.feedback-sheet'), null);
+test('the feedback form opens in a new tab with the player id and version filled in', () => {
+  const link = new URL(feedbackLink({ playerId: '#000-002' }));
+  assert.equal(link.hostname, 'docs.google.com');
+  assert.equal(link.hash, '', 'the # of the id is encoded');
+  assert.equal(link.searchParams.get('entry.1080053549'), '#000-002');
+  assert.equal(link.searchParams.get('entry.431350980'), VERSION);
+  assert.equal(new URL(feedbackLink(null)).searchParams.get('entry.1080053549'), 'signed out');
+  assert.equal(feedbackLink({ playerId: '#000-002' }, 'https://example.org/form'), 'https://example.org/form', 'a plain link stays as it is');
+  const opened = [];
+  window.open = (...args) => opened.push(args);
+  openFeedback({ playerId: '#000-002' });
+  assert.deepEqual(opened, [[link.href, '_blank', 'noopener']]);
 });
 
-test('a failed send keeps the text and shows why', async () => {
-  const api = { sendFeedback: async () => ({ ok: false, error: 'too-many' }) };
-  const pop = openFeedback(api);
-  const text = pop.sheet.querySelector('.feedback-text');
-  text.value = 'Broken tray';
-  text.dispatch('input');
-  pop.sheet.querySelector('.feedback-form').dispatch('submit', { preventDefault() {} });
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  assert.equal(pop.sheet.querySelector('.feedback-status').textContent, COPY.accountErrors['too-many']);
-  assert.equal(text.value, 'Broken tray');
-  pop.close();
+test('Send feedback on the About sheet leads to the same form', () => {
+  const sheet = openAbout(null, feedbackLink({ playerId: '#000-002' }));
+  const entry = sheet.element.querySelector('.note-sheet-link');
+  assert.equal(entry.textContent, COPY.aboutFeedback);
+  assert.equal(entry.href, feedbackLink({ playerId: '#000-002' }));
+  assert.equal(entry.target, '_blank');
+  sheet.close();
 });
 
 test('the profile menu ends with Report a bug or idea and the version, signed in or out', () => {
