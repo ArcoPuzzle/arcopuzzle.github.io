@@ -2,6 +2,17 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.4.72 (Dec 29, 2026)
+
+- Phones and tablets get one short note on the first visit, and the phone card that blocked play is gone. With on-screen controls on there are buttons to turn, raise, lower, move or cancel a piece and to undo a bend, and tapping a plant offers Remove plant.
+- The main menu fits every window without scrolling, and the drawn title grows or shrinks to suit.
+- When the Frost Line opens, a What's new card on the main menu says so once.
+- The Exchange catalogue keeps its stack of pages while one turns, its page numbers match the print, and Owned stickers stay off the text.
+- The Handbook explains basic and owned pieces, what filing checks, temperaments, the Exchange, gifts, the badge and the promotional code.
+- Festive residents keep their outfit and winter scene as profile pictures.
+- Nothing under an arch covers a port any more, and stairs can start or end under one.
+- New players see one sheet at a time after signing up, and the results envelope no longer hides below the fold on small laptops.
+
 ## 0.4.71 (Dec 28, 2026)
 
 - Arco has a new address: https://arcopuzzle.github.io/. Old links lead there. You need to sign in once more; accounts and everything saved to them are safe.
