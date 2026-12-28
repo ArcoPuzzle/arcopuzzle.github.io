@@ -707,6 +707,8 @@ export const COPY = {
     crowd: '{count} residents living within {cells} cells', inside: 'A {kind} living inside', kind: 'A {kind} living in it or within {cells} cells',
     insideNamed: '{kind} living inside', kindNamed: '{kind} living in it or within {cells} cells', grows: '{crop} growing in it', planted: '{crop} growing within {cells} cells',
   }, // draft
+  // The same needs in a word or two, on the tray card (Run FL4, draft)
+  specialNeedsShort: { power: 'Power', water: 'Water', lit: 'Light', warm: 'Warmth', cold: 'No heat', snow: 'Snow', edge: 'Plinth edge', nolights: 'No lights', floor: 'Floor {floor}+', near: '{piece}', crowd: '{count} residents', inside: 'A {kind}', kind: 'A {kind}', named: '{kind}', grows: '{crop}', planted: '{crop}' },
   // A festive kind in running text; named ones take no article (Run FL1)
   festiveKindRunning: { snowman: 'snowman', gingerbread: 'gingerbread', caroler: 'caroler', skater: 'skater', mallsanta: 'mall Santa', elf: 'elf', nutcracker: 'nutcracker', humbug: 'the Humbug', santa: 'Santa' }, // draft
   festiveKindNamed: ['humbug', 'santa'], // kinds with a proper name
@@ -1688,6 +1690,10 @@ export const COPY = {
   ladderReplay: 'Play again',
   ladderWaiting: 'Opens when you finish the rung above',
   ladderLocked: 'Opens on {date}',
+  ladderTomorrow: 'Tomorrow', // draft (Run FL4): the next day's tile
+  ladderHeld: 'Finish {count} rungs to unlock', // draft (Run FL4): a Special build rung
+  ladderPickHidden: 'Rung {number}, {state}', // draft (Run FL4)
+  ladderPages: { back: 'Previous page', on: 'Next page' }, // draft (Run FL4)
   ladderSignIn: 'Sign in to climb the Ladder. Your rungs and snowflakes are kept on your account.',
   ladderLoading: 'Unclipping the rungs...',
   ladderFailed: 'The Ladder could not be loaded. Try again in a moment.',
@@ -1790,7 +1796,7 @@ export const COPY = {
   deskUnwrap: 'Unwrap: {item}',
   deskSkip: 'Click to skip',
   ladderPickRung: 'Rung {number}, {weather}, {state}',
-  ladderStates: { done: 'finished', open: 'open', waiting: 'waiting', locked: 'locked' },
+  ladderStates: { done: 'finished', open: 'open', waiting: 'waiting', held: 'locked', locked: 'locked' },
   ladderSchedule: "The weather doesn't follow a schedule: a gentle first day can be followed by the storm of the season. Rungs stay open until the Frost Line ends, so if one doesn't feel right today, come back to it.",
   ladderFlakeMark: '{percent}% of par',
   contactOwned: 'Owned: {count}',

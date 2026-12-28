@@ -17,6 +17,7 @@ const TEAR_MS = 620; // paper tearing off a present
 const THAW_MS = 1700; // the badge's ice cracking and sliding away
 const GIFT_FLY_MS = 1250; // a sent envelope sealing and flying off
 const CONFETTI = 34; // ice chips from a claimed badge
+const RUNGS_A_PAGE = 35; // five weeks of seven rungs on the clipboard
 const BADGE_PX = 232; // the badge on the desk
 const SEED_PX = 46; // plants in the open tin
 const TILTS = { ladder: -0.7, badge: 0, gifts: -1.4, exchange: 2.2, contact: -2.4, tin: 1.6 }; // each thing lies a little crooked, degrees
@@ -59,33 +60,55 @@ export function clipboardList(view, play) {
   const card = node('div', 'rung-card');
   card.setAttribute('aria-live', 'polite');
   const grid = node('ol', 'rung-grid');
-  const tiles = rows.map((row) => {
-    const tile = pressButton(`rung-tile is-${row.state}`, undefined, () => pick(row));
-    tile.dataset.rung = row.id;
-    tile.setAttribute('aria-label', fill(COPY.ladderPickRung, { number: row.number, weather: row.weather, state: COPY.ladderStates[row.state] }));
-    tile.append(node('span', 'rung-number', String(row.number)), row.state === 'done' ? flakeRow(row.flakes, 3, 8) : weatherGlyph(row.card, 14));
+  const bar = node('div', 'rung-pages');
+  let picked = null;
+  let page = 0;
+  const tileOf = (row) => {
+    const tile = pressButton(`rung-tile is-${row.state}${row.mark ? ' is-marked' : ''}`, undefined, () => pick(row));
+    tile.dataset.rung = row.id || '';
+    tile.setAttribute('aria-label', fill(row.weather ? COPY.ladderPickRung : COPY.ladderPickHidden, { number: row.number, weather: row.weather, state: row.mark || COPY.ladderStates[row.state] }));
+    tile.classList.toggle('is-picked', row === picked);
+    tile.setAttribute('aria-pressed', String(row === picked));
+    tile.append(node('span', 'rung-number', String(row.number)));
+    if (row.mark) tile.append(node('span', 'rung-words-small', row.mark));
+    else if (row.state === 'done') tile.append(flakeRow(row.flakes, 3, 8));
+    else if (row.card) tile.append(weatherGlyph(row.card, 14));
     const place = node('li');
     place.append(tile);
-    grid.append(place);
-    return tile;
-  });
+    return place;
+  };
+  // One page of weeks; its buttons stand only where there is more to see
+  function turnTo(next, focus = false) {
+    page = next;
+    grid.replaceChildren(...rows.slice(page * RUNGS_A_PAGE, (page + 1) * RUNGS_A_PAGE).map(tileOf));
+    const back = page > 0 ? pressButton('rung-page is-back', COPY.ladderPages.back, () => turnTo(page - 1, true)) : null;
+    const on = (page + 1) * RUNGS_A_PAGE < rows.length ? pressButton('rung-page is-on', COPY.ladderPages.on, () => turnTo(page + 1, true)) : null;
+    bar.replaceChildren(...[back, on].filter(Boolean));
+    bar.hidden = !back && !on;
+    if (focus) (on || back).focus();
+  }
   function pick(row) {
-    tiles.forEach((tile, index) => {
-      tile.classList.toggle('is-picked', rows[index] === row);
-      tile.setAttribute('aria-pressed', String(rows[index] === row));
+    picked = row;
+    grid.querySelectorAll('.rung-tile').forEach((tile, index) => {
+      const mine = rows[page * RUNGS_A_PAGE + index] === row;
+      tile.classList.toggle('is-picked', mine);
+      tile.setAttribute('aria-pressed', String(mine));
     });
     const words = node('div', 'rung-words');
-    words.append(node('span', 'rung-title', row.title), node('span', 'rung-weather', row.weather));
+    words.append(node('span', 'rung-title', row.title));
+    if (row.weather) words.append(node('span', 'rung-weather', row.weather));
     if (row.line) words.append(node('span', 'rung-line', row.line));
     const mark = node('span', 'rung-mark');
-    mark.append(weatherGlyph(row.card, 34));
+    if (row.card) mark.append(weatherGlyph(row.card, 34));
     card.dataset.state = row.state;
     card.replaceChildren(mark, words);
     if (row.state === 'done') card.append(flakeRow(row.flakes, 3, 16));
     if (row.action) card.append(pressButton('rung-play', row.action, () => play(row)));
   }
-  pick(rows.find((row) => row.state === 'open') || rows.filter((row) => row.state === 'done').at(-1) || rows[0]);
-  out.push(card, grid);
+  const first = rows.find((row) => row.state === 'open') || rows.filter((row) => row.state === 'done').at(-1) || rows[0];
+  turnTo(Math.floor(rows.indexOf(first) / RUNGS_A_PAGE));
+  pick(first);
+  out.push(card, grid, bar);
   if (!view.closed) out.push(marks(), schedule());
   return out;
 }

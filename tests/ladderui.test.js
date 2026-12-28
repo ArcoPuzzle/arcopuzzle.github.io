@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { installFakeDom } from './fakedom.js';
 import { COPY } from '../js/ui/copy.js';
 import { WEATHER_CARDS, WEATHER_RULES, WEATHER_PARTICLES, LADDER } from '../js/config.js';
-import { rungId, ladderOrder } from '../js/core/ladder.js';
+import { rungId, ladderLength, ladderOrder } from '../js/core/ladder.js';
 
 installFakeDom();
 const { clipboardRows, weatherLines, createLadder } = await import('../js/ui/ladderplay.js');
@@ -79,6 +79,30 @@ test('clipboard: every rung a tile, the open one picked; only open and finished 
   assert.deepEqual(texts(clipboardList({ error: 'closed' }, () => {})), [COPY.ladderClosed]);
 });
 
+test('clipboard weeks: 35 rungs a page, later days show only a number, tomorrow and a held Special build say so', () => {
+  const list = document.createElement('div');
+  const states = Array.from({ length: 37 }, (unused, position) => state(position < 4 ? `r0${position + 1}` : null, position, position < 2 ? 'done' : position === 2 ? 'open' : position === 3 ? 'held' : 'locked', { opens: '2027-01-08', result: position < 2 ? { points: 120, percent: 110, flakes: 1 } : null, weather: position < 4 ? 'thaw' : 'blizzard', ...(position === 4 ? { next: true } : {}) }));
+  list.append(...clipboardList({ states }, () => {}));
+  let tiles = list.querySelectorAll('.rung-tile');
+  assert.equal(tiles.length, 35);
+  assert.equal(tiles[3].querySelector('.rung-words-small').textContent, 'Finish 3 rungs to unlock');
+  assert.equal(tiles[4].querySelector('.rung-words-small').textContent, 'Tomorrow');
+  for (const tile of tiles.slice(5)) {
+    assert.equal(tile.textContent, tile.querySelector('.rung-number').textContent);
+    assert.equal(tile.querySelector('.weather-glyph'), null, 'no weather given away');
+    assert.doesNotMatch(tile.getAttribute('aria-label'), /Blizzard/);
+  }
+  tiles[8].click();
+  assert.doesNotMatch(list.querySelector('.rung-card').textContent, /Blizzard/);
+  assert.equal(list.querySelector('.rung-page.is-back'), null, 'nothing before the first page');
+  list.querySelector('.rung-page.is-on').click();
+  tiles = list.querySelectorAll('.rung-tile');
+  assert.equal(tiles.length, 2);
+  assert.equal(list.querySelector('.rung-page.is-on'), null);
+  list.querySelector('.rung-page.is-back').click();
+  assert.equal(list.querySelectorAll('.rung-tile').length, 35);
+});
+
 test('clipboard notes: snowflakes in shares of a rung par, and the weather has no schedule', () => {
   const list = document.createElement('div');
   list.append(...clipboardList({ states: [state('r11', 0, 'open')] }, () => {}));
@@ -118,7 +142,8 @@ test('the test page: every rung open, a finish noted in memory only, nothing sen
   assert.equal(view.snowflakes, null);
   assert.ok(view.states.every((entry) => entry.state === 'open'));
   const ids = JSON.parse(await readText(`${LADDER.folder}/${LADDER.index}.json`)).rungs.map((rung) => rung.id);
-  assert.deepEqual(view.states.map((entry) => entry.id), ladderOrder(LADDER.testAccount, ids));
+  assert.deepEqual(view.states.slice(0, ladderLength()).map((entry) => entry.id), ladderOrder(LADDER.testAccount, ids));
+  assert.deepEqual(view.states.map((entry) => entry.id).sort(), [...ids].sort(), 'every rung of the pool, spares included');
   const puzzle = await ladder.rung(view.states[0].id);
   assert.ok(puzzle && puzzle.weather);
   const sent = await ladder.submit({ rung: puzzle.ladder.rung, puzzle }, { layout: puzzle.par.layout, points: puzzle.par.points, percent: 100 });

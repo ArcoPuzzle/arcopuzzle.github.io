@@ -7,7 +7,7 @@ import { parsePuzzle } from '../../js/core/daily.js';
 import { FROST_LINE, FROST_LINE_SETTING, LADDER } from '../../js/config.js';
 import { scorePuzzleLayout } from '../../js/core/puzzle.js';
 import { percentOf } from '../../js/core/scoring.js';
-import { ladderOrder, rungPath, indexPath, rungFlakes } from '../../js/core/ladder.js';
+import { ladderOrder, opensOn, isSpecialRung, rungPath, indexPath, rungFlakes } from '../../js/core/ladder.js';
 import { ladderKey, ladderRolls } from '../../js/core/ladderrewards.js';
 import { rungSpecials } from '../src/ladder.js';
 import { parsePlayerId } from '../../js/core/playerid.js';
@@ -81,7 +81,10 @@ test('the clipboard: the account\'s own order, one open rung, the rest waiting o
   const { token, id } = await player(env);
   const read = await serveFiles(() => call(env, 'GET', '/ladder', { token }));
   assert.equal(read.status, 200, JSON.stringify(read.body));
-  assert.deepEqual(read.body.order, ladderOrder(id, ids));
+  assert.deepEqual(read.body.states.slice(0, 3).map((entry) => entry.id), ladderOrder(id, ids).slice(0, 3));
+  assert.ok(read.body.states.slice(0, 3).every((entry) => entry.weather));
+  assert.ok(read.body.states.slice(3).every((entry) => entry.id === null && entry.weather === null), 'later rungs are not given away');
+  assert.equal(read.body.order, undefined);
   assert.deepEqual(read.body.states.slice(0, 5).map((entry) => entry.state), ['open', 'waiting', 'waiting', 'locked', 'locked']);
   assert.equal(read.body.states[3].opens, '2026-12-30');
   assert.equal(read.body.snowflakes, 0);
@@ -210,4 +213,26 @@ test('the Worker works out a special module\'s level from the rung\'s own scorin
   const specials = rungSpecials(puzzle, puzzle.par.layout);
   assert.deepEqual(specials.map((row) => [row.fv, row.level]), [['workshop', puzzle.special.level]]);
   assert.deepEqual(rungSpecials(readRung(ids.find((rid) => !index.rungs.find((rung) => rung.id === rid).special)), puzzle.par.layout), []);
+});
+
+test('a Special build rung is refused until 3 ordinary rungs are finished', async () => {
+  const env = makeEnv(DAY3, true);
+  const { token, id } = await player(env);
+  const order = ladderOrder(id, ids);
+  const at = order.findIndex((rung) => isSpecialRung(rung));
+  assert.ok(at >= 3, 'an ordinary start');
+  env.TEST_DATE = opensOn(at);
+  const finish = (rung) => env.DB.db.prepare('INSERT INTO ladder_results (user_id, event, rung, puzzle_id, first_points, first_percent, points, percent, flakes, layout, finished, updated) VALUES (?, ?, ?, ?, 1, 100, 1, 100, 1, ?, 0, 0)').run(id, LADDER.event, rung, rung, '{}');
+  finish(order[0]);
+  finish(order[1]);
+  const read = await serveFiles(() => call(env, 'GET', '/ladder', { token }));
+  assert.equal(read.body.states[at].state, 'held');
+  const entry = entryFor(order[at]);
+  const early = await serveFiles(() => call(env, 'POST', '/ladder/submit', { token, body: entry }));
+  assert.equal(early.status, 403);
+  assert.equal(early.body.error, 'rung-locked');
+  // Every rung before it done: the hold lifts and it is the next one
+  for (const rung of order.slice(2, at)) finish(rung);
+  const sent = await serveFiles(() => call(env, 'POST', '/ladder/submit', { token, body: entry }));
+  assert.equal(sent.status, 201, JSON.stringify(sent.body));
 });

@@ -1,6 +1,6 @@
 import { COPY } from './copy.js';
-import { LADDER, WEATHER_RULES } from '../config.js';
-import { ladderOrder, rungStates, indexPath, rungPath, rungFlakes } from '../core/ladder.js';
+import { LADDER, SPECIAL_RUNG, WEATHER_RULES } from '../config.js';
+import { wholePool, rungStates, indexPath, rungPath, rungFlakes } from '../core/ladder.js';
 import { parsePuzzle } from '../core/daily.js';
 import { weatherOf } from '../core/weather.js';
 import { openNoteSheet } from './notesheet.js';
@@ -39,17 +39,21 @@ export function openWeatherCard(card, { onStart = null, opener = null, special =
   return sheet;
 }
 
+const heldText = () => fill(COPY.ladderHeld, { count: SPECIAL_RUNG.needs });
+
 // Clipboard rows from the ladder's states: number, weather name, state and its line
 // closed: after the event, results only, nothing to play
 export function clipboardRows(states, closed = false) {
   return states.map((entry) => {
     const number = entry.position + 1;
-    const weather = COPY.weatherNames[entry.weather] || '';
+    // Later days keep their weather to themselves
+    const card = entry.state === 'locked' ? null : entry.weather;
+    const weather = COPY.weatherNames[card] || '';
     const line = entry.state === 'done' ? fill(COPY.ladderDone, { points: entry.result.points, percent: entry.result.percent })
       : entry.state === 'locked' ? fill(COPY.ladderLocked, { date: shortDate(entry.opens) })
-        : entry.state === 'waiting' ? COPY.ladderWaiting : '';
+        : entry.state === 'held' ? heldText() : entry.state === 'waiting' ? COPY.ladderWaiting : '';
     const action = closed ? null : entry.state === 'open' ? COPY.ladderPlay : entry.state === 'done' ? COPY.ladderReplay : null;
-    return { id: entry.id, number, title: fill(COPY.ladderRung, { number }), weather, card: entry.weather, state: entry.state, line, action, flakes: entry.result ? entry.result.flakes || 0 : 0 };
+    return { id: entry.id, number, title: fill(COPY.ladderRung, { number }), weather, card, state: entry.state, line, action, ...(entry.state === 'held' ? { mark: heldText() } : entry.next ? { mark: COPY.ladderTomorrow } : {}), flakes: entry.result ? entry.result.flakes || 0 : 0 };
   });
 }
 
@@ -73,7 +77,7 @@ export function createLadder({ api, readText, today, test = false }) {
     if (test) {
       const known = await poolOf().catch(() => null);
       if (!known) return { error: 'failed' };
-      const order = ladderOrder(LADDER.testAccount, known.ids);
+      const order = wholePool(LADDER.testAccount, known.ids);
       return { test: true, states: rungStates(order, testDone, today(), { all: true }).map((entry) => ({ ...entry, weather: known.weather[entry.id] })), snowflakes: null };
     }
     if (!api.user()) return { signedOut: true };

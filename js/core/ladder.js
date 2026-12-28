@@ -34,6 +34,13 @@ export function unlockedCount(today, event = FROST_LINE) {
 const rungIndex = (id) => Number(id.slice(1)) - 1;
 // Weather rungs in the first pool (Run E2): one per live day plus the spares
 const firstPool = (event) => ladderLength(event) + LADDER.spare;
+// Special build rungs come after the first pool
+export const isSpecialRung = (id, event = FROST_LINE) => rungIndex(id) >= firstPool(event);
+// The account's ladder with every rung left off it added at the end, for the test page
+export function wholePool(account, ids, event = FROST_LINE) {
+  const order = ladderOrder(account, ids, event);
+  return [...order, ...ids.filter((id) => !order.includes(id)).sort()];
+}
 
 // The pool in an account's own order, fixed by its id; the ladder is the first ladderLength of it
 // Special build rungs (Run E3) join later: the first SPECIAL_RUNG.after places keep the first order, the specials take seeded later places
@@ -53,17 +60,21 @@ export function ladderOrder(account, ids, event = FROST_LINE) {
   return order.filter(Boolean);
 }
 
-// Each rung's state: done, open (the next one to climb), waiting (open by date, after an unfinished one), locked (a later date)
+// Each rung's state: done, open (the next one to climb), waiting (open by date, after an unfinished one), held (a Special build before SPECIAL_RUNG.needs ordinary rungs are done), locked (a later date; next: it opens tomorrow)
 // done: rung id to {points, percent, flakes}; all: the test page opens every rung
 export function rungStates(order, done, today, { event = FROST_LINE, all = false } = {}) {
   const unlocked = all ? order.length : unlockedCount(today, event);
+  const ordinary = order.filter((id) => done[id] && !isSpecialRung(id, event)).length;
+  const tomorrow = dateOf(dayOf(today) + 1);
   let climbing = true;
   return order.map((id, position) => {
     const result = done[id] || null;
     const base = { id, position, opens: opensOn(position, event), result };
     if (result) return { ...base, state: 'done' };
-    if (position >= unlocked) return { ...base, state: 'locked' };
+    if (position >= unlocked) return { ...base, state: 'locked', ...(base.opens === tomorrow ? { next: true } : {}) };
     if (all) return { ...base, state: 'open' };
+    // A held rung never blocks the climb
+    if (ordinary < SPECIAL_RUNG.needs && isSpecialRung(id, event)) return { ...base, state: 'held' };
     if (climbing) {
       climbing = false;
       return { ...base, state: 'open' };
@@ -71,6 +82,9 @@ export function rungStates(order, done, today, { event = FROST_LINE, all = false
     return { ...base, state: 'waiting' };
   });
 }
+
+// States for a player: rungs of later days say nothing about what they are
+export const coverLocked = (states) => states.map((entry) => (entry.state === 'locked' ? { ...entry, id: null, weather: null } : entry));
 
 // True when a rung may be played now: done ones replay, the open one climbs
 export const playable = (states, id) => states.some((entry) => entry.id === id && (entry.state === 'done' || entry.state === 'open'));

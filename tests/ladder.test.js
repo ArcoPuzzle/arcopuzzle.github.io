@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FROST_LINE, LADDER, SPECIAL_RUNG } from '../js/config.js';
 import { makeRng, hashString } from '../js/core/rng.js';
-import { rungId, ladderLength, opensOn, unlockedCount, ladderOrder, rungStates, playable, snowflakesFor, withoutWeather, rungPath, indexPath } from '../js/core/ladder.js';
+import { coverLocked, isSpecialRung, wholePool, rungId, ladderLength, opensOn, unlockedCount, ladderOrder, rungStates, playable, snowflakesFor, withoutWeather, rungPath, indexPath } from '../js/core/ladder.js';
 import { seedRoll, ladderRolls, ladderKey, isLadderKey } from '../js/core/ladderrewards.js';
 import { rollRewards } from '../js/core/rewards.js';
 import { WINTER_CROP_ROWS } from '../js/config.js';
@@ -110,4 +110,29 @@ test('special build rungs join later places only: every place before their first
     assert.deepEqual(ladderOrder(account, [...specials, ...ids].reverse()), order, 'the index order does not matter');
   }
   assert.notDeepEqual(ladderOrder(1, [...ids, ...specials]).join(), ladderOrder(2, [...ids, ...specials]).join(), 'each account places them its own way');
+});
+
+test('Special build rungs wait for 3 ordinary ones, never block the climb, and stay done once done', () => {
+  const special = 'r43';
+  const order = ['r01', special, 'r02', 'r03', 'r04', 'r05'];
+  assert.ok(isSpecialRung(special) && !isSpecialRung('r42'));
+  const day = opensOn(4);
+  const states = (done) => rungStates(order, Object.fromEntries(done.map((id) => [id, { points: 1, percent: 100 }])), day).map((entry) => entry.state);
+  assert.deepEqual(states([]), ['open', 'held', 'waiting', 'waiting', 'waiting', 'locked']);
+  assert.deepEqual(states(['r01', 'r02']), ['done', 'held', 'done', 'open', 'waiting', 'locked']);
+  assert.deepEqual(states(['r01', 'r02', 'r03']), ['done', 'open', 'done', 'done', 'waiting', 'locked']);
+  assert.deepEqual(states([special]), ['open', 'done', 'waiting', 'waiting', 'waiting', 'locked'], 'a finished one stays finished');
+  assert.ok(!playable(rungStates(order, {}, day), special));
+  assert.ok(rungStates(order, {}, day, { all: true }).every((entry) => entry.state === 'open'), 'the test page holds nothing back');
+});
+
+test('later days: only tomorrow is marked, and a player is told neither rung nor weather', () => {
+  const ids = Array.from({ length: 52 }, (unused, index) => rungId(index));
+  const states = rungStates(ladderOrder(7, ids), {}, opensOn(2)).map((entry) => ({ ...entry, weather: 'thaw' }));
+  assert.deepEqual(states.filter((entry) => entry.next).map((entry) => entry.position), [3]);
+  const covered = coverLocked(states);
+  assert.ok(covered.slice(3).every((entry) => entry.id === null && entry.weather === null && entry.opens));
+  assert.deepEqual(covered.slice(0, 3), states.slice(0, 3));
+  assert.equal(wholePool(0, ids).length, 52);
+  assert.equal(ladderOrder(0, ids).length, 37, 'a player climbs one a day');
 });

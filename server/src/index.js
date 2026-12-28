@@ -27,7 +27,7 @@ import { formatPlayerId, parsePlayerId } from '../../js/core/playerid.js';
 import { isAdmin, seenDue, SEEN_SQL, ACTIVE_DAY_SQL, overview, players, player } from './admin.js';
 import { PUZZLE_BASE_HEADER, OLD_FLOOR_SETTING, FROST_LINE_SETTING, FROST_LINE, LADDER, SNOW_MACHINE, DESK_ITEMS, deskSetting } from '../../js/config.js';
 import { ladderRolls, ladderKey, LADDER_KEY, isSpecialChoice } from '../../js/core/ladderrewards.js';
-import { withoutWeather, rungFlakes } from '../../js/core/ladder.js';
+import { withoutWeather, rungFlakes, coverLocked } from '../../js/core/ladder.js';
 import { LADDER_DONE_SQL, LADDER_ROW_SQL, LADDER_FIRST_SQL, LADDER_BEST_SQL, SNOWFLAKES_ADD_SQL, SNOWFLAKES_SQL, poolIds, parseRung, accountLadder, rungOpen, rescoreRung, indexPath, rungPath, RUNG_ID_TEXT, rungSpecials } from './ladder.js';
 import { frostSwitch, eventView, frostPhase, PHASES } from '../../js/core/frostline.js';
 import { lineOf, orderProblem, orderContents, balanceOf } from '../../js/core/exchange.js';
@@ -523,7 +523,7 @@ async function readLadder(request, env) {
   if (!ladderOpenNow(env)) throw new Refusal(403, 'event-closed');
   const ladder = await ladderOf(env, request, user.id);
   const flakes = await env.DB.prepare(SNOWFLAKES_SQL).bind(user.id, LADDER.event).first();
-  return { status: 200, body: { ...ladder, today: today(env), snowflakes: flakes ? flakes.earned - flakes.spent : 0 } };
+  return { status: 200, body: { states: coverLocked(ladder.states), today: today(env), snowflakes: flakes ? flakes.earned - flakes.spent : 0 } };
 }
 
 // The score a rung submit stores, under the same RESCORE_SUBMITS modes as the Daily
