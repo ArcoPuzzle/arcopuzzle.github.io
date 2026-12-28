@@ -1,7 +1,8 @@
 import { readFileSync, readdirSync, existsSync, writeFileSync } from 'node:fs';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { basename, dirname, relative, resolve } from 'node:path';
+import { runFiles } from './run-tests.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url)); // repo root
 // Suites: folder, its test folder
@@ -53,7 +54,7 @@ export function testsFor(files) {
   return [...picked].sort();
 }
 
-function run() {
+async function run() {
   if (process.argv.includes('--start')) {
     const head = git(['rev-parse', 'HEAD'])[0];
     writeFileSync(RUN_START_FILE, head + '\n');
@@ -67,17 +68,17 @@ function run() {
   console.log(`${files.length} test files${list ? ':' : ''}`);
   if (list) for (const file of files) console.log(`  ${file}`);
   if (list || files.length === 0) return;
-  // Client and Worker files run in their own folder, 4 files at once (8 GB machine)
+  // Client and Worker files run in their own folder
   let failed = 0;
   for (const suite of SUITES) {
     const prefix = relative(ROOT, suite.root).replace(/\\/g, '/');
     const mine = files.filter((file) => (prefix ? file.startsWith(prefix + '/') : !file.startsWith('server/'))).map((file) => (prefix ? file.slice(prefix.length + 1) : file));
     if (mine.length === 0) continue;
-    const result = spawnSync(process.execPath, ['--test', '--test-concurrency=4', '--test-reporter=dot', ...mine], { cwd: suite.root, stdio: 'inherit' });
-    failed += result.status === 0 ? 0 : 1;
-    console.log(`${basename(suite.root)}: ${mine.length} files ${result.status === 0 ? 'passed' : 'FAILED'}`);
+    const passed = await runFiles(suite.root, mine);
+    failed += passed ? 0 : 1;
+    console.log(`${basename(suite.root)}: ${mine.length} files ${passed ? 'passed' : 'FAILED'}`);
   }
   process.exitCode = failed > 0 ? 1 : 0;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) run();
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) await run();

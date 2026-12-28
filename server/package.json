@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler d1 migrations apply arco --local --env dev && wrangler dev --env dev",
-    "test": "node --test --test-reporter=dot tests/*.test.js",
+    "test": "node ../tools/run-tests.js",
     "deploy": "wrangler deploy"
   },
   "devDependencies": {
