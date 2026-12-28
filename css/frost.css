@@ -148,7 +148,7 @@
 .desk-title-word.is-shadow { fill: #0c2238; stroke: #0c2238; }
 .desk-title-edition { font: 15px var(--font-mono); fill: #e3f3fc; letter-spacing: 0.28em; }
 .desk-nav { position: absolute; top: 18px; right: 22px; display: flex; gap: 8px; }
-.desk-items { position: absolute; inset: 14px 26px 16px 34px; display: grid; grid-template: 88px minmax(0, 1.12fr) minmax(0, 1fr) minmax(0, 1fr) / minmax(350px, 28%) minmax(0, 1fr) minmax(230px, 21%); gap: 10px 3%; }
+.desk-items { position: absolute; inset: 14px 26px 16px 34px; display: grid; grid-template: 88px minmax(0, 1.12fr) minmax(0, 1fr) minmax(0, 1fr) / minmax(416px, 32%) minmax(0, 1fr) minmax(230px, 20%); gap: 10px 2.4%; }
 .desk-item { position: relative; min-width: 0; min-height: 0; display: grid; place-items: center; }
 .desk-item.is-ladder { grid-area: 1 / 1 / -1 / 2; }
 /* Shifted left to sit under the title, the side columns being uneven */
@@ -203,7 +203,7 @@ body:has(.frost-room:not([hidden])) .module-test { visibility: hidden; }
 .rung-card .flake-row { grid-column: 3; justify-self: end; }
 .rung-play { grid-column: 3; min-height: 34px; padding: 6px 15px; border: 1px solid #0f2540; border-radius: 2px; background: var(--ice-ink); color: #ffffff; font: 600 13px/1.2 var(--font-ui); cursor: pointer; }
 .rung-play:hover { background: #16314a; }
-.rung-grid { display: grid; grid-template: repeat(5, minmax(0, 1fr)) / repeat(7, minmax(0, 1fr)); gap: 5px 4px; list-style: none; margin: 0; padding: 0; flex: 1 1 auto; min-height: 0; }
+.rung-grid { display: grid; grid-template: repeat(5, minmax(0, 1fr)) / repeat(7, minmax(0, 1fr)); gap: 5px 3px; list-style: none; margin: 0; padding: 0; flex: 1 1 auto; min-height: 0; }
 .rung-grid li { min-height: 0; }
 .rung-tile { display: grid; align-content: center; justify-items: center; gap: 2px; width: 100%; height: 100%; min-height: 0; padding: 1px; border: 1px solid #c9bd9f; border-radius: 1px; background: #fffef9; color: var(--ice-ink); cursor: pointer; }
 .rung-number { font: 600 12px/1 var(--font-mono); }
@@ -214,8 +214,8 @@ body:has(.frost-room:not([hidden])) .module-test { visibility: hidden; }
 .rung-tile.is-locked { background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0 18%, transparent 18% 26%, rgba(255, 255, 255, 0.7) 26% 34%, transparent 34%), linear-gradient(180deg, #eef6fa, #dfecf3); border-color: #d3e2ea; color: #6f8797; }
 .rung-tile.is-locked.is-marked { background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0 16%, transparent 16% 24%, rgba(255, 255, 255, 0.75) 24% 34%, transparent 34%), linear-gradient(180deg, #dcedf6, #b9d8e8); border: 1px solid #8fbad2; color: var(--ice-ink); }
 .rung-tile.is-held { background: #ece5d3; color: #5e553f; }
-.rung-words-small { font: 800 12px/1 var(--font-wordmark); letter-spacing: 0; text-align: center; }
-.is-held .rung-words-small { font-size: 11.5px; line-height: 0.98; }
+.rung-words-small { font: 700 12px/1 var(--font-wordmark); letter-spacing: -0.01em; text-align: center; }
+.is-held .rung-words-small { line-height: 0.98; }
 .rung-pages { display: flex; justify-content: space-between; }
 .rung-pages[hidden] { display: none; }
 .rung-page { min-height: 26px; padding: 3px 10px; border: 1px solid #b9ab8a; border-radius: 2px; background: #fffef9; color: var(--ice-ink); font: 600 12px/1.2 var(--font-ui); cursor: pointer; }
