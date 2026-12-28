@@ -27,7 +27,7 @@ import { SV_WATER, SV_POWER, SV_RELAY, SV_SOURCE, variantMounts } from './mounts
 import { cleanPlotFields, plotIdsUnique } from './garden.js';
 import { cleanConditions } from './gardenbook.js';
 import { happinessScore, rentPercent, filedScore } from './happyscore.js';
-import { MAKEOVER_ERA, HOME_LOOK_FAMILIES, LEGACY_STYLES } from './homelooks.js';
+import { MAKEOVER_ERA, HOME_LOOK_FAMILIES, LEGACY_STYLES, middleOf } from './homelooks.js';
 
 const PERCENT = 100; // perk rent shares are in percent
 
@@ -196,7 +196,7 @@ export function bricksBreakdown(pieces, groups = [], effects = null) {
 export function planModules(plan, groups = []) {
   const variants = new Map([...groups.map((group) => [group.key, group.variant]), ...basicPieces().map((entry) => [entry.key, entry.variant])]);
   const core = coreCellOf(plan) ? [coreInstance(plan.core)] : [];
-  return core.concat(plan.pieces.map((piece, index) => (variants.has(piece.key) ? { ...variants.get(piece.key), id: PIECE_ID_BASE + index, x: piece.cell[0], y: piece.cell[1], z: piece.cell[2], rot: piece.rot & 3, ...eraOf(piece), ...joinOf(piece) } : null)).filter(Boolean));
+  return core.concat(plan.pieces.map((piece, index) => (variants.has(piece.key) ? { ...variants.get(piece.key), id: PIECE_ID_BASE + index, x: piece.cell[0], y: piece.cell[1], z: piece.cell[2], rot: piece.rot & 3, ...eraOf(piece), ...joinOf(piece), ...middleOf(piece) } : null)).filter(Boolean));
 }
 
 // What the effects need to know of each placed piece: owned or basic, rarity, seed, special
@@ -437,7 +437,7 @@ export function cleanPlan(raw) {
   const gardens = raw.pieces.map(cleanPlotFields);
   if (gardens.includes(null) || !plotIdsUnique(raw.pieces)) return null;
   return {
-    pieces: raw.pieces.map((piece, index) => ({ key: piece.key, cell: [...piece.cell], rot: piece.rot & 3, ...(lookOk(piece.look) ? { look: piece.look } : {}), ...(typeof piece.skin === 'string' && piece.skin.length > 0 ? { skin: piece.skin } : {}), ...(legacyOk(piece.lg) ? { lg: piece.lg } : {}), ...eraOf(piece), ...joinOf(piece), ...gardens[index] })),
+    pieces: raw.pieces.map((piece, index) => ({ key: piece.key, cell: [...piece.cell], rot: piece.rot & 3, ...(lookOk(piece.look) ? { look: piece.look } : {}), ...(typeof piece.skin === 'string' && piece.skin.length > 0 ? { skin: piece.skin } : {}), ...(legacyOk(piece.lg) ? { lg: piece.lg } : {}), ...eraOf(piece), ...joinOf(piece), ...(homeLookPiece(piece) ? middleOf(piece) : {}), ...gardens[index] })),
     residents: Object.fromEntries(Object.entries(residents).filter(([, home]) => home !== null)),
     wires,
     skins: { ...skins },

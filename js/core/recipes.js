@@ -14,7 +14,7 @@ import { basicPlotOf } from './plots.js';
 import { plotBed, bridgeBed } from './plotbeds.js';
 import { bridgeHydro } from './hydrolooks.js';
 import { gardenDecor } from './gardendecor.js';
-import { newHome, newStudio, legacyStyleOf } from './homelooks.js';
+import { newHome, newStudio, legacyStyleOf, hasMiddlePorts, portStrip, MIDDLE_SHAPE } from './homelooks.js';
 import { variedHome, variedStudio, VARIED_SHAPE } from './homevariety.js';
 import { slabSkinOf, slabBlock } from './slabskins.js';
 import { LAMP_RECIPES, addBeacon } from './lamps.js';
@@ -737,7 +737,7 @@ const RECIPES = {
   housing(kit) {
     // The Arcology's basic Home: made over from its era on, older looks kept as legacy (Run M7)
     const shape = madeOverShape(kit);
-    if (shape) return shape === VARIED_SHAPE ? variedHome(kit) : newHome(kit);
+    if (shape) return shape === 1 ? newHome(kit) : variedHome(kit, shape === MIDDLE_SHAPE);
     mass(kit);
     styled(kit, null, 0, facadeTop(kit), kit.legacyStyle);
     if (kit.roof) roofGear(kit);
@@ -745,7 +745,7 @@ const RECIPES = {
 
   studio(kit) {
     const shape = madeOverShape(kit);
-    if (shape) return shape === VARIED_SHAPE ? variedStudio(kit) : newStudio(kit);
+    if (shape) return shape === 1 ? newStudio(kit) : variedStudio(kit, shape === MIDDLE_SHAPE);
     mass(kit);
     const picked = kit.styleRng.pick(['strip', 'loggia', 'grid', 'oct']);
     const style = makeStyle(kit.styleRng, kit.legacyStyle || picked);
@@ -1496,7 +1496,7 @@ Object.assign(RECIPES, PIECE_RECIPES, AMENITY_RECIPES, LAMP_RECIPES);
 export const RECIPE_IDS = Object.keys(RECIPES);
 
 // Made-over shape of a basic Home or Studio: a design or worn skin mark (ms), else the varied look; 0 for older looks
-const madeOverShape = (kit) => kit.variant.mo || kit.variant.ms || (kit.basicLook && !kit.legacyStyle ? VARIED_SHAPE : 0);
+const madeOverShape = (kit) => kit.variant.mo || kit.variant.ms || (kit.basicLook && !kit.legacyStyle ? (kit.middlePorts ? MIDDLE_SHAPE : VARIED_SHAPE) : 0);
 
 // Basic pump fittings: an outlet pipe north ending on its port spot, and one housing east that carries the power port
 // No plate or fitting on the outlet, drawn or printed (Run M11)
@@ -1580,11 +1580,14 @@ export function buildRecipe(worn, clearance, options = {}) {
   kit.basicLook = worn.lk !== undefined && !worn.wd;
   // Basic Home and Studio: the legacy style an older look wears, null for the made-over shape
   kit.legacyStyle = kit.basicLook ? legacyStyleOf(worn) : null;
+  // Basic Home and Studio with middle ports beside the door
+  kit.middlePorts = hasMiddlePorts(worn);
   const body = SOURCE_BODIES[basicSourceId(worn)];
   // A festive module wears its own look over the base family's ports (Run E1)
   const festive = FESTIVE_RECIPES[worn.fv];
   if (festive) festive(kit, RECIPES[variant.family]);
   else if (!gardenDecor(kit)) (body ? SALVAGE_RECIPES[body] : RECIPES[variant.family])(kit);
+  if (kit.middlePorts && madeOverShape(kit) !== MIDDLE_SHAPE) portStrip(kit);
   // Amenity forms only in meshes; ports read the plain body
   if (!festive && options.forms && AMENITY_IDS.includes(variant.family)) {
     formAmenity(kit, options.ports);

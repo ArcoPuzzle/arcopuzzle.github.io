@@ -28,9 +28,9 @@ import { assignmentsOf, happiness } from '../core/roster.js';
 import { rarityOf } from '../core/rarity.js';
 import { designOf } from '../core/owned.js';
 import { variantKey } from '../core/grid.js';
-import { stampLook, withLooks } from '../core/basiclooks.js';
+import { stampLook, stampMiddle, withLooks } from '../core/basiclooks.js';
 import { meshKey } from '../core/amenityfit.js';
-import { trayLook, HOME_LOOK_FAMILIES, MAKEOVER_ERA, LEGACY_STYLES, legacyIndexOf } from '../core/homelooks.js';
+import { trayLook, HOME_LOOK_FAMILIES, MAKEOVER_ERA, LEGACY_STYLES, legacyIndexOf, middleOf } from '../core/homelooks.js';
 import { legacyCards, toggleMark, drawerOffer } from './skincards.js';
 import { SLAB_SKINS, RELAY_SKINS, relayLookOf } from '../core/slabskins.js';
 import { showBadgeEarned } from './badgepopup.js';
@@ -113,7 +113,7 @@ export function setupArcology(app, hooks) {
   // Plot slots and pauses by plot id; modules carry only the id, so undo never loses a planting
   const farm = createFarm({ instant: () => !!test && test.instant });
   // A new piece locks its look; a new plot takes the next plot id
-  const stampPiece = (instance) => ({ ...stampLook(instance), ...stampPorts(instance), ...(isPlot(instance) ? { pid: farm.newPlotId(modulesNow()) } : {}) });
+  const stampPiece = (instance) => ({ ...stampLook(instance), ...stampPorts(instance), ...stampMiddle(instance), ...(isPlot(instance) ? { pid: farm.newPlotId(modulesNow()) } : {}) });
   // Lines taken out because a neighbour covered their port
   const coveredNote = (count) => showNote(fill(count === 1 ? COPY.linesCoveredOne : COPY.linesCovered, { count }));
 
@@ -890,7 +890,7 @@ export function setupArcology(app, hooks) {
     // A basic Studio or Home: Default is its own made-over look; badge holders get the legacy looks too (Run M7)
     const homeLook = HOME_LOOK_FAMILIES.includes(selected.family) && skinRole(selected, groups) === 'basic';
     const [shown] = withLooks([{ ...selected, skin: undefined, ws: undefined, wm: undefined, wd: undefined }]);
-    const lookOf = (lg) => ({ ...group.plain, lk: shown.lk, le: MAKEOVER_ERA, lg });
+    const lookOf = (lg) => ({ ...group.plain, lk: shown.lk, le: MAKEOVER_ERA, lg, ...middleOf(selected) });
     const slabPick = slabLook && Number.isInteger(selected.lg) && selected.lg >= 1 && selected.lg <= SLAB_SKINS.length ? selected.lg : 0;
     const worn = !selected.skin && homeLook ? legacyIndexOf(shown) : slabPick;
     const defaultThumb = homeLook ? lookThumb(lookOf(0)) : plainPart ? makeThumb(plainPart, group.plain) : '';

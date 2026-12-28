@@ -757,6 +757,7 @@ export const LOOK_ERA = 4; // look lists as they stand now; raise when one grows
 export const SURFACE_ERA = 4; // first look era whose basic pump stands on the surface, no slab (Run M10); older pumps keep it so lines drawn on it stay; the water main has no slab at any era (Run M10A)
 export const LOOK_SPAN = 2 ** 32; // a stored look is era * span + its seed
 export const HOME_LOOK_FAMILIES = ['housing', 'studio']; // basic pieces with made-over looks (Run M7); a design of one may carry that shape (mo)
+export const MIDDLE_PORTS_SHARE = 0.35; // draft: share of newly placed basic Homes and Studios with mid-height ports beside the door
 export const PORT_ERA = 1; // source port layout new pieces get; 0 is before Run T9
 export const ARCOLOGY_BASIC = [
   { id: 'home', family: 'housing', fp: '1x1', h: 1, seed: 4101, ports: 3 },
@@ -1435,7 +1436,7 @@ export const SERVICE_NEEDS = {
 
 // Release
 export const ARCH_TRIES = { unit: [0, 0, 0], block: [2, 3, 4], mega: [1, 1, 2] }; // draft: arches the generator adds across gaps, by scale and density
-export const VERSION = "0.4.67"; // shown on the title stamp and the profile menu
+export const VERSION = "0.4.68"; // shown on the title stamp and the profile menu
 export const FEEDBACK_URL = ''; // feedback form address for the About sheet; empty shows a placeholder (Ken to fill in)
 export const SITE_URL = 'https://kenchollacoop2005.github.io/Arco/'; // public address; share tags in index.html follow it (tools/site-address.js)
 export const PHONE_SHORT_SIDE_MAX = 760; // touch screens this short or shorter get the phone card

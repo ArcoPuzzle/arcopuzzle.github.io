@@ -2,6 +2,11 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.4.68 (Dec 28, 2026)
+
+- Two new Homes and two new Studios in the Arcology. Their door wall has no windows, and its power and water ports sit one over the other right beside the door, at middle height, so they stay open next to an arch. Newly placed Homes and Studios can come out as one of them; everything already built keeps its look and ports.
+- A design saved from one of the new ones keeps its ports in the Sandbox.
+
 ## 0.4.67 (Dec 28, 2026)
 
 - The events shelf shows the Frost Line file only while the event is open. Until then it holds the Beta file and Competitions.

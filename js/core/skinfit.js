@@ -1,5 +1,5 @@
 import { buildRecipe } from './recipes.js';
-import { AMENITY_IDS } from './catalog.js';
+import { AMENITY_IDS, shapeMark } from './catalog.js';
 
 const SKIN_PROBE_SEEDS = [0x51a7, 0x2b3c4d, 0x7e11ad, 0x1f2e3d4c]; // looks compared to see if a seed shows
 const PROBE_CLEARANCE_MM = 0.1; // clearance for the probe builds only
@@ -17,7 +17,7 @@ export const takesFaces = (variant) => (variant.mask | 0) === 0 && !AMENITY_IDS.
 export const wornMask = (variant, design) => (takesFaces(variant) && design && Number.isInteger(design.mask) ? design.mask & FULL_MASK : null);
 
 // Shape a worn design brings, [mask, roof, prof]; an owned amenity keeps its display build, so null
-export const wornShape = (variant, design) => (!variant || !design || AMENITY_IDS.includes(variant.family) ? null : [(design.mask | 0) & FULL_MASK, design.roof ? 1 : 0, design.prof | 0, ...(design.mo ? [design.mo === 2 ? 2 : 1] : [])]);
+export const wornShape = (variant, design) => (!variant || !design || AMENITY_IDS.includes(variant.family) ? null : [(design.mask | 0) & FULL_MASK, design.roof ? 1 : 0, design.prof | 0, ...(design.mo ? [shapeMark(design.mo)] : [])]);
 
 // True when some design can change how this piece looks (mask: the faces it would wear)
 export function skinShows(variant, mask = takesFaces(variant) ? FULL_MASK : variant.mask | 0) {

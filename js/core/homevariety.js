@@ -3,7 +3,7 @@ import { box, cyl } from './kit.js';
 import { recess, glassPane } from './facade.js';
 import {
   HOME_HOOKS, STUDIO_HOOKS, SINK_MM, CUT_PAST_MM, DOOR_TALL_MM, DOOR_HALF_MM, FRAME_MM, WINDOW_DEPTH_MM,
-  alongRange, runOf, groupedWindow, hookNiche, doorLeaf, homeRoof,
+  MIDDLE_SIDE, alongRange, runOf, groupedWindow, hookNiche, doorLeaf, homeRoof,
 } from './homelooks.js';
 
 // Varied made-over Home and Studio (Run M8): more entrances, floors, windows and roofs
@@ -11,6 +11,7 @@ export const VARIED_SHAPE = 2; // mo value of the varied look; 1 keeps the Run M
 export const HOME_ENTRANCES = { corner: 0.22, recess: 0.2, canopy: 0.2, stoop: 0.18, side: 0.2 }; // entrance kinds and their weights
 export const SUBSTANTIAL_ENTRANCES = ['corner', 'canopy', 'stoop']; // entrances that alone tell a Home from a Studio
 const ENTRANCE_FLOORS = { corner: ['two', 'tall'], recess: ['two'], canopy: ['tall'], stoop: ['tall'], side: ['two'] }; // floor readings each entrance fits
+export const MIDDLE_ENTRANCES = ['canopy', 'corner']; // entrances of a Home with middle ports, one tall floor
 export const HOME_ROOFS = { hut: 0.24, rail: 0.18, parapet: 0.18, clutter: 0.26, none: 0.14 }; // roof kinds and their weights
 export const HOME_WINDOWS = { grouped: 0.32, band: 0.16, big: 0.2, box: 0.16, pair: 0.16 }; // window kinds and their weights
 const CORRUGATED_CHANCE = 0.16; // chance one window slot is a corrugated panel wall instead
@@ -68,6 +69,8 @@ const STUDIO_SIZES = [[5, 5], [4, 7], [7, 4.4], [5.6, 6], [3, 8], [6.5, 3.4]]; /
 const STUDIO_DOORS = { 0: [5.6, 19.3], 1: [5.6, 7.4] }; // door middle range along each door face, world mm
 const STUDIO_DOOR_SIDE1_CHANCE = 0.3; // chance the door is on side 1 instead of side 0
 const STUDIO_DOOR_MM = [1.8, 0.6]; // door recess depth, margin past the frame
+const STUDIO_CANOPY_MM = [1.2, 0.8, 0.5]; // slab over a middle-port Studio's door: thickness, reach, past each side
+const STUDIO_CANOPY_CHANCE = 0.5; // chance that door has the slab
 const STUDIO_ROWS = { 0: [7, 14.2], 1: [9, 17.5], 2: [8, 18], 3: [8, 18] }; // window sill and head range by face
 const STUDIO_ABOVE_DOOR = { 0: [13.8, 14.6], 1: [13.8, 18.4] }; // window band above a door on that face
 const STUDIO_SIDE1_FREE = [2.6, 10]; // side 1 window range, world x
@@ -96,14 +99,16 @@ const faceBox = (run, [a0, a1], [v0, v1], [w0, w1]) => {
   return run.box(u0, u1, v0, v1, w0, w1);
 };
 
-// The rolled plan of a varied Home: entrance, floors, roof and each window slot
-export function homePlan(rng) {
-  const entrance = pickWeighted(rng, HOME_ENTRANCES);
+// The rolled plan of a varied Home: entrance, floors, roof and each window slot; middle: ports beside the door
+export function homePlan(rng, middle = false) {
+  const entrance = middle ? rng.pick(MIDDLE_ENTRANCES) : pickWeighted(rng, HOME_ENTRANCES);
   const fits = ENTRANCE_FLOORS[entrance];
-  const floors = fits.length > 1 ? rng.pick(fits) : fits[0];
+  const floors = middle ? 'tall' : fits.length > 1 ? rng.pick(fits) : fits[0];
   const roof = pickWeighted(rng, HOME_ROOFS);
   const slots = [];
   const faces = { ...FRONT_SLOTS[floors][entrance], ...(floors === 'two' ? BACK_TWO : BACK_TALL) };
+  // The door's wall keeps only its door and ports
+  if (middle) delete faces[MIDDLE_SIDE];
   for (const [side, list] of Object.entries(faces)) {
     for (const [along, rows] of list) slots.push({ side: Number(side), along, rows, kind: pickWeighted(rng, HOME_WINDOWS) });
   }
@@ -112,7 +117,7 @@ export function homePlan(rng) {
   const widest = slots.reduce((best, slot) => (slot.along[1] - slot.along[0] > best.along[1] - best.along[0] ? slot : best), slots[0]);
   if (!['grouped', 'big', 'band'].includes(widest.kind)) widest.kind = rng.pick(['grouped', 'big', 'band']);
   const items = roof === 'clutter' ? rng.shuffle([...ROOF_ITEMS]).slice(0, rng.int(...ROOF_ITEMS_RANGE)) : [];
-  return { entrance, floors, roof, slots, items, door: rng.range(0, 1) };
+  return { entrance, floors, roof, slots, items, door: middle ? 1 : rng.range(0, 1) };
 }
 
 // One window slot dressed as its kind
@@ -244,9 +249,9 @@ function doorOn(kit, run, middle, depth, base) {
 }
 
 // The varied made-over Home
-export function variedHome(kit) {
+export function variedHome(kit, middle = false) {
   const { H, inset } = kit;
-  const plan = homePlan(kit.rng);
+  const plan = homePlan(kit.rng, middle);
   kit.homePlan = plan;
   kit.slab('concrete', inset, 0, H);
   if (plan.roof !== 'none') kit.carve(inset + TRAY_MM[0], H - TRAY_MM[1], H + CUT_PAST_MM);
@@ -353,20 +358,20 @@ const ROOF_BUILDERS = {
 };
 
 // The rolled plan of a varied Studio: door, window size, panel and roof detail
-export function studioPlan(rng) {
-  const doorSide = rng.chance(STUDIO_DOOR_SIDE1_CHANCE) ? 1 : 0;
+export function studioPlan(rng, middle = false) {
+  const doorSide = middle ? MIDDLE_SIDE : rng.chance(STUDIO_DOOR_SIDE1_CHANCE) ? 1 : 0;
   const [low, high] = STUDIO_DOORS[doorSide];
-  const door = rng.range(low, high);
+  const door = middle ? low : rng.range(low, high);
   const [width, tall] = rng.pick(STUDIO_SIZES);
   const panel = rng.chance(STUDIO_PANEL_CHANCE) ? { kind: pickWeighted(rng, STUDIO_PANELS), side: rng.pick([2, 3]), first: rng.chance(0.5) } : null;
   const roof = rng.chance(STUDIO_ROOF_CHANCE) ? rng.pick(['pipe', 'box', 'pair']) : null;
-  return { doorSide, door, width, tall, panel, roof, hooded: rng.chance(STUDIO_HOOD_CHANCE) };
+  return { doorSide, door, width, tall, panel, roof, hooded: rng.chance(STUDIO_HOOD_CHANCE), ...(middle ? { canopy: rng.chance(STUDIO_CANOPY_CHANCE) } : {}) };
 }
 
 // The varied made-over Studio: one compact block, one modest window a face
-export function variedStudio(kit) {
+export function variedStudio(kit, middle = false) {
   const { rng, H, inset } = kit;
-  const plan = studioPlan(rng);
+  const plan = studioPlan(rng, middle);
   kit.studioPlan = plan;
   kit.slab('concrete', inset, 0, H);
   const [trayWall, trayDepth] = STUDIO_TRAY_MM;
@@ -378,10 +383,15 @@ export function variedStudio(kit) {
   const doorTop = DOOR_TALL_MM + FRAME_MM + doorMargin;
   kit.cut(faceBox(front, [plan.door - half, plan.door + half], [-CUT_PAST_MM, doorTop], [-CUT_PAST_MM, doorDepth]));
   doorOn(kit, front, plan.door, doorDepth, 0);
+  if (plan.canopy) {
+    const [thick, reach, past] = STUDIO_CANOPY_MM;
+    kit.add('concreteStub', faceBox(front, [plan.door - half - past, plan.door + half + past], [doorTop, doorTop + thick], [-reach, SINK_MM]));
+  }
   const depth = rng.range(...WINDOW_DEPTH_MM);
   for (const side of [0, 1, 2, 3]) {
     const run = runOf(kit, side);
-    if (!run) continue;
+    // The door's wall keeps only its door and ports
+    if (!run || (middle && side === MIDDLE_SIDE)) continue;
     let along = side === 1 ? STUDIO_SIDE1_FREE : [3, 22];
     let rows = STUDIO_ROWS[side];
     if (side === plan.doorSide) {

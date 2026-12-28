@@ -1,4 +1,4 @@
-import { PORT_ERA, CELL_MM, STORY_MM, PORT_RAY_OUT_MM, PORT_RAY_IN_MM, PORT_RAY_STEP_MM, PORT_TRIES, PORT_FRONT_MM, PORT_FALLBACK_TRIES, PORT_FALLBACK_ALONG, PORT_STEM_MM, PORT_SKIN_MM, PORT_SKIN_DEPTH_MM, PORT_SEAT_MM, PORT_SEAT_RIM_MM, PORT_PAST_MM, PORT_STEM_MAX_MM, PORT_STEM_SLACK_MM, PORT_SIDE_SLACK_MM, ARCOLOGY_CORE_PORT_CAPACITY, ARCOLOGY_BASIC, PLOT_FITTING, PLOT_FITTING_HALF, BRIDGE_WALK_HALF_MM } from '../config.js';
+import { PORT_ERA, CONNECTOR_CLEARANCE_MM, CELL_MM, STORY_MM, PORT_RAY_OUT_MM, PORT_RAY_IN_MM, PORT_RAY_STEP_MM, PORT_TRIES, PORT_FRONT_MM, PORT_FALLBACK_TRIES, PORT_FALLBACK_ALONG, PORT_STEM_MM, PORT_SKIN_MM, PORT_SKIN_DEPTH_MM, PORT_SEAT_MM, PORT_SEAT_RIM_MM, PORT_PAST_MM, PORT_STEM_MAX_MM, PORT_STEM_SLACK_MM, PORT_SIDE_SLACK_MM, ARCOLOGY_CORE_PORT_CAPACITY, ARCOLOGY_BASIC, PLOT_FITTING, PLOT_FITTING_HALF, BRIDGE_WALK_HALF_MM } from '../config.js';
 import { FOOTPRINTS, SIDES, instancePose, poseApply, variantKey, worldFromModules, moduleAt, instanceCells } from './grid.js';
 import { FAMILIES, normalizeVariant, hasPump, JUNCTION_FAMILIES, XP_POWER, XP_WATER, PASS_FAMILIES, PT_POWER, PT_WATER, ARCH_FAMILY } from './catalog.js';
 import { PORT_TYPES } from './ports.js';
@@ -6,6 +6,7 @@ import { buildRecipe } from './recipes.js';
 import { variantColliders } from './physics.js';
 import { makeRng, mixSeed, hashString } from './rng.js';
 import { inShape, groupAt, inBox } from './kit.js';
+import { hasMiddlePorts, MIDDLE_SHAPE, MIDDLE_SIDE, MIDDLE_PORTS_MM } from './homelooks.js';
 import { basicSourceId, isBasicPump } from './fx.js';
 import { joinedPumpLayout, mainJoins } from './mainjoin.js';
 import { basicPlotOf, joinsWith, plotPortSpots, plotBeds, bedPortCount, joinTypeOf, withBeds, lookOf, lookEraOf, isScrappy, scrappyGroups, scrappyLinks } from './plots.js';
@@ -576,6 +577,11 @@ export function variantMounts(variant, rules = portRulesOf(variant)) {
   if (Array.isArray(variant.mj) && isBasicPump(variant)) return joinedPumpLayout(variant.mj).ports.map((port, index) => ({ index, type: port.type, capacity: PORT_TYPES[port.type].capacity, roof: false, side: port.side, position: [...port.position], normal: [SIDES[port.side][0], SIDES[port.side][1], 0], surface: 'steel', stemMm: PORT_PAST_MM, ...(port.joined ? { joined: true } : {}) }));
   // A skinned piece keeps the ports of its plain self
   if (variant.sk !== undefined) return variantMounts({ ...normalizeVariant({ ...variant, sk: undefined, mask: 0 }), ...(variant.pe !== undefined ? { pe: variant.pe } : {}), ...(variant.sv ? { sv: variant.sv } : {}) }, rules);
+  // Middle ports: the door wall's power and water stand stacked beside the door
+  if (hasMiddlePorts(variant)) {
+    const { hp, ...plain } = variant;
+    return middleSpots(plain, variantMounts(plain, rules));
+  }
   // A hydroponic's look places its ports on its own containers (Run M10)
   if (ownLookPorts(variant)) return hydroPorts(variant, rules);
   // A basic piece's look never moves its ports, nor does a bridge planter's or bridge arch's
@@ -638,8 +644,22 @@ export function variantMounts(variant, rules = portRulesOf(variant)) {
       if (port) add(rule, port);
     }
   }
+  // A design saved from a look with middle ports keeps them
+  if (variant.mo === MIDDLE_SHAPE && (variant.mask >> MIDDLE_SIDE) & 1) ports.splice(0, ports.length, ...middleSpots(variant, ports));
   if (rules === portRulesOf(variant)) portCache.set(key, ports);
   return ports;
+}
+
+// Ports with the door wall's power and one wall water inlet at middle height; every index stays
+function middleSpots(variant, ports) {
+  const wall = CELL_MM - CONNECTOR_CLEARANCE_MM / 2;
+  const power = ports.find((port) => port.type === 'power' && port.side === MIDDLE_SIDE && !port.relay && !port.extra);
+  const water = ports.find((port) => port.type === 'water-in' && !port.roof && !port.extra);
+  return ports.map((port) => {
+    if (port !== power && port !== water) return port;
+    const height = port === power ? MIDDLE_PORTS_MM.power : MIDDLE_PORTS_MM.water;
+    return { ...port, side: MIDDLE_SIDE, position: [MIDDLE_PORTS_MM[variant.family], wall, height], normal: [SIDES[MIDDLE_SIDE][0], SIDES[MIDDLE_SIDE][1], 0], surface: 'concrete', stemMm: PORT_PAST_MM };
+  });
 }
 
 // A hydroponic look that places its own ports: a Scrappy one off the bridges, or a full one of the PVC look
@@ -776,7 +796,7 @@ const coverCache = new Map();
 // Solid recipe ops of a module's plain piece, cached by key
 function coverOps(instance) {
   const plain = plainOf(instance);
-  const key = variantKey(plain) + (plain.pe === 0 ? '|pe0' : '');
+  const key = variantKey(plain) + (plain.pe === 0 ? '|pe0' : '') + (plain.hp ? '|hp' : '');
   if (!coverCache.has(key)) coverCache.set(key, buildRecipe(plain).ops);
   return coverCache.get(key);
 }

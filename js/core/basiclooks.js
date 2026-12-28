@@ -1,10 +1,11 @@
 import { basicByKey } from './arcology.js';
 import { variantKey } from './grid.js';
-import { mixSeed, hashString } from './rng.js';
-import { LOOK_ERA, LOOK_SPAN } from '../config.js';
-import { MAKEOVER_ERA, madeOverMark, madeOverShown } from './homelooks.js';
+import { makeRng, mixSeed, hashString } from './rng.js';
+import { LOOK_ERA, LOOK_SPAN, MIDDLE_PORTS_SHARE } from '../config.js';
+import { MAKEOVER_ERA, MIDDLE_SHAPE, madeOverMark, madeOverShown, hasMiddlePorts, isBasicHome } from './homelooks.js';
 import { VARIED_SHAPE } from './homevariety.js';
 
+const MIDDLE_SALT = 0x6d6964; // middle port rolls, apart from every other roll
 const LOOK_SALT = 0x6c6f6f6b; // basic piece look seeds, apart from every other roll
 
 // Look seed of a basic piece at its cell; its key, price and ports stay the plain piece's
@@ -13,6 +14,9 @@ export const lookSeed = (instance) => mixSeed(instance.seed >>> 0, LOOK_SALT + h
 // Look a basic piece locks in where it is first placed, with today's look era; moving it keeps this
 // era 0: an older piece locking the look its cell always gave it
 export const stampLook = (instance, era = LOOK_ERA) => (basicByKey(variantKey(instance)) ? { look: era * LOOK_SPAN + lookSeed(instance) } : {});
+
+// Middle ports stamp of a newly placed Home or Studio, rolled from its cell like its look; older pieces never get one
+export const stampMiddle = (instance) => (isBasicHome(instance) && makeRng(mixSeed(lookSeed(instance), MIDDLE_SALT)).chance(MIDDLE_PORTS_SHARE) ? { hp: 1 } : {});
 
 // A stored look as its seed and look era; looks stored before eras are era 0
 export const lookParts = (look) => ({ lk: look % LOOK_SPAN, le: Math.floor(look / LOOK_SPAN) });
@@ -36,5 +40,5 @@ export function savedLook(instance) {
 // The made-over shape a shown piece wears: a worn design's own, else the varied look
 function shownShape(shown) {
   if (Array.isArray(shown.wd) && shown.wd[3]) return shown.wd[3];
-  return shown.ms || VARIED_SHAPE;
+  return shown.ms || (hasMiddlePorts(shown) ? MIDDLE_SHAPE : VARIED_SHAPE);
 }

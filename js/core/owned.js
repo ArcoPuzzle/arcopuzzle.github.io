@@ -1,6 +1,6 @@
 import { festiveModule } from './festive.js';
 import { PIECE_QUIRKS, PIECE_QUIRK_CHANCE, PERK_TYPES, RESIDENT_RARITIES, DEFAULT_RESIDENT_RARITY } from '../config.js';
-import { FAMILIES, normalizeVariant, sideType } from './catalog.js';
+import { FAMILIES, normalizeVariant, sideType, shapeMark } from './catalog.js';
 
 const SIDE_COUNT = 4; // local sides of a module
 const ACCEPTING = ['connector', 'dock', 'plug']; // side types a neighbour may join
@@ -14,7 +14,7 @@ export function acceptingFaces(variant) {
 
 // Saved design (a skin) from a saved module: family, footprint, look seed, accepting faces; never a quirk
 export function designOf(variant) {
-  return { family: variant.family, fp: variant.fp, seed: variant.seed >>> 0, faces: acceptingFaces(variant), ...(variant.prof ? { prof: variant.prof } : {}), ...(variant.mo ? { mo: variant.mo === 2 ? 2 : 1 } : {}) };
+  return { family: variant.family, fp: variant.fp, seed: variant.seed >>> 0, faces: acceptingFaces(variant), ...(variant.prof ? { prof: variant.prof } : {}), ...(variant.mo ? { mo: shapeMark(variant.mo) } : {}) };
 }
 
 // Plain variant an owned piece shows as: its family at the lowest height, its own look seed

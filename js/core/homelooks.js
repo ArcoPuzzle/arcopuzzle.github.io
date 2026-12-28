@@ -1,4 +1,4 @@
-import { CELL_MM, HUMAN_MM, HUMAN_SHARES, CAMERA_AZIMUTH_DEG, HOME_LOOK_FAMILIES } from '../config.js';
+import { CELL_MM, HUMAN_MM, HUMAN_SHARES, CAMERA_AZIMUTH_DEG, HOME_LOOK_FAMILIES, ARCOLOGY_BASIC } from '../config.js';
 import { box, STYLE_SALT } from './kit.js';
 import { recess, glassPane, makeStyle } from './facade.js';
 import { makeRng, mixSeed } from './rng.js';
@@ -8,6 +8,20 @@ export const MAKEOVER_ERA = 2; // first look era with the made-over Home and Stu
 export { HOME_LOOK_FAMILIES };
 export const LEGACY_STYLES = { housing: ['grid', 'strip', 'slit', 'egg', 'fins', 'loggia', 'oct', 'blank'], studio: ['strip', 'loggia', 'grid', 'oct'] }; // legacy looks per family, in the order the old roll used
 export const DOOR_SIDE = { housing: 1, studio: 0 }; // face the door looks out of, toward the opening camera
+
+// Middle ports: power over water beside the door on side 1, that wall windowless
+export const MIDDLE_SHAPE = 3; // mo value of a look with middle ports
+export const MIDDLE_SIDE = 1; // local side of the door and the port pair
+export const MIDDLE_PORTS_MM = { housing: 10.8, studio: 13, power: 14.3, water: 8.8 }; // pair along the wall by family, height by type
+const PORT_STRIP_MM = [2.8, 4]; // solid strip behind the pair on other looks: half width, depth
+const homeKeyOf = (piece) => [piece.family, piece.fp, piece.h, piece.seed >>> 0, piece.ps | 0].join(':');
+const BASIC_HOMES = new Set(ARCOLOGY_BASIC.filter((entry) => HOME_LOOK_FAMILIES.includes(entry.family)).map((entry) => homeKeyOf({ ...entry, ps: entry.ports })));
+// True for a basic Home or Studio
+export const isBasicHome = (variant) => BASIC_HOMES.has(homeKeyOf(variant));
+// True for one stamped with middle ports
+export const hasMiddlePorts = (variant) => variant.hp === 1 && isBasicHome(variant);
+// The middle ports stamp a stored piece carries, or nothing
+export const middleOf = (piece) => (piece.hp === 1 ? { hp: 1 } : {});
 
 export const SINK_MM = 0.25; // parts sunk into what holds them
 export const CUT_PAST_MM = 1; // cuts start outside the face
@@ -73,8 +87,8 @@ export const legacyIndexOf = (worn) => {
 // A design key saved from a made-over look ends in its mark
 export const madeOverKey = (key) => madeOverMark(key) > 0;
 
-// Made-over mark of a design key: 1 for the Run M7 look (:m), 2 for the varied look (:m2), else 0
-export const madeOverMark = (key) => (typeof key !== 'string' ? 0 : key.endsWith(':m') ? 1 : key.endsWith(':m2') ? 2 : 0);
+// Made-over mark of a design key: 1 for the Run M7 look (:m), 2 for the varied look (:m2), 3 with middle ports (:m3), else 0
+export const madeOverMark = (key) => (typeof key !== 'string' ? 0 : key.endsWith(':m') ? 1 : key.endsWith(':m2') ? 2 : key.endsWith(':m3') ? MIDDLE_SHAPE : 0);
 
 // True when a shown piece wears the made-over shape: its own new look, or a made-over design
 export const madeOverShown = (shown) => HOME_LOOK_FAMILIES.includes(shown.family) && (Array.isArray(shown.wd) ? !!shown.wd[3] : shown.lk !== undefined && legacyStyleOf(shown) === null);
@@ -111,6 +125,16 @@ export function hookNiche(kit, [side, along, height, depth]) {
   const half = NICHE_HALF_MM;
   const [u0, u1] = alongRange(run, [along - half, along + half]);
   kit.cut(run.box(u0, u1, height - half, height + half, -CUT_PAST_MM, depth));
+}
+
+// Other looks on a piece with middle ports: a solid strip of wall behind the pair
+export function portStrip(kit) {
+  const run = runOf(kit, MIDDLE_SIDE);
+  if (!run) return;
+  const [half, depth] = PORT_STRIP_MM;
+  const along = MIDDLE_PORTS_MM[kit.variant.family];
+  const [u0, u1] = alongRange(run, [along - half, along + half]);
+  kit.add('concrete', run.box(u0, u1, 0, kit.H, 0, depth));
 }
 
 // Door leaf and frame, drawn only, standing on a wall run

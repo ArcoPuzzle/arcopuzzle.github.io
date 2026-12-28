@@ -1,4 +1,5 @@
 import { joinOf } from './mainjoin.js';
+import { middleOf } from './homelooks.js';
 import { PIECE_ID_BASE, SUBMIT_CHECK_PERCENT } from '../config.js';
 import { variantKey } from './grid.js';
 import { residentRecord, happiness } from './roster.js';
@@ -58,7 +59,7 @@ export function layoutOf(modules, assignments, site = [], wiring = null) {
   const toLayout = new Map();
   const pieces = piecesOf(modules).map((instance, index) => {
     toLayout.set(instance.id, PIECE_ID_BASE + index);
-    return { key: variantKey(instance), cell: [instance.x, instance.y, instance.z], rot: instance.rot & 3, ...(instance.pe !== undefined ? { pe: instance.pe } : {}), ...joinOf(instance) };
+    return { key: variantKey(instance), cell: [instance.x, instance.y, instance.z], rot: instance.rot & 3, ...(instance.pe !== undefined ? { pe: instance.pe } : {}), ...joinOf(instance), ...middleOf(instance) };
   });
   const fromLayout = new Map([...toLayout].map(([buildId, layoutId]) => [layoutId, buildId]));
   const byId = new Map(modules.map((instance) => [instance.id, instance]));
@@ -83,7 +84,7 @@ export function layoutOf(modules, assignments, site = [], wiring = null) {
 }
 
 // What the scorer saw of a piece: looks, skins and plot slots never change a score
-const scoredPiece = (piece) => ({ key: piece.key, cell: piece.cell, rot: piece.rot, ...(piece.pe !== undefined ? { pe: piece.pe } : {}), ...joinOf(piece) });
+const scoredPiece = (piece) => ({ key: piece.key, cell: piece.cell, rot: piece.rot, ...(piece.pe !== undefined ? { pe: piece.pe } : {}), ...joinOf(piece), ...middleOf(piece) });
 const housedOf = (map) => Object.fromEntries(Object.entries(map || {}).filter(([, home]) => home !== null && home !== undefined));
 const sameJson = (first, second) => JSON.stringify(first) === JSON.stringify(second);
 

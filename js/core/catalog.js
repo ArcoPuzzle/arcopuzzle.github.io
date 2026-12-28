@@ -291,6 +291,9 @@ export function rollPassThrough(familyId, seed, mask) {
 }
 
 const SERVICE_FLAGS = 15; // service port flags: water, power, relay, source
+// Made-over shape kept on a Home or Studio design: 2 varied, 3 with middle ports, else 1
+export const shapeMark = (mo) => (mo === 2 || mo === 3 ? mo : 1);
+
 export function normalizeVariant(variant) {
   const family = FAMILIES[variant.family];
   const record = {
@@ -334,7 +337,7 @@ export function normalizeVariant(variant) {
   // An owned piece's signature trait (Run M2), for its look and local rules; never part of the key
   if (typeof variant.tr === 'string' && (SIGNATURE_POOLS[variant.family] || []).includes(variant.tr)) record.tr = variant.tr;
   // A design saved from a made-over Studio or Home keeps that shape (Run M7)
-  if (variant.mo && HOME_LOOK_FAMILIES.includes(variant.family) && variant.fp === '1x1' && variant.h === 1) record.mo = variant.mo === 2 ? 2 : 1;
+  if (variant.mo && HOME_LOOK_FAMILIES.includes(variant.family) && variant.fp === '1x1' && variant.h === 1) record.mo = shapeMark(variant.mo);
   return record;
 }
 
