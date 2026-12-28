@@ -1,6 +1,6 @@
 import { OWNED_SOURCE_DAILY, TEMPERAMENTS, DEFAULT_RESIDENT_RARITY } from './config.js';
 import { rollPerks, perksOfRow } from '../../js/core/perks.js';
-import { withFestivePerk, UNIQUE_KINDS } from '../../js/core/festiveresidents.js';
+import { withFestivePerk, neverPerks, fitFestive, UNIQUE_KINDS } from '../../js/core/festiveresidents.js';
 import { freshRng, makeRng, mixSeed } from '../../js/core/rng.js';
 import { rollPerk, rollTemperament } from '../../js/core/rewards.js';
 import { residentRecord } from '../../js/core/roster.js';
@@ -47,7 +47,7 @@ export function frostResidentRow(userId, resident, now, origin, pool = [], sourc
   const rng = makeRng(mixSeed(resident.looks >>> 0, FROST_TRAIT_SALT));
   const perk = rollPerk(rng, resident.rarity);
   const temperament = rollTemperament(rng, resident.rarity);
-  const perks = withFestivePerk(rollPerks(record.looks, resident.rarity, null, { values: freshRng() }), { ...record, rarity: resident.rarity }, record.looks);
+  const perks = withFestivePerk(rollPerks(record.looks, resident.rarity, null, { values: freshRng(), never: neverPerks(record.festive) }), { ...record, rarity: resident.rarity }, record.looks);
   return [userId, JSON.stringify(record), record.looks, resident.rarity, source, JSON.stringify(perk), temperament, now, origin, JSON.stringify(perks), puzzleHomeOf(null, record.looks), rollLike(record.looks)];
 }
 
@@ -70,7 +70,7 @@ export const deliveryView = (row) => ({ id: row.id, granted: row.granted });
 // Records of the residents a reward offers, kept with it for the pick, with the kind of home each lived in
 export function offerRecords(puzzle, rolls, layout = null) {
   const offered = new Set(rolls.residents.filter((row) => row.offered).map((row) => row.id));
-  return Object.fromEntries(puzzle.residents.filter((resident) => offered.has(resident.id)).map((resident) => [resident.id, { ...residentRecord(resident, null), homeFamily: layoutHomeFamily(puzzle, layout, resident.id) }]));
+  return Object.fromEntries(puzzle.residents.filter((resident) => offered.has(resident.id)).map((resident) => [resident.id, { ...fitFestive(residentRecord(resident, null)), homeFamily: layoutHomeFamily(puzzle, layout, resident.id) }]));
 }
 
 // Bind values for INSERT_RESIDENT_SQL from a picked offer; lived: the puzzle home looked up for offers older than it
@@ -79,5 +79,5 @@ export function offerRow(userId, rolls, offers, choice, now, origin, lived = nul
   const row = rolls.residents.find((entry) => entry.id === choice);
   const { homeFamily, ...offer } = offers[choice];
   const record = aimNextTo({ ...offer, start: null, home: null, rarity: row.rarity, source: OWNED_SOURCE_DAILY, collected: now }, pool);
-  return [userId, JSON.stringify(record), record.looks, row.rarity, OWNED_SOURCE_DAILY, JSON.stringify(row.perk), row.temperament, now, origin, JSON.stringify(withFestivePerk(rollPerks(record.looks, row.rarity, record.exotic || null, { values: freshRng() }), { ...record, rarity: row.rarity }, record.looks)), puzzleHomeOf(homeFamily ?? lived, record.looks), rollLike(record.looks)];
+  return [userId, JSON.stringify(record), record.looks, row.rarity, OWNED_SOURCE_DAILY, JSON.stringify(row.perk), row.temperament, now, origin, JSON.stringify(withFestivePerk(rollPerks(record.looks, row.rarity, record.exotic || null, { values: freshRng(), never: neverPerks(record.festive) }), { ...record, rarity: row.rarity }, record.looks)), puzzleHomeOf(homeFamily ?? lived, record.looks), rollLike(record.looks)];
 }

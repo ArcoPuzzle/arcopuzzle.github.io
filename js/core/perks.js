@@ -63,18 +63,19 @@ function rollOne(rng, id, rarity, fresh = null) {
 // exotic: a named Exotic carries its own unique perk; the draw still happens so other rolls stay put
 // chance: false for residents acquired before the perk chance, who always draw one
 // values: a fresh source for the values (the server's), so they never replay from the seed
-export function rollPerks(seed, rarity, exotic = null, { chance = true, values = null } = {}) {
+// never: perks that do not fit this resident
+export function rollPerks(seed, rarity, exotic = null, { chance = true, values = null, never = [] } = {}) {
   const tier = rarityIn(rarity);
   const rng = makeRng(mixSeed(seed >>> 0, PERK_SALT));
   const perks = [];
   if (tier === 'exotic') {
-    const drawn = rng.pick(UNIQUE_PERKS);
+    const drawn = rng.pick(never.length > 0 ? UNIQUE_PERKS.filter((id) => !never.includes(id)) : UNIQUE_PERKS);
     perks.push(rollOne(rng, EXOTICS[exotic] ? EXOTICS[exotic].perk : drawn, tier, values));
   }
   const gets = !chance || makeRng(mixSeed(seed >>> 0, CHANCE_SALT)).next() < (PERK_CHANCE[tier] ?? 1);
   for (let count = 0; count < PERKS_PER_RESIDENT; count++) {
     const drawn = rng.weighted(PERK_DRAW[tier] || PERK_DRAW[DEFAULT_RESIDENT_RARITY]);
-    const open = tierIds(drawn).filter((id) => !perks.some((perk) => perk.id === id));
+    const open = tierIds(drawn).filter((id) => !never.includes(id) && !perks.some((perk) => perk.id === id));
     if (open.length > 0 && gets) perks.push(rollOne(rng, rng.pick(open), tier, values));
   }
   const prefer = makeRng(mixSeed(seed >>> 0, PREFERENCE_SALT));

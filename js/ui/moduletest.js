@@ -5,7 +5,7 @@ import { CROP_IDS, WINTER_CROP_IDS, isStarter } from '../core/crops.js';
 import { emptyWiring } from '../core/wiring.js';
 import { FESTIVE_MODULES, FESTIVE_RESIDENTS, CORE_SKINS } from '../config.js';
 import { FESTIVE_MODULE_IDS } from '../core/festive.js';
-import { rollFestiveResident, rollCategory, withFestivePerk } from '../core/festiveresidents.js';
+import { rollFestiveResident, rollCategory, withFestivePerk, neverPerks } from '../core/festiveresidents.js';
 import { rollPerks } from '../core/perks.js';
 
 const RARITY_SEED_STEP = 101; // seed gap between rarities, so each tier is its own piece
@@ -49,7 +49,7 @@ export function festiveTestResidents(now = Date.now()) {
     for (const rarity of FESTIVE_RESIDENTS[festive].rarities) {
       const seed = firstSeedOf(festive);
       const record = { ...rollFestiveResident(seed, `frost${id}`), festive, rarity };
-      const perks = withFestivePerk(rollPerks(record.looks, rarity), record, record.looks);
+      const perks = withFestivePerk(rollPerks(record.looks, rarity, null, { never: neverPerks(festive) }), record, record.looks);
       rows.push({ id, record: { ...record, source: 'daily', collected: now }, rarity, source: 'daily', perk: null, perks, status: 'collection', acquired: now, left: null, legacy: false, notice: null, leaves: null, grace: false, warned: false, likes: null });
       id++;
     }

@@ -1,6 +1,6 @@
-import { FESTIVE_RESIDENTS, FESTIVE_RARITY_WEIGHTS, FESTIVE_AMENITY_POOL, FESTIVE_PERK_POOL, FESTIVE_PERKS, FROST_LINE, AMENITY_NEAR_CELLS } from '../config.js';
+import { FESTIVE_RESIDENTS, FESTIVE_RARITY_WEIGHTS, FESTIVE_AMENITY_POOL, FESTIVE_PERK_POOL, FESTIVE_PERKS, FESTIVE_NEVER, FROST_LINE, AMENITY_NEAR_CELLS } from '../config.js';
 import { makeRng, mixSeed } from './rng.js';
-import { rollResident } from './residents.js';
+import { rollResident, fitTraits, barred } from './residents.js';
 import { givenOf } from './names.js';
 import { rollValue } from './perks.js';
 import { FESTIVE_IDS } from './festive.js';
@@ -8,6 +8,11 @@ import { FESTIVE_IDS } from './festive.js';
 const CATEGORY_SALT = 0xf057; // keeps the category roll apart from the resident's own rolls
 const RARITY_SALT = 0xf1a7; // keeps the rarity roll apart
 const PERK_SALT = 0xf0e1; // keeps the festive perk roll apart
+const FIT_SALT = 0xf17e; // keeps swapped traits apart
+
+// Traits and perks that do not fit a kind; an empty list for anyone else
+export const neverOf = (festive) => FESTIVE_NEVER[festive] || [];
+export const neverPerks = (festive) => neverOf(festive).filter((tag) => tag.startsWith('perk:')).map((tag) => tag.slice(5));
 
 // Kinds of one: Santa and the Humbug, each once per account; their label is their whole name
 export const UNIQUE_KINDS = FESTIVE_IDS.filter((id) => FESTIVE_RESIDENTS[id].unique);
@@ -40,9 +45,16 @@ export function festiveTraits(festive, base) {
 export function rollFestiveResident(seed, id, { santaOwned = false, owned = [] } = {}) {
   const festive = rollCategory(seed, { santaOwned, owned });
   const rarity = rollFestiveRarity(seed, festive);
-  const base = rollResident(seed, id, { rarity, amenities: FESTIVE_AMENITY_POOL, others: [] });
+  const base = rollResident(seed, id, { rarity, amenities: FESTIVE_AMENITY_POOL, others: [], never: neverOf(festive) });
   const name = nameOf(festive, givenOf(base.name));
   return { ...base, rarity, name, ...festiveTraits(festive, base), festive, event: FROST_LINE.id, edition: FROST_LINE.edition };
+}
+
+// A rung's resident as it signs: anything out of character is swapped, the rung itself stays as it was made
+export function fitFestive(record) {
+  const never = neverOf(record.festive);
+  const misfit = [...record.wants.map((trait) => ({ kind: 'want', ...trait })), ...record.hates.map((trait) => ({ kind: 'hate', ...trait }))].some((trait) => barred(never, trait));
+  return misfit ? fitTraits(record, { amenities: FESTIVE_AMENITY_POOL, others: [], never }, mixSeed(record.looks >>> 0, FIT_SALT)) : record;
 }
 
 // A puzzle resident made festive (Ladder rungs): category name, traits, event and edition; rolled traits kept otherwise

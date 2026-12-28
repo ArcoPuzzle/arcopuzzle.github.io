@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FESTIVE_RESIDENTS, FESTIVE_PERKS, FESTIVE_PERK_POOL, PERKS, FROST_LINE, FROST_TAG } from '../js/config.js';
-import { rollFestiveResident, rollCategory, festivePerk, withFestivePerk } from '../js/core/festiveresidents.js';
+import { FESTIVE_RESIDENTS, FESTIVE_PERKS, FESTIVE_PERK_POOL, PERKS, FROST_LINE, FROST_TAG, FESTIVE_NEVER } from '../js/config.js';
+import { readdirSync, readFileSync } from 'node:fs';
+import { rollFestiveResident, rollCategory, festivePerk, withFestivePerk, fitFestive, neverPerks } from '../js/core/festiveresidents.js';
 import { rollPerks } from '../js/core/perks.js';
 import { rollResident } from '../js/core/residents.js';
 import { computeEffects } from '../js/core/perkeffects.js';
@@ -116,4 +117,39 @@ test('the Frost Line tag adds its small bonus only while the event is live', () 
   const live = computeEffects({ modules, residents, arcology: true, frost: true });
   assert.equal(live.luck.offer, FROST_TAG.residentOffer);
   assert.equal(live.luck.delivery, FROST_TAG.moduleDelivery);
+});
+
+const tagsOf = (record) => [...record.wants.map((trait) => ['want', trait]), ...record.hates.map((trait) => ['hate', trait])].flatMap(([kind, trait]) => [`${kind}:${trait.id}`, ...(trait.type ? [`${kind}:${trait.id}:${trait.type}`] : [])]);
+
+test('wants, hates and perks fit the character: nothing on a kind\'s never list is rolled, and Santa is no loner', () => {
+  assert.deepEqual(Object.keys(FESTIVE_NEVER).sort(), Object.keys(FESTIVE_RESIDENTS).sort(), 'every kind was looked at');
+  for (const tag of ['want:alone', 'hate:crowding', 'perk:recluse', 'perk:hermit']) assert.ok(FESTIVE_NEVER.santa.includes(tag), tag);
+  assert.ok(!FESTIVE_NEVER.humbug.includes('want:alone') && FESTIVE_NEVER.caroler.includes('hate:noise'));
+  const [seen, perks] = [{}, {}];
+  for (let index = 0; index < 12000; index++) {
+    const seed = (index * 2654435761 + 11) >>> 0;
+    const record = rollFestiveResident(seed, 'fit');
+    const own = (seen[record.festive] = seen[record.festive] || new Set());
+    for (const tag of tagsOf(record)) own.add(tag);
+    assert.ok(record.wants.length > 0, record.festive);
+    const drawn = (perks[record.festive] = perks[record.festive] || new Set());
+    for (const perk of rollPerks(record.looks, record.rarity, null, { never: neverPerks(record.festive) }).perks) drawn.add(`perk:${perk.id}`);
+  }
+  for (const [kind, never] of Object.entries(FESTIVE_NEVER)) for (const tag of never) assert.ok(!seen[kind].has(tag) && !perks[kind].has(tag), `${kind} ${tag}`);
+  assert.ok(seen.humbug.has('want:alone'), 'the Humbug may live alone');
+});
+
+test('a rung resident signs with traits that fit, the same count of each, the same ones every time', () => {
+  let swapped = 0;
+  for (const file of readdirSync('puzzles/frostline').filter((name) => /^r\d+\.json$/.test(name))) {
+    for (const resident of JSON.parse(readFileSync(`puzzles/frostline/${file}`, 'utf8')).residents) {
+      const fitted = fitFestive(resident);
+      assert.ok(tagsOf(fitted).every((tag) => !(FESTIVE_NEVER[resident.festive] || []).includes(tag)), `${file} ${resident.name}`);
+      assert.deepEqual([fitted.wants.length, fitted.hates.length], [resident.wants.length, resident.hates.length], `${file} ${resident.name}`);
+      assert.deepEqual(fitFestive(resident), fitted);
+      if (fitted !== resident) swapped++;
+      if (!resident.festive) assert.equal(fitted, resident);
+    }
+  }
+  assert.ok(swapped > 0);
 });

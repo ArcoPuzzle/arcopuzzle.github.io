@@ -369,6 +369,8 @@ export const CONFLICTS = [
 ];
 
 const tag = (trait) => `${trait.kind}:${trait.id}`;
+// A trait on a never list, by id or by amenity type
+export const barred = (never, trait) => never.includes(tag(trait)) || (trait.type !== undefined && never.includes(`${tag(trait)}:${trait.type}`));
 
 // True when two traits may not sit on one resident: a listed conflict or a pair no layout can meet
 export function conflicting(first, second) {
@@ -389,18 +391,36 @@ function openIds(kind, setup) {
 
 // One trait of a kind that fits the chosen ones, or null
 function rollTrait(rng, kind, setup, chosen) {
-  const ids = openIds(kind, setup);
+  const never = setup.never || [];
+  const ids = openIds(kind, setup).filter((id) => !never.includes(`${kind}:${id}`));
   const weights = { ...(DEFAULT_WEIGHTS[kind] || {}), ...((setup.weights && setup.weights[kind]) || {}) };
   for (let attempt = 0; attempt < RESIDENT_ROLL_TRIES && ids.length > 0; attempt++) {
     const id = rng.weighted(ids.map((entry) => [entry, weights[entry] === undefined ? 1 : weights[entry]]));
     const rule = TABLES[kind][id];
     const trait = { kind, id, ...(rule.roll ? rule.roll(rng, setup) : {}) };
-    if (!chosen.some((other) => conflicting(other, trait))) return trait;
+    if (!barred(never, trait) && !chosen.some((other) => conflicting(other, trait))) return trait;
   }
   return null;
 }
 
-// setup: amenities, others, names, start, weights
+// Traits a kind may not have, swapped for ones it may; the same record always gets the same ones
+export function fitTraits(record, setup, seed) {
+  const rng = makeRng(seed);
+  const lists = { want: record.wants, hate: record.hates };
+  const kept = Object.entries(lists).flatMap(([kind, traits]) => traits.map((trait) => ({ kind, ...trait }))).filter((trait) => !barred(setup.never, trait));
+  if (record.dream) kept.push({ kind: 'dream', ...record.dream });
+  const fitted = (kind) => lists[kind].flatMap((trait) => {
+    if (!barred(setup.never, { kind, ...trait })) return [trait];
+    const next = rollTrait(rng, kind, setup, kept);
+    if (!next) return [];
+    kept.push(next);
+    const { kind: unused, ...rest } = next;
+    return [rest];
+  });
+  return { ...record, wants: fitted('want'), hates: fitted('hate') };
+}
+
+// setup: amenities, others, names, start, weights, never (tags this resident may not roll)
 export function rollResident(seed, id, setup = {}) {
   const rng = makeRng(mixSeed(seed >>> 0, hashString(String(id))));
   const chosen = [];

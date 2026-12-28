@@ -1182,6 +1182,18 @@ export const FESTIVE_RESIDENTS = {
   humbug: { label: 'The Humbug', rarities: ['landmark'], weight: 0.5, unique: true },
   santa: { label: 'Santa', rarities: ['exotic'], weight: 0.1, unique: true },
 }; // draft: labels are copy; Santa is one of a kind per account
+// What each festive kind never rolls, because it would not fit the character: want, hate or perk by id, amenities by type
+export const FESTIVE_NEVER = {
+  snowman: ['want:amenity:bathhouse', 'want:amenity:teahouse'], // hot steam and hot tea
+  gingerbread: ['want:alone', 'want:water', 'want:amenity:bathhouse', 'hate:crowding', 'perk:recluse'], // goes soggy, likes sweet neighbours
+  caroler: ['want:alone', 'hate:noise', 'hate:crowding', 'perk:recluse'], // sings to an audience
+  skater: ['hate:glare', 'hate:ground'], // rinks are floodlit and on the ground
+  mallsanta: ['want:community', 'want:amenity:playground', 'perk:chatterbox'], // off duty, wants peace
+  elf: ['want:alone', 'want:calm', 'hate:industry', 'hate:noise', 'hate:crowding', 'perk:recluse', 'perk:celebrity'], // workshop and bunkhouse life
+  nutcracker: ['hate:noise', 'hate:glare'], // orchestra and stage lights
+  humbug: ['want:roommate', 'want:neighbour', 'want:community', 'want:lit', 'want:amenity:playground', 'want:amenity:arcade', 'perk:chatterbox', 'perk:musician'], // no lights, songs or visitors
+  santa: ['want:alone', 'want:calm', 'hate:noise', 'hate:industry', 'hate:crowding', 'hate:heights', 'hate:dark', 'hate:amenity:playground', 'hate:amenity:arcade', 'perk:recluse', 'perk:celebrity', 'perk:hermit'], // a workshop full of elves, rooftops at night
+}; // draft
 export const FESTIVE_RARITY_WEIGHTS = { common: 1, rare: 0.4, landmark: 0.15, exotic: 1 }; // draft: odds between the rarities a category allows
 export const FESTIVE_AMENITY_POOL = ['canteen', 'foodstall', 'teahouse', 'library', 'shrine', 'bathhouse', 'playground', 'arcade']; // amenities a festive resident's wants may name
 export const LOW_PIECE_SHARE = 0.97; // a piece drawn under this share of its story height is low
