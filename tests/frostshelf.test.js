@@ -144,6 +144,21 @@ test('hovering never moves the target: the button stays, its drawing rises and c
   assert.ok(Number(lift[1]) > (95 - 34) * depth, 'the rise outweighs the drop, so no file dips into a shelf');
 });
 
+test('a file settles without touching the one on its left: no overshoot on the way down, and a step to the right while up', () => {
+  const css = read('../css/frost.css');
+  const curves = (rule) => [...css.match(rule)[0].matchAll(/cubic-bezier\(([^)]+)\)/g)].map((found) => found[1].split(',').map(Number));
+  const settling = curves(/\n\.file-body \{[^}]*\}/);
+  assert.ok(settling.length >= 2);
+  for (const [, first, , last] of settling) assert.ok(first >= 0 && first <= 1 && last <= 1, 'the settling never passes its resting place');
+  // The step right beats the shift left that coming closer brings, and the rocking at the top of the file
+  const step = Number(css.match(/\.is-frost:is\(:hover, :focus-visible\) \.file-body \{ translate: ([\d.]+)vh 0/)[1]) / 100;
+  for (const [width, height] of [[1366, 768], [1920, 1080], [2560, 1080]]) {
+    const left = width * 0.108 + height * (0.34 * 190 / 374 - 0.064);
+    const shift = (width / 2 - left) * (1500 / (1500 - 24) - 1) + 0.37 * height * Math.sin(0.7 * Math.PI / 180);
+    assert.ok(step * height > shift, `clear at ${width}x${height}`);
+  }
+});
+
 test('the desk: six wrapped things, each unwrapped once and remembered', async () => {
   const data = testArcology(Date.now(), { frost: true });
   const memory = memoryOf(['tin']);

@@ -10,7 +10,7 @@ import { frostShelfShown } from '../core/frostline.js';
 const FADE_MS = 320; // one view to the next
 const OPENING_MS = 1000; // the wrapped things dropping onto the desk, first visit of a session
 const OPENED_KEY = 'arco.frostOpened'; // session key: the opening has played
-const BEAMS = [[13.5, 0.95], [23, 1], [57, 0.5], [84, 0.4]]; // pools of light: place across the screen in percent, strength
+const BEAMS = [[14.8, 0.95], [23, 1], [57, 0.5], [82, 0.4]]; // pools of light: place across the screen in percent, strength
 const MOTES = 30; // dust in the beams
 
 // Dust hanging in the light, each mote with its own slow path

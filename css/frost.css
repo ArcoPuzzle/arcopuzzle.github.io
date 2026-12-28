@@ -1,8 +1,9 @@
 /* The events shelf, the Beta file and the Frost Line desk (Run FL2) */
+@property --sway { syntax: '<number>'; inherits: true; initial-value: 0; } /* how much a raised file rocks */
 :root {
-  --shelf-top: 51vh; /* front edge of the upper shelf */
-  --shelf-low: 95vh; /* front edge of the lower shelf */
-  --shelf-deep: 4.6vh; /* depth of a shelf's top, foreshortened */
+  --shelf-top: 49vh; /* front edge of the upper shelf */
+  --shelf-low: 89vh; /* front edge of the lower shelf */
+  --shelf-deep: 4.1vh; /* depth of a shelf's top, foreshortened */
   --lamp-warm: 255, 214, 150; /* spotlight colour */
   --ice-ink: #24435e;
   --ice-blue: #3d6f99;
@@ -40,13 +41,13 @@
   repeating-linear-gradient(90deg, transparent 0 7.6vw, rgba(120, 100, 78, 0.2) 7.6vw 8vw),
   linear-gradient(180deg, transparent 0 21vh, rgba(120, 100, 78, 0.24) 21vh 22.2vh, transparent 22.2vh 40vh, rgba(120, 100, 78, 0.16) 40vh 41.2vh, transparent 41.2vh 74vh, rgba(120, 100, 78, 0.12) 74vh 75.2vh, transparent 75.2vh);
   mask-image: radial-gradient(ellipse 60% 60% at 50% 40%, #000 20%, transparent 90%); }
-.shelf-post { position: absolute; top: 0; bottom: 0; width: 46px; background:
-  radial-gradient(ellipse 5px 9px at 50% 50%, #050404 0 92%, transparent) 0 0 / 46px 44px,
+.shelf-post { position: absolute; top: 0; bottom: 0; width: 40px; background:
+  radial-gradient(ellipse 4.4px 8px at 50% 50%, #050404 0 92%, transparent) 0 0 / 40px 39px,
   linear-gradient(90deg, #2a2725 0%, #6d6862 22%, #8b857d 40%, #57534e 62%, #211f1d 100%); box-shadow: 0 0 34px rgba(0, 0, 0, 0.8); }
 .shelf-post::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(var(--lamp-warm), 0.3), transparent 45%, rgba(0, 0, 0, 0.7)); }
-.shelf-post.is-left { left: 2.4vw; }
-.shelf-post.is-right { right: 2.4vw; }
-.shelf-board { position: absolute; left: 1.4vw; right: 1.4vw; }
+.shelf-post.is-left { left: 4.6vw; }
+.shelf-post.is-right { right: 4.6vw; }
+.shelf-board { position: absolute; left: 3.7vw; right: 3.7vw; }
 .shelf-board.is-top { top: calc(var(--shelf-top) - var(--shelf-deep)); }
 .shelf-board.is-bottom { top: calc(var(--shelf-low) - var(--shelf-deep)); }
 .shelf-surface { height: var(--shelf-deep); clip-path: polygon(2.6% 0, 97.4% 0, 100% 100%, 0 100%); background:
@@ -56,8 +57,8 @@
   radial-gradient(ellipse 14% 85% at 84% 70%, rgba(var(--lamp-warm), 0.3), transparent 75%),
   var(--grain), linear-gradient(180deg, #2a2521, #4a433c); }
 .shelf-board.is-bottom .shelf-surface { filter: brightness(0.66); }
-.shelf-lip { height: 24px; background:
-  radial-gradient(circle 3.5px at 30px 12px, #14110f 0 80%, transparent), radial-gradient(circle 3.5px at calc(100% - 30px) 12px, #14110f 0 80%, transparent),
+.shelf-lip { height: 21px; background:
+  radial-gradient(circle 3.5px at 27px 10px, #14110f 0 80%, transparent), radial-gradient(circle 3.5px at calc(100% - 27px) 10px, #14110f 0 80%, transparent),
   radial-gradient(ellipse 60% 200% at 42% 0%, rgba(var(--lamp-warm), 0.35), transparent 70%),
   linear-gradient(180deg, #a39b90 0 2px, #6b655d 2px, #46413b 70%, #1c1917); box-shadow: 0 22px 34px rgba(0, 0, 0, 0.75); }
 .shelf-lamp { position: absolute; left: var(--x); top: 0; opacity: var(--strength); }
@@ -72,29 +73,32 @@
 }
 
 /* Files: the button holds still as the target, the drawing comes forward */
-.shelf-row { position: absolute; left: 9vw; right: 9vw; display: flex; align-items: flex-end; transform-style: preserve-3d; }
+.shelf-row { position: absolute; left: 10.8vw; right: 10.8vw; display: flex; align-items: flex-end; transform-style: preserve-3d; }
 .shelf-row.is-top { bottom: calc(100vh - var(--shelf-top) + var(--shelf-deep) * 0.32); }
 .shelf-row.is-bottom { bottom: calc(100vh - var(--shelf-low) + var(--shelf-deep) * 0.32); }
 .shelf-file { position: relative; display: block; flex: none; padding: 0; border: 0; background: none; transform-style: preserve-3d; cursor: pointer; }
-.shelf-file.is-beta { height: 38vh; aspect-ratio: 190 / 374; }
+.shelf-file.is-beta { height: 34vh; aspect-ratio: 190 / 374; }
 /* Drawn at the same scale; pulled in so the ice stands against the Beta file */
-.shelf-file.is-frost { height: 42vh; aspect-ratio: 222 / 410; margin-left: -7.2vh; }
-.shelf-file.is-competitions { height: 38vh; aspect-ratio: 190 / 374; }
+.shelf-file.is-frost { height: 37vh; aspect-ratio: 222 / 410; margin-left: -6.4vh; }
+.shelf-file.is-competitions { height: 34vh; aspect-ratio: 190 / 374; }
 .shelf-file.is-soon { cursor: default; pointer-events: none; }
 .shelf-file:focus { outline: none; }
 .shelf-file:focus-visible .file-art { filter: drop-shadow(0 0 3px #ffd98a) drop-shadow(0 0 2px #ffd98a); }
-.file-body { position: absolute; inset: 0; pointer-events: none; transform-origin: 50% 100%; transform: translate3d(0, 0, 0); transition: transform 420ms cubic-bezier(0.22, 0.9, 0.3, 1.08); will-change: transform; }
-.file-art { display: block; width: 100%; height: 100%; overflow: visible; }
+.file-body { position: absolute; inset: 0; pointer-events: none; transform-origin: 50% 100%; transform: translate3d(0, 0, 0); transition: transform 420ms cubic-bezier(0.3, 0, 0.2, 1), translate 420ms cubic-bezier(0.3, 0, 0.2, 1), --sway 420ms ease-out; will-change: transform; }
+.file-art { display: block; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 100%; animation: file-wobble 3.6s ease-in-out infinite paused; }
 .file-shadow { position: absolute; left: -4%; right: -10%; bottom: -1.2vh; height: 3vh; border-radius: 50%; background: radial-gradient(ellipse, rgba(0, 0, 0, 0.85), transparent 70%); pointer-events: none; transition: transform 420ms ease, opacity 420ms ease; }
-.shelf-file:is(:hover, :focus-visible) .file-body { transform: translate3d(0, -4.6vh, 24px) scale(1.03); }
-.shelf-file:is(:hover, :focus-visible) .file-art { animation: file-wobble 3.6s ease-in-out 420ms infinite; transform-origin: 50% 100%; }
+.shelf-file:is(:hover, :focus-visible) .file-body { transform: translate3d(0, -4.6vh, 24px) scale(1.03); --sway: 1; transition-timing-function: cubic-bezier(0.22, 0.9, 0.3, 1.08), cubic-bezier(0.22, 0.9, 0.3, 1.08), ease-in; }
+/* Clear of the Beta file all the way up and down; only the rise may overshoot, never the settling */
+.shelf-file.is-frost .file-body { transform-origin: 0 100%; }
+.shelf-file.is-frost:is(:hover, :focus-visible) .file-body { translate: 2vh 0; }
+.shelf-file:is(:hover, :focus-visible) .file-art { animation-play-state: running; }
 .shelf-file:is(:hover, :focus-visible) .file-shadow { transform: scale(1.25, 1.5); opacity: 0.95; }
 /* The pointer wins over an earlier keyboard focus: one file up at a time */
-.frost-shelf:has(.shelf-file:hover) .shelf-file:not(:hover) .file-body { transform: translate3d(0, 0, 0); }
+.frost-shelf:has(.shelf-file:hover) .shelf-file:not(:hover) .file-body { transform: translate3d(0, 0, 0); translate: none; --sway: 0; transition-timing-function: cubic-bezier(0.3, 0, 0.2, 1), cubic-bezier(0.3, 0, 0.2, 1), ease-out; }
 @keyframes file-wobble {
   0%, 100% { transform: rotateY(0deg) rotateZ(0deg); }
-  25% { transform: rotateY(-7deg) rotateZ(-0.7deg); }
-  75% { transform: rotateY(7deg) rotateZ(0.7deg); }
+  25% { transform: rotateY(calc(var(--sway) * 7deg)) rotateZ(calc(var(--sway) * 0.7deg)); }
+  75% { transform: rotateY(calc(var(--sway) * -7deg)) rotateZ(calc(var(--sway) * -0.7deg)); }
 }
 .file-typed { font: 13px var(--font-mono); fill: #2b2620; letter-spacing: 0.02em; }
 .file-stamp { font: 800 15px var(--font-wordmark); fill: #a3241f; letter-spacing: 0.1em; }
