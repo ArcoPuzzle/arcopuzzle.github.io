@@ -8,15 +8,15 @@ import { dailyNumber } from '../core/puzzleplay.js';
 import { later, motion } from './motionclock.js';
 import { createRevealProps } from '../render/revealprops.js';
 import { makeThumb } from './collection.js';
-import { moduleCardBody } from './cards.js';
+import { moduleCardBody, footprintText } from './cards.js';
 import { dressEventCard } from './eventcard.js';
 import { matchesEvent } from './collectionfilter.js';
 import { functionBricks } from '../core/modfunctions.js';
 import { ownedBrickCost } from '../core/arcology.js';
 import { bricksText } from './arcologyhelp.js';
-import { pieceFunction, pieceExtras, pieceRolls } from '../core/piecefacts.js';
+import { traitBricks } from '../core/piecetraits.js';
+import { pieceFunction, pieceExtras, pieceRolls, pieceTraits } from '../core/piecefacts.js';
 import { cardFacts, amenityInfo, pieceLines } from './functiontext.js';
-import { variantKey } from '../core/grid.js';
 import { showNote } from './toast.js';
 import { cropName } from './garden.js';
 import { presentArt } from './deskart.js';
@@ -25,6 +25,7 @@ import { createGiftGreeting } from './giftgreeting.js';
 import { coreSkinLines } from './redeem.js';
 import { coreVariant } from '../core/arcology.js';
 import { meshKey } from '../core/amenityfit.js';
+import { detailLines } from './piecedetails.js';
 import { festiveWaiting } from './festivearrival.js';
 
 const DATE_STYLE = { month: 'short', day: 'numeric', year: 'numeric' }; // Delivery arrival date
@@ -62,8 +63,8 @@ export function pieceCard(piece, onPress, thumb = '') {
   card.tabIndex = 0;
   card.setAttribute('role', 'button');
   // Same fixed card as the Build tray: tag, picture, name, one info row, cost to place
-  const facts = cardFacts(pieceFunction(piece), piece.family, rarity, pieceExtras(piece).special, piece.fp, pieceRolls(piece));
-  const cost = variant ? functionBricks(pieceFunction(piece), ownedBrickCost(variant, rarity)) : null;
+  const facts = cardFacts(pieceFunction(piece), piece.family, rarity, pieceExtras(piece).special, piece.fp, { ...pieceRolls(piece), traits: pieceTraits(piece) });
+  const cost = variant ? traitBricks(pieceTraits(piece), functionBricks(pieceFunction(piece), ownedBrickCost(variant, rarity))) : null;
   moduleCardBody(card, { rarity, thumb, name: pieceName(piece), facts, cost });
   dressEventCard(card, piece);
   // A quirk would push the tag about, so it lives in the tooltip
@@ -79,12 +80,15 @@ export function pieceCard(piece, onPress, thumb = '') {
 }
 
 // Info panel lines of an owned piece: an amenity's sections, else its function or boost and needs
-export function pieceInfo(piece) {
+export function pieceInfo(piece, { live = false } = {}) {
   const rarity = pieceRarity(piece);
   const fn = pieceFunction(piece);
   const amenity = amenityInfo(fn, piece.family, rarity, piece.fp, null, pieceRolls(piece));
-  const about = [...(piece.fv ? [{ text: COPY.frostTag, frost: true }] : []), ...(piece.from ? [{ text: fill(COPY.fromLine, { source: COPY.sourceNames[piece.from] }) }] : [])];
-  return [...about, ...(amenity ? [{ amenity }] : pieceLines(fn, piece.family, rarity, pieceExtras(piece).special, piece.fp))];
+  const variant = pieceVariant(piece);
+  const bricks = traitBricks(pieceTraits(piece), functionBricks(fn, ownedBrickCost(variant, rarity)));
+  const details = detailLines({ variant, traits: pieceTraits(piece), fn, special: pieceExtras(piece).special, live, size: footprintText(variant), cost: fill(COPY.previewCost, { bricks: fill(bricks === 1 ? COPY.arcologyBrick : COPY.arcologyBricks, { count: bricks }) }) });
+  const about = [...details.before, ...(piece.from ? [{ text: fill(COPY.fromLine, { source: COPY.sourceNames[piece.from] }) }] : [])];
+  return [...about, ...(amenity ? [{ amenity }] : pieceLines(fn, piece.family, rarity, pieceExtras(piece).special, piece.fp)), ...details.after];
 }
 
 // Owned residents' data, Deliveries, owned pieces, former residents and open offers, all from the server
@@ -109,11 +113,11 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
   const thumbs = new Map();
   let building = false;
 
-  // Pictures by variant key, built a batch at a time while the Collection is open
-  const thumbOf = (piece) => thumbs.get(variantKey(pieceVariant(piece))) || '';
+  // Pictures by mesh key, built a batch at a time while the Collection is open
+  const thumbOf = (piece) => thumbs.get(meshKey(pieceVariant(piece))) || '';
   async function fillThumbs() {
     if (building || !moduleView || app.mode !== 'collection') return;
-    const missing = [...new Map(state.pieces.map(pieceVariant).filter(Boolean).map((variant) => [variantKey(variant), variant])).entries()].filter(([key]) => !thumbs.has(key));
+    const missing = [...new Map(state.pieces.map(pieceVariant).filter(Boolean).map((variant) => [meshKey(variant), variant])).entries()].filter(([key]) => !thumbs.has(key));
     if (missing.length === 0) return;
     building = true;
     const batch = missing.slice(0, THUMB_BATCH);
@@ -152,7 +156,7 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
     const variant = pieceVariant(piece);
     if (!moduleView || !variant) return '';
     await moduleView.prepare([variant]);
-    const part = moduleView.partOf(variantKey(variant));
+    const part = moduleView.partOf(meshKey(variant));
     return part ? makeThumb(part) : '';
   }
   function showCoreSkin(entry) {
@@ -196,7 +200,7 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
     hooks.leaveResident();
     shownPiece = piece.id;
     render();
-    return archive.showPiece(pieceVariant(piece), pieceInfo(piece));
+    return archive.showPiece(pieceVariant(piece), pieceInfo(piece, { live: !!hooks.frostLive && hooks.frostLive() }));
   }
 
   // The reveal over the app; See in Collection leaves the piece on the plinth, Close goes back, or on to the Arcology

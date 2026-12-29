@@ -119,7 +119,7 @@ import { createDeskPictures } from './ui/deskpictures.js';
 import { createLadder, openWeatherCard } from './ui/ladderplay.js';
 import { createExchange, createFrostBadge, createGifts } from './ui/exchangeplay.js';
 import { snowyLayout, machinesOn } from './core/snow.js';
-import { frostOpen } from './core/frostline.js';
+import { frostOpen, frostLive } from './core/frostline.js';
 import { createErrorReporter, browserOf } from './core/errorreport.js';
 import { setupRecoveryCodes, copyText } from './ui/recoverycode.js';
 import { openFeedback } from './ui/feedback.js';
@@ -359,6 +359,7 @@ const shownWant = () => {
   return want;
 };
 
+let refusedEntry = null; // tray card opened for its details though it cannot be placed now
 let previewEntry = null; // tray card held now, previewed while nothing is selected
 // A piece by its family's name, for hate trigger lines
 const pieceNameOf = (id) => {
@@ -379,7 +380,8 @@ const standingFestive = () => [...new Set((app.structure ? app.structure.modules
 const specialStateOf = (variant) => (isSpecial(variant.fv) ? (app.specials || []).find((special) => special.id === variant.id) || { fv: variant.fv } : null);
 function showInspector() {
   const selected = selectedModule();
-  const preview = !selected && previewEntry && arcology && app.mode === 'arcology' ? arcology.previewOf(previewEntry.variant) : null;
+  const shown = refusedEntry || previewEntry;
+  const preview = !selected && shown && arcology && app.mode === 'arcology' ? arcology.previewOf(shown.variant, refusedEntry ? refusedEntry.refused : '') : null;
   // A name under Who's served lights its home while hovered
   const serveHover = (id) => { for (const instance of app.structure ? app.structure.modules : []) modules.setState(instance.id, instance.id === id ? STATE_HIGHLIGHT : app.selection.includes(instance.id) ? STATE_SELECTED : STATE_NORMAL); };
   // Range N cells while hovered: the range shape round the selected amenity, like a resident's ranges
@@ -404,6 +406,7 @@ function showInspector() {
 
 // Click selects, shift click adds or removes
 function select(id, extend) {
+  refusedEntry = null;
   exporter.closeSteps();
   const keep = extend ? app.selection.filter((selectedId) => selectedId !== id) : [];
   const next = id && !(extend && app.selection.includes(id)) ? [...keep, id] : keep;
@@ -585,6 +588,14 @@ const builder = setupBuild(app, canvas, modules, collectionPanel, {
   // An owned card held in the Arcology tray previews in the inspector until placed or put down
   picked: (entry) => {
     previewEntry = entry;
+    refusedEntry = null;
+    showInspector();
+  },
+  // A card that cannot be placed now still opens its details
+  refused: (entry) => {
+    if (app.mode !== 'arcology') return;
+    select(null, false);
+    refusedEntry = entry;
     showInspector();
   },
   anchorOf: anchorOfPieces,
@@ -1516,7 +1527,7 @@ const board = setupBoard(api, { section: query('#resultsBoard'), openProfile: (t
   results.showReward(reward, game);
   firstDailyAsk = true;
 }, submission: (puzzle, layout) => scorer.call({ kind: 'submission', puzzle, layout }) });
-ownedArchive = setupOwnedArchive(app, { api, archive, showroom, moduleView: modules, hooks: { leaveResident: () => residentArchive.leave(), changed: () => residentArchive.refresh(), openApplication: (reward) => openTenancy(reward), openFestive: (reward) => openFestiveCard(reward), reducedMotion: () => reducedMotion, goArcology: () => setMode('arcology'), received: () => arcology.ownedChanged(), gifts: { waiting: () => (frostOpen(frostState()) || frostState().test ? gifts.waiting() : []), open: (gift) => gifts.open(gift).finally(() => noteGifts(true)) } } });
+ownedArchive = setupOwnedArchive(app, { api, archive, showroom, moduleView: modules, hooks: { frostLive: () => frostLive(frostState()), leaveResident: () => residentArchive.leave(), changed: () => residentArchive.refresh(), openApplication: (reward) => openTenancy(reward), openFestive: (reward) => openFestiveCard(reward), reducedMotion: () => reducedMotion, goArcology: () => setMode('arcology'), received: () => arcology.ownedChanged(), gifts: { waiting: () => (frostOpen(frostState()) || frostState().test ? gifts.waiting() : []), open: (gift) => gifts.open(gift).finally(() => noteGifts(true)) } } });
 // Arcology tab: its own world in the puzzle machinery; the starter is laid out in the puzzle worker
 arcology = setupArcology(app, {
   flagLine,
@@ -1968,7 +1979,7 @@ async function playRung(row) {
 // Test page: sample rewards after a rung or Daily, nothing saved (Run FL1)
 let sampleSeen = false; // the sample seed counts as known after its first showing
 function showSample(game, report, flakes = null) {
-  const sample = sampleRewards({ residents: game.puzzle.residents, percent: report.score.percent, date: game.date || easternDate(), rung: flakes !== null, treat: flakes === null ? festivePlaced(game.puzzle, report.layout) : null });
+  const sample = sampleRewards({ residents: game.puzzle.residents, percent: report.score.percent, date: game.date || easternDate(), rung: flakes !== null, treat: flakes === null ? festivePlaced(game.puzzle, report.layout) : null, supplied: !!report.treat && report.treat.supplied });
   results.note(COPY.testRewardsNote);
   if (flakes !== null) {
     results.showRung({ flakes, seed: sample.seedPacket, known: sampleSeen });

@@ -169,6 +169,7 @@ export const HELP_PAGES = [
       ] },
       { id: 'traits', heading: 'Traits and functions', text: [
         'Owned pieces can carry a function, such as a grow light or a quiet room, that changes what is nearby. Rarer pieces have stronger ones. The inspector shows each function and its reach.',
+        'Every owned piece also has traits, fixed when you get it: one small trait on a Common piece, a strong and a small one on a Rare, two strong and two or three small on a Landmark, sometimes with a top trait, and a top trait and two strong ones on an Exotic. A function counts as one of them. Frost Line pieces carry one festive trait more. Traits only work in the Arcology, for the piece itself and what stands close to it.',
       ] },
       { id: 'skins', heading: 'Skins', text: [
         'Pick an owned piece and press Change skin to wear one of your saved designs of the same kind and size. A skin changes the look and which faces join, never the ports or what the piece does, and it never blocks building on top.',
@@ -236,7 +237,7 @@ export const HELP_PAGES = [
       { id: 'treats', heading: 'Milk and cookies', text: [
         'Some Dailies in the event also offer a Pool of Milk or a Mountain of Cookies on the tray. It is optional: leaving it there costs nothing, and placing it costs {treatCost} points.',
         'The Pool of Milk asks for {treatWater} water and the Mountain of Cookies for {treatPower} power. Each takes up a cell and nothing can rest on it, so it can also cost you room and supply your homes need.',
-        'If it stands when you submit, the milk brings a festive module roll (a Permit Delivery, sometimes with winter seeds) and the cookies bring a festive resident roll, once per Daily. The roll comes even if the piece has no water or power. You need to be signed in, with room in your [[collection|Collection]].',
+        'If it stands with all its water or power when you submit, the milk brings a festive module roll (a Permit Delivery, sometimes with winter seeds) and the cookies bring a festive resident roll, once per Daily. Without its full supply no roll comes (Dailies before December 31 did not ask for it). You need to be signed in, with room in your [[collection|Collection]].',
       ] },
       { id: 'climb', heading: 'Climbing the Ladder', text: [
         'While the Frost Line runs, one rung of the Ladder opens each day. Rungs are winter puzzles, often with festive residents and more residents than a Daily. You find the Ladder on the clipboard on the Frost Line desk.',

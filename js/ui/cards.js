@@ -2,6 +2,8 @@ import { FAMILIES } from '../core/catalog.js';
 import { footprintSize } from '../core/grid.js';
 import { COPY } from './copy.js';
 import { pickCounts } from './plural.js';
+import { easternDate } from '../core/daily.js';
+import { treatNeedsSupply } from '../core/festivedaily.js';
 import { warmthOf } from '../core/festive.js';
 import { trayNeeds } from './specialview.js';
 import { dressEventCard } from './eventcard.js';
@@ -35,8 +37,10 @@ export const countText = (count) => (count === Infinity ? '∞' : String(count))
 const fill = (template, values) => template.replace(/\{(\w+)\}/g, (match, name) => String(values[name]));
 // Points and shown units of milk or cookies, for its texts
 export const treatValues = (fv) => ({ points: Math.abs(POINTS.festivePiece), water: (FESTIVE_MODULES[fv].water || 0) * PUZZLE_UNIT_SCALE.water, power: (FESTIVE_MODULES[fv].power || 0) * PUZZLE_UNIT_SCALE.power });
+// Whether the roll needs the piece supplied, by the Daily's date
+export const treatRule = (fv, date = easternDate()) => COPY[treatNeedsSupply(date) ? 'festiveNeedsSupply' : 'festiveNoSupply'][fv];
 // What milk or cookies are, cost and bring; empty for any other piece
-export const festiveAbout = (variant) => (variant.fv && COPY.festiveAbout[variant.fv] ? fill(COPY.festiveAbout[variant.fv], treatValues(variant.fv)) : '');
+export const festiveAbout = (variant) => (variant.fv && COPY.festiveAbout[variant.fv] ? `${fill(COPY.festiveAbout[variant.fv], treatValues(variant.fv))} ${treatRule(variant.fv)}` : '');
 // A heat source's warmth line, with the cell count's plural (Run FL1)
 export const warmthText = (cells) => fill(pickCounts(COPY.warmthLine, () => cells), { cells });
 
@@ -58,6 +62,8 @@ export function factsRow(facts) {
   else if (facts.boost) part('card-chip', facts.boost).title = facts.chip;
   else if (facts.chip) part('card-chip', facts.chip);
   if (facts.mod && MODIFIER_SYMBOLS[facts.mod]) row.append(symbolIcon(MODIFIER_SYMBOLS[facts.mod], facts.modTip || '', 'fn-symbol card-symbol card-mod'));
+  // Extra traits as a count; an amenity row has no room (Run P1)
+  if (facts.traits && !facts.category) part('card-chip card-traits', facts.traits).title = facts.traitTip;
   return row.children.length > 0 ? row : null;
 }
 

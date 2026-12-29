@@ -597,9 +597,15 @@ export function createInspector(body, prefix = 'arco.inspector', { fresh = () =>
   // An owned piece held in the Arcology tray, not placed: name, rarity, cost, what it does and needs
   function previewView(preview) {
     const top = node('div', 'inspector-head');
-    const tag = node('span', 'rarity-tag', preview.rarityName);
-    tag.dataset.rarity = preview.rarity;
-    top.append(node('p', 'inspector-name', preview.name), tag, node('p', 'inspector-sub', preview.cost));
+    top.append(node('p', 'inspector-name', preview.name));
+    if (preview.rarity) {
+      const tag = node('span', 'rarity-tag', preview.rarityName);
+      tag.dataset.rarity = preview.rarity;
+      top.append(tag);
+    }
+    top.append(node('p', 'inspector-sub', preview.cost));
+    // Why it cannot be placed now
+    if (preview.note) top.append(node('p', 'inspector-fn is-unmet', preview.note));
     for (const line of preview.lines.filter((item) => !item.amenity)) top.append(fnLine(line));
     body.append(top);
     for (const line of preview.lines.filter((item) => item.amenity)) body.append(fnLine(line));

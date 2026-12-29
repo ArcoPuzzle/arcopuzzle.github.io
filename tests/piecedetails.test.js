@@ -1,0 +1,71 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { installFakeDom } from './fakedom.js';
+
+installFakeDom();
+globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+const { DELIVERY_FAMILIES, FESTIVE_MODULES, FESTIVE_SUPPLY_FROM } = await import('../js/config.js');
+const { pieceInfo } = await import('../js/ui/ownedarchive.js');
+const { renderBuildCards } = await import('../js/ui/cards.js');
+const { festiveTipText } = await import('../js/ui/festivetip.js');
+const { festiveVariant, TRAY_FESTIVE_IDS } = await import('../js/core/festive.js');
+const { normalizeVariant } = await import('../js/core/catalog.js');
+const { sampleRewards } = await import('../js/core/ladderrewards.js');
+const { COPY } = await import('../js/ui/copy.js');
+
+const wordsOf = (value) => (typeof value === 'string' ? value : value && typeof value === 'object' ? Object.values(value).map(wordsOf).join(' ') : '');
+const GINGERBREAD = { id: 20, family: 'housing', fp: '1x2', rarity: 'rare', fv: 'gingerbreadhouse', seed: 5 };
+
+test('every piece a player can own says what it is, with no gap in the words', () => {
+  const festive = TRAY_FESTIVE_IDS.map((fv) => ({ ...FESTIVE_MODULES[fv], fv }));
+  for (const [index, entry] of [...DELIVERY_FAMILIES.map((family) => ({ family, fp: '1x1' })), ...festive].entries()) {
+    for (const rarity of ['common', 'rare', 'landmark', 'exotic']) {
+      const lines = pieceInfo({ id: 100 + index, family: entry.family, fp: entry.fp, rarity, seed: 7, ...(entry.fv ? { fv: entry.fv } : {}) });
+      const text = wordsOf(lines);
+      assert.ok(lines.length >= 2, `${entry.fv || entry.family} ${rarity}: ${text}`);
+      assert.doesNotMatch(text, /[{}]|undefined|NaN/, `${entry.fv || entry.family} ${rarity}`);
+    }
+  }
+});
+
+test('the Gingerbread house card: homes, who loves it, rent, traits and what the Frost Line tag gives', () => {
+  const live = wordsOf(pieceInfo(GINGERBREAD, { live: true }));
+  for (const part of ['A home for 2 residents', 'Gingerbread residents love living here', COPY.rentHome, 'Permit Delivery chance', COPY.traitNames.cistern, COPY.traitNames.festivecheer]) assert.ok(live.includes(part), `${part}: ${live}`);
+  const off = wordsOf(pieceInfo(GINGERBREAD, { live: false }));
+  assert.ok(off.includes(COPY.frostTagDormant), off);
+});
+
+test('a tray card the player cannot afford opens its details with the reason instead of being picked', () => {
+  const list = document.createElement('ul');
+  const seen = [];
+  const entry = { key: 'hearth', variant: normalizeVariant(festiveVariant('hearth', 5)), count: 1, refused: 'Not enough Bricks', thumb: '' };
+  renderBuildCards(list, [entry], { onPick: () => seen.push('pick'), onRefuse: (item) => seen.push(item.refused) });
+  const card = list.children[0];
+  assert.notEqual(card.getAttribute('aria-disabled'), 'true');
+  card.click();
+  assert.deepEqual(seen, ['Not enough Bricks']);
+  // The page keeps the card's reason beside the details
+  const source = readFileSync(new URL('../js/arco.js', import.meta.url), 'utf8');
+  assert.match(source, /previewOf\(shown\.variant, refusedEntry \? refusedEntry\.refused : ''\)/);
+});
+
+test('dry milk or cookies say why no roll came, and the tip names the rule from its first date only', () => {
+  const residents = [{ id: 'r1', name: 'Ada Stone', looks: 3 }];
+  for (const treat of ['milk', 'cookies']) {
+    const base = { residents, percent: 110, now: 0, treat };
+    const dry = sampleRewards({ ...base, date: FESTIVE_SUPPLY_FROM, supplied: false });
+    assert.deepEqual([dry.dry, dry.festive], [treat, undefined]);
+    assert.ok(sampleRewards({ ...base, date: FESTIVE_SUPPLY_FROM, supplied: true }).festive);
+    const old = sampleRewards({ ...base, date: '2026-12-29', supplied: false });
+    assert.ok(old.festive && !old.dry, 'earlier Dailies keep the old rule');
+    assert.ok(festiveTipText(treat, FESTIVE_SUPPLY_FROM).includes(COPY.festiveNeedsSupply[treat]));
+    assert.ok(!festiveTipText(treat, '2026-12-29').includes(COPY.festiveNeedsSupply[treat]));
+  }
+});
+
+test('Collection pictures are looked up by the key the parts are kept under, which a detailed piece changes', () => {
+  const source = readFileSync(new URL('../js/ui/ownedarchive.js', import.meta.url), 'utf8');
+  assert.match(source, /thumbs\.get\(meshKey\(pieceVariant\(piece\)\)\)/);
+  assert.doesNotMatch(source, /partOf\(variantKey/);
+});

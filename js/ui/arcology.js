@@ -46,6 +46,9 @@ import { happinessScore } from '../core/happyscore.js';
 import { happyLines } from './happylines.js';
 import { unfiledKeys, homePiece, residentMood } from '../core/unfiled.js';
 import { sharedLoad } from '../core/screens.js';
+import { traitBricks } from '../core/piecetraits.js';
+import { footprintText, pieceName } from './cards.js';
+import { detailLines } from './piecedetails.js';
 import { cardFacts, amenityInfo, pieceLines as functionLines } from './functiontext.js';
 import { functionBricks, serviceCategory } from '../core/modfunctions.js';
 
@@ -136,7 +139,7 @@ export function setupArcology(app, hooks) {
   const modulesNow = () => (here() && app.structure ? app.structure.modules : []);
   const housed = (records = hooks.residents.list()) => records.filter((record) => record.home !== null);
   // Owned residents as the effects read them: rarity, perks, notice, wants
-  const ownedSpec = () => Object.fromEntries(liveResidents().map((entry) => [residentKey(entry.id), { rarity: entry.rarity, perks: entry.perks || null, notice: !!entry.notice, status: entry.status, wants: entry.record.wants || [], hates: entry.record.hates || [] }]));
+  const ownedSpec = () => Object.fromEntries(liveResidents().map((entry) => [residentKey(entry.id), { rarity: entry.rarity, perks: entry.perks || null, festive: entry.record.festive || null, notice: !!entry.notice, status: entry.status, wants: entry.record.wants || [], hates: entry.record.hates || [] }]));
   const previousFacts = () => Object.fromEntries(((data && data.arcology.wantsMet) || []).map((key) => [key, { wants: true }]));
   // The account's floor rule today, as the Worker's filing check uses it
   const floorNow = () => floorRuleOn(!!(hooks.api.user() && hooks.api.user().oldFloor), easternDate());
@@ -262,7 +265,7 @@ export function setupArcology(app, hooks) {
   // Bricks of a piece key; an owned piece's function may make it Free or Premium
   const costOf = (variant) => {
     const group = groups.find((item) => item.key === variantKey(variant));
-    return group ? functionBricks(group.fn, group.bricks) : bricksOfKey(variantKey(variant), groups);
+    return group ? traitBricks(group.traits || [], functionBricks(group.fn, group.bricks)) : bricksOfKey(variantKey(variant), groups);
   };
   // Bricks with perk discounts, from the plan on show
   const bricksNow = (records = hooks.residents.list()) => {
@@ -326,7 +329,7 @@ export function setupArcology(app, hooks) {
         const group = groups.find((item) => item.key === entry.key);
         if (test && !group) return { ...entry, tab: DELIVERY_FAMILIES.includes(entry.variant.family) ? 'owned' : 'sandbox', countLabel: countText(Infinity), refused, rarity: 'common', thumb };
         const output = group && serviceCategory(group.plain.family) ? outputOf(entry.key) : 0;
-        return { ...entry, tab: 'owned', module: true, countLabel: test ? countText(Infinity) : '', cost, output, refused, rarity: group ? group.rarity : 'common', thumb, facts: group ? cardFacts(group.fn, group.plain.family, group.rarity, group.special, group.plain.fp, { extra: group.extra || [], mod: group.mod || null }) : null };
+        return { ...entry, tab: 'owned', module: true, countLabel: test ? countText(Infinity) : '', cost, output, refused, rarity: group ? group.rarity : 'common', thumb, facts: group ? cardFacts(group.fn, group.plain.family, group.rarity, group.special, group.plain.fp, { extra: group.extra || [], mod: group.mod || null, traits: group.traits || [] }) : null };
       }
       return { ...entry, tab: basic.tab, module: true, rarity: null, cost, refused, locked: unlock > 0 ? lockText(unlock) : '', thumb };
     }).sort((first, second) => trayRank(first.key) - trayRank(second.key));
@@ -888,7 +891,7 @@ export function setupArcology(app, hooks) {
       list.replaceChildren(node('li', 'hint', COPY.arcologySkinNoneHere));
       return;
     }
-    const plainPart = hooks.moduleView.partOf(variantKey(group.plain));
+    const plainPart = hooks.moduleView.partOf(meshKey(group.plain));
     // A basic Studio or Home: Default is its own made-over look; badge holders get the legacy looks too (Run M7)
     const homeLook = HOME_LOOK_FAMILIES.includes(selected.family) && skinRole(selected, groups) === 'basic';
     const [shown] = withLooks([{ ...selected, skin: undefined, ws: undefined, wm: undefined, wd: undefined }]);
@@ -1105,15 +1108,22 @@ export function setupArcology(app, hooks) {
 
   // Bricks a placed piece uses, for the inspector; null outside the Arcology
   const bricksOf = (variant) => (here() && variant ? costOf(variant) : null);
-  // Preview of an owned piece held in the tray: name, rarity, cost, what it does, its function and what it needs
-  function previewOf(variant) {
+  // Everything an owned group does beside its function (Run P1)
+  const detailsOf = (group, variant, placed) => detailLines({ variant: group.plain, traits: group.traits || [], fn: group.fn, special: group.special, live: frostLive(frostState()), size: footprintText(group.plain), placed });
+  // Preview of a tray piece: name, rarity, cost, what it does, its function and what it needs; note: why it cannot go now
+  function previewOf(variant, note = '') {
     if (!here() || !variant) return null;
     const group = groups.find((item) => item.key === variantKey(variant));
-    if (!group) return null;
+    const cost = fill(COPY.previewCost, { bricks: bricksText(costOf(variant)) });
+    if (!group) {
+      const details = detailLines({ variant, size: footprintText(variant) });
+      return { name: pieceName(variant), rarity: null, rarityName: '', cost, note, lines: [...details.before, ...details.after] };
+    }
     const { family, fp } = group.plain;
+    const details = detailsOf(group, variant, false);
     const amenity = amenityInfo(group.fn, family, group.rarity, fp, null, { extra: group.extra || [], mod: group.mod || null });
     const lines = amenity ? [{ amenity }] : functionLines(group.fn, family, group.rarity, group.special, fp);
-    return { name: FAMILIES[family].label, rarity: group.rarity, rarityName: COPY.rarityNames[group.rarity] || group.rarity, cost: fill(COPY.previewCost, { bricks: bricksText(costOf(variant)) }), lines };
+    return { name: pieceName(group.plain), rarity: group.rarity, rarityName: COPY.rarityNames[group.rarity] || group.rarity, cost, note, lines: [...details.before, ...lines, ...details.after] };
   }
   // Inspector lines of an owned piece: its function or boost; null outside the Arcology
   function pieceLines(variant) {
@@ -1121,6 +1131,7 @@ export function setupArcology(app, hooks) {
     const group = groups.find((item) => item.key === variantKey(variant));
     if (!group) return null;
     const { family, fp } = group.plain;
+    const details = detailsOf(group, variant, true);
     // An amenity: Service with its serving bar, Function, Output (rent or the requirement it misses)
     if (serviceCategory(family)) {
       let live = null;
@@ -1131,9 +1142,9 @@ export function setupArcology(app, hooks) {
         const served = entry ? entry.served.map((key) => records.find((record) => record.id === key)).filter(Boolean).map((record) => ({ name: record.name, home: record.home })) : [];
         if (entry) live = { parts: entry.parts, served, rent: entry.rent, reason: entry.reason, missing: entry.missing };
       }
-      return [{ amenity: amenityInfo(group.fn, family, group.rarity, fp, live, { extra: group.extra || [], mod: group.mod || null }) }];
+      return [...details.before, { amenity: amenityInfo(group.fn, family, group.rarity, fp, live, { extra: group.extra || [], mod: group.mod || null }) }, ...details.after];
     }
-    return functionLines(group.fn, family, group.rarity, group.special, fp);
+    return [...details.before, ...functionLines(group.fn, family, group.rarity, group.special, fp), ...details.after];
   }
 
   // Effects keyed by the build's module ids, for the line tool and the flow display

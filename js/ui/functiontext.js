@@ -2,6 +2,7 @@ import { MODULE_FUNCTIONS, MODULE_PREMIUM_BRICKS, SERVICE_STAFF, SERVICE_RENT, E
 import { functionValue, utilityBoost, serviceCategory, serviceRange, serviceCapacity, capacityParts, amenityNeeds, isSignature } from '../core/modfunctions.js';
 import { FOOTPRINTS } from '../core/grid.js';
 import { COPY } from './copy.js';
+import { traitInfo } from './piecedetails.js';
 import { pickCounts, withArticles } from './plural.js';
 
 const PERCENT = 100; // shares shown as percents
@@ -93,7 +94,7 @@ export function pieceLines(fn, family, rarity, special = null, fp = '1x1') {
 export const ownedLines = (fn, family, rarity, special = null, fp = '1x1') => [amenityLine(family, rarity, fn, fp), functionLine(fn, rarity), boostToo(fn, special) ? boostLine(family, rarity) : ''].filter(Boolean).map((text) => ({ text }));
 
 // Card facts: category tag, capacity, a short function chip; the full sentences go in the tooltip
-export function cardFacts(fn, family, rarity, special = null, fp = '1x1', { extra = [], mod = null } = {}) {
+export function cardFacts(fn, family, rarity, special = null, fp = '1x1', { extra = [], mod = null, traits = [] } = {}) {
   const category = serviceCategory(family);
   const modInfo = modifierInfo(mod);
   return {
@@ -105,7 +106,9 @@ export function cardFacts(fn, family, rarity, special = null, fp = '1x1', { extr
     fn: fn && COPY.moduleFunctionNames[fn] ? fn : null,
     boost: boostToo(fn, special) && !category && utilityBoost(family, rarity) > 0 && BOOST_STATS[family] ? fill(COPY.utilityBoostShort, { percent: Math.round(utilityBoost(family, rarity) * PERCENT) }) : '',
     fnTip: fn && COPY.moduleFunctionNames[fn] ? `${COPY.moduleFunctionNames[fn]}: ${functionEffect(fn, rarity)}` : '',
-    tip: infoLines(fn, family, rarity, special, fp, { extra, mod }).join('\n'),
+    traits: traits.length > 0 ? fill(COPY.cardTraits, { count: traits.length }) : '',
+    traitTip: traits.map((id) => `${traitInfo(id).name}: ${traitInfo(id).effect}`).join('\n'),
+    tip: [...infoLines(fn, family, rarity, special, fp, { extra, mod }), ...traits.map((id) => `${traitInfo(id).name}: ${traitInfo(id).effect}`)].join('\n'),
   };
 }
 
