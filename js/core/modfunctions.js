@@ -3,7 +3,7 @@ import {
   MODULE_FUNCTIONS, SERVICE_RENT, SERVICE_RANGE, SERVICE_CAPACITY, SERVICE_CAPACITY_PER_CELL, SERVICE_FARM_BONUS, SERVICE_FARM_CELLS, SERVICE_FARM_FAMILIES,
   SERVICE_STAFF, SERVICE_CATEGORIES, SERVICE_NEEDS, DEFAULT_RESIDENT_RARITY, DOG_TERRACE_FAMILIES, SERVICE_DEMAND,
   ENTRANCE_PORT_WEIGHT, EXTRA_NEED_TIERS, EXTRA_NEED_RULES, EXTRA_NEED_CELLS, EXTRA_NEED_HIGH_FLOOR, RANGE_MODIFIER_CHANCE, RANGE_MODIFIERS, LIGHT_RADIUS_CELLS, BRIDGE_FAMILIES,
-  SIGNATURE_CHANCE, SIGNATURE_SCALE, SIGNATURE_STEPS, SIGNATURE_POOLS, SIGNATURE_SHADE_FAMILIES, SIGNATURE_CALM,
+  PIECE_TRAITS, SIGNATURE_CHANCE, SIGNATURE_SCALE, SIGNATURE_STEPS, SIGNATURE_POOLS, SIGNATURE_SHADE_FAMILIES, SIGNATURE_CALM,
 } from '../config.js';
 import { AMENITY_IDS } from './catalog.js';
 import { instanceCells } from './grid.js';
@@ -302,5 +302,5 @@ export function signatureCapacity(instance, fn, rarity, modules, amenities = [])
 // Ids of pieces whose trait keeps them from counting as industry; fnOf(id) gives a piece's function
 // Functions and traits that give a light: the Lamp and every trait with a lit reach
 export const LIGHT_FUNCTIONS = Object.keys(MODULE_FUNCTIONS).filter((fn) => fn === 'lamp' || MODULE_FUNCTIONS[fn].lit !== undefined);
-export const lightIds = (modules, fnOf) => new Set(modules.filter((instance) => LIGHT_FUNCTIONS.includes(fnOf(instance.id))).map((instance) => instance.id));
+export const lightIds = (modules, fnOf, traitsOf = () => []) => new Set(modules.filter((instance) => LIGHT_FUNCTIONS.includes(fnOf(instance.id)) || traitsOf(instance.id).some((trait) => PIECE_TRAITS[trait].lamp)).map((instance) => instance.id));
 export const calmIds = (modules, fnOf) => new Set(modules.filter((instance) => SIGNATURE_CALM.includes(fnOf(instance.id))).map((instance) => instance.id));

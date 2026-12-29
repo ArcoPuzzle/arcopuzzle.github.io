@@ -1,4 +1,5 @@
-import { festiveCount } from './festivedaily.js';
+import { festiveCount, festivePlaced } from './festivedaily.js';
+import { festiveOf, festiveDemand } from './festive.js';
 import { withBridgeRest, needsBridge } from './bridgerest.js';
 import { weatherOf, weatherFx, thawedWiring } from './weather.js';
 import { joinOf } from './mainjoin.js';
@@ -245,7 +246,7 @@ export function layoutEffects(puzzle, layout, modules) {
   const residents = puzzle.residents.map((resident) => {
     const extra = (spec.residents || {})[resident.id] || {};
     const home = layout.residents[resident.id];
-    return { key: resident.id, home: home === undefined ? null : home, rarity: extra.rarity || resident.rarity, perks: extra.perks || null, notice: !!extra.notice, wants: resident.wants, hates: resident.hates || [] };
+    return { key: resident.id, home: home === undefined ? null : home, rarity: extra.rarity || resident.rarity, perks: extra.perks || null, notice: !!extra.notice, wants: resident.wants, hates: resident.hates || [], festive: resident.festive || null };
   });
   const effects = computeEffects({ modules, residents, info, previous: spec.previous || {}, arcology: !!spec.arcology, unlimited: !!spec.unlimited, floorRule: floorRuleOf(puzzle), frost: !!spec.frost });
   // A Ladder rung's weather card scales its sources (Frost Line, Run E2)
@@ -336,12 +337,21 @@ function scoreChecked(puzzle, given, effects, { cache, par }) {
     if (cache) cache.set(key, results);
   }
   const judged = evaluateResidents(modules, results, scoringResidents(puzzle), assignments, effects, { needShare: sharesNeeds(puzzle), glareSight: glareSightOn(puzzle), cableClutter: cableClutterOn(puzzle), cableCells: cableCellsOf(puzzle), glareLevel: nearRulesOn(puzzle), floorRule: floorRuleOf(puzzle) });
+  // Milk or cookies: whether the full water or power came in, for the roll only, never the score
+  const placedTreat = festivePlaced(puzzle, layout);
+  const treat = placedTreat ? { piece: placedTreat, supplied: treatSupplied(placedTreat, modules, results.services) } : null;
   // Frost Line special modules: levels from the same results, their bonuses on the residents (Run E3)
   const specials = specialLevels({ modules, residents: puzzle.residents, assignments, services: results.services, lights: results.lights, warm: effects ? effects.warm : [], crops: effects ? effects.crops || null : null });
   // A snowy Arcology: igloo homes and snowmen do better (Run E4); no change without a powered Snow machine
   const evaluations = withSnowBonus(specials.length > 0 ? withSpecialBonus(judged, specials, modules) : judged, modules, puzzle.residents, machinesOn(modules, results.services));
   const score = scoreLayout(evaluations, { unused: unusedTrayPieces(puzzle, layout), par, demolished: demolishedCount(puzzle, layout), moved: movedSiteCount(puzzle, layout), festive: festiveCount(puzzle, layout), specials });
-  return { score, evaluations, ...(thawed.frozen.length > 0 ? { frozen: thawed.frozen } : {}), ...(specials.length > 0 ? { specials } : {}) };
+  return { score, evaluations, ...(treat ? { treat } : {}), ...(thawed.frozen.length > 0 ? { frozen: thawed.frozen } : {}), ...(specials.length > 0 ? { specials } : {}) };
+}
+
+// Every unit a festive piece asks for came in through its ports
+function treatSupplied(fv, modules, services) {
+  const piece = modules.find((instance) => festiveOf(instance) === fv);
+  return !!piece && ['water', 'power'].filter((need) => festiveDemand(piece, need) > 0).every((need) => ((services[need] && services[need].consumers && services[need].consumers[piece.id]) || {}).status === 'full');
 }
 
 // Modules nothing else rests on

@@ -1,7 +1,7 @@
 import {
   PERKS, PUMP_KINDS, POWER_RELAYS, SOURCE_FAMILIES, ARCOLOGY_WIRE_BUDGET, ARCOLOGY_PUMP_HEAD, AMENITY_FUNCTIONS, PERK_AMENITY_GROUPS, PERK_QUIET_WANTS,
   DOG_TERRACE_FAMILIES, STRUCTURE_FAMILIES, FARM_FAMILIES, PERK_SAVE_RARITIES, PREFERENCE_FAMILIES, PREFERENCE_HAPPY, PREFERENCE_BOOST, DEFAULT_RESIDENT_RARITY,
-  SPECIAL_MODULES, ARCOLOGY_RENT, BENEFACTOR_LEAST, MASON_PIECES, MASON_STEPS, ARCOLOGY_SLOT_DEMAND, ARCOLOGY_WATER_SUPPLY, ARCOLOGY_POWER_SUPPLY, MODULE_FUNCTIONS, MODULE_PREMIUM_BRICKS, SIGNATURE_HUSHED, SIGNATURE_SOURCES,
+  PIECE_TRAITS, TRAIT_LEAST_DEMAND, FESTIVE_FAVOURITES, FESTIVE_FAVOURITE_HAPPY, SPECIAL_MODULES, ARCOLOGY_RENT, BENEFACTOR_LEAST, MASON_PIECES, MASON_STEPS, ARCOLOGY_SLOT_DEMAND, ARCOLOGY_WATER_SUPPLY, ARCOLOGY_POWER_SUPPLY, MODULE_FUNCTIONS, MODULE_PREMIUM_BRICKS, SIGNATURE_HUSHED, SIGNATURE_SOURCES,
 } from '../config.js';
 import { FAMILIES, hasPump, residentCapacity } from './catalog.js';
 import { instanceCells } from './grid.js';
@@ -11,11 +11,13 @@ import { isBasicTank } from './fx.js';
 import { utilityBoost, supplyNeeds, functionValue, serviceDemand, assignServices, serviceCategory, calmIds, lightIds } from './modfunctions.js';
 import { cellDistance, floorRule, coversFloor, FIRST_FLOOR, FLOOR_RULES } from './residents.js';
 import { isPlot, plotTypeOf, PLANTER_BOX } from './plots.js';
+import { isSnowy, machinesOn, snowNear } from './snow.js';
 import { festiveOf, festiveModule, frostTagLuck, isCleanFestive } from './festive.js';
 
 const PERCENT = 100; // perk shares are stored in percent
 const CROWD_REACH = 2; // cells a crowd hate or company want counts residents in
 const COMPANY_WANT = 2; // residents within reach a Chatterbox wants
+export const FAVOURITE_HOME = 'favouritehome'; // boost source of a festive resident in the home its kind loves
 export const PREFERENCE_PERK = 'preference'; // panel source for a housing preference
 const ARCOLOGY_RULES = Object.freeze({ supply: { water: ARCOLOGY_WATER_SUPPLY, power: ARCOLOGY_POWER_SUPPLY }, slot: ARCOLOGY_SLOT_DEMAND }); // finite supply, units per slot
 
@@ -117,7 +119,7 @@ export function computeEffects({ modules, residents = [], info = () => ({}), pre
     rules: arcology ? { budget: ARCOLOGY_WIRE_BUDGET, heads: { ...ARCOLOGY_PUMP_HEAD }, arc: unlimited ? { ...ARCOLOGY_RULES, unlimited: true } : ARCOLOGY_RULES } : { budget: null, heads: {} },
     perks: [], residents: {}, homes: {}, fx: {}, extra: { water: {}, power: {} },
     bricks: { cut: {}, add: {}, set: {}, half: {}, share: 0 }, luck: { offer: 0, delivery: 0, odds: 0, school: 0 },
-    clinic: [], saves: 0, lit: [], sunlit: [], farms: {}, specials: {}, rarities: {}, amenities: {}, functions: {}, moduleRent: 0, standIns: [], calm: [], hushed: [], capacity: 0,
+    clinic: [], saves: 0, lit: [], sunlit: [], farms: {}, specials: {}, rarities: {}, amenities: {}, functions: {}, traits: {}, moduleRent: 0, standIns: [], calm: [], hushed: [], capacity: 0,
     arcology, warm: [], giftTags: 0,
   };
   const entry = (key) => {
@@ -200,7 +202,7 @@ export function computeEffects({ modules, residents = [], info = () => ({}), pre
   const homesNow = deployed.map((resident) => ({ key: resident.key, at: resident.at }));
   const amenityList = modules.filter((instance) => (info(instance.id) || {}).fn !== undefined && serviceCategory(instance.family)).map((instance) => ({ instance, rarity: (info(instance.id) || {}).rarity, fn: out.functions[instance.id] || null, extra: (info(instance.id) || {}).extra || [], mod: (info(instance.id) || {}).mod || null }));
   const calm = arcology ? calmIds(modules, (id) => out.functions[id]) : new Set();
-  const servedNow = arcology && amenityList.length > 0 ? assignServices({ amenities: amenityList, homes: homesNow, modules, supplied: () => true, calm, lights: lightIds(modules, (id) => out.functions[id]) }) : null;
+  const servedNow = arcology && amenityList.length > 0 ? assignServices({ amenities: amenityList, homes: homesNow, modules, supplied: () => true, calm, lights: lightIds(modules, (id) => out.functions[id], (id) => (info(id) || {}).traits || []) }) : null;
   const servedOf = (instance) => (servedNow && servedNow.amenities[instance.id] ? servedNow.amenities[instance.id].served : []);
   // Arcology: amenities working on geometry, with their category, range and supply needs, for named amenity wants
   out.standIns = servedNow ? Object.entries(servedNow.amenities).filter(([, entry]) => !entry.reason).map(([id, entry]) => ({ id: Number(id), category: entry.category, range: entry.range, supply: supplyNeeds(entry.family, entry.extra) })) : [];
@@ -226,8 +228,48 @@ export function computeEffects({ modules, residents = [], info = () => ({}), pre
     if (fn === 'lamp') fxOf(instance.id).lamp = functionValue(fn, 'radius', rarity);
     signatureEffect(instance, fn, rarity);
   }
+  // Extra traits (Run P1), after the functions so amenity demand is known
+  if (arcology) {
+    for (const instance of modules) {
+      const traits = (info(instance.id) || {}).traits || [];
+      if (traits.length === 0) continue;
+      out.traits[instance.id] = traits;
+      for (const trait of traits) traitEffect(instance, trait, PIECE_TRAITS[trait]);
+    }
+    // Festive residents in the home their kind loves
+    for (const resident of deployed) {
+      if ((FESTIVE_FAVOURITES[resident.festive] || []).includes(festiveOf(resident.at))) lift(resident.key, FAVOURITE_HOME, resident.at.id, FESTIVE_FAVOURITE_HAPPY);
+    }
+  }
   out.calm = [...calm];
   out.hushed = placed.filter((instance) => SIGNATURE_HUSHED.includes(out.functions[instance.id])).map((instance) => instance.id);
+
+  // Takes some water or power demand off a home or a drawing amenity, never all of it
+  function ease(instance, need, amount) {
+    if (residentCapacity(instance) > 0) return add(need, instance.id, -amount);
+    const drawn = out.extra[need][instance.id] || 0;
+    if (drawn > 0) out.extra[need][instance.id] = Math.max(Math.min(drawn, TRAIT_LEAST_DEMAND), drawn - amount);
+  }
+
+  // One extra trait's effect (Run P1): on the piece, what touches it, or residents in its cells
+  function traitEffect(instance, id, trait) {
+    const touched = trait.touch ? modules.filter((other) => geo.touching(instance, other)) : [];
+    const festive = (resident) => ((resident.perks && resident.perks.perks) || []).some((perk) => PERKS[perk.id] && PERKS[perk.id].tier === 'festive');
+    const reached = trait.cells ? reachOf(instance, trait.cells).filter((resident) => !trait.festive || festive(resident)) : [];
+    if (trait.rent) out.moduleRent += trait.rent;
+    if (trait.lamp) fxOf(instance.id).lamp = Math.max(fxOf(instance.id).lamp, trait.lamp);
+    if (trait.cut) cut(instance.id, trait.cut);
+    if (trait.less) for (const other of trait.touch ? touched : [instance]) for (const need of trait.needs || ['water', 'power']) ease(other, need, trait.less);
+    if (trait.bends) for (const other of [instance, ...touched]) for (const need of ['water', 'power']) fxOf(other.id).bends[need] += trait.bends;
+    if (trait.ignore) for (const resident of reached) entry(resident.key).ignore += trait.ignore;
+    if (trait.serves) for (const resident of reached) entry(resident.key).serves.push(...trait.serves);
+    if (trait.warmth) out.warm.push({ home: instance.id, radius: trait.warmth });
+    if (trait.perResident) {
+      const paid = [...reached].sort((first, second) => cellDistance(instance, first.at) - cellDistance(instance, second.at) || (first.key < second.key ? -1 : 1)).slice(0, trait.upTo);
+      for (const resident of paid) entry(resident.key).rent.flat += trait.perResident;
+    }
+    if (trait.happy && (!trait.snow || isSnowy(instance) || snowNear(modules, instance, machinesOn(modules, null)).length > 0)) for (const resident of reached) lift(resident.key, id, instance.id, trait.happy);
+  }
 
   // One signature trait's effect (Run M2): local only, by range or on the piece itself
   function signatureEffect(instance, fn, rarity) {

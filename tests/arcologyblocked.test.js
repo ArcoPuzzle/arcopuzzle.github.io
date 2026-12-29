@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { PIECE_TRAITS } from '../js/config.js';
 import * as A from '../js/core/arcology.js';
 import { perksOfRow } from '../js/core/perks.js';
 import { playScore } from '../js/core/puzzleplay.js';
@@ -65,7 +66,8 @@ test('blocked pipe: Bricks and every rent match the plan without it', () => {
   assert.deepEqual(blocked.report.problems, ['bad-wire']);
   assert.deepEqual(blocked.report.blocked.map((line) => [line.index, line.type]), [[BLOCKED_PIPE, 'water']]);
   assert.equal(clean.report.valid, true);
-  assert.equal(blocked.checked.used, 84);
+  assert.equal(blocked.checked.used, clean.checked.used);
+  assert.equal(blocked.checked.used + PIECE_TRAITS.easybuild.cut, 84, 'only the floodlight\'s Easy build trait lowers it (Run P1)');
   // Ken, Run M6: o4 at score 3 pays 6 and o7 at score 4 pays 7; both paid 4 on half rent, so 89 became 94
   assert.equal(blocked.checked.capacity.total, 94);
   assert.equal(clean.checked.capacity.total, 94);

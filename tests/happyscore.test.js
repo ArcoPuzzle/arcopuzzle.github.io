@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ARCOLOGY_RENT, ARCOLOGY_BASE_BRICKS, PIECE_ID_BASE } from '../js/config.js';
+import { ARCOLOGY_RENT, ARCOLOGY_BASE_BRICKS, PIECE_ID_BASE, PIECE_TRAITS } from '../js/config.js';
 import { happinessScore, rentPercent, rentStep, filedScore } from '../js/core/happyscore.js';
 import { happyLines } from '../js/ui/happylines.js';
 import { rentOf, payerRent, capacityOf, planProblems, basicById, residentFacts, cleanFacts, servedBy, filedScores } from '../js/core/arcology.js';
@@ -141,5 +141,5 @@ test('graded rent: the browser, the Worker and verify-arcology agree on player 2
   const context = filingContext(plan, live.pieces, live.residents, designs, live.arcology.facts);
   assert.equal(capacityOf(Object.keys(plan.residents).map((key) => ({ ...context.residents[key], mods: found.residents.find((entry) => entry.key === key).payer.mods, dream: found.residents.find((entry) => entry.key === key).payer.dream }))).rent, 87);
   assert.equal(found.capacity.total, 112);
-  assert.equal(found.used, 86);
+  assert.equal(found.used + PIECE_TRAITS.easybuild.cut, 86, 'only the floodlight\'s Easy build trait lowers it (Run P1)');
 });

@@ -5,6 +5,7 @@ import {
   ARCOLOGY_RENT, ARCOLOGY_BASE_BRICKS, ARCOLOGY_STARTER_LIMIT, ARCOLOGY_STARTER_SPARE, ARCOLOGY_BRICKS_PER_CELL, ARCOLOGY_UTILITY_FAMILIES, ARCOLOGY_UTILITY_PER_CELL,
   ARCOLOGY_OWNED_PRICE, ARCOLOGY_SHELTER_PER_SLOT, ARCOLOGY_RENT_PERK_LIMIT, PIECE_ID_BASE, ARCOLOGY_SOURCE_BRICKS, ARCOLOGY_CORE,
   ARCOLOGY_POWER_SUPPLY, ARCOLOGY_WATER_SUPPLY, ARCOLOGY_SLOT_DEMAND, ARCOLOGY_SCRAPPY_BRICKS, SCRAP_LAMP, ARCOLOGY_MID_BRICKS, ARCOLOGY_DECOR_BRICKS, PLOT_TYPES, ARCOLOGY_BASIC,
+  PIECE_TRAITS,
 } from '../js/config.js';
 import {
   basicPieces, basicById, brickCost, ownedBrickCost, cellsOf, rentOf, rentShift, filedScores, commonsNeed, capacityOf, bricksUsed, starterPlan, starterSeed, arcologyPuzzle, planLayout, planProblems, ownedGroups,
@@ -277,7 +278,7 @@ test('verify tool: a live filing with a piece past the Daily plinth scores on th
   const found = planReport({ seed: live.arcology.seed, planText: live.arcology.filed, factsText: live.arcology.facts, residentRows: live.residents, pieceRows: live.pieces, designs });
   assert.equal(found.valid, true);
   assert.equal(found.residents.length, 9);
-  assert.equal(found.used, 86);
+  assert.equal(found.used + PIECE_TRAITS.easybuild.cut, 86, 'only the floodlight\'s Easy build trait lowers it (Run P1)');
   assert.equal(found.capacity.services, 5);
 });
 

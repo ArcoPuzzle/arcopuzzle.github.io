@@ -3,6 +3,7 @@ import { powerRole } from './power.js';
 import { rolesOf } from './water.js';
 import { specialOf, amenityFunction } from './specials.js';
 import { rollFunction, rollModifier, rollExtraNeeds } from './modfunctions.js';
+import { rollTraits } from './piecetraits.js';
 import { quirkOf, pieceRarity } from './owned.js';
 
 const PORT_ORDER = ['water-in', 'water-out', 'power', 'line']; // port types in reading order
@@ -37,6 +38,9 @@ export function pieceFunction(piece) {
   if (specialOf({ family: piece.family, rarity: pieceRarity(piece), seed: piece.seed || 0 })) return null;
   return rollFunction({ family: piece.family, rarity: pieceRarity(piece), id: piece.id });
 }
+
+// Extra traits of an owned piece from its own id (Run P1)
+export const pieceTraits = (piece) => rollTraits({ family: piece.family, rarity: pieceRarity(piece), id: piece.id, has: !!(pieceFunction(piece) || pieceExtras(piece).special), fv: piece.fv ?? piece.festive });
 
 // An owned amenity's range modifier and extra requirements from its id; a special keeps neither
 export function pieceRolls(piece) {

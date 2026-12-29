@@ -22,6 +22,7 @@ import { prewire, keepPassing } from './prewire.js';
 import { computeEffects, homeFits } from './perkeffects.js';
 import { attachFx, isScrappy, isMidSource, basicSourceId, isScrapLamp } from './fx.js';
 import { specialOf } from './specials.js';
+import { rollTraits } from './piecetraits.js';
 import { groupFunction, supplyNeeds, serviceCategory, assignServices, serviceCapacity, rollEntrance, rollModifier, rollExtraNeeds, isSignature, calmIds, lightIds } from './modfunctions.js';
 import { SV_WATER, SV_POWER, SV_RELAY, SV_SOURCE, variantMounts } from './mounts.js';
 import { cleanPlotFields, plotIdsUnique } from './garden.js';
@@ -205,7 +206,7 @@ export function pieceInfo(plan, groups = []) {
   const info = new Map();
   plan.pieces.forEach((piece, index) => {
     const group = byKey.get(piece.key);
-    info.set(PIECE_ID_BASE + index, group ? { owned: true, rarity: group.rarity, seed: group.plain.seed, special: group.special !== undefined ? group.special : undefined, fn: group.fn || null, extra: group.extra || [], mod: group.mod || null } : { owned: false });
+    info.set(PIECE_ID_BASE + index, group ? { owned: true, rarity: group.rarity, seed: group.plain.seed, special: group.special !== undefined ? group.special : undefined, fn: group.fn || null, extra: group.extra || [], mod: group.mod || null, traits: group.traits || [] } : { owned: false });
   });
   return (id) => info.get(id) || { owned: false };
 }
@@ -220,7 +221,7 @@ export function planServiceRent(plan, groups, deployed, supplied = () => false) 
   const info = pieceInfo(plan, groups);
   const homes = deployed.filter((key) => byId.has(plan.residents[key])).map((key) => ({ key, at: byId.get(plan.residents[key]) }));
   const amenities = modules.filter((instance) => info(instance.id).owned && serviceCategory(instance.family)).map((instance) => ({ instance, rarity: info(instance.id).rarity, fn: info(instance.id).fn || null, extra: info(instance.id).extra || [], mod: info(instance.id).mod || null }));
-  return assignServices({ amenities, homes, modules, supplied, calm: calmIds(modules, (id) => info(id).fn), lights: lightIds(modules, (id) => info(id).fn) });
+  return assignServices({ amenities, homes, modules, supplied, calm: calmIds(modules, (id) => info(id).fn), lights: lightIds(modules, (id) => info(id).fn, (id) => info(id).traits || []) });
 }
 
 // Amenity ids with every supply need met through their ports, as File plans sends them
@@ -229,7 +230,7 @@ export const workingAmenities = (services, supplied) => Object.entries(services.
 // Effects of a plan from its deployed residents: by key {rarity, perks, notice, wants}
 export function planEffects(plan, groups, residents, previous = {}, { unlimited = false, floorRule, frost = false } = {}) {
   const modules = planModules(plan, groups);
-  const list = Object.entries(plan.residents).filter(([key]) => residents[key] && residents[key].status !== 'former').map(([key, home]) => ({ key, home, rarity: residents[key].rarity, perks: residents[key].perks || null, notice: !!residents[key].notice, wants: residents[key].wants || [], hates: residents[key].hates || [] }));
+  const list = Object.entries(plan.residents).filter(([key]) => residents[key] && residents[key].status !== 'former').map(([key, home]) => ({ key, home, rarity: residents[key].rarity, perks: residents[key].perks || null, notice: !!residents[key].notice, wants: residents[key].wants || [], hates: residents[key].hates || [], festive: residents[key].festive || null }));
   // Winter crops planted carry the Frost Line tag (Run E1)
   const frostCrops = frost ? plan.pieces.reduce((sum, piece) => sum + (Array.isArray(piece.plot) ? piece.plot.filter((slot) => slot && slot.q !== 1 && isWinterCrop(slot.c)).length : 0), 0) : 0;
   const effects = computeEffects({ modules, residents: list, info: pieceInfo(plan, groups), previous, arcology: true, unlimited, floorRule, frost, frostCrops });
@@ -326,6 +327,7 @@ export function ownedGroups(pieces, skins = {}, designs = {}) {
   // Amenities take water and power through Arcology service ports (sv, never part of the key)
   for (const group of groups.values()) {
     group.fn = groupFunction(group);
+    group.traits = rollTraits({ family: group.plain.family, rarity: group.rarity, id: Math.min(...group.ids), has: !!(group.fn || group.special), fv: group.plain.fv });
     // Amenities: a range modifier and extra requirements from the oldest copy's id; a special keeps neither
     const oldest = group.ids.length > 0 ? Math.min(...group.ids) : null;
     const amenity = !group.special && serviceCategory(group.plain.family);
@@ -355,7 +357,7 @@ export function effectsSpec(groups, owned = {}, wantsMet = [], { frost = false }
     arcology: true,
     ...(frost ? { frost: true } : {}),
     residents: Object.fromEntries(Object.entries(owned).map(([key, entry]) => [key, { rarity: entry.rarity, perks: entry.perks || null, notice: !!entry.notice }])),
-    owned: Object.fromEntries(groups.map((group) => [group.key, { rarity: group.rarity, seed: group.plain.seed, special: group.special, fn: group.fn || null, extra: group.extra || [], mod: group.mod || null }])),
+    owned: Object.fromEntries(groups.map((group) => [group.key, { rarity: group.rarity, seed: group.plain.seed, special: group.special, fn: group.fn || null, extra: group.extra || [], mod: group.mod || null, traits: group.traits || [] }])),
     previous: Object.fromEntries(wantsMet.map((key) => [key, { wants: true }])),
   };
 }
