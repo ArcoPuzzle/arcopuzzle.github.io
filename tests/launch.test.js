@@ -14,7 +14,7 @@ const head = html.slice(0, html.indexOf('</head>'));
 const pngSize = (path) => { const data = readFileSync(new URL(path, ROOT)); return [data.readUInt32BE(16), data.readUInt32BE(20)]; };
 
 test('the page has a title, a description and share tags; only the share tags hold the address, and they follow SITE_URL', () => {
-  assert.match(head, /<title>Arco: a daily puzzle in concrete<\/title>/, 'leads with the Daily (Ken, Run L1B)');
+  assert.match(head, /<title>Arco<\/title>/, 'the tab reads only Arco (Ken)');
   const told = head.match(/name="description" content="([^"]+)"/)[1];
   assert.ok(told.startsWith(COPY.titleTagline), 'the tagline opens the description');
   const day = (date) => new Date(`${date}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });

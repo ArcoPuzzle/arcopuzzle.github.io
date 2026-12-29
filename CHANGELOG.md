@@ -2,6 +2,10 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.5.1 (Dec 29, 2026)
+
+- The browser tab reads "Arco" beside the brick icon.
+
 ## 0.5.0: public beta and the Frost Line
 
 Arco opens to everyone as a public beta, with its first event, the Frost Line. In short, the 0.4 series brought:
