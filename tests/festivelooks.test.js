@@ -85,3 +85,24 @@ test('Mall Santa has one prop at a time, crowns are rare, and skaters and carole
   assert.ok(shares('skater', 'skates').true > 0.2, 'some carry their skates');
   assert.ok(!('bonnet' in shares('caroler', 'hat')));
 });
+
+test('a frown stays on the skin along its whole length', () => {
+  const seen = new Set();
+  for (const [kind, records] of Object.entries(rolls)) for (const record of records) {
+    const { parts, joints } = makeResidentFigure(record);
+    // The head ball and any arc that starts as a frown does
+    const skin = parts.find((part) => part.bone === 'head' && part.kind === 'sphere' && part.c.every((value, axis) => Math.abs(value - joints.head[axis]) < 1e-9));
+    for (const frown of parts.filter((part) => part.kind === 'ring' && part.start === Math.PI * 1.16)) {
+      seen.add(kind);
+      const [, y, z] = frown.axis;
+      for (let step = 0; step <= 20; step++) {
+        const angle = frown.start + (step / 20) * frown.arc;
+        const point = [Math.cos(angle) * frown.r, z * Math.sin(angle) * frown.r, -y * Math.sin(angle) * frown.r];
+        const reach = Math.hypot(...point.map((value, axis) => frown.c[axis] + value - joints.head[axis]));
+        assert.ok(reach > skin.r, `${kind} sinks at ${step}`);
+        assert.ok(reach < skin.r + frown.tube, `${kind} floats at ${step}`);
+      }
+    }
+  }
+  assert.deepEqual([...seen].sort(), ['gingerbread', 'humbug', 'mallsanta']);
+});

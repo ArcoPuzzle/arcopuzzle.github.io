@@ -83,6 +83,7 @@ export function festiveParams(festive, looks) {
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const UP = [0, 0, 1];
 const SIDES = [-1, 1];
+const FROWN_LIFT = 0.015; // how far a frown sits off the skin, in head radii
 
 // Parts each category adds; body: {topR, waistR, baseR, radiusAt(z)}
 export function festiveParts(params, joints, body) {
@@ -105,8 +106,12 @@ export function festiveParts(params, joints, body) {
   };
   const mouth = (kind, hex, z = -0.28, width = 0.3) => {
     if (kind === 'open') return put('head', { kind: 'sphere', c: at(0, -0.92, z), r: R * 0.17, squash: [0.85, 0.5, 1.15] }, { hex, gloss: true });
-    const smile = kind === 'smile';
-    return put('head', { kind: 'ring', c: at(0, -0.94, z + (smile ? 0.12 : -0.2)), r: R * width, tube: R * 0.045, axis: [0, 1, 0], start: Math.PI * (smile ? 0.16 : 1.16), arc: Math.PI * 0.68 }, { hex });
+    const arc = { kind: 'ring', r: R * width, tube: R * 0.045, arc: Math.PI * 0.68 };
+    if (kind === 'smile') return put('head', { ...arc, c: at(0, -0.94, z + 0.12), axis: [0, 1, 0], start: Math.PI * 0.16 }, { hex });
+    // A frown leans back with the head, so its peak stays on the skin
+    const tilt = Math.asin(z - 0.2 + width) - Math.asin(width);
+    const depth = Math.sqrt(1 - width * width) + FROWN_LIFT;
+    return put('head', { ...arc, c: at(0, -Math.cos(tilt) * depth, Math.sin(tilt) * depth), axis: [0, Math.cos(tilt), -Math.sin(tilt)], start: Math.PI * 1.16 }, { hex });
   };
   const cheeks = (z = -0.08) => {
     for (const sign of SIDES) put('head', { kind: 'sphere', c: at(sign * 0.58, -0.78, z), r: R * 0.14, squash: [1, 0.6, 0.8] }, { hex: ROSY });
