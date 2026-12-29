@@ -16,7 +16,7 @@ import { ownedBrickCost } from '../core/arcology.js';
 import { bricksText } from './arcologyhelp.js';
 import { traitBricks } from '../core/piecetraits.js';
 import { pieceFunction, pieceExtras, pieceRolls, pieceTraits } from '../core/piecefacts.js';
-import { cardFacts, amenityInfo, pieceLines } from './functiontext.js';
+import { cardFacts, amenityInfo, ownTraits } from './functiontext.js';
 import { showNote } from './toast.js';
 import { cropName } from './garden.js';
 import { presentArt } from './deskart.js';
@@ -83,12 +83,14 @@ export function pieceCard(piece, onPress, thumb = '') {
 export function pieceInfo(piece, { live = false } = {}) {
   const rarity = pieceRarity(piece);
   const fn = pieceFunction(piece);
-  const amenity = amenityInfo(fn, piece.family, rarity, piece.fp, null, pieceRolls(piece));
   const variant = pieceVariant(piece);
+  const rolls = pieceRolls(piece);
   const bricks = traitBricks(pieceTraits(piece), functionBricks(fn, ownedBrickCost(variant, rarity)));
-  const details = detailLines({ variant, traits: pieceTraits(piece), fn, special: pieceExtras(piece).special, live, size: footprintText(variant), cost: fill(COPY.previewCost, { bricks: fill(bricks === 1 ? COPY.arcologyBrick : COPY.arcologyBricks, { count: bricks }) }) });
-  const about = [...details.before, ...(piece.from ? [{ text: fill(COPY.fromLine, { source: COPY.sourceNames[piece.from] }) }] : [])];
-  return [...about, ...(amenity ? [{ amenity }] : pieceLines(fn, piece.family, rarity, pieceExtras(piece).special, piece.fp)), ...details.after];
+  return detailLines({
+    variant, traits: pieceTraits(piece), own: ownTraits(fn, piece.family, rarity, pieceExtras(piece).special, rolls.mod), fn, live, size: footprintText(variant),
+    cost: fill(bricks === 1 ? COPY.arcologyBrick : COPY.arcologyBricks, { count: bricks }), from: piece.from ? fill(COPY.fromLine, { source: COPY.sourceNames[piece.from] }) : '',
+    amenity: amenityInfo(fn, piece.family, rarity, piece.fp, null, rolls),
+  });
 }
 
 // Owned residents' data, Deliveries, owned pieces, former residents and open offers, all from the server

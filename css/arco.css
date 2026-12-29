@@ -35,6 +35,7 @@
   --hairline: rgba(29, 30, 32, 0.22);
   --blue: #2346c7;
   --pass: #2a8a4c;
+  --frost-ink: #2f6fa8; /* the event's icy blue */
   --warn: #e8590c;
   --fail: #cc2a2a;
   --water: #12b0e0;
@@ -623,6 +624,7 @@ body[data-mode='arcology'] .column-right > *, body[data-mode='arcology'] .column
   --ink-soft: #a7a49c;
   --hairline: rgba(236, 232, 223, 0.2);
   --field-bg: #26292b;
+  --frost-ink: #a9cbe2;
   --blueprint-line: rgba(236, 232, 223, 0.05);
   --blueprint-cell: 25px;
   position: fixed;
@@ -1698,6 +1700,21 @@ body.has-reveal > :not(.reveal-page):not(.toast):not(.debug-page):not(.reveal-co
 .inspector-fn { margin: 0 0 6px; font: 12px var(--font-mono); color: var(--ink); }
 .inspector-about { margin: 0 0 8px; font-size: 12px; line-height: 1.45; color: var(--ink-soft); }
 .inspector-fn.is-unmet { color: var(--fail); }
+/* Piece details: About, then one row per trait */
+.piece-section { font-size: 12px; line-height: 1.4; }
+.piece-section p, .piece-section ul { margin: 0; padding: 0; list-style: none; }
+.piece-facts { font-weight: 600; }
+.piece-roles { display: grid; gap: 3px; }
+.piece-roles [data-warmth-id], .piece-roles [data-warmth-kind] { cursor: default; }
+.piece-trait { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 2px 7px; padding: 6px 0; border-top: 1px solid var(--hairline); }
+.piece-trait:first-child { padding-top: 0; border-top: 0; }
+.piece-trait:last-child { padding-bottom: 0; }
+.piece-trait-name { font-size: 13px; font-weight: 600; }
+.piece-trait-effect { grid-column: 1 / -1; color: var(--ink-soft); }
+.trait-tier { padding: 0 4px; border-width: 1px; }
+.trait-tier[data-tier='strong'] { --tag: var(--resident-rare); }
+.trait-tier[data-tier='top'] { --tag: var(--resident-landmark); }
+.trait-tier[data-tier='festive'] { --tag: var(--frost-ink); }
 .served-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 0; }
 .served-chip { padding: 1px 6px; border: 1px solid var(--chip-colour, var(--ink)); background: var(--chip-colour, var(--ink)); color: var(--paper); font: 12px var(--font-mono); cursor: default; }
 .served-chip.is-empty { background: transparent; color: var(--ink-soft); opacity: 0.45; }
@@ -1739,7 +1756,7 @@ body.has-reveal > :not(.reveal-page):not(.toast):not(.debug-page):not(.reveal-co
 :is(.served-chip, .serve-bar, .card-cat)[data-category='spirit'] { --chip-colour: #d8432a; }
 .skin-cards { --card-min: 74px; grid-template-columns: repeat(3, var(--card-min)); justify-content: space-between; column-gap: 0; } /* three a row at the cards' own size (Run M7) */
 .skin-cards .legacy-mark { color: var(--warn); font-weight: 700; }
-.frost-mark { color: #2f6fa8; font-weight: 700; } /* Frost Line names, the event's icy blue (Run FL3) */
+.frost-mark { color: var(--frost-ink); font-weight: 700; } /* Frost Line names, the event's icy blue (Run FL3) */
 .skin-cards .card-toggle { position: absolute; top: 3px; right: 3px; width: 18px; height: 18px; min-height: 0; padding: 0; font: 600 12px/1 var(--font-mono); background: var(--paper); }
 .skin-cards .card[aria-pressed='true'] { box-shadow: inset 0 0 0 1px var(--ink); }
 .skin-cards .card-default img { visibility: hidden; }

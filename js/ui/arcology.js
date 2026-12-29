@@ -49,7 +49,7 @@ import { sharedLoad } from '../core/screens.js';
 import { traitBricks } from '../core/piecetraits.js';
 import { footprintText, pieceName } from './cards.js';
 import { detailLines } from './piecedetails.js';
-import { cardFacts, amenityInfo, pieceLines as functionLines } from './functiontext.js';
+import { cardFacts, amenityInfo, ownTraits } from './functiontext.js';
 import { functionBricks, serviceCategory } from '../core/modfunctions.js';
 
 const WORLD = 'arcology'; // world name beside the sandbox and puzzles
@@ -1109,21 +1109,16 @@ export function setupArcology(app, hooks) {
   // Bricks a placed piece uses, for the inspector; null outside the Arcology
   const bricksOf = (variant) => (here() && variant ? costOf(variant) : null);
   // Everything an owned group does beside its function (Run P1)
-  const detailsOf = (group, variant, placed) => detailLines({ variant: group.plain, traits: group.traits || [], fn: group.fn, special: group.special, live: frostLive(frostState()), size: footprintText(group.plain), placed });
+  const detailsOf = (group, more) => detailLines({ variant: group.plain, traits: group.traits || [], own: ownTraits(group.fn, group.plain.family, group.rarity, group.special, group.mod || null), fn: group.fn, live: frostLive(frostState()), size: footprintText(group.plain), ...more });
   // Preview of a tray piece: name, rarity, cost, what it does, its function and what it needs; note: why it cannot go now
   function previewOf(variant, note = '') {
     if (!here() || !variant) return null;
     const group = groups.find((item) => item.key === variantKey(variant));
-    const cost = fill(COPY.previewCost, { bricks: bricksText(costOf(variant)) });
-    if (!group) {
-      const details = detailLines({ variant, size: footprintText(variant) });
-      return { name: pieceName(variant), rarity: null, rarityName: '', cost, note, lines: [...details.before, ...details.after] };
-    }
+    const cost = bricksText(costOf(variant));
+    if (!group) return { name: pieceName(variant), rarity: null, rarityName: '', note, lines: detailLines({ variant, size: footprintText(variant), cost }) };
     const { family, fp } = group.plain;
-    const details = detailsOf(group, variant, false);
     const amenity = amenityInfo(group.fn, family, group.rarity, fp, null, { extra: group.extra || [], mod: group.mod || null });
-    const lines = amenity ? [{ amenity }] : functionLines(group.fn, family, group.rarity, group.special, fp);
-    return { name: pieceName(group.plain), rarity: group.rarity, rarityName: COPY.rarityNames[group.rarity] || group.rarity, cost, note, lines: [...details.before, ...lines, ...details.after] };
+    return { name: pieceName(group.plain), rarity: group.rarity, rarityName: COPY.rarityNames[group.rarity] || group.rarity, note, lines: detailsOf(group, { cost, amenity }) };
   }
   // Inspector lines of an owned piece: its function or boost; null outside the Arcology
   function pieceLines(variant) {
@@ -1131,7 +1126,6 @@ export function setupArcology(app, hooks) {
     const group = groups.find((item) => item.key === variantKey(variant));
     if (!group) return null;
     const { family, fp } = group.plain;
-    const details = detailsOf(group, variant, true);
     // An amenity: Service with its serving bar, Function, Output (rent or the requirement it misses)
     if (serviceCategory(family)) {
       let live = null;
@@ -1142,9 +1136,9 @@ export function setupArcology(app, hooks) {
         const served = entry ? entry.served.map((key) => records.find((record) => record.id === key)).filter(Boolean).map((record) => ({ name: record.name, home: record.home })) : [];
         if (entry) live = { parts: entry.parts, served, rent: entry.rent, reason: entry.reason, missing: entry.missing };
       }
-      return [...details.before, { amenity: amenityInfo(group.fn, family, group.rarity, fp, live, { extra: group.extra || [], mod: group.mod || null }) }, ...details.after];
+      return detailsOf(group, { placed: true, amenity: amenityInfo(group.fn, family, group.rarity, fp, live, { extra: group.extra || [], mod: group.mod || null }) });
     }
-    return [...details.before, ...functionLines(group.fn, family, group.rarity, group.special, fp), ...details.after];
+    return detailsOf(group, { placed: true });
   }
 
   // Effects keyed by the build's module ids, for the line tool and the flow display

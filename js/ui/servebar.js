@@ -56,17 +56,47 @@ function section(title) {
   return box;
 }
 
-// An amenity's Output, Service, Function (and Needs before placing) sections from amenityInfo
-// One function or trait row: symbol, name, then its effect (pieces that are not amenities, Run M2)
-export function functionRow(item) {
-  const row = node('div', 'amenity-fn-row');
-  const name = node('p', 'amenity-fn-name');
-  if (FUNCTION_SYMBOLS[item.id]) name.append(symbolIcon(FUNCTION_SYMBOLS[item.id], item.name, 'fn-symbol amenity-fn-symbol'));
-  name.append(node('span', '', item.name));
-  row.append(name, node('p', 'amenity-effect', item.effect));
-  return row;
+// About: size and cost, then what the piece does; warmId: the placed piece its warmth line lights
+export function aboutBlock({ facts, lines }, warmId = null) {
+  const box = section(COPY.detailSections.about);
+  box.classList.add('piece-section');
+  if (facts) box.append(node('p', 'piece-facts', facts));
+  const list = node('ul', 'piece-roles');
+  for (const line of lines) {
+    const item = node('li', line.frost ? 'frost-mark' : '', line.text);
+    if (line.warm && warmId !== null) item.dataset.warmthId = String(warmId);
+    else if (line.warm) item.dataset.warmthKind = line.warm;
+    list.append(item);
+  }
+  box.append(list);
+  return box;
 }
 
+// Traits: one row each, tier tag and name over the effect
+export function traitsBlock({ rows, note }) {
+  const box = section(fill(COPY.detailSections.traits, { count: rows.length }));
+  box.classList.add('piece-section');
+  const list = node('ul', 'piece-traits');
+  for (const row of rows) {
+    const item = node('li', 'piece-trait');
+    const tag = node('span', 'rarity-tag trait-tier', COPY.traitTiers[row.tier]);
+    tag.dataset.tier = row.tier;
+    item.append(tag, node('strong', 'piece-trait-name', row.name), node('p', 'piece-trait-effect', row.effect));
+    list.append(item);
+  }
+  box.append(list);
+  if (note) box.append(node('p', 'piece-trait-effect', note));
+  return box;
+}
+
+// What an amenity needs before it is placed
+export function needsBlock(text) {
+  const box = section(COPY.amenitySections.needs);
+  box.append(node('p', 'amenity-effect', text));
+  return box;
+}
+
+// An amenity's Output, Service, Function (and Needs before placing) sections from amenityInfo
 // rangeHover(cells or null): shows the range shape in the world while Range is hovered
 export function amenityBlock(info, hover = () => {}, rangeHover = null) {
   const block = node('div', 'amenity-block');
@@ -106,10 +136,6 @@ export function amenityBlock(info, hover = () => {}, rangeHover = null) {
     }
     block.append(fn);
   }
-  if (info.needs) {
-    const needs = section(COPY.amenitySections.needs);
-    needs.append(node('p', 'amenity-effect', info.needs));
-    block.append(needs);
-  }
+  if (info.needs) block.append(needsBlock(info.needs));
   return block;
 }

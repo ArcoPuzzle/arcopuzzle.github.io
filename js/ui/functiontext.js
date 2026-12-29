@@ -2,7 +2,7 @@ import { MODULE_FUNCTIONS, MODULE_PREMIUM_BRICKS, SERVICE_STAFF, SERVICE_RENT, E
 import { functionValue, utilityBoost, serviceCategory, serviceRange, serviceCapacity, capacityParts, amenityNeeds, isSignature } from '../core/modfunctions.js';
 import { FOOTPRINTS } from '../core/grid.js';
 import { COPY } from './copy.js';
-import { traitInfo } from './piecedetails.js';
+import { traitInfo, specialInfo } from './piecedetails.js';
 import { pickCounts, withArticles } from './plural.js';
 
 const PERCENT = 100; // shares shown as percents
@@ -83,11 +83,17 @@ export function emptyBar(family, rarity, fn = null, fp = '1x1', mod = null) {
 // A function's symbol id, name and effect, or null
 export const functionInfo = (fn, rarity) => (fn && MODULE_FUNCTIONS[fn] && COPY.moduleFunctionNames[fn] ? { id: fn, name: COPY.moduleFunctionNames[fn], effect: functionEffect(fn, rarity) } : null);
 
-// Panel lines of an owned piece that is not an amenity: its function with its symbol, a utility's boost, then the rest as text (Run M2)
-export function pieceLines(fn, family, rarity, special = null, fp = '1x1') {
-  const info = functionInfo(fn, rarity);
+// A piece's own trait rows: its special, function, boost and range modifier, each with a tier like the rolled traits
+export function ownTraits(fn, family, rarity, special = null, mod = null) {
+  const tier = rarity === 'common' ? 'common' : 'strong';
   const boost = boostToo(fn, special) ? boostLine(family, rarity) : '';
-  return [...(info ? [{ fn: info }] : []), ...(boost ? [{ text: boost }] : [])];
+  const modifier = modifierInfo(mod);
+  return [
+    specialInfo(special),
+    functionInfo(fn, rarity),
+    boost ? { id: 'boost', name: COPY.utilityBoostNames[BOOST_STATS[family]], effect: `${boost}.` } : null,
+    modifier ? { ...modifier, effect: `${modifier.effect}.` } : null,
+  ].filter(Boolean).map((row) => ({ ...row, tier }));
 }
 
 // Lines an owned piece shows: an amenity's summary, then its function or a utility's boost; Plain pieces show only the summary

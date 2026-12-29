@@ -22,7 +22,7 @@ import { rolesOf } from '../core/water.js';
 import { powerRole } from '../core/power.js';
 import { NO_SCALE, shownUnits, exactUnits } from '../core/units.js';
 import { wantedSupply } from '../core/residents.js';
-import { serveBar, amenityBlock, functionRow } from './servebar.js';
+import { amenityBlock, aboutBlock, traitsBlock, needsBlock } from './servebar.js';
 import { specialBlock } from './specialview.js';
 import { isSnowMachine, machinesOn } from '../core/snow.js';
 import { festiveDemand, warmthOf } from '../core/festive.js';
@@ -405,8 +405,10 @@ function printLines(list, print) {
 // prefix keeps drawer states apart per place
 export function createInspector(body, prefix = 'arco.inspector', { fresh = () => false } = {}) {
   const held = new Map();
-  // One function line: text, an unmet requirement in red, or a serving bar
-  const fnLine = (line, hover, rangeHover) => (line.amenity ? amenityBlock(line.amenity, hover, rangeHover) : line.fn ? functionRow(line.fn) : line.bar ? serveBar(line.bar, hover) : node('p', `inspector-fn${line.unmet ? ' is-unmet' : ''}${line.frost ? ' frost-mark' : ''}`, typeof line === 'string' ? line : line.text));
+  // An owned piece's sections: About, an amenity's block, Traits, Needs
+  function pieceSections(lines, { hover, rangeHover, warmId = null } = {}) {
+    for (const line of lines || []) body.append(line.about ? aboutBlock(line.about, warmId) : line.amenity ? amenityBlock(line.amenity, hover, rangeHover) : line.traits ? traitsBlock(line.traits) : needsBlock(line.needs));
+  }
   let heldFor = null;
   function drawer(name, title, fallback = 'closed', parent = body) {
     const section = node('details', 'drawer');
@@ -603,12 +605,10 @@ export function createInspector(body, prefix = 'arco.inspector', { fresh = () =>
       tag.dataset.rarity = preview.rarity;
       top.append(tag);
     }
-    top.append(node('p', 'inspector-sub', preview.cost));
     // Why it cannot be placed now
     if (preview.note) top.append(node('p', 'inspector-fn is-unmet', preview.note));
-    for (const line of preview.lines.filter((item) => !item.amenity)) top.append(fnLine(line));
     body.append(top);
-    for (const line of preview.lines.filter((item) => item.amenity)) body.append(fnLine(line));
+    pieceSections(preview.lines);
   }
 
   // A placed module (it has an id) or a saved variant (no id)
@@ -621,14 +621,13 @@ export function createInspector(body, prefix = 'arco.inspector', { fresh = () =>
     const about = festiveAbout(variant);
     if (about) body.querySelector('.inspector-head').append(node('p', 'inspector-about', about));
     // A heat source's warmth reach; hovering the line shows it in the scene (Run FL1)
-    if (warmthOf(variant) > 0) {
+    if (warmthOf(variant) > 0 && lines.length === 0) {
       const warm = node('p', 'inspector-fn inspector-warmth', warmthText(warmthOf(variant)));
       if (placed) warm.dataset.warmthId = String(variant.id);
       else warm.dataset.warmthKind = variant.fv || variant.family;
       body.querySelector('.inspector-head').append(warm);
     }
-    // Arcology function, boost and service lines; an unmet requirement in red
-    for (const line of state.pieceLines || []) (line.amenity ? body : body.querySelector('.inspector-head')).append(fnLine(line, state.serveHover, state.rangeHover));
+    pieceSections(lines, { hover: state.serveHover, rangeHover: state.rangeHover, warmId: placed ? variant.id : null });
     const plot = placed && state.plotBlock ? state.plotBlock(variant) : null;
     if (plot) body.append(plot);
     needsDrawer(state, variant, placed);
@@ -723,15 +722,12 @@ export function createInspector(body, prefix = 'arco.inspector', { fresh = () =>
     const tidy = !!state.arcology;
     const bridge = tidy ? bridgeLine(state.structure, variant) : null;
     if (bridge) top.append(bridge);
-    if (tidy && isStructural(variant)) top.append(node('p', 'output-note structural-note', COPY.countsStructural));
-    // Arcology function, boost and service lines; an unmet requirement in red
-    for (const line of (state.pieceLines || []).filter((item) => !item.amenity)) top.append(fnLine(line, state.serveHover));
+    if (tidy && !state.pieceLines && isStructural(variant)) top.append(node('p', 'output-note structural-note', COPY.countsStructural));
     body.append(top);
     // A Frost Line special module: its level, needs and bonuses, each need lit on hover (Run E3)
     const special = state.specialOf ? state.specialOf(variant) : null;
     if (special) section(COPY.specialTitle).append(specialBlock(special, { hover: state.specialHover || null }));
-    // An amenity's Service, Function and Output sections sit under the header
-    for (const line of (state.pieceLines || []).filter((item) => item.amenity)) body.append(fnLine(line, state.serveHover, state.rangeHover));
+    pieceSections(state.pieceLines, { hover: state.serveHover, rangeHover: state.rangeHover, warmId: variant.id ?? null });
     const plot = state.plotBlock ? state.plotBlock(variant) : null;
     if (plot) body.append(plot);
     const { flows } = state;

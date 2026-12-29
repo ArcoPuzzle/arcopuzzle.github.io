@@ -3,8 +3,9 @@ import { INDUSTRY_FAMILIES } from '../core/residents.js';
 import { residentCapacity } from '../core/catalog.js';
 import { serviceCategory } from '../core/modfunctions.js';
 import { needsOf } from '../core/piecefacts.js';
-import { festiveModule, isCleanFestive } from '../core/festive.js';
+import { festiveModule, isCleanFestive, warmthOf } from '../core/festive.js';
 import { COPY } from './copy.js';
+import { warmthText } from './cards.js';
 import { pickCounts } from './plural.js';
 
 // Every detail of an owned piece as panel lines (Run P1): what it is, size, needs, rent, traits, Frost Line tag
@@ -46,22 +47,33 @@ export const frostTagLine = (live) => (live ? fill(COPY.frostTagModule, { bonus:
 
 const NEED_WORDS = { water: 'water', power: 'power' }; // needs to copy keys
 
-// Lines above and below a piece's function: {before, after}
-// placed: the inspector already shows its cost and supply
-export function detailLines({ variant, traits = [], fn = null, special = null, live = false, size = '', cost = '', placed = false }) {
-  const own = festiveModule(variant.fv);
+const TIER_ORDER = ['top', 'strong', 'common', 'festive']; // trait rows, best first
+const listLine = (text) => ({ text });
+
+// Panel sections of a piece, in order: about, an amenity's own block, traits, needs
+// own: its function, boost, special and range rows; placed: the inspector already shows its cost and supply
+export function detailLines({ variant, traits = [], own = [], fn = null, live = false, size = '', cost = '', from = '', amenity = null, placed = false }) {
+  const festive = festiveModule(variant.fv);
   const needs = needsOf(variant).map((need) => COPY[NEED_WORDS[need]].toLowerCase());
-  const facts = placed ? '' : [size, cost].filter(Boolean).join(' · ');
-  const before = [
-    ...(facts ? [{ text: facts }] : []),
-    ...roleLines(variant).map((text) => ({ text })),
-    ...(!placed && !serviceCategory(variant.family) ? [{ text: needs.length > 0 ? fill(COPY.pieceNeeds, { list: needs.join(COPY.needsAnd) }) : COPY.needsNothing }] : []),
-    ...(rentLine(variant, traits, fn) ? [{ text: rentLine(variant, traits, fn) }] : []),
+  const warmth = warmthOf(variant);
+  const rent = rentLine(variant, traits, fn);
+  const rows = [...own, ...traits.map((id) => ({ ...traitInfo(id), tier: PIECE_TRAITS[id].tier }))].sort((first, second) => TIER_ORDER.indexOf(first.tier) - TIER_ORDER.indexOf(second.tier));
+  const about = {
+    facts: [size, placed ? '' : cost].filter(Boolean).join(' · '),
+    lines: [
+      ...roleLines(variant).map(listLine),
+      ...(warmth > 0 ? [{ text: warmthText(warmth), warm: variant.fv || variant.family }] : []),
+      ...(!placed && !serviceCategory(variant.family) ? [listLine(needs.length > 0 ? fill(COPY.pieceNeeds, { list: needs.join(COPY.needsAnd) }) : COPY.needsNothing)] : []),
+      ...(rent && rent !== COPY.rentTraits ? [listLine(rent)] : []),
+      ...(from ? [listLine(from)] : []),
+      ...(festive && !FESTIVE_MODULES[variant.fv].daily ? [{ text: frostTagLine(live), frost: true }] : []),
+    ],
+  };
+  return [
+    { about },
+    // Its function and range rows sit with the traits, its needs come last
+    ...(amenity ? [{ amenity: { ...amenity, fn: null, mod: null, needs: '' } }] : []),
+    ...(rows.length > 0 ? [{ traits: { rows, note: rent === COPY.rentTraits ? rent : '' } }] : []),
+    ...(amenity && amenity.needs ? [{ needs: amenity.needs }] : []),
   ];
-  const after = [
-    ...(specialInfo(special) ? [{ fn: specialInfo(special) }] : []),
-    ...traits.map((id) => ({ fn: traitInfo(id) })),
-    ...(own && !FESTIVE_MODULES[variant.fv].daily ? [{ text: frostTagLine(live), frost: true }] : []),
-  ];
-  return { before, after };
 }

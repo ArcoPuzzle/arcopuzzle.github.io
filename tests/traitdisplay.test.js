@@ -4,7 +4,7 @@ import { SIGNATURE_POOLS } from '../js/config.js';
 import { signaturePool } from '../js/core/modfunctions.js';
 import { FUNCTION_SYMBOLS } from '../js/ui/fnsymbols.js';
 import { COPY } from '../js/ui/copy.js';
-import { cardFacts, functionEffect, pieceLines, amenityInfo } from '../js/ui/functiontext.js';
+import { cardFacts, functionEffect, ownTraits, amenityInfo } from '../js/ui/functiontext.js';
 
 const RARITIES = ['common', 'rare', 'landmark', 'exotic']; // every rarity a trait can roll at
 
@@ -28,8 +28,8 @@ test('a utility shows its trait and keeps its rarity boost; an amenity shows its
   assert.equal(card.fn, 'searchlight');
   assert.equal(card.boost, '+25%');
   assert.match(card.fnTip, /^Searchlight: Lights 3 cells further/);
-  const lines = pieceLines('tallmast', 'turbine', 'landmark');
-  assert.deepEqual(lines.map((line) => (line.fn ? line.fn.id : 'text')), ['tallmast', 'text']);
+  const lines = ownTraits('tallmast', 'turbine', 'landmark');
+  assert.deepEqual(lines.map((line) => line.id), ['tallmast', 'boost']);
   const info = amenityInfo('express', 'courier', 'common');
   assert.equal(info.fn.id, 'express');
   assert.equal(info.rangeCells, 5, 'Express range shows');

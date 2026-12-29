@@ -2137,6 +2137,9 @@ export const COPY = {
   frostTagModule: `Frost Line: +{bonus}% ${DELIVERY} chance while it stands and the event runs (+{most}% at most).`,
   moduleFunctionShort: '{name}',
   utilityBoostLine: '{percent}% more {stat}',
+  utilityBoostNames: { water: 'Strong flow', power: 'High output', head: 'Strong lift', reach: 'Far reach', light: 'Bright light' }, // draft: a utility's rarity boost as a trait
+  detailSections: { about: 'About', traits: 'Traits · {count}' }, // draft: piece detail section titles
+  traitTiers: { common: 'Common', strong: 'Strong', top: 'Top', festive: 'Festive' }, // draft: trait tags
   utilityStats: { water: 'water', power: 'power', head: 'pump head', reach: 'wire reach', light: 'light range' },
   serveBarLabel: '{served} of {capacity} served', // draft: serving bar, for screen readers
   serveSegTips: { base: 'One place', bonus: 'Bonus place', removed: 'Place taken away by its function' }, // draft
@@ -2172,7 +2175,6 @@ export const COPY = {
   standInDetail: 'Any {category} amenity counts.', // draft: the same, after the longer description
   rangeModifierNames: { wide: 'Wide reach', long: 'Long reach', close: 'Close-knit' }, // draft: amenity range modifiers
   rangeModifierEffects: { wide: 'Range 1 cell longer', long: 'Range 2 cells longer; needs power', close: 'Range 1 cell shorter; serves 1 more resident' }, // draft
-  previewCost: '{bricks} to place',
   bricksServices: 'Services',
   countsStructural: 'Counts as structural', // draft: inspector note on pieces the Mason counts
   bricksPerks: 'Perks', // draft: Bricks ledger line for perk capacity (Mason)

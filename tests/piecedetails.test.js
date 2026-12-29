@@ -69,3 +69,27 @@ test('Collection pictures are looked up by the key the parts are kept under, whi
   assert.match(source, /thumbs\.get\(meshKey\(pieceVariant\(piece\)\)\)/);
   assert.doesNotMatch(source, /partOf\(variantKey/);
 });
+
+test('details are sections: About, then every trait as a named row with a tier, best first', async () => {
+  const { createInspector } = await import('../js/ui/inspector.js');
+  const { pieceVariant } = await import('../js/core/owned.js');
+  const order = ['top', 'strong', 'common', 'festive'];
+  const families = [...DELIVERY_FAMILIES.map((family) => ({ family, fp: '1x1' })), { family: 'housing', fp: '1x2', fv: 'gingerbreadhouse' }];
+  for (const [index, entry] of families.entries()) for (const rarity of ['common', 'landmark']) {
+    const piece = { id: 200 + index, rarity, seed: 7, ...entry };
+    const lines = pieceInfo(piece);
+    const name = `${entry.fv || entry.family} ${rarity}`;
+    assert.match(lines[0].about.facts, /^\d×\d×\d · \d+ Bricks?$/, name);
+    const { rows, note } = lines.find((line) => line.traits).traits;
+    for (const row of rows) assert.ok(row.name && row.effect && COPY.traitTiers[row.tier], `${name}: ${row.id}`);
+    const tiers = rows.map((row) => order.indexOf(row.tier));
+    assert.deepEqual(tiers, [...tiers].sort(), name);
+    assert.ok(note === '' || note === COPY.rentTraits);
+    const body = document.createElement('div');
+    createInspector(body, 'test.inspector', { fresh: () => true }).render({ printOf: () => null, socketsOf: () => null, pieceLines: lines }, pieceVariant(piece));
+    const titles = body.querySelectorAll('.inspector-section-title').map((title) => title.textContent);
+    assert.equal(titles[0], COPY.detailSections.about, name);
+    assert.ok(titles.includes(`Traits · ${rows.length}`), `${name}: ${titles}`);
+    assert.equal(body.querySelectorAll('.piece-trait').length, rows.length, name);
+  }
+});
