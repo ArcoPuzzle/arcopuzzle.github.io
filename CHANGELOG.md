@@ -2,6 +2,12 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.5.12 (Dec 29, 2026)
+
+- The module inspector is much shorter, so the resident box below it is in view. Floor, size and cost are one line, and rent, housing, power, water and light are small chips under it.
+- Traits start closed, with one line that adds up what they do. Open, they show the full list, and the game remembers which you prefer.
+- Needs and Receiving are one list: only what the piece needs, supplied over needed, in green, amber or red.
+
 ## 0.5.11 (Dec 29, 2026)
 
 - A piece with Clean burn no longer says it counts as industry.
