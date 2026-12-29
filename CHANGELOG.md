@@ -2,6 +2,16 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.5.0: public beta and the Frost Line
+
+Arco opens to everyone as a public beta, with its first event, the Frost Line. In short, the 0.4 series brought:
+
+- The Frost Line: a Ladder of winter puzzles with weather cards, festive residents and modules, winter seeds, and the Exchange, where snowflakes buy event pieces.
+- The Arcology: rent follows each resident's happiness, amenities have entrances, ranges and signature traits, and there are more crops and looks for homes, studios and utilities.
+- Dailies: the server scores every result itself, a home counts every floor it covers, and signing chances grow with your score past par.
+- Water and power: lines into one piece add up, and a pump can join straight onto a Water main.
+- Getting around: a new main menu and events shelf, a Handbook, on-screen buttons for phones and tablets, and a new address at https://arcopuzzle.github.io/.
+
 ## 0.4.72 (Dec 29, 2026)
 
 - Phones and tablets get one short note on the first visit, and the phone card that blocked play is gone. With on-screen controls on there are buttons to turn, raise, lower, move or cancel a piece and to undo a bend, and tapping a plant offers Remove plant.
