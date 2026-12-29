@@ -224,7 +224,7 @@ export function createBuild(initial = [], { cap = MAX_MODULES, stream = null } =
   // Wiring follows the modules it names; a strict keep also needs them unmoved
   function commit(next, nextWiring = keepWiring(wiring, modules, next)) {
     // Drawn lines a change breaks go in the same undo step, so no outline outlives its line
-    const checked = rules.arcology || rules.cutLines ? withoutBrokenLines(nextWiring, next, modules, { covers: rules.arcology }) : { wiring: nextWiring, removed: 0 };
+    const checked = rules.arcology || rules.cutLines ? withoutBrokenLines(nextWiring, next, modules, { covers: !!rules.arcology }) : { wiring: nextWiring, removed: 0 };
     undoStack.push({ modules, wiring: liftedWiring || wiring });
     liftedWiring = null;
     if (undoStack.length > UNDO_LIMIT) undoStack.shift();

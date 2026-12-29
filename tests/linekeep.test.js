@@ -1,9 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { PIECE_ID_BASE } from '../js/config.js';
 import { basicById, planModules, starterPlan, cleanPlan, coreCellOf } from '../js/core/arcology.js';
 import { createBuild } from '../js/core/build.js';
-import { layoutOf } from '../js/core/puzzleplay.js';
+import { layoutOf, puzzleStart } from '../js/core/puzzleplay.js';
+import { parsePuzzle } from '../js/core/daily.js';
+import { anchorIds, scorePuzzleLayout } from '../js/core/puzzle.js';
+import { streamFrom } from '../js/core/stream.js';
+import { coveredEnds } from '../js/core/mounts.js';
+import { parseWiring, emptyWiring, withConnection } from '../js/core/wiring.js';
+import { rescoreDaily } from '../server/src/checks.js';
 import { isPlot } from '../js/core/plots.js';
 import { createFarm } from '../js/ui/farm.js';
 
@@ -112,4 +119,31 @@ test('a plot placed before the store knows its id gets a garden on the first tic
   const plot = { ...basicById('plot').variant, id: PIECE_ID_BASE, x: 2, y: 2, z: 0, rot: 0, pid: 7 };
   assert.doesNotThrow(() => farm.tick([plot], null));
   assert.equal(farm.gardens.get(7).plot.length, 9);
+});
+
+// A puzzle build with the rules the page gives it, which name no Arcology
+function openPuzzle(file) {
+  const puzzle = parsePuzzle(readFileSync(new URL(`../puzzles/${file}.json`, import.meta.url), 'utf8'));
+  const { modules } = puzzleStart(puzzle);
+  const stream = streamFrom(puzzle.stream);
+  const build = createBuild(modules, { stream });
+  build.restore({ modules, wiring: parseWiring(puzzle.wires) || emptyWiring(), undoStack: [], redoStack: [], cap: Infinity, stream, rules: { locked: new Set(anchorIds(puzzle.site)), keepMasks: true, idBase: PIECE_ID_BASE, cutLines: true } });
+  return { puzzle, build };
+}
+
+test('a puzzle keeps a line from a port only the Arcology would call covered, and the server takes it', () => {
+  const { puzzle, build } = openPuzzle('2026-12-29');
+  const turbine = build.modules.find((instance) => instance.family === 'turbine');
+  assert.ok(coveredEnds(build.modules, new Set([turbine.id])).has(`${turbine.id}:0`), 'covered by the Arcology rule');
+  const line = { a: { module: turbine.id, index: 0 }, b: { module: 8, index: 1 }, type: 'power', pivots: [[-59.5, 51.1, 26.2]] };
+  const before = build.wiring.connections.length;
+  build.setWiring(withConnection(build.wiring, line));
+  assert.equal(build.wiring.connections.length, before + 1, 'every line stays');
+  const { layout } = layoutOf(build.modules, {}, puzzle.site, build.wiring);
+  const scored = scorePuzzleLayout(puzzle, layout);
+  assert.equal(scored.valid, true, (scored.problems || []).join());
+  const claimed = { points: scored.score.points, percent: scored.score.percent };
+  const server = rescoreDaily(puzzle, layout, '2026-12-29', undefined, claimed);
+  assert.equal(server.valid, true, server.reason);
+  assert.equal(server.differs, false, 'the same score');
 });

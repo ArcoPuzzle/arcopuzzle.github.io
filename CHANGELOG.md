@@ -2,6 +2,10 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.5.4 (Dec 29, 2026)
+
+- Puzzles: a line drawn to or from a port with a neighbour close by, such as the wind turbine in the Dec 29 Daily, now stays. It used to vanish with no message, along with any other line on that port.
+
 ## 0.5.3 (Dec 29, 2026)
 
 - Holiday spirit: on Ladder rungs every resident is 5 percentage points more likely to sign. It has its own line on the Tenancy Application. Dailies and rungs already finished stay as they were.
