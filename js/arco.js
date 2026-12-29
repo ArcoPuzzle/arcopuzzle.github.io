@@ -96,6 +96,7 @@ import { setupPuzzle, LADDER_WORLD } from './ui/puzzle.js';
 import { setupScoreTab } from './ui/scoretab.js';
 import { setupResults } from './ui/results.js';
 import { openArrival, markFestiveOpened } from './ui/festivearrival.js';
+import { playGift } from './ui/giftscene.js';
 import { FLAP_MS } from './ui/envelope.js';
 import { pause } from './ui/motionclock.js';
 import { festivePlaced } from './core/festivedaily.js';
@@ -1527,7 +1528,7 @@ const board = setupBoard(api, { section: query('#resultsBoard'), openProfile: (t
   results.showReward(reward, game);
   firstDailyAsk = true;
 }, submission: (puzzle, layout) => scorer.call({ kind: 'submission', puzzle, layout }) });
-ownedArchive = setupOwnedArchive(app, { api, archive, showroom, moduleView: modules, hooks: { frostLive: () => frostLive(frostState()), leaveResident: () => residentArchive.leave(), changed: () => residentArchive.refresh(), openApplication: (reward) => openTenancy(reward), openFestive: (reward) => openFestiveCard(reward), reducedMotion: () => reducedMotion, goArcology: () => setMode('arcology'), received: () => arcology.ownedChanged(), gifts: { waiting: () => (frostOpen(frostState()) || frostState().test ? gifts.waiting() : []), open: (gift) => gifts.open(gift).finally(() => noteGifts(true)) } } });
+ownedArchive = setupOwnedArchive(app, { api, archive, showroom, moduleView: modules, hooks: { frostLive: () => frostLive(frostState()), leaveResident: () => residentArchive.leave(), changed: () => residentArchive.refresh(), openApplication: (reward) => openTenancy(reward), openFestive: (reward) => openFestiveCard(reward), reducedMotion: () => reducedMotion, goArcology: () => setMode('arcology'), received: () => arcology.ownedChanged(), gifts: { waiting: () => (frostOpen(frostState()) || frostState().test ? gifts.waiting() : []), open: (gift) => openGift(gift).finally(() => noteGifts(true)) } } });
 // Arcology tab: its own world in the puzzle machinery; the starter is laid out in the puzzle worker
 arcology = setupArcology(app, {
   flagLine,
@@ -1935,6 +1936,35 @@ const ladder = createLadder({ api, readText: readSiteText, today: () => easternD
 // The Exchange and gift tags on the desk (Run E4)
 const exchange = createExchange({ api, test: frostTestRoute });
 const gifts = createGifts({ api, test: frostTestRoute });
+// A received gift opened, on the desk or in the Collection: its scene, then back where it was opened
+const openGift = (gift) => playGift({
+  gift, reducedMotion,
+  open: (entry) => gifts.open(entry),
+  async showResident({ result, record = null }) {
+    if (!record) await ownedArchive.load();
+    const row = record ? null : ownedArchive.state().residents.find((entry) => entry.id === result.resident.id);
+    const who = record || (row ? { ...row.record, rarity: row.rarity } : null);
+    if (who) await playMoveIn(who, who).done;
+  },
+  async showDelivery({ result, piece = null }) {
+    const before = app.mode;
+    let leave;
+    const left = new Promise((done) => { leave = done; });
+    if (before !== 'collection') setMode('collection');
+    if (piece) ownedArchive.reveal(piece, leave);
+    else if (!(await ownedArchive.openDelivery(result.delivery, { inScene: true, onEnd: leave })).ok) {
+      // It waits in the Collection, still sealed
+      if (before !== 'collection') setMode(before);
+      return false;
+    }
+    const where = await left;
+    if (where !== 'closed') {
+      if (frostShelf.isOpen()) frostShelf.close();
+      if (titleScreen.isOpen()) titleScreen.hide();
+    } else if (before !== 'collection' && app.mode === 'collection') setMode(before);
+    return true;
+  },
+});
 const frostBadge = createFrostBadge({ api, test: frostTestRoute });
 // Promotional codes (Run FL3), opened from the account menu
 const promo = createPromo({ api, test: frostTestRoute });
@@ -2018,7 +2048,7 @@ const frostShelf = setupFrostShelf({
     },
   },
   exchange,
-  gifts: { ...gifts, changed: () => noteGifts(true) },
+  gifts: { ...gifts, open: (gift) => openGift(gift), changed: () => noteGifts(true) },
   badge: frostBadge,
   memory: createDeskMemory({ api, test: frostTestRoute }),
   pictures: createDeskPictures(modules),

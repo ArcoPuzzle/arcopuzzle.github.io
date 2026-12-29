@@ -1826,6 +1826,7 @@ export const COPY = {
   giftNone: 'No envelopes yet.',
   giftFrom: 'From {name}',
   giftOpen: 'Open',
+  giftSceneFrom: 'A gift from {name}', // draft: over the opening scene
   giftResident: '{name} is in your Collection.',
   giftDelivery: `A festive ${DELIVERY} is in your Collection.`,
   giftErrors: { 'no-player': 'No player has that id or username.', 'gift-self': 'You cannot send a gift to yourself.', 'already-sent': 'You have already sent this player a gift.', 'no-tags': 'You have no gift tags left.', 'bad-kind': `Pick a resident or a ${DELIVERY}.`, 'event-closed': 'Gifts closed with the Frost Line.' },
@@ -1833,7 +1834,7 @@ export const COPY = {
   giftOpenFailed: 'The envelope could not be opened. Try again in a moment.',
   giftCollectionFull: 'Your Collection is full. Make room, then open it again.',
   giftSignIn: 'Sign in to send and receive gifts.',
-  giftTestNote: 'Test page: nothing is sent, and the envelope is a sample.',
+  giftTestNote: `Test page: nothing is sent, and the envelope is a sample. Refresh to switch between a resident and a ${DELIVERY}.`,
   giftTestSent: 'Test page: nothing was sent.',
   giftTestFrom: 'A test player',
   frostBadgeTitle: 'Badge',

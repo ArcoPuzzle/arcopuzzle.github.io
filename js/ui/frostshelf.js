@@ -1,3 +1,4 @@
+import { giftOpening } from './giftscene.js';
 import { COPY } from './copy.js';
 import { node, pressButton } from './svgkit.js';
 import { betaFileArt, frostFileArt, competitionsFileArt } from './shelffiles.js';
@@ -72,6 +73,8 @@ export function setupFrostShelf({ reducedMotion = () => false, beta = async () =
   }
   // Heard on the window first: the main menu behind keeps every key to itself
   function onKey(event) {
+    // A gift's scene plays over the desk and takes the keys
+    if (giftOpening()) return;
     event.stopPropagation();
     if (event.key !== 'Escape') return desk.key(event);
     event.preventDefault();

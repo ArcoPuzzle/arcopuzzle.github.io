@@ -36,9 +36,21 @@ export function createFrostBadge({ api, test = false }) {
   return { load, claim, test };
 }
 
-export function createGifts({ api, test = false }) {
+const TEST_KIND_KEY = 'arco.testGift'; // the kind the test page's sample held last
+// A resident first, then the other kind after each refresh
+function nextTestKind(storage) {
+  try {
+    const kind = storage.getItem(TEST_KIND_KEY) === 'resident' ? 'delivery' : 'resident';
+    storage.setItem(TEST_KIND_KEY, kind);
+    return kind;
+  } catch {
+    return 'resident';
+  }
+}
+
+export function createGifts({ api, test = false, storage = globalThis.sessionStorage }) {
   // The test page's sample stays opened until a refresh
-  const sample = { id: 0, from: COPY.giftTestFrom, kind: 'resident', opened: null, result: null };
+  const sample = { id: 0, from: COPY.giftTestFrom, kind: test ? nextTestKind(storage) : 'resident', opened: null, result: null };
   async function load() {
     if (test) return { test: true, tags: { total: GIFT_TAGS.base, used: 0 }, sent: [], received: [{ ...sample }] };
     if (!api.user()) return { signedOut: true };
@@ -53,7 +65,8 @@ export function createGifts({ api, test = false }) {
     const roll = giftRoll(gift.kind, TEST_GIFT_SEED);
     const result = roll.resident ? { resident: { name: roll.resident.name, festive: roll.resident.festive } } : { delivery: 0 };
     Object.assign(sample, { opened: Date.now(), result });
-    return { ok: true, test: true, data: { result } };
+    // What the scene shows, kept on the page only
+    return { ok: true, test: true, data: { result, ...(roll.resident ? { record: roll.resident } : { piece: { ...roll.delivery, id: 0 } }) } };
   }
   // Gifts still wrapped, for the menu's dot and the Collection; noted as seen once read
   async function waiting() {

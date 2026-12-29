@@ -190,9 +190,17 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
     else if (coreSkins().length === 0) query('#coreSkinList').replaceChildren();
   }
 
+  // Tells whoever asked for the reveal how it was left: closed, collection or arcology
+  let afterReveal = null;
+  function ended(where) {
+    const after = afterReveal;
+    afterReveal = null;
+    if (after) after(where);
+  }
   function clearReveal() {
     if (revealing) revealing.close();
     revealing = null;
+    ended('closed');
   }
 
   function showPiece(piece) {
@@ -204,8 +212,9 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
   }
 
   // The reveal over the app; See in Collection leaves the piece on the plinth, Close goes back, or on to the Arcology
-  function reveal(piece) {
+  function reveal(piece, onEnd = null) {
     clearReveal();
+    afterReveal = onEnd;
     hooks.leaveResident();
     shownPiece = piece.id;
     render();
@@ -222,22 +231,27 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
       props: createRevealProps(showroom, { rate: () => motion.rate }),
       onCollection() {
         revealing = null;
+        ended('collection');
       },
-      onClose: back,
+      onClose() {
+        back();
+        ended('closed');
+      },
       onArcology() {
         back();
+        ended('arcology');
         hooks.goArcology();
       },
     });
   }
 
-  // Opens one Permit Delivery on the server, then plays its reveal
-  async function openDelivery(id, status = null) {
+  // Opens one Permit Delivery on the server, then plays its reveal; a gift's scene is dark already
+  async function openDelivery(id, status = null, { inScene = false, onEnd = null } = {}) {
     if (status) status.textContent = COPY.deliveryOpening;
     // The screen goes black while the server answers
     const dark = !document.querySelector('.reveal-cover');
-    const lift = darkenScreen();
-    const [result] = await Promise.all([api.openDelivery(id), new Promise((done) => setTimeout(done, dark && !hooks.reducedMotion() ? REVEAL_DARK_MS : 0))]);
+    const lift = inScene ? () => {} : darkenScreen();
+    const [result] = await Promise.all([api.openDelivery(id), new Promise((done) => setTimeout(done, dark && !inScene && !hooks.reducedMotion() ? REVEAL_DARK_MS : 0))]);
     if (!result.ok) {
       lift();
       if (status) status.textContent = COPY.rewardErrors[result.error] || COPY.rewardErrors.server;
@@ -245,7 +259,7 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
     }
     await load();
     if (hooks.received) hooks.received();
-    reveal(result.data.piece);
+    reveal(result.data.piece, onEnd);
     // A winter seed packet came with it (Frost Line)
     if (result.data.seed) showNote(fill(COPY.seedPacketNote, { crop: cropName(result.data.seed) }));
     return result;
@@ -282,7 +296,7 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
         status.textContent = result && result.error === 'collection-full' ? COPY.giftCollectionFull : COPY.giftOpenFailed;
         return;
       }
-      showNote(giftText(result.data.result));
+      if (!result.shown) showNote(giftText(result.data.result));
       await load();
       if (hooks.received) hooks.received();
     });
@@ -387,8 +401,8 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
       return wrapped.length;
     }),
     render,
-    openDelivery: (id) => openDelivery(id),
-    reveal: (piece) => reveal(piece),
+    openDelivery: (id, options) => openDelivery(id, null, options),
+    reveal: (piece, onEnd) => reveal(piece, onEnd),
     state: () => state,
     // The Collection filter's event covers owned pieces too
     filterEvent(choice) {

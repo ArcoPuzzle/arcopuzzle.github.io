@@ -2,6 +2,10 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.5.8 (Dec 29, 2026)
+
+- Opening a gift is a moment now: the screen fades to a dark snowy night with the sender's name. A resident walks in and daps up with you, and a Permit Delivery plays its reveal. It works on the Frost Line desk and in the Collection.
+
 ## 0.5.7 (Dec 29, 2026)
 
 - Owned pieces carry traits by rarity: one on a Common, two on a Rare, up to six on a Landmark, and a guaranteed top trait on an Exotic. Pieces you already own got theirs too, and nothing they had was changed.
