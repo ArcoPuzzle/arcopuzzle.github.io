@@ -1,7 +1,7 @@
 import { makeResidentFigure, figureKey } from '../core/figure.js';
 import { FESTIVE_RESIDENTS, FESTIVE_MODULES } from '../config.js';
 import { pieceVariant } from '../core/owned.js';
-import { variantKey } from '../core/grid.js';
+import { meshKey } from '../core/amenityfit.js';
 import { cardPortraitOf } from './portrait.js';
 import { makeThumb } from './collection.js';
 
@@ -21,7 +21,7 @@ export function createDeskPictures(moduleView) {
       const variant = pieceVariant({ family: own.family, fp: own.fp, seed: PICTURE_SEED, fv });
       const picture = queue.then(async () => {
         await moduleView.prepare([variant]);
-        const part = moduleView.partOf(variantKey(variant));
+        const part = moduleView.partOf(meshKey(variant));
         return part ? makeThumb(part, variant, large ? LARGE_PX : SMALL_PX) : null;
       }).catch(() => null);
       queue = picture;
