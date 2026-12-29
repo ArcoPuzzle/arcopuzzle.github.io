@@ -4,7 +4,7 @@ import {
   OFFER_BASE, DELIVERY_CHANCE, OWNED_CAPS, SYNC_CAPS, SERVICE_RANGE, AMENITY_NEAR_CELLS, PLOT_TYPES, CROP_PITY_TRIES, CROP_CHANCE,
   RESIDENT_LIKE_BOOST, FAVOURITE_AMENITY_BOOST, ARCOLOGY_SLOT_DEMAND, ARCOLOGY_SOURCE_BRICKS, ARCOLOGY_WATER_SUPPLY,
   WEATHER_RULES, FESTIVE_MODULES, SPECIAL_BONUS, SPECIAL_RUNG, SNOW_MACHINE, CABLE_CLUTTER_CELLS, GLARE_LEVELS,
-  GIFT_TAGS, EXCHANGE_PRICES, FROST_LINE,
+  GIFT_TAGS, EXCHANGE_PRICES, FROST_LINE, PUZZLE_UNIT_SCALE,
 } from '../config.js';
 import { flakeMarks } from '../core/ladder.js';
 import { rentStep } from '../core/happyscore.js';
@@ -46,7 +46,7 @@ export const helpValues = () => ({
   hearthWarmth: FESTIVE_MODULES.hearth.warmth, flakeOne: flakeMarks()[0][0], flakeTwo: flakeMarks()[1][0], flakeThree: flakeMarks()[2][0],
   specialNeeds: SPECIAL_RUNG.needs, specialRunning: POINTS.specialRunning, specialFull: POINTS.specialFull, runningReach: SPECIAL_BONUS.running.reach, runningServes: SPECIAL_BONUS.running.serves, fullReach: SPECIAL_BONUS.full.reach, fullServes: SPECIAL_BONUS.full.serves,
   cableCells: CABLE_CLUTTER_CELLS, glareLevels: GLARE_LEVELS,
-  treatCost: Math.abs(POINTS.festivePiece), giftTags: GIFT_TAGS.base, priceLow: EXCHANGE_PRICES.festive.common, priceMachine: EXCHANGE_PRICES.snowmachine, priceWorkshop: EXCHANGE_PRICES.workshop, priceTag: EXCHANGE_PRICES.tag,
+  treatCost: Math.abs(POINTS.festivePiece), treatWater: FESTIVE_MODULES.milk.water * PUZZLE_UNIT_SCALE.water, treatPower: FESTIVE_MODULES.cookies.power * PUZZLE_UNIT_SCALE.power, giftTags: GIFT_TAGS.base, priceLow: EXCHANGE_PRICES.festive.common, priceMachine: EXCHANGE_PRICES.snowmachine, priceWorkshop: EXCHANGE_PRICES.workshop, priceTag: EXCHANGE_PRICES.tag,
   snowPower: FESTIVE_MODULES[SNOW_MACHINE.fv].power, snowIgloo: SNOW_MACHINE.igloo, snowSnowman: SNOW_MACHINE.snowman,
 });
 
@@ -232,7 +232,11 @@ export const HELP_PAGES = [
       { id: 'about', heading: 'The winter event', text: [
         'The Frost Line is a winter event. Open Events on the main menu and pick its file to reach the desk, where the Ladder, the Exchange, gifts, the badge and the rest are waiting. Click a parcel to unwrap it.',
         'New rungs open until {eventEnd}. After that there is one more week, until {eventGrace}, to finish rungs, spend snowflakes and send gifts.',
-        'Some Dailies in the event also offer milk or cookies. Placing one costs {treatCost} points. Milk brings a festive Permit Delivery and cookies bring a festive resident, once per Daily.',
+      ] },
+      { id: 'treats', heading: 'Milk and cookies', text: [
+        'Some Dailies in the event also offer a Pool of Milk or a Mountain of Cookies on the tray. It is optional: leaving it there costs nothing, and placing it costs {treatCost} points.',
+        'The Pool of Milk asks for {treatWater} water and the Mountain of Cookies for {treatPower} power. Each takes up a cell and nothing can rest on it, so it can also cost you room and supply your homes need.',
+        'If it stands when you submit, the milk brings a festive module roll (a Permit Delivery, sometimes with winter seeds) and the cookies bring a festive resident roll, once per Daily. The roll comes even if the piece has no water or power. You need to be signed in, with room in your [[collection|Collection]].',
       ] },
       { id: 'climb', heading: 'Climbing the Ladder', text: [
         'While the Frost Line runs, one rung of the Ladder opens each day. Rungs are winter puzzles, often with festive residents and more residents than a Daily. You find the Ladder on the clipboard on the Frost Line desk.',

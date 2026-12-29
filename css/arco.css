@@ -218,6 +218,9 @@ body[data-mode='drawing'] [data-pane='drawing'] { display: flex; }
 .panel > .drawer-body { padding-top: 12px; }
 .build-panel > .drawer-body, .residents-panel > .drawer-body { overflow-y: auto; scrollbar-width: thin; } /* drawerfit.js caps their height */
 .build-panel > .drawer-body, .residents-panel > .drawer-body { scrollbar-gutter: stable; padding-right: 6px; } /* the scrollbar never narrows the cards */
+/* Room left in a drawer stays under the cards, never inside them */
+.build-panel > .drawer-body, .residents-panel > .drawer-body { align-content: start; }
+.resident-cards { align-items: start; }
 .build-panel .cards, .residents-panel .cards { --card-w: var(--drawer-card-w); }
 .inspector-panel, .resident-panel { flex: 0 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; } /* right column panels shrink and scroll inside */
 .inspector-panel > .drawer:last-child { border-bottom: 0; }
@@ -338,7 +341,7 @@ button:focus-visible, summary:focus-visible { outline: 2px solid var(--blue); ou
 .status:empty { display: none; }
 
 /* Cards */
-.cards { display: grid; grid-template-columns: repeat(auto-fill, var(--card-w, var(--card-min))); justify-content: start; gap: 8px; margin: 0; padding: 0; list-style: none; } /* cards keep one fixed width; fewer per row instead (Run F3) */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, var(--card-w, var(--card-min))); justify-content: start; align-content: start; gap: 8px; margin: 0; padding: 0; list-style: none; } /* cards keep one fixed width; fewer per row instead (Run F3) */
 .cards:empty { display: none; }
 .card {
   position: relative;
@@ -1684,6 +1687,7 @@ body.has-reveal > :not(.reveal-page):not(.toast):not(.debug-page):not(.reveal-co
 .card-cap::before { content: ''; width: 7px; height: 8px; background: radial-gradient(circle at 50% 22%, currentColor 1.8px, transparent 2.2px), radial-gradient(ellipse at 50% 100%, currentColor 3.5px, transparent 3.8px); } /* small person icon */
 .card-chip { padding: 0 4px; border: 1px solid var(--hairline); background: var(--field-bg); }
 .inspector-fn { margin: 0 0 6px; font: 12px var(--font-mono); color: var(--ink); }
+.inspector-about { margin: 0 0 8px; font-size: 12px; line-height: 1.45; color: var(--ink-soft); }
 .inspector-fn.is-unmet { color: var(--fail); }
 .served-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 0; }
 .served-chip { padding: 1px 6px; border: 1px solid var(--chip-colour, var(--ink)); background: var(--chip-colour, var(--ink)); color: var(--paper); font: 12px var(--font-mono); cursor: default; }
@@ -2140,3 +2144,14 @@ body.is-garden .farm-corner { right: calc(var(--gap) + var(--book-drawer-width) 
 .card-needs .trait-line { grid-template-columns: 14px minmax(0, 1fr); gap: 0 5px; line-height: 1.3; }
 .card-needs .is-missing { color: var(--ink-soft); }
 .card-needs .trait-line:focus-visible, .card-needs .trait-line:hover { background: #eef4f9; outline: none; }
+
+/* Phones (PHONE_SHORT_SIDE_UNDER): no Controls list, its keys need a keyboard */
+@media (pointer: coarse) and (max-width: 599px), (pointer: coarse) and (max-height: 599px) {
+  .legend { display: none; }
+}
+/* Phones in portrait: the score bar hangs below the top bar, as wide as the screen */
+@media (pointer: coarse) and (max-width: 599px) and (orientation: portrait) {
+  .score-tab { top: calc(100% + 6px); left: var(--gap); right: var(--gap); transform: none; width: auto; padding: 18px 38px 21px 12px; }
+  .tabs .tab-lock { display: none; } /* locked tabs keep their struck-through name */
+  .score-help { right: 6px; width: 26px; height: 26px; margin-top: -13px; }
+}

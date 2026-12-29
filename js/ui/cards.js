@@ -9,7 +9,7 @@ import { withTip } from './tagtips.js';
 import { floorOf, topFloorOf } from '../core/residents.js';
 import { confirmAt } from './confirm.js';
 import { basicSourceId } from '../core/fx.js';
-import { ARCOLOGY_BASIC } from '../config.js';
+import { ARCOLOGY_BASIC, POINTS, FESTIVE_MODULES, PUZZLE_UNIT_SCALE } from '../config.js';
 import { FUNCTION_SYMBOLS, MODIFIER_SYMBOLS, BRICK_SYMBOL, symbolIcon } from './fnsymbols.js';
 
 // Category to copy key, base for families outside every category
@@ -33,6 +33,10 @@ export function footprintText(variant) {
 // Count as shown on a card: infinite in the sandbox
 export const countText = (count) => (count === Infinity ? '∞' : String(count));
 const fill = (template, values) => template.replace(/\{(\w+)\}/g, (match, name) => String(values[name]));
+// Points and shown units of milk or cookies, for its texts
+export const treatValues = (fv) => ({ points: Math.abs(POINTS.festivePiece), water: (FESTIVE_MODULES[fv].water || 0) * PUZZLE_UNIT_SCALE.water, power: (FESTIVE_MODULES[fv].power || 0) * PUZZLE_UNIT_SCALE.power });
+// What milk or cookies are, cost and bring; empty for any other piece
+export const festiveAbout = (variant) => (variant.fv && COPY.festiveAbout[variant.fv] ? fill(COPY.festiveAbout[variant.fv], treatValues(variant.fv)) : '');
 // A heat source's warmth line, with the cell count's plural (Run FL1)
 export const warmthText = (cells) => fill(pickCounts(COPY.warmthLine, () => cells), { cells });
 
@@ -167,6 +171,8 @@ export function renderBuildCards(list, entries, { onPick, onDrag, onRefuse = nul
     }
     // A festive piece: its size, then whether it stands or a special's needs; the rest is in the info card (Run FL4)
     if (own) card.append(trayNeeds(own.special, own));
+    const about = festiveAbout(entry.variant);
+    if (about) card.title += `\n${about}`;
     // Hovering a heat source's card shows its reach round the placed ones; the words are in its tooltip (Run FL1)
     const warmth = warmthOf(entry.variant);
     if (warmth > 0) {

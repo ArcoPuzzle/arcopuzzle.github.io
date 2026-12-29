@@ -21,6 +21,7 @@ const REFUSED_MS = 1600; // a refused click's reason stays this long
 const HOVER_SHOW_MS = 220; // hover settles this long before ports change
 const CARD_OFFSET_PX = [18, -14]; // port card offset from the port on screen
 const CARD_TAP_MS = 2400; // a tapped port's card stays this long on touch
+const DRAG_SLOP_PX = 8; // a press that travels further than this is a drag, and its release may finish the line
 const REAL_PROBE_MM = 0.6; // depth under a hit checked for real geometry
 
 // Drawing lines by hand: press a port, click pivots, click a lit port to finish
@@ -42,6 +43,7 @@ export function setupLines(app, hooks) {
   let refusedUntil = 0;
   let refusedText = '';
   let lastEvent = null;
+  let dragged = null; // press that started a line, until its release
   // A guided run may refuse a step of drawing and hears of bends
   const allowed = (action) => !hooks.allow || hooks.allow(action);
   const told = (action) => hooks.did && hooks.did(action);
@@ -507,6 +509,16 @@ export function setupLines(app, hooks) {
       setTimeout(() => showCard(hoveredPort), CARD_TAP_MS);
     } else showCard(null);
     begin(port);
+    dragged = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  }
+
+  // Letting go of a drag on a lit port finishes the line there, as a click would
+  function release(event) {
+    if (!dragged || event.pointerId !== dragged.id) return;
+    const travel = Math.hypot(event.clientX - dragged.x, event.clientY - dragged.y);
+    dragged = null;
+    if (event.type !== 'pointerup' || event.target !== hooks.canvas || travel <= DRAG_SLOP_PX || !drawing || !enabled()) return;
+    if (nearestPort(event, drawing.finish)) click(event);
   }
 
   // A click on the scene: place a pivot, finish, or select a line
@@ -549,6 +561,8 @@ export function setupLines(app, hooks) {
   }
 
   window.addEventListener('pointerdown', press, true);
+  window.addEventListener('pointerup', release, true);
+  window.addEventListener('pointercancel', release, true);
   hooks.canvas.addEventListener('pointermove', move);
   hooks.canvas.addEventListener('pointerleave', () => {
     peek.hidden = true;

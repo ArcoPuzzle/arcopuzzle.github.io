@@ -123,6 +123,7 @@ import { openRedeem } from './ui/redeem.js';
 import { createPromo } from './ui/promoplay.js';
 import { deviceKind, openDeviceNote } from './ui/phonecard.js';
 import { setupTouchTip } from './ui/touchtip.js';
+import { setupFestiveTip } from './ui/festivetip.js';
 import { announceOnce } from './ui/whatsnew.js';
 import { setupTutorial } from './ui/tutorial.js';
 import { setupAccount } from './ui/account.js';
@@ -2039,7 +2040,16 @@ const showDeviceNote = () => openDeviceNote(debugRoute || moduleTestRoute ? null
   share: navigator.share ? (data) => navigator.share(data) : null,
   copy: copyText,
 });
-setupTouchTip({ storage: deviceStore, controls: controlsSetting, ready: () => !titleScreen.isOpen() && !document.body.classList.contains('has-pop') && !document.body.classList.contains('tutorial-on') && ['puzzle', 'arcology', 'generate'].includes(app.mode) });
+const uncovered = () => !titleScreen.isOpen() && !document.body.classList.contains('has-pop') && !document.body.classList.contains('tutorial-on');
+const touchTip = setupTouchTip({ storage: deviceStore, controls: controlsSetting, ready: () => uncovered() && ['puzzle', 'arcology', 'generate'].includes(app.mode) });
+// Milk or cookies in a Daily: one tip at its card, gone once the piece is picked up or placed
+setupFestiveTip({
+  storage: deviceStore,
+  daily: () => (app.mode === 'puzzle' && app.world === 'daily' && !app.showingPar ? app.puzzle : null),
+  ready: () => uncovered() && !touchTip.isShown() && !results.isOpen() && !builder.holding() && query('#loadingCard').hidden && query('#accountPanel').hidden,
+  cardOf: (key) => [...document.querySelectorAll('#buildPalette .card')].find((card) => card.dataset.key === key) || null,
+  tab: query('#leftTab'),
+});
 
 // How to play: the lesson menu
 const chapterIndex = (id) => BASICS_TUTORIAL.chapters.findIndex((chapter) => chapter.id === id);

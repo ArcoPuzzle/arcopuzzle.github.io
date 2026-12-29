@@ -103,3 +103,11 @@ test('Run T6A: the Sandbox inspector shows the bridge row too', () => {
   const body = inspect([...TOWERS, ARCH], ARCH, { arcology: false, play: false });
   assert.equal(bridgeRow(body).value, COPY.yes);
 });
+
+test('milk and cookies say what they are, cost and bring in the puzzle inspector', () => {
+  for (const [fv, family] of [['milk', 'foodstall'], ['cookies', 'barber']]) {
+    const piece = { id: 1000, family, fp: '1x1', h: 1, seed: 1, x: 0, y: 0, z: 0, rot: 0, mask: 15, roof: false, fv };
+    assert.match(inspect([piece], piece, { arcology: false }).querySelector('.inspector-about').textContent, /4 points/);
+  }
+  assert.equal(inspect(TOWERS, TOWERS[0], { arcology: false }).querySelector('.inspector-about'), null);
+});

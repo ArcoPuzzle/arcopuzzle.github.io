@@ -1187,6 +1187,17 @@ export const COPY = {
   touchTipOn: 'Turn on on-screen controls',
   touchTipDone: 'On-screen controls are on',
   touchTipClose: 'Not now',
+  // Milk or cookies on a Daily's tray, once per Daily; draft
+  festiveTips: {
+    milk: 'Place the Pool of Milk and submit: it costs {points} points, but brings you a festive module. It uses {water} water if you connect it.',
+    cookies: 'Place the Mountain of Cookies and submit: it costs {points} points, but brings you a festive resident. It uses {power} power if you connect it.',
+  },
+  festiveTipClose: 'Got it',
+  // What milk and cookies are, on the tray card and in the inspector; draft
+  festiveAbout: {
+    milk: 'A small concrete pool brimming with milk, with a cookie to dunk. It takes up a cell, nothing can rest on it, and it asks for {water} water, which your homes may need. Placing it costs {points} points. Submit with it standing and you get a festive module roll: a Permit Delivery, sometimes with winter seeds. The roll comes even if it has no water.',
+    cookies: 'A small oven burst open under a mountain of cookies. It takes up a cell, nothing can rest on it, and it asks for {power} power, which your homes may need. Placing it costs {points} points. Submit with it standing and you get a festive resident roll. The roll comes even if it has no power.',
+  },
   // Feedback (draft for Ken)
   feedbackOpen: 'Report a bug or idea',
   boardAll: 'All boards',

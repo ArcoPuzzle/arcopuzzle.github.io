@@ -2,6 +2,13 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.5.5 (Dec 29, 2026)
+
+- Resident cards are only as tall as what is on them.
+- A Daily with the Pool of Milk or the Mountain of Cookies points at the piece once and says what it costs and brings. Both pieces have a description on their tray card, in the inspector and in the Handbook.
+- Lines can also be drawn by dragging from a port to a lit port and letting go. Clicking works as before.
+- Phones in portrait: the score bar sits below the top bar and fits the screen. The Controls list is hidden on phones.
+
 ## 0.5.4 (Dec 29, 2026)
 
 - Puzzles: a line drawn to or from a port with a neighbour close by, such as the wind turbine in the Dec 29 Daily, now stays. It used to vanish with no message, along with any other line on that port.

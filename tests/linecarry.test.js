@@ -18,15 +18,19 @@ function setup() {
   const canvas = document.createElement('canvas');
   canvas.getBoundingClientRect = () => RECT;
   document.body.append(canvas);
-  const port = { module: 7, index: 0, type: 'power', capacity: 2, point: [0, 0, 0], normal: [1, 0, 0] };
+  const port = { module: 7, index: 0, type: 'power', capacity: 2, point: [0, 0, 0], position: [0, 0, 0], normal: [1, 0, 0] };
   const string = { from: { module: 7, index: 0 }, to: { module: 8, index: 0 }, points: [[-10, 0, 0], [10, 0, 0]], manual: true };
   const flows = { ports: [port], services: { wires: [string] } };
   const app = { structure: { modules: [{ id: 7, family: 'housing', fp: '1x1', h: 1, x: 0, y: 0, z: 0, rot: 0, seed: 1, mask: 15, roof: false }, { id: 8, family: 'housing', fp: '1x1', h: 1, x: 2, y: 0, z: 0, rot: 0, seed: 2, mask: 15, roof: false }] }, mode: 'puzzle', selection: [], tool: null, modeListeners: [], structureListeners: [], selectListeners: [], analysisListeners: [] };
   let carrying = false;
   const marks = { ports: [], selected: null, setPorts(list) { this.ports = list; }, setSelected(points) { this.selected = points; }, setPreview() {}, setPlaced() {}, shake() {} };
-  const calls = { drawing: 0 };
+  const calls = { drawing: 0, tried: 0 };
   const lines = setupLines(app, {
     canvas,
+    allow: (action) => {
+      if (action.kind === 'line') calls.tried++;
+      return action.kind !== 'line';
+    },
     project: (point) => [point[0] / 100, point[1] / 100],
     eye: () => [0, 0, 1000],
     picker: { surfaceAt: () => null, surfacesAt: () => [], idAt: () => 7 },
@@ -37,7 +41,7 @@ function setup() {
     setWiring: () => Promise.resolve(),
     holdWiring: () => true,
     releaseWiring: () => true,
-    context: () => null,
+    context: () => ({ boxes: [], byId: new Map() }),
     stemOf: (entry) => ({ tip: entry.point }),
     autoLines: () => false,
     showLines: () => true,
@@ -48,7 +52,7 @@ function setup() {
     onDrawing: (on) => { if (on) calls.drawing++; },
   });
   const at = { clientX: 100, clientY: 100, target: canvas, button: 0, pointerType: 'mouse' };
-  return { lines, canvas, marks, calls, at, carry: (on) => { carrying = on; } };
+  return { lines, ports: flows.ports, canvas, marks, calls, at, carry: (on) => { carrying = on; } };
 }
 
 const hoveredPorts = (marks) => marks.ports.filter((port) => port.state === 'hover').length;
@@ -84,4 +88,24 @@ test('a line selected before the carry is let go when the carry starts', () => {
   canvas.dispatch('pointermove', at);
   assert.equal(marks.selected, null);
   assert.equal(document.querySelector('#wireCut').hidden, true, 'no Cut button left');
+});
+
+// Drag from a port to a lit port: the release finishes the line, a still press only starts it
+test('letting go of a drag on a lit port finishes the line; a press without a drag waits for a click', () => {
+  const { lines, calls, at, ports } = setup();
+  ports.push({ module: 8, index: 0, type: 'power', capacity: 2, point: [50, 0, 0], position: [50, 0, 0], normal: [1, 0, 0] });
+  const send = (type, extra = {}) => { for (const handler of window.listeners[type]) handler({ ...at, type, pointerId: 1, preventDefault() {}, stopImmediatePropagation() {}, ...extra }); };
+  send('pointerdown');
+  send('pointerup');
+  assert.equal(calls.tried, 0, 'a still press and release only starts the line');
+  assert.equal(lines.drawing(), true);
+  lines.cancel();
+  send('pointerdown');
+  send('pointerup', { clientX: 130 });
+  assert.equal(calls.tried, 0, 'let go on nothing: the line stays on the pointer');
+  assert.equal(lines.drawing(), true);
+  lines.cancel();
+  send('pointerdown');
+  send('pointerup', { clientX: 150 });
+  assert.equal(calls.tried, 1, 'let go on the lit port: the line tries to finish');
 });

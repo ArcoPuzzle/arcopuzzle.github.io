@@ -282,3 +282,10 @@ body.has-title .toast { z-index: calc(var(--title-z) + 2); }
   .title-avatar { width: 28px; height: 28px; }
   .title-about { margin-top: 5px; }
 }
+/* Milk or cookies in a Daily: the same tip beside its card, a point toward it */
+.festive-tip { bottom: auto; z-index: 20; width: min(270px, calc(100vw - 32px)); padding: 12px 14px; transform: none; }
+.festive-tip[hidden] { display: none; }
+.festive-tip::before { content: ''; position: absolute; width: 11px; height: 11px; border: solid var(--ink); border-width: 0 0 1.5px 1.5px; background: var(--sheet-paper); }
+.festive-tip[data-side='right']::before { left: -7px; top: var(--point); transform: translateY(-50%) rotate(45deg); }
+.festive-tip[data-side='above']::before { bottom: -7px; left: var(--point); transform: translateX(-50%) rotate(-45deg); }
+.festive-tip[data-side='below']::before { top: -7px; left: var(--point); transform: translateX(-50%) rotate(135deg); }
