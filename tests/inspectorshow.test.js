@@ -19,14 +19,18 @@ const TOWERS = [basic(1, 'home', 0, 0, 0), basic(2, 'home', 0, 0, 1), basic(3, '
 const ARCH = basic(5, 'arch1', 1, 0, 1);
 
 // Inspector body for one selected module; arcology false is the puzzle layout
-function inspect(given, chosen, { arcology = true, play = true } = {}) {
+function inspect(given, chosen, { arcology = true, play = true, flows = null, residents = [] } = {}) {
   const modules = arcology ? attachFx(given.map((instance) => ({ ...instance })), computeEffects({ modules: given, arcology: true })) : given;
   const selected = modules.find((instance) => instance.id === chosen.id);
   const body = document.createElement('div');
-  const state = { structure: { modules, seed: 's' }, play, arcology, bricks: arcology ? 4 : null, printOf: () => null, socketsOf: () => null, occupantsOf: () => [] };
+  const state = { structure: { modules, seed: 's' }, play, arcology, bricks: arcology ? 4 : null, printOf: () => null, socketsOf: () => null, occupantsOf: () => residents, flows, rentAt: () => 7 };
   createInspector(body, 'test.inspector', { fresh: () => true }).render(state, selected);
   return body;
 }
+// Water and power reports of one module
+const flowsOf = (id, water, power = null) => ({ services: { water: { consumers: { [id]: water } }, power: { consumers: power ? { [id]: power } : {} } } });
+const chips = (body) => body.querySelectorAll('.stat-chips .chip').map((chip) => chip.textContent);
+const needsShown = (body) => body.querySelectorAll('.need-line').map((line) => [line.querySelector('.need-label').textContent, line.querySelector('.need-amount').textContent, line.querySelector('.need-amount').classList.contains('need-full')]);
 const sections = (body) => body.querySelectorAll('.inspector-section-title').map((title) => title.textContent);
 const bridgeRow = (body) => {
   const line = body.querySelector('.bridge-line');
@@ -64,7 +68,7 @@ test('Run T6A: a bridge piece always counts; other pieces have no bridge row', (
   assert.equal(bridgeRow(inspect(TOWERS, TOWERS[0])), null);
 });
 
-test('Run T6A: slabs, stairs and decor show only name, floor and cost; a home shows needs, receiving and residents', () => {
+test('Run T6A: slabs, stairs and decor show only name, floor and cost; a home shows its needs and how many it houses', () => {
   for (const pieceId of ['slab', 'stair', 'fins', 'panel', 'brise']) {
     const piece = basic(9, pieceId, 4, 4, 0);
     const body = inspect([piece], piece);
@@ -72,30 +76,33 @@ test('Run T6A: slabs, stairs and decor show only name, floor and cost; a home sh
     assert.deepEqual(tops(body), [], `${pieceId}: no rows under the name`);
     assert.ok(body.querySelector('.inspector-sub').textContent.includes('4'), `${pieceId}: the cost line`);
   }
-  const home = inspect(TOWERS, TOWERS[0]);
-  assert.deepEqual(sections(home), [COPY.needs, COPY.receiving]);
-  assert.ok(home.querySelectorAll('.inspector-section dt').some((term) => term.textContent === COPY.residents), 'the residents count');
+  const home = inspect(TOWERS, TOWERS[0], { flows: flowsOf(1, { demand: 0.75, received: 0.75, status: 'full' }, { demand: 1, received: 0.5, status: 'partial' }) });
+  assert.deepEqual(sections(home), [COPY.needs]);
+  assert.deepEqual(needsShown(home), [['Water', '0.75 / 0.75', true], ['Power', '0.5 / 1', false]]);
+  assert.deepEqual(chips(home), ['Houses 0/2'], 'the residents count is a chip');
 });
 
-test('Run T6A: a planter shows needs and receiving but no residents; a supply piece shows only receiving with its output', () => {
+test('Run T6A: a planter shows needs but no residents; a supply piece needs nothing and shows its output as chips', () => {
   const farm = basic(10, 'farm', 4, 4, 0);
-  const planter = inspect([farm], farm);
-  assert.deepEqual(sections(planter), [COPY.needs, COPY.receiving]);
-  assert.ok(!planter.querySelectorAll('dt').some((term) => term.textContent === COPY.residents));
+  const planter = inspect([farm], farm, { flows: flowsOf(10, { demand: 1, received: 0, status: 'dry' }) });
+  assert.deepEqual(sections(planter), [COPY.needs]);
+  assert.deepEqual(needsShown(planter), [['Water', '0 / 1', false]], 'only what it needs');
+  assert.ok(!chips(planter).some((text) => text.startsWith('Houses')));
   for (const pieceId of ['scrapwater', 'cistern', 'water', 'scrapsolar', 'solararray', 'power']) {
     const source = basic(11, pieceId, 4, 4, 0);
-    const body = inspect([source], source);
-    assert.deepEqual(sections(body), [COPY.receiving], pieceId);
+    const body = inspect([source], source, { flows: { services: { water: { consumers: {} }, power: { consumers: {} } } } });
+    assert.deepEqual(sections(body), [], pieceId);
+    assert.ok(body.querySelectorAll('.amenity-effect').some((line) => line.textContent === COPY.needsNothing), `${pieceId}: needs nothing`);
     // The water main's output is read from the solved network, checked in the live page
     if (pieceId === 'water') continue;
-    assert.ok(body.querySelector('.inspector-section .output'), `${pieceId}: its output`);
-    assert.equal(body.querySelector('.inspector-section .need-chips'), null, `${pieceId}: no empty need chips`);
+    assert.ok(chips(body).some((text) => /^(Makes|Gives) /.test(text)), `${pieceId}: ${chips(body)}`);
+    assert.equal(body.querySelector('.need-line'), null, `${pieceId}: no empty need rows`);
   }
 });
 
-test('Run T6A: puzzles keep every section and no bridge row', () => {
+test('Run T6A: puzzles have no bridge row', () => {
   const slab = basic(12, 'slab', 4, 4, 0);
-  assert.deepEqual(sections(inspect([slab], slab, { arcology: false })), [COPY.needs, COPY.receiving]);
+  assert.deepEqual(sections(inspect([slab], slab, { arcology: false })), []);
   assert.equal(bridgeRow(inspect([...TOWERS, ARCH], ARCH, { arcology: false })), null);
 });
 
@@ -110,4 +117,13 @@ test('milk and cookies say what they are, cost and bring in the puzzle inspector
     assert.match(inspect([piece], piece, { arcology: false }).querySelector('.inspector-about').textContent, /4 points/);
   }
   assert.equal(inspect(TOWERS, TOWERS[0], { arcology: false }).querySelector('.inspector-about'), null);
+});
+
+test('facts are one line, and a home shows its rent and who lives there as chips, with a plain count in puzzles', () => {
+  const lived = inspect(TOWERS, TOWERS[0], { residents: ['Ada'] });
+  assert.equal(lived.querySelector('.inspector-sub').textContent, 'Floor 1 · 1×1×1 · Costs 4 Bricks');
+  assert.deepEqual(chips(lived), ['+7 Bricks', 'Houses 1/2']);
+  const puzzle = inspect(TOWERS, TOWERS[0], { arcology: false });
+  assert.equal(puzzle.querySelector('.inspector-sub').textContent, 'Floor 1 · 1×1×1');
+  assert.deepEqual(chips(puzzle), ['Houses 2']);
 });

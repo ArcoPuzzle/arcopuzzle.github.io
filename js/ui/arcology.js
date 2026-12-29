@@ -49,7 +49,7 @@ import { sharedLoad } from '../core/screens.js';
 import { traitBricks } from '../core/piecetraits.js';
 import { footprintText, pieceName } from './cards.js';
 import { detailLines } from './piecedetails.js';
-import { cardFacts, amenityInfo, ownTraits } from './functiontext.js';
+import { cardFacts, amenityInfo, ownDetails } from './functiontext.js';
 import { functionBricks, serviceCategory } from '../core/modfunctions.js';
 
 const WORLD = 'arcology'; // world name beside the sandbox and puzzles
@@ -190,6 +190,12 @@ export function setupArcology(app, hooks) {
     const text = `+${bricksText(withDream ? payerRent(payer) : rentOf(payer.rarity, { ...payer, dream: false }))}`;
     const percent = Math.round(paidPercent(payer.score));
     return marked && percent !== RENT_FULL_PERCENT ? fill(COPY.arcologyRentPercent, { rent: text, percent }) : text;
+  };
+  // Bricks the residents of one home pay now, dream bonus in
+  const rentAt = (id) => {
+    const list = hooks.residents.list();
+    const { effects } = effectsFor(list);
+    return list.filter((record) => record.home === id && served(record)).reduce((sum, record) => sum + payerRent(payerOf(record, effects)), 0);
   };
   // Happiness now with its lines, and the rent percent the last filing set
   const happinessOf = (record) => {
@@ -1109,7 +1115,7 @@ export function setupArcology(app, hooks) {
   // Bricks a placed piece uses, for the inspector; null outside the Arcology
   const bricksOf = (variant) => (here() && variant ? costOf(variant) : null);
   // Everything an owned group does beside its function (Run P1)
-  const detailsOf = (group, more) => detailLines({ variant: group.plain, traits: group.traits || [], own: ownTraits(group.fn, group.plain.family, group.rarity, group.special, group.mod || null), fn: group.fn, live: frostLive(frostState()), size: footprintText(group.plain), ...more });
+  const detailsOf = (group, more) => detailLines({ variant: group.plain, traits: group.traits || [], ...ownDetails(group.fn, group.plain.family, group.rarity, group.special, group.mod || null), live: frostLive(frostState()), size: footprintText(group.plain), ...more });
   // Preview of a tray piece: name, rarity, cost, what it does, its function and what it needs; note: why it cannot go now
   function previewOf(variant, note = '') {
     if (!here() || !variant) return null;
@@ -1258,7 +1264,7 @@ export function setupArcology(app, hooks) {
 
   return {
     testReset, testChanged,
-    clearResidents, traitsOf, load, ownedChanged, bricksOf, pieceLines, previewOf, buildEffects, fits, cardInfo, perksAt, skinTargets, skinFromCollection, designRemoved, housedKeys, farm, here, growTick, claim, withLikes, likesRipe, likedBy,
+    clearResidents, traitsOf, load, ownedChanged, bricksOf, rentAt, pieceLines, previewOf, buildEffects, fits, cardInfo, perksAt, skinTargets, skinFromCollection, designRemoved, housedKeys, farm, here, growTick, claim, withLikes, likesRipe, likedBy,
     gardenChanged: () => queueSave(),
     refreshSupply: () => {
       if (!here()) return;

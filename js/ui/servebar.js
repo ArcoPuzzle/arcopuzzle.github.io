@@ -1,7 +1,9 @@
 import { COPY } from './copy.js';
 import { barSegments } from '../core/modfunctions.js';
+import { bindDrawer } from './drawers.js';
 import { FUNCTION_SYMBOLS, MODIFIER_SYMBOLS, symbolIcon } from './fnsymbols.js';
 
+const TRAITS_KEY = 'arco.inspector.traits'; // stored open or closed, every piece alike
 const fill = (template, values) => template.replace(/\{(\w+)\}/g, (match, name) => String(values[name]));
 
 function node(tag, className, text) {
@@ -56,11 +58,8 @@ function section(title) {
   return box;
 }
 
-// About: size and cost, then what the piece does; warmId: the placed piece its warmth line lights
-export function aboutBlock({ facts, lines }, warmId = null) {
-  const box = section(COPY.detailSections.about);
-  box.classList.add('piece-section');
-  if (facts) box.append(node('p', 'piece-facts', facts));
+// What a piece does, as short muted lines under its facts; warmId: the placed piece its warmth line lights
+export function roleList(lines, warmId = null) {
   const list = node('ul', 'piece-roles');
   for (const line of lines) {
     const item = node('li', line.frost ? 'frost-mark' : '', line.text);
@@ -68,14 +67,16 @@ export function aboutBlock({ facts, lines }, warmId = null) {
     else if (line.warm) item.dataset.warmthKind = line.warm;
     list.append(item);
   }
-  box.append(list);
-  return box;
+  return list;
 }
 
-// Traits: one row each, tier tag and name over the effect
-export function traitsBlock({ rows, note }) {
-  const box = section(fill(COPY.detailSections.traits, { count: rows.length }));
-  box.classList.add('piece-section');
+// Traits: folded to a count and what they add up to; open, one row each with its tier tag
+export function traitsBlock({ rows, summary, note }) {
+  const box = node('details', 'piece-section');
+  const head = node('summary', 'piece-traits-head');
+  const line = node('span', 'piece-trait-sum', summary);
+  line.title = summary;
+  head.append(node('span', 'inspector-section-title', fill(COPY.traitsTitle, { count: rows.length })), line);
   const list = node('ul', 'piece-traits');
   for (const row of rows) {
     const item = node('li', 'piece-trait');
@@ -84,28 +85,23 @@ export function traitsBlock({ rows, note }) {
     item.append(tag, node('strong', 'piece-trait-name', row.name), node('p', 'piece-trait-effect', row.effect));
     list.append(item);
   }
-  box.append(list);
+  box.append(head, list);
   if (note) box.append(node('p', 'piece-trait-effect', note));
+  bindDrawer(box, TRAITS_KEY);
   return box;
 }
 
-// What an amenity needs before it is placed
+// What a piece needs before it is placed; nothing needed is one line without a title
 export function needsBlock(text) {
-  const box = section(COPY.amenitySections.needs);
+  const box = [COPY.needsNothing, COPY.checking].includes(text) ? node('section', 'inspector-section') : section(COPY.amenitySections.needs);
   box.append(node('p', 'amenity-effect', text));
   return box;
 }
 
-// An amenity's Output, Service, Function (and Needs before placing) sections from amenityInfo
+// An amenity's Service, Function (and Needs before placing) sections from amenityInfo; its rent is a chip in the header
 // rangeHover(cells or null): shows the range shape in the world while Range is hovered
 export function amenityBlock(info, hover = () => {}, rangeHover = null) {
   const block = node('div', 'amenity-block');
-  // Output first and prominent; every missing requirement in red, one line each
-  const output = section(COPY.amenitySections.output);
-  output.classList.add('amenity-output-section');
-  if (info.reason) for (const text of info.missingText || []) output.append(node('p', 'amenity-output is-unmet', text));
-  else output.append(node('p', 'amenity-output', info.output));
-  block.append(output);
   const service = section(COPY.amenitySections.service);
   const head = node('div', 'amenity-service');
   const chip = node('span', 'card-cat', info.categoryName);

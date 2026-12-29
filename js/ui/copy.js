@@ -214,14 +214,9 @@ export const COPY = {
   connections: 'Connections',
   walking: 'Walking',
   residents: 'Residents',
-  providesLight: 'Provides light',
   passLabel: 'Services',
-  outputLabel: 'Output',
-  outputHead: 'Head',
-  outputHeightUp: 'Height bonus: floor {floor}, +{delta}',
-  outputHeightDown: 'Height: floor {floor}, {delta}',
-  outputHeightLevel: 'Height: floor {floor}, standard',
-  outputHeightShare: 'Height bonus: floor {floor}, +{percent}%', // draft
+  statChips: { houses: 'Houses {count}', power: 'Makes {value} power', water: 'Gives {value} water', inUse: '{sent}/{supply} {need} in use', height: 'Floor {floor}: {value}', heightTitle: 'Height bonus', head: 'Head {value}', lift: 'Lifts {floors} floors', light: 'Lights {cells} cells' }, // draft: what a piece gives
+  placeCost: 'Costs {bricks}', // draft: on the inspector's facts line
   outputRelay: 'Relay: reach {reach}, carries {carries}',
   outputPipeReach: 'Pipes: head {head}, {bends} bends', // draft
   outputBuiltInLift: 'Built-in pump: lifts water up to {floors} floors.', // draft: the water main's lift (Run M10)
@@ -243,7 +238,6 @@ export const COPY = {
   portCardGravity: 'gravity',
   cellsUnit: 'cells',
   cellUnit: 'cell',
-  noNeed: 'None needed',
   needsPlaced: 'Water and power show once the module is placed.',
   noPorts: 'No string ports',
   of: 'of',
@@ -345,7 +339,8 @@ export const COPY = {
   supplySupplied: 'Supplied', // draft
   supplyBuildings: 'Buildings', // draft: supply split, every non-plot piece
   supplyPlots: 'Plots', // draft
-  receiving: 'Receiving', // draft: what a selected module gets now
+  conditionMet: 'Met', // draft: something a piece needs that has no figures
+  conditionMissing: 'Missing', // draft
   structure: 'Structure',
   modules: 'Modules',
   heightLabel: 'Height',
@@ -403,7 +398,6 @@ export const COPY = {
   chipPartlyPowered: 'Partly powered',
   chipNotPowered: 'Not powered',
   chipWantShort: 'Basic met', // draft: basic need met, a resident's extra want not
-  needWanted: '{need} (+{extra} wanted)', // draft: a home's need with a resident's extra want
   whyWantShort: 'The basic need is met, but not the extra a resident here wants.', // draft
   whyWaterNoRoute: 'No pipe route reaches it.',
   whyWaterNoWall: 'No pipe route along the walls reaches it.',
@@ -907,10 +901,6 @@ export const COPY = {
   arcologyCoreName: 'Arcology Core',
   arcologyCoreChip: 'Fixed',
   arcologyCoreNote: 'The Core is part of the plinth. It cannot be moved or removed. The pump and solar panels at the east edge feed it.',
-  arcologySupplyingWater: 'Supplying {sent} of {supply} water',
-  arcologySupplyingPower: 'Supplying {sent} of {supply} power',
-  arcologyGetsWater: 'Gets {got} of {need} water',
-  arcologyGetsPower: 'Gets {got} of {need} power',
   arcologyCoreRefused: 'The Core is fixed to the plinth.',
   arcologyLoadFailed: "Couldn't load your Arcology. Try again in a moment.",
   arcologyScoring: 'Checking residents',
@@ -2120,25 +2110,21 @@ export const COPY = {
     winterlet: 'Festive residents within {cells} {cells|cell|cells} pay {perResident} more {perResident|Brick|Bricks} of rent each, up to {upTo} residents.',
     snowproud: 'With snow near it, residents within {cells} {cells|cell|cells} are happier (+{happy} happiness).',
   },
-  roleHome: 'A home for {count} {count|resident|residents}.',
   roleFavourite: '{kind} residents love living here (+{happy} happiness).',
   roleFavouriteKinds: { gingerbread: 'Gingerbread', elf: 'Elf', snowman: 'Snowman' },
-  roleLight: 'Lights homes within {cells} cells.',
-  roleSupply: { pumproom: 'Lifts water to higher floors.', smallpump: 'Lifts water to higher floors.', pumptank: 'Lifts water to higher floors.', powerroom: 'Carries power further.', turbine: 'Makes power.', solar: 'Makes power.', generator: 'Makes power.', well: 'Gives water.', raincatcher: 'Gives water.' },
   roleFarm: 'Counts as a farm for residents who want one.',
   roleIndustry: 'Counts as industry for homes near it.',
   roleStructure: 'A structural piece. The Mason perk counts it.',
-  roleDecor: 'A decorative piece. What it brings comes from its traits.',
   rentHome: 'Each resident who lives here pays rent.',
   rentTraits: 'Its traits add to your rent.',
-  rentNone: 'Earns no rent of its own.',
   pieceNeeds: 'Needs {list}.',
   cardTraits: '+{count}',
   frostTagModule: `Frost Line: +{bonus}% ${DELIVERY} chance while it stands and the event runs (+{most}% at most).`,
   moduleFunctionShort: '{name}',
   utilityBoostLine: '{percent}% more {stat}',
   utilityBoostNames: { water: 'Strong flow', power: 'High output', head: 'Strong lift', reach: 'Far reach', light: 'Bright light' }, // draft: a utility's rarity boost as a trait
-  detailSections: { about: 'About', traits: 'Traits · {count}' }, // draft: piece detail section titles
+  traitsTitle: 'Traits · {count}', // draft: piece detail section title
+  traitSums: { serves: 'serves {value}', range: '{value} range', water: '{value} water needed', power: '{value} power needed', both: '{value} water and power needed', boost: '{value}% {stat}', makes: '{value} power made', head: '{value} pump head', rent: '{value} rent', rentEach: '{value} rent each nearby', happy: '{value} happiness nearby', bends: '{value} line bends', brick: '{value} Brick to place', bricks: '{value} Bricks to place', free: 'free to place', bargain: 'half price' }, // draft: traits added up, closed Traits section
   traitTiers: { common: 'Common', strong: 'Strong', top: 'Top', festive: 'Festive' }, // draft: trait tags
   utilityStats: { water: 'water', power: 'power', head: 'pump head', reach: 'wire reach', light: 'light range' },
   serveBarLabel: '{served} of {capacity} served', // draft: serving bar, for screen readers
@@ -2164,7 +2150,7 @@ export const COPY = {
   amenityRentOne: '+1 Brick',
   amenityRentMany: '+{count} Bricks',
   needsLine: 'Needs {list}',
-  needsNothing: 'Needs nothing to work',
+  needsNothing: 'Needs nothing',
   needsAnd: ' and ',
   needsWords: {
     water: 'water', power: 'power', staff: '{count} {count|resident|residents} nearby', ground: 'a ground floor or terrace', open: 'nothing built above it',

@@ -1,4 +1,4 @@
-import { STORY_MM, MAX_OVERHANG_DEG, MAX_BRIDGE_MM, MIN_WALL_MM, BED_MM, WALKING_ENABLED, BRIDGE_FAMILIES, ARCOLOGY_MAIN_LIFT, HEAD_PER_STORY_UP, PUMP_KINDS, ARCOLOGY_HIGH_SUPPLY, ARCOLOGY_SOURCE_LINES, JOINED_MAIN_BENDS } from '../config.js';
+import { STORY_MM, MAX_OVERHANG_DEG, MAX_BRIDGE_MM, MIN_WALL_MM, BED_MM, WALKING_ENABLED, BRIDGE_FAMILIES } from '../config.js';
 import { lightRadius } from '../core/lights.js';
 import { withReason } from './residentview.js';
 import { fitStatus } from '../core/checks.js';
@@ -13,16 +13,13 @@ import { footprintText, floorText, categoryLabel, pieceName, warmthText, festive
 import { pairKey } from '../core/wiring.js';
 import { playablePort, HIDDEN_PORT_TYPES, portSkin } from '../core/portview.js';
 import { PORT_COLORS } from '../render/portmarks.js';
-import { serviceOutput } from '../core/output.js';
-import { tierLines, arcologyHeightShare, isBasicTank, isBasicPump, pumpHead } from '../core/fx.js';
-import { joinedLift, isJoinedPump } from '../core/mainjoin.js';
+import { isJoinedPump } from '../core/mainjoin.js';
 import { isStructural } from '../core/perkeffects.js';
 import { archBridges } from '../core/archbridge.js';
-import { rolesOf } from '../core/water.js';
-import { powerRole } from '../core/power.js';
+import { statEntries, statRow } from './statchips.js';
 import { NO_SCALE, shownUnits, exactUnits } from '../core/units.js';
 import { wantedSupply } from '../core/residents.js';
-import { amenityBlock, aboutBlock, traitsBlock, needsBlock } from './servebar.js';
+import { amenityBlock, roleList, traitsBlock, needsBlock } from './servebar.js';
 import { specialBlock } from './specialview.js';
 import { isSnowMachine, machinesOn } from '../core/snow.js';
 import { festiveDemand, warmthOf } from '../core/festive.js';
@@ -106,7 +103,7 @@ export function waterNeed(flows, id, extra = 0) {
   let reason = '';
   if (report.status !== 'full' && report.reason === 'out of head') reason = report.short === null ? COPY.whyWaterNoHead : `${COPY.whyWaterShortBy} ${amount(report.short)}.`;
   else if (report.status !== 'full' && report.reason) reason = COPY[WATER_WHY[report.reason]] || report.reason;
-  return withWant({ status: report.status, chip: COPY[WATER_CHIP[report.status]], amount: fraction(report, 'water'), reason, notes: [] }, report, extra, 'water');
+  return withWant({ status: report.status, chip: COPY[WATER_CHIP[report.status]], none: !(shownOf(report).demand > 0), amount: fraction(report, 'water'), reason, notes: [] }, report, extra, 'water');
 }
 
 // What is wrong with the nearest relay, when it is not already feeding the module
@@ -138,7 +135,7 @@ export function powerNeed(flows, id, extra = 0) {
   else if (report.status !== 'full' && report.reason) reason = COPY[POWER_WHY[report.reason]] || report.reason;
   const relayText = nearestRelayText(report.nearestRelay);
   if (relayText) reason = [reason, relayText].filter(Boolean).join(' ');
-  return withWant({ status: report.status, chip: COPY[POWER_CHIP[report.status]], amount: fraction(report, 'power'), reason, notes }, report, extra, 'power');
+  return withWant({ status: report.status, chip: COPY[POWER_CHIP[report.status]], none: !(shownOf(report).demand > 0), amount: fraction(report, 'power'), reason, notes }, report, extra, 'power');
 }
 
 // One walking line: the nearest amenity and how the plinth reaches this module
@@ -250,86 +247,29 @@ function serviceIcon(name) {
 
 const fillIn = (text, values) => Object.entries(values).reduce((line, [key, value]) => line.replace(`{${key}}`, value), text);
 
-// Height note for a turbine or solar against its standard supply
-function heightText(height) {
-  const values = { floor: height.floor, delta: units(height.delta, 'power') };
-  if (height.delta > 0) return fillIn(COPY.outputHeightUp, values);
-  return fillIn(height.delta < 0 ? COPY.outputHeightDown : COPY.outputHeightLevel, values);
-}
-
-// Arcology lines: what a source supplies of what it makes, what a home gets of what it needs
-function supplyNotes(variant, flows, homes = true) {
-  const services = flows && flows.services;
-  if (!services || variant.id === undefined) return [];
-  const notes = [];
-  for (const need of ['water', 'power']) {
-    const source = services[need] && services[need].sources && services[need].sources[variant.id];
-    if (source) notes.push(fillIn(COPY[need === 'water' ? 'arcologySupplyingWater' : 'arcologySupplyingPower'], { sent: units(source.sent, need), supply: units(source.supply, need) }));
-  }
-  if (homes && residentCapacity(variant) > 0) {
-    for (const need of ['water', 'power']) {
-      const report = services[need] && services[need].consumers && services[need].consumers[variant.id];
-      if (report) notes.push(fillIn(COPY[need === 'water' ? 'arcologyGetsWater' : 'arcologyGetsPower'], { got: units(report.received, need), need: units(report.demand, need) }));
-    }
-  }
-  return notes;
-}
-
-// Output lines: power and water made, pump head, relay reach; null when none
-// arcology: adds what each source supplies and what a home gets
-function outputBlock(variant, flows, arcology = false, homes = true) {
-  const { power, water, relay } = serviceOutput(variant, flows);
-  const notes = arcology ? supplyNotes(variant, flows, homes) : [];
-  const tier = arcology ? tierLines(variant) : null;
-  if (!power && !water && !relay && notes.length === 0) return null;
-  const block = node('div', 'output');
-  const main = (icon, text) => {
-    const line = node('p', 'output-line');
-    line.append(serviceIcon(icon), node('span', '', text));
-    block.append(line);
-  };
-  if (power) {
-    main('bolt', `${COPY.outputLabel} ${units(power.supply, 'power')}`);
-    // The Arcology's height bonus is a share of the piece's own output
-    if (power.height && arcology) block.append(node('p', 'output-note', fillIn(COPY.outputHeightShare, { floor: power.height.floor, percent: Math.round(arcologyHeightShare(variant) * 100) })));
-    else if (power.height) block.append(node('p', 'output-note', heightText(power.height)));
-    if (tier) block.append(node('p', 'output-note', fillIn(COPY.outputWireReach, { cells: tier.wire, bends: tier.wireBends })));
-  }
-  if (water) {
-    if (water.supply > 0) main('drop', `${COPY.outputLabel} ${units(water.supply, 'water')}`);
-    // A pump that only pushes shows its head as the main line
-    const head = water.head === null ? '' : `${COPY.outputHead} ${water.head}`;
-    if (head && water.supply > 0) block.append(node('p', 'output-note', head));
-    else if (head) main('drop', head);
-    if (tier) block.append(node('p', 'output-note', fillIn(COPY.outputPipeReach, { head: tier.head, bends: tier.pipeBends })));
-    if (arcology && isBasicTank(variant)) block.append(node('p', 'output-note', fillIn(COPY.outputBuiltInLift, { floors: ARCOLOGY_MAIN_LIFT })));
-    // A pump joined to a Water main lifts with both (Run M13)
-    if (arcology && isBasicPump(variant) && Array.isArray(variant.mj)) block.append(node('p', 'output-note', fillIn(COPY.outputJoinedMain, { water: units(ARCOLOGY_HIGH_SUPPLY, 'water'), bends: ARCOLOGY_SOURCE_LINES.high.pipeBends + JOINED_MAIN_BENDS, floors: joinedLift(ARCOLOGY_MAIN_LIFT, water.head === null ? pumpHead(variant, PUMP_KINDS[variant.family]) : water.head, HEAD_PER_STORY_UP) })));
-  }
-  if (relay) main('bolt', fillIn(COPY.outputRelay, { reach: relay.reach, carries: relay.carries }));
-  for (const text of notes) block.append(node('p', 'output-note output-supply', text));
-  return block;
-}
-
 // Residents' wanted extra on one home for one need
 const wantedOn = (wanted, id, need) => (wanted && wanted[need] && wanted[need][id]) || 0;
 
-// Water and power as two chips on one line; reasons and notes on hover or tap
-function needRow(flows, id, wanted = null) {
-  const line = node('div', 'need-chips');
-  const reasons = [];
-  for (const [label, need] of [[COPY.water, waterNeed(flows, id, wantedOn(wanted, id, 'water'))], [COPY.power, powerNeed(flows, id, wantedOn(wanted, id, 'power'))]]) {
-    const status = need && need.status;
-    const tone = need && (need.tone || status);
-    const chip = node('span', `chip${tone ? ` chip-${tone}` : ''}`, status ? `${label} ${need.chip} ${need.amount}` : `${label}: ${flows ? COPY.noNeed : COPY.checking}`);
-    const texts = need ? [need.reason, ...need.notes].filter(Boolean) : [];
-    if (texts.length > 0) {
-      chip.title = texts.join(' ');
-      reasons.push(`${label}: ${texts.join(' ')}`);
-    }
-    line.append(chip);
+// One row per need: supplied over needed, in the need's colour; reasons on hover or tap. conditions: [{text, met}]; missing: unmet need ids
+// Null when nothing is needed
+function needRows(flows, id, wanted = null, conditions = [], missing = []) {
+  const list = node('div', 'need-list');
+  const row = (label, value, tone, reason = '') => {
+    const line = node('div', 'need-line');
+    line.append(node('span', 'need-label', label), node('span', `need-amount need-${tone}`, value));
+    list.append(withReason(line, reason));
+  };
+  for (const [label, key, need] of [[COPY.water, 'water', waterNeed(flows, id, wantedOn(wanted, id, 'water'))], [COPY.power, 'power', powerNeed(flows, id, wantedOn(wanted, id, 'power'))]]) {
+    // A need no line can reach yet has no figures
+    if ((!need || !need.status) && missing.includes(key)) row(label, COPY.conditionMissing, 'dry');
+    if (!need) continue;
+    const reason = [need.reason, ...need.notes].filter(Boolean).join(' ');
+    if (need.status && !need.none) row(label, need.amount, need.tone || need.status, reason);
+    // A relay or source needs nothing here but may have something to say
+    else if (reason) list.append(node('p', 'output-note', reason));
   }
-  return withReason(line, reasons.join(' '));
+  for (const { text, met } of conditions) row(text.charAt(0).toUpperCase() + text.slice(1), met ? COPY.conditionMet : COPY.conditionMissing, met ? 'full' : 'dry');
+  return list.children.length > 0 ? list : null;
 }
 
 // A piece name with its article, as in "A home"
@@ -358,12 +298,6 @@ function bridgeLine(structure, variant) {
   const why = status.bridge ? COPY.bridgeWorks : bridgeReason(structure, status);
   if (why) line.append(node('p', `bridge-why ${status.bridge ? 'is-bridge' : 'is-not'}`, why));
   return line;
-}
-
-// True when a module asks for water or power
-function asksForSupply(variant) {
-  const power = powerRole(variant);
-  return (!!power && power.kind === 'consumer') || rolesOf(variant, null).some((role) => role.kind === 'consumer');
 }
 
 function checkLine(label, status, value, detail) {
@@ -405,9 +339,41 @@ function printLines(list, print) {
 // prefix keeps drawer states apart per place
 export function createInspector(body, prefix = 'arco.inspector', { fresh = () => false } = {}) {
   const held = new Map();
-  // An owned piece's sections: About, an amenity's block, Traits, Needs
-  function pieceSections(lines, { hover, rangeHover, warmId = null } = {}) {
-    for (const line of lines || []) body.append(line.about ? aboutBlock(line.about, warmId) : line.amenity ? amenityBlock(line.amenity, hover, rangeHover) : line.traits ? traitsBlock(line.traits) : needsBlock(line.needs));
+  // An owned piece's parts after its header: an amenity's block, Traits, Needs before placing
+  function pieceSections(lines, { hover, rangeHover } = {}) {
+    for (const line of lines || []) {
+      if (line.amenity) body.append(amenityBlock(line.amenity, hover, rangeHover));
+      if (line.traits) body.append(traitsBlock(line.traits));
+      if (line.needs) body.append(needsBlock(line.needs));
+    }
+  }
+  // Facts on one line, output chips, then what else the piece does
+  function headLines(top, lines, facts, warmId = null, stats = null) {
+    const { head = null } = (lines || []).find((line) => line.head) || {};
+    const text = facts || (head && head.facts);
+    if (text) top.append(node('p', 'inspector-sub', text));
+    if (stats) top.append(stats);
+    if (head && head.lines.length > 0) top.append(roleList(head.lines, warmId));
+  }
+  const factsOf = (variant, bricks) => [floorText(variant), footprintText(variant), ...(Number.isInteger(bricks) ? [fillIn(COPY.placeCost, { bricks: bricksLine(bricks) })] : [])].join(' · ');
+  // Output chips of a piece: rent, housing, power, water, light
+  function statsOf(variant, lines, state = {}) {
+    const { head = null } = (lines || []).find((line) => line.head) || {};
+    const { amenity = null } = (lines || []).find((line) => line.amenity) || {};
+    const placed = variant.id !== undefined;
+    const arcology = !!state.arcology || Number.isInteger(state.bricks) || !!variant.hub;
+    const homes = placed && state.arcology && residentCapacity(variant) > 0;
+    const living = homes && state.occupantsOf ? state.occupantsOf(variant.id).length : null;
+    const flat = head ? head.rent : 0;
+    const earned = (amenity && amenity.rent) || 0;
+    const homeRent = living && state.rentAt ? state.rentAt(variant.id) : 0;
+    const own = placed && state.lights && state.lights.modules[variant.id];
+    return statRow(statEntries(variant, {
+      flows: state.flows, arcology, units, housed: living, light: own ? own.radius : lightRadius(variant),
+      rent: flat > 0 || living || (amenity && amenity.rent !== null) ? flat + earned + homeRent : null,
+      upTo: amenity && amenity.rent === null ? amenity.output : '',
+      closed: amenity && amenity.reason && flat === 0 ? amenity.missingText.join('. ') : '',
+    }));
   }
   let heldFor = null;
   function drawer(name, title, fallback = 'closed', parent = body) {
@@ -437,7 +403,10 @@ export function createInspector(body, prefix = 'arco.inspector', { fresh = () =>
     else if (printDrawer.parentNode !== printHome.parent) printHome.parent.insertBefore(printDrawer, printHome.next);
   }
 
-  function header(variant, family, placement, anchored = false, site = false, flows = null, bricks = null, { owned = false, amenity = false } = {}) {
+  function header(variant, family, placement, state, lines = []) {
+    const { anchored = false, site = false, bricks = null } = state;
+    const stats = statsOf(variant, lines, state);
+    const owned = lines.length > 0;
     const top = node('div', 'inspector-head');
     const core = !!variant.hub;
     const name = node('p', 'inspector-name', core ? COPY.arcologyCoreName : pieceName(variant));
@@ -456,11 +425,10 @@ export function createInspector(body, prefix = 'arco.inspector', { fresh = () =>
     }
     top.append(name);
     if (tags.children.length > 0) top.append(tags);
-    // An owned piece drops the internal family id and role; an amenity's category is in its Service section
-    if (!owned) top.append(node('p', 'inspector-sub', `${COPY.family}: ${family.id}`));
-    top.append(rows([...(amenity ? [] : [[COPY.category, categoryLabel(family)]]), ...(owned ? [] : [[COPY.role, family.group]]), [COPY.placement, placement], [COPY.footprint, footprintText(variant)], ...(PASS_COPY[variant.pt] ? [[COPY.passLabel, COPY[PASS_COPY[variant.pt]]]] : []), ...(variant.id !== undefined ? [[COPY.floorLabel, floorText(variant)]] : []), ...(Number.isInteger(bricks) ? [[COPY.arcologyBricksLabel, String(bricks)]] : [])]));
-    const output = outputBlock(variant, flows, Number.isInteger(bricks) || core);
-    if (output) top.append(output);
+    // An owned piece has its facts on one line; category and placement sit in Advanced
+    if (owned) headLines(top, lines, variant.id !== undefined ? factsOf(variant, bricks) : '', variant.id ?? null, stats);
+    else top.append(node('p', 'inspector-sub', `${COPY.family}: ${family.id}`), rows([[COPY.category, categoryLabel(family)], [COPY.role, family.group], [COPY.placement, placement], [COPY.footprint, footprintText(variant)], ...(PASS_COPY[variant.pt] ? [[COPY.passLabel, COPY[PASS_COPY[variant.pt]]]] : []), ...(variant.id !== undefined ? [[COPY.floorLabel, floorText(variant)]] : []), ...(Number.isInteger(bricks) ? [[COPY.arcologyBricksLabel, String(bricks)]] : [])]));
+    if (!owned && stats) top.append(stats);
     body.append(top);
   }
 
@@ -487,16 +455,11 @@ export function createInspector(body, prefix = 'arco.inspector', { fresh = () =>
     body.append(top);
   }
 
-  function needsDrawer({ flows, lights, wanted }, variant, placed) {
+  function needsDrawer({ flows, wanted }, variant, placed) {
     const needs = drawer('needs', COPY.needs);
-    const capacity = residentCapacity(variant);
     if (placed) {
-      needs.append(needRow(flows, variant.id, wanted));
+      needs.append(needRows(flows, variant.id, wanted) || node('p', 'hint', flows ? COPY.needsNothing : COPY.checking));
     }
-    needs.append(rows([[COPY.residents, capacity > 0 ? String(capacity) : COPY.none]]));
-    const own = placed && lights && lights.modules[variant.id];
-    const radius = own ? own.radius : lightRadius(variant);
-    if (radius > 0) needs.append(rows([[COPY.providesLight, `${radius} ${COPY.cellsUnit}`]]));
     if (!placed) needs.append(node('p', 'hint', COPY.needsPlaced));
   }
 
@@ -572,9 +535,8 @@ export function createInspector(body, prefix = 'arco.inspector', { fresh = () =>
     if (nearest.length > 0) walk.append(rows(nearest.map(([type, value]) => [FAMILIES[type] ? FAMILIES[type].label : type, `${value.steps} ${value.steps === 1 ? COPY.walkStep : COPY.walkSteps}, ${value.stepFree ? COPY.walkStepFree : COPY.walkWithSteps}`])));
   }
 
-  function advancedDrawer({ checks, printOf, socketsOf, fit }, variant, placed, into = null) {
+  function advancedDrawer({ checks, printOf, socketsOf, fit }, variant, placed, advanced) {
     const family = FAMILIES[variant.family];
-    const advanced = into || drawer('advanced', COPY.advanced);
     const list = node('ul', 'checks');
     const entry = placed && checks && checks.modules[variant.id];
     if (placed && !entry) list.append(checkLine(COPY.stability, '', COPY.checking));
@@ -607,6 +569,8 @@ export function createInspector(body, prefix = 'arco.inspector', { fresh = () =>
     }
     // Why it cannot be placed now
     if (preview.note) top.append(node('p', 'inspector-fn is-unmet', preview.note));
+    const { head } = preview.lines.find((line) => line.head);
+    headLines(top, preview.lines, '', null, statsOf(head.variant, preview.lines, { bricks: 0 }));
     body.append(top);
     pieceSections(preview.lines);
   }
@@ -615,7 +579,7 @@ export function createInspector(body, prefix = 'arco.inspector', { fresh = () =>
   function moduleView(state, variant) {
     const placed = variant.id !== undefined;
     const lines = state.pieceLines || [];
-    header(variant, FAMILIES[variant.family], placed ? placementOf(variant) : defaultPlacement(variant), !!state.anchored, !!state.site, state.flows, state.bricks, { owned: lines.length > 0, amenity: lines.some((line) => line.amenity) });
+    header(variant, FAMILIES[variant.family], placed ? placementOf(variant) : defaultPlacement(variant), state, lines);
     const bridge = bridgeLine(state.structure, variant);
     if (bridge) body.querySelector('.inspector-head').append(bridge);
     const about = festiveAbout(variant);
@@ -627,13 +591,16 @@ export function createInspector(body, prefix = 'arco.inspector', { fresh = () =>
       else warm.dataset.warmthKind = variant.fv || variant.family;
       body.querySelector('.inspector-head').append(warm);
     }
-    pieceSections(lines, { hover: state.serveHover, rangeHover: state.rangeHover, warmId: placed ? variant.id : null });
+    pieceSections(lines, { hover: state.serveHover, rangeHover: state.rangeHover });
     const plot = placed && state.plotBlock ? state.plotBlock(variant) : null;
     if (plot) body.append(plot);
-    needsDrawer(state, variant, placed);
+    // An owned piece before placing has said what it needs already
+    if (placed || lines.length === 0) needsDrawer(state, variant, placed);
     connectionsDrawer(state, variant, placed);
     if (placed && WALKING_ENABLED) walkingDrawer(state, variant);
-    advancedDrawer(state, variant, placed);
+    const advanced = drawer('advanced', COPY.advanced);
+    if (lines.length > 0) advanced.append(rows([[COPY.category, categoryLabel(FAMILIES[variant.family])], [COPY.placement, placed ? placementOf(variant) : defaultPlacement(variant)], ...(PASS_COPY[variant.pt] ? [[COPY.passLabel, COPY[PASS_COPY[variant.pt]]]] : [])]));
+    advancedDrawer(state, variant, placed, advanced);
   }
 
   // Play modes, nothing selected: heading, module count, supply, then one Advanced drawer with Print inside
@@ -697,7 +664,7 @@ export function createInspector(body, prefix = 'arco.inspector', { fresh = () =>
     return list;
   }
 
-  // Play modes, a module selected: name and one line, Needs, Receiving, Residents, then Advanced
+  // Play modes, a module selected: name and facts, Output, Traits, Needs, Residents, then Advanced
   function playModuleView(state, variant) {
     const family = FAMILIES[variant.family];
     const top = node('div', 'inspector-head');
@@ -712,13 +679,12 @@ export function createInspector(body, prefix = 'arco.inspector', { fresh = () =>
     if (variant.hub) chip(COPY.arcologyCoreChip, COPY.tagTips.core, true);
     if (state.site) chip(COPY.siteChip, COPY.tagTips.site, false);
     if (state.anchored) chip(COPY.anchorChip, COPY.tagTips.anchor, true);
-    const bricks = Number.isInteger(state.bricks) ? state.bricks : null;
     top.append(name);
     if (tags.children.length > 0) top.append(tags);
-    top.append(node('p', 'inspector-sub', [floorText(variant), ...(bricks !== null ? [bricksLine(bricks)] : [])].join(' · ')));
+    headLines(top, state.pieceLines, factsOf(variant, state.bricks), variant.id, statsOf(variant, state.pieceLines, state));
     const about = festiveAbout(variant);
     if (about) top.append(node('p', 'inspector-about', about));
-    // The Arcology shows only what applies; puzzles keep every section
+    // The Arcology shows more of what a piece does
     const tidy = !!state.arcology;
     const bridge = tidy ? bridgeLine(state.structure, variant) : null;
     if (bridge) top.append(bridge);
@@ -727,41 +693,18 @@ export function createInspector(body, prefix = 'arco.inspector', { fresh = () =>
     // A Frost Line special module: its level, needs and bonuses, each need lit on hover (Run E3)
     const special = state.specialOf ? state.specialOf(variant) : null;
     if (special) section(COPY.specialTitle).append(specialBlock(special, { hover: state.specialHover || null }));
-    pieceSections(state.pieceLines, { hover: state.serveHover, rangeHover: state.rangeHover, warmId: variant.id ?? null });
+    const { flows } = state;
+    pieceSections(state.pieceLines, { hover: state.serveHover, rangeHover: state.rangeHover });
     const plot = state.plotBlock ? state.plotBlock(variant) : null;
     if (plot) body.append(plot);
-    const { flows } = state;
     // A Snow machine without full power stands placed, with its snow off
     if (isSnowMachine(variant) && flows && flows.services && !machinesOn([variant], flows.services).has(variant.id)) top.append(node('p', 'output-note snow-off', fillIn(COPY.snowMachineOff, { power: festiveDemand(variant, 'power') })));
     const capacity = residentCapacity(variant);
-    const own = state.lights && state.lights.modules[variant.id];
-    const radius = own ? own.radius : lightRadius(variant);
-    // Effects may add demand (Arcology amenities), so a consumer in the live flows asks too
-    const listed = ['water', 'power'].some((need) => !!(flows && flows.services && flows.services[need] && flows.services[need].consumers && flows.services[need].consumers[variant.id]));
-    const asking = !tidy || !!variant.hub || asksForSupply(variant) || listed;
-    const ported = (flows && flows.ports ? flows.ports.filter((port) => port.module === variant.id) : variantMounts(variant)).some((port) => playablePort(port) && !HIDDEN_PORT_TYPES.includes(port.type));
-    const output = outputBlock(variant, flows, !!state.arcology || !!variant.hub, false);
-    const extra = [...(!tidy || capacity > 0 ? [[COPY.residents, capacity > 0 ? String(capacity) : COPY.none]] : []), ...(radius > 0 ? [[COPY.providesLight, `${radius} ${COPY.cellsUnit}`]] : [])];
-    // Needs: what the module asks for
-    if (asking) {
-      const needs = section(COPY.needs);
-      const asks = node('div', 'need-chips');
-      for (const [label, need] of [[COPY.water, 'water'], [COPY.power, 'power']]) {
-        const report = flows && flows.services && flows.services[need] && flows.services[need].consumers && flows.services[need].consumers[variant.id];
-        const extra = report && !report.relay ? Math.min(wantedOn(state.wanted, variant.id, need), shownOf(report).demand || 0) : 0;
-        const figure = extra > 0 ? fillIn(COPY.needWanted, { need: units(shownOf(report).demand - extra, need), extra: units(extra, need) }) : units((report && shownOf(report).demand) || 0, need);
-        if (report && !report.relay) asks.append(node('span', 'chip', `${label} ${figure}`));
-      }
-      if (asks.children.length === 0) asks.append(node('span', 'chip', flows ? COPY.noNeed : COPY.checking));
-      needs.append(asks);
-      if (extra.length > 0) needs.append(rows(extra));
-    } else if (extra.length > 0) top.append(rows(extra));
-    // Receiving: what reaches it now, or what a source sends out
-    if (asking || ported || output) {
-      const receiving = section(COPY.receiving);
-      if (asking || !output) receiving.append(needRow(flows, variant.id, state.wanted));
-      if (output) receiving.append(output);
-    }
+    // Needs: supplied over needed, or one line when it needs nothing
+    const amenity = ((state.pieceLines || []).find((line) => line.amenity) || {}).amenity;
+    const needs = needRows(flows, variant.id, state.wanted, amenity ? amenity.conditions : [], amenity ? amenity.missing : []);
+    if (needs) section(COPY.needs).append(needs);
+    else body.append(needsBlock(flows ? COPY.needsNothing : COPY.checking));
     // Residents living here
     const occupants = state.occupantsOf && (!tidy || capacity > 0) ? state.occupantsOf(variant.id) : [];
     if (occupants.length > 0) {

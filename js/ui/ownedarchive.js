@@ -16,7 +16,7 @@ import { ownedBrickCost } from '../core/arcology.js';
 import { bricksText } from './arcologyhelp.js';
 import { traitBricks } from '../core/piecetraits.js';
 import { pieceFunction, pieceExtras, pieceRolls, pieceTraits } from '../core/piecefacts.js';
-import { cardFacts, amenityInfo, ownTraits } from './functiontext.js';
+import { cardFacts, amenityInfo, ownDetails } from './functiontext.js';
 import { showNote } from './toast.js';
 import { cropName } from './garden.js';
 import { presentArt } from './deskart.js';
@@ -87,7 +87,7 @@ export function pieceInfo(piece, { live = false } = {}) {
   const rolls = pieceRolls(piece);
   const bricks = traitBricks(pieceTraits(piece), functionBricks(fn, ownedBrickCost(variant, rarity)));
   return detailLines({
-    variant, traits: pieceTraits(piece), own: ownTraits(fn, piece.family, rarity, pieceExtras(piece).special, rolls.mod), fn, live, size: footprintText(variant),
+    variant, traits: pieceTraits(piece), ...ownDetails(fn, piece.family, rarity, pieceExtras(piece).special, rolls.mod), live, size: footprintText(variant),
     cost: fill(bricks === 1 ? COPY.arcologyBrick : COPY.arcologyBricks, { count: bricks }), from: piece.from ? fill(COPY.fromLine, { source: COPY.sourceNames[piece.from] }) : '',
     amenity: amenityInfo(fn, piece.family, rarity, piece.fp, null, rolls),
   });

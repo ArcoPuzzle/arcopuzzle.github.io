@@ -63,8 +63,8 @@ test('serving bar: filled places, the served count, a closed Who\'s served list 
   assert.equal(off.querySelector('.serve-who'), null);
 });
 
-// Ken, Run F4: Output leads, then Service, then Function with its symbol
-test('amenity sections: Output as rent or the missing need, then Service with category, range and bar, then Function with its effect', async () => {
+// Service, then Function with its symbol
+test('amenity sections: Service with category, range and bar, then Function with its effect; rent and missing needs go to the chips and Needs', async () => {
   const { installFakeDom } = await import('./fakedom.js');
   installFakeDom();
   const { amenityInfo } = await import('../js/ui/functiontext.js');
@@ -74,13 +74,14 @@ test('amenity sections: Output as rent or the missing need, then Service with ca
   assert.equal(placed.output, '+1 Brick');
   const block = amenityBlock(placed);
   const titles = block.querySelectorAll('.inspector-section-title').map((item) => item.textContent);
-  assert.deepEqual(titles, [COPY.amenitySections.output, COPY.amenitySections.service, COPY.amenitySections.fn]);
+  assert.deepEqual(titles, [COPY.amenitySections.service, COPY.amenitySections.fn]);
   assert.equal(block.querySelector('.amenity-fn-name').textContent.endsWith(COPY.moduleFunctionNames.community), true);
   assert.match(block.querySelector('.amenity-fn-name').children[0].getAttribute('class'), /amenity-fn-symbol/, 'the function symbol leads its name');
-  assert.equal(block.querySelector('.amenity-output').textContent, '+1 Brick');
-  const off = amenityBlock(amenityInfo(null, 'canteen', 'common', '1x1', { parts: { base: 2, bonus: 0, removed: 0 }, served: [], rent: 0, reason: 'water' }));
-  assert.equal(off.querySelector('.amenity-output.is-unmet').textContent, COPY.serviceUnmet.water);
-  assert.equal(off.querySelectorAll('.inspector-section-title').length, 2, 'no Function section without a function');
+  assert.equal(placed.rent, 1, 'its rent is a header chip');
+  const closed = amenityInfo(null, 'canteen', 'common', '1x1', { parts: { base: 2, bonus: 0, removed: 0 }, served: [], rent: 0, reason: 'water', missing: ['water'] });
+  assert.deepEqual([closed.missing, closed.missingText, closed.rent], [['water'], [COPY.serviceUnmet.water], 0]);
+  const off = amenityBlock(closed);
+  assert.equal(off.querySelectorAll('.inspector-section-title').length, 1, 'no Function section without a function');
   const held = amenityInfo(null, 'canteen', 'common', '1x1');
   assert.ok(held.needs.length > 0, 'before placing it says what it needs');
   assert.equal(amenityInfo(null, 'housing', 'common'), null);

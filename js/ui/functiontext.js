@@ -83,6 +83,12 @@ export function emptyBar(family, rarity, fn = null, fp = '1x1', mod = null) {
 // A function's symbol id, name and effect, or null
 export const functionInfo = (fn, rarity) => (fn && MODULE_FUNCTIONS[fn] && COPY.moduleFunctionNames[fn] ? { id: fn, name: COPY.moduleFunctionNames[fn], effect: functionEffect(fn, rarity) } : null);
 
+// A utility's rarity boost as {share, stat}, or null
+const boostOf = (fn, family, rarity, special) => (boostToo(fn, special) && boostLine(family, rarity) ? { share: utilityBoost(family, rarity), stat: COPY.utilityStats[BOOST_STATS[family]] } : null);
+
+// What detailLines needs to know of an owned piece's own traits
+export const ownDetails = (fn, family, rarity, special = null, mod = null) => ({ own: ownTraits(fn, family, rarity, special, mod), fn, rarity, mod, boost: boostOf(fn, family, rarity, special) });
+
 // A piece's own trait rows: its special, function, boost and range modifier, each with a tier like the rolled traits
 export function ownTraits(fn, family, rarity, special = null, mod = null) {
   const tier = rarity === 'common' ? 'common' : 'strong';
@@ -135,9 +141,12 @@ export function amenityInfo(fn, family, rarity, fp = '1x1', live = null, { extra
     fn: fn && MODULE_FUNCTIONS[fn] ? { id: fn, name: COPY.moduleFunctionNames[fn], effect: functionEffect(fn, rarity) } : null,
     mod: modifierInfo(mod),
     output: live ? (live.reason ? '' : rentWords(live.rent || 0)) : fill(COPY.amenityUpTo, { rent: rentWords(perResident * capacity) }),
+    rent: live ? live.rent || 0 : null,
     reason: live && live.reason ? live.reason : null,
     missing: live && live.missing ? live.missing : live && live.reason ? [live.reason] : [],
     needs: live ? '' : needsLine(family, extra),
+    // Needs besides water and power, once placed
+    conditions: live ? amenityNeeds(family, extra).filter((need) => need !== 'water' && need !== 'power').map((need) => ({ text: needWords(COPY.needsWords, need), met: !(live.missing || [live.reason]).includes(need) })) : [],
     missingText: (live && live.missing ? live.missing : live && live.reason ? [live.reason] : []).map((need) => needWords(COPY.serviceUnmet, need)),
   };
 }

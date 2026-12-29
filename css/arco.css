@@ -229,9 +229,7 @@ body[data-mode='drawing'] [data-pane='drawing'] { display: flex; }
 .action-note { margin: 6px 0 0; }
 .anchor-chip { display: inline-flex; align-items: center; gap: 3px; padding: 0 5px; border: 1px solid var(--ink-soft); font: 12px var(--font-mono); vertical-align: middle; }
 .lock-icon { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1.2; }
-/* Inspector output: power, water and relay rows */
-.output { display: grid; gap: 2px; margin: 0 0 12px; }
-.output-line { display: flex; align-items: center; gap: 6px; margin: 0; font: 12px var(--font-mono); }
+/* Inspector notes */
 .output-note { margin: 0 0 2px 16px; font: 12px var(--font-mono); color: var(--ink-soft); }
 .service-icon { flex: none; width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1.1; stroke-linejoin: round; }
 
@@ -426,7 +424,7 @@ body.grow-here #scene { cursor: crosshair; }
 /* Play-mode inspector: sections that never fold, titled like drawers */
 .inspector-section { display: grid; gap: 8px; padding: 11px 14px 14px; border-bottom: 1px solid var(--hairline); }
 .inspector-section-title { margin: 0; font: 400 12px/1.2 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; }
-.inspector-section .rows, .inspector-section .output { margin: 0; }
+.inspector-section .rows { margin: 0; }
 .supply-table { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 14px; align-items: baseline; }
 .supply-head { font: 12px/1.2 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); text-align: right; }
 .supply-need { display: flex; align-items: center; gap: 6px; }
@@ -1700,11 +1698,30 @@ body.has-reveal > :not(.reveal-page):not(.toast):not(.debug-page):not(.reveal-co
 .inspector-fn { margin: 0 0 6px; font: 12px var(--font-mono); color: var(--ink); }
 .inspector-about { margin: 0 0 8px; font-size: 12px; line-height: 1.45; color: var(--ink-soft); }
 .inspector-fn.is-unmet { color: var(--fail); }
-/* Piece details: About, then one row per trait */
-.piece-section { font-size: 12px; line-height: 1.4; }
+/* Piece details: short lines in the header, then Traits, folded to one summary */
+.inspector-head > .inspector-sub:has(+ .stat-chips, + .piece-roles) { margin-bottom: 6px; }
+.stat-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 9px; }
+.stat-chips .chip { white-space: normal; }
+.stat-chips:has(+ .piece-roles) { margin-bottom: 5px; }
+.piece-roles { margin: 0 0 9px; padding: 0; list-style: none; font-size: 12px; line-height: 1.35; color: var(--ink-soft); }
+.piece-section { padding: 9px 14px 10px; border-bottom: 1px solid var(--hairline); font-size: 12px; line-height: 1.4; }
 .piece-section p, .piece-section ul { margin: 0; padding: 0; list-style: none; }
-.piece-facts { font-weight: 600; }
-.piece-roles { display: grid; gap: 3px; }
+.piece-traits-head { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; cursor: pointer; list-style: none; }
+.piece-traits-head::-webkit-details-marker { display: none; }
+.piece-traits-head::after { content: '+'; grid-area: 1 / 2; color: var(--ink-soft); }
+.piece-section[open] > .piece-traits-head::after { content: '\2212'; }
+.piece-section[open] > .piece-traits-head { margin-bottom: 8px; }
+.piece-section[open] .piece-trait-sum { display: none; }
+.piece-trait-sum { grid-column: 1 / -1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--ink-soft); }
+.piece-section > .piece-trait-effect { margin-top: 8px; }
+/* Needs: one row each, supplied over needed */
+.need-list { display: grid; gap: 4px; font-size: 12px; }
+.need-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; }
+.need-line .line-reason { flex-basis: 100%; }
+.need-line .need-label { flex: 1; }
+.need-full { color: var(--pass); }
+.need-partial { color: var(--warn); }
+.need-dry { color: var(--fail); }
 .piece-roles [data-warmth-id], .piece-roles [data-warmth-kind] { cursor: default; }
 .piece-trait { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 2px 7px; padding: 6px 0; border-top: 1px solid var(--hairline); }
 .piece-trait:first-child { padding-top: 0; border-top: 0; }
@@ -1736,12 +1753,9 @@ body.has-reveal > :not(.reveal-page):not(.toast):not(.debug-page):not(.reveal-co
 .amenity-service .card-cat { font-size: 12px; line-height: 1.5; }
 .amenity-fn-chip { justify-self: start; font: 12px/1.5 var(--font-mono); }
 .amenity-effect { margin: 0; font-size: 12px; }
-.amenity-output { margin: 0; font: 600 17px/1.3 var(--font-mono); color: var(--pass); } /* Output leads the amenity block */
-.amenity-output.is-unmet { font-size: 13px; }
 .amenity-fn-name { display: flex; align-items: center; gap: 5px; margin: 0; font: 600 12px var(--font-mono); }
 .amenity-fn-symbol { width: 14px; height: 14px; }
 .amenity-range.has-range { cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; }
-.amenity-output.is-unmet { color: var(--fail); }
 .serve-who { margin-top: 3px; }
 .serve-who summary { cursor: pointer; color: var(--ink-soft); font-size: 12px; }
 .serve-names { margin: 2px 0 0; padding: 0 0 0 12px; list-style: none; }

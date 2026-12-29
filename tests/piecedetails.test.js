@@ -31,7 +31,7 @@ test('every piece a player can own says what it is, with no gap in the words', (
 
 test('the Gingerbread house card: homes, who loves it, rent, traits and what the Frost Line tag gives', () => {
   const live = wordsOf(pieceInfo(GINGERBREAD, { live: true }));
-  for (const part of ['A home for 2 residents', 'Gingerbread residents love living here', COPY.rentHome, 'Permit Delivery chance', COPY.traitNames.cistern, COPY.traitNames.festivecheer]) assert.ok(live.includes(part), `${part}: ${live}`);
+  for (const part of ['Gingerbread residents love living here', COPY.rentHome, 'Permit Delivery chance', COPY.traitNames.cistern, COPY.traitNames.festivecheer]) assert.ok(live.includes(part), `${part}: ${live}`);
   const off = wordsOf(pieceInfo(GINGERBREAD, { live: false }));
   assert.ok(off.includes(COPY.frostTagDormant), off);
 });
@@ -70,7 +70,7 @@ test('Collection pictures are looked up by the key the parts are kept under, whi
   assert.doesNotMatch(source, /partOf\(variantKey/);
 });
 
-test('details are sections: About, then every trait as a named row with a tier, best first', async () => {
+test('details: facts on one line, then every trait as a named row with a tier, best first', async () => {
   const { createInspector } = await import('../js/ui/inspector.js');
   const { pieceVariant } = await import('../js/core/owned.js');
   const order = ['top', 'strong', 'common', 'festive'];
@@ -79,16 +79,18 @@ test('details are sections: About, then every trait as a named row with a tier, 
     const piece = { id: 200 + index, rarity, seed: 7, ...entry };
     const lines = pieceInfo(piece);
     const name = `${entry.fv || entry.family} ${rarity}`;
-    assert.match(lines[0].about.facts, /^\d×\d×\d · \d+ Bricks?$/, name);
-    const { rows, note } = lines.find((line) => line.traits).traits;
+    assert.match(lines[0].head.facts, /^\d×\d×\d · Costs \d+ Bricks?$/, name);
+    const { rows, note, summary } = lines.find((line) => line.traits).traits;
     for (const row of rows) assert.ok(row.name && row.effect && COPY.traitTiers[row.tier], `${name}: ${row.id}`);
     const tiers = rows.map((row) => order.indexOf(row.tier));
     assert.deepEqual(tiers, [...tiers].sort(), name);
+    assert.ok(summary && !/[{}]|undefined|NaN/.test(summary), `${name}: ${summary}`);
     assert.ok(note === '' || note === COPY.rentTraits);
     const body = document.createElement('div');
     createInspector(body, 'test.inspector', { fresh: () => true }).render({ printOf: () => null, socketsOf: () => null, pieceLines: lines }, pieceVariant(piece));
     const titles = body.querySelectorAll('.inspector-section-title').map((title) => title.textContent);
-    assert.equal(titles[0], COPY.detailSections.about, name);
+    assert.equal(body.querySelector('.inspector-sub').textContent, lines[0].head.facts, name);
+    assert.equal(body.querySelector('.piece-section').open, false, 'traits start closed');
     assert.ok(titles.includes(`Traits · ${rows.length}`), `${name}: ${titles}`);
     assert.equal(body.querySelectorAll('.piece-trait').length, rows.length, name);
   }
@@ -104,4 +106,12 @@ test('a generator with Clean burn does not say it counts as industry; others do'
     assert.equal(wordsOf(pieceInfo(piece)).includes(COPY.roleIndustry), !clean, `piece ${id}`);
   }
   assert.ok(seen.clean > 0 && seen.other > 0);
+});
+
+test('the closed Traits line adds up what counts for the piece and names the rest', async () => {
+  const { traitSummary } = await import('../js/ui/traitsummary.js');
+  const row = (id) => ({ id, name: COPY.traitNames[id] || COPY.moduleFunctionNames[id] || COPY.rangeModifierNames[id] });
+  assert.equal(traitSummary({ rows: ['community', 'lowdraw', 'close'].map(row), fn: 'community', mod: 'close', needs: ['water', 'power'] }), 'serves +0 · \u22121 range · \u22120.25 water and power needed · free to place');
+  assert.equal(traitSummary({ rows: ['billboard', 'courtyard', 'smalllet', 'pleasant', 'thickwalls'].map(row), fn: 'billboard', rarity: 'landmark' }), '+5 rent · +0.35 happiness nearby · Billboard · Thick walls');
+  assert.equal(traitSummary({ rows: [{ id: 'boost', name: 'High output' }, row('easybuild')], boost: { share: 0.5, stat: 'power' } }), '+50% power · \u22121 Brick to place');
 });
