@@ -93,3 +93,15 @@ test('details are sections: About, then every trait as a named row with a tier, 
     assert.equal(body.querySelectorAll('.piece-trait').length, rows.length, name);
   }
 });
+
+test('a generator with Clean burn does not say it counts as industry; others do', async () => {
+  const { pieceFunction } = await import('../js/core/piecefacts.js');
+  const seen = { clean: 0, other: 0 };
+  for (let id = 1; id < 200; id++) {
+    const piece = { id, family: 'generator', fp: '1x1', rarity: 'landmark', seed: 7 };
+    const clean = pieceFunction(piece) === 'cleanburn';
+    seen[clean ? 'clean' : 'other']++;
+    assert.equal(wordsOf(pieceInfo(piece)).includes(COPY.roleIndustry), !clean, `piece ${id}`);
+  }
+  assert.ok(seen.clean > 0 && seen.other > 0);
+});

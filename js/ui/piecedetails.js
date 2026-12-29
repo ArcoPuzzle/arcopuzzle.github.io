@@ -1,4 +1,4 @@
-import { PIECE_TRAITS, FROST_TAG, FESTIVE_MODULES, FESTIVE_FAVOURITES, FESTIVE_FAVOURITE_HAPPY, FARM_FAMILIES, STRUCTURE_FAMILIES, MODULE_UTILITY_FAMILIES, LIGHT_RADIUS_CELLS } from '../config.js';
+import { PIECE_TRAITS, SIGNATURE_CALM, FROST_TAG, FESTIVE_MODULES, FESTIVE_FAVOURITES, FESTIVE_FAVOURITE_HAPPY, FARM_FAMILIES, STRUCTURE_FAMILIES, MODULE_UTILITY_FAMILIES, LIGHT_RADIUS_CELLS } from '../config.js';
 import { INDUSTRY_FAMILIES } from '../core/residents.js';
 import { residentCapacity } from '../core/catalog.js';
 import { serviceCategory } from '../core/modfunctions.js';
@@ -18,7 +18,7 @@ export const traitInfo = (id) => ({ id, name: COPY.traitNames[id], effect: fill(
 export const specialInfo = (special) => (special && COPY.specialNames[special] ? { id: special, name: COPY.specialNames[special], effect: COPY.specialLines[special] } : null);
 
 // What the piece is and does, in a sentence or two
-export function roleLines(variant) {
+export function roleLines(variant, fn = null) {
   const own = festiveModule(variant.fv);
   const homes = residentCapacity(variant);
   const lines = [];
@@ -30,7 +30,7 @@ export function roleLines(variant) {
   if (!own && LIGHT_RADIUS_CELLS[variant.family]) lines.push(fill(COPY.roleLight, { cells: LIGHT_RADIUS_CELLS[variant.family] }));
   else if (MODULE_UTILITY_FAMILIES.includes(variant.family) && COPY.roleSupply[variant.family]) lines.push(COPY.roleSupply[variant.family]);
   if (FARM_FAMILIES.includes(variant.family)) lines.push(COPY.roleFarm);
-  if (INDUSTRY_FAMILIES.includes(variant.family) && !isCleanFestive(variant)) lines.push(COPY.roleIndustry);
+  if (INDUSTRY_FAMILIES.includes(variant.family) && !isCleanFestive(variant) && !SIGNATURE_CALM.includes(fn)) lines.push(COPY.roleIndustry);
   if (STRUCTURE_FAMILIES.includes(variant.family)) lines.push(COPY.roleStructure);
   return lines.length > 0 || serviceCategory(variant.family) ? lines : [COPY.roleDecor];
 }
@@ -61,7 +61,7 @@ export function detailLines({ variant, traits = [], own = [], fn = null, live = 
   const about = {
     facts: [size, placed ? '' : cost].filter(Boolean).join(' · '),
     lines: [
-      ...roleLines(variant).map(listLine),
+      ...roleLines(variant, fn).map(listLine),
       ...(warmth > 0 ? [{ text: warmthText(warmth), warm: variant.fv || variant.family }] : []),
       ...(!placed && !serviceCategory(variant.family) ? [listLine(needs.length > 0 ? fill(COPY.pieceNeeds, { list: needs.join(COPY.needsAnd) }) : COPY.needsNothing)] : []),
       ...(rent && rent !== COPY.rentTraits ? [listLine(rent)] : []),
