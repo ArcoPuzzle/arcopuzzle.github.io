@@ -7,6 +7,7 @@ installFakeDom();
 globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
 const { COPY } = await import('../js/ui/copy.js');
 const { makeEnvelope, setWaiting } = await import('../js/ui/envelope.js');
+const { festiveWaiting, markFestiveOpened } = await import('../js/ui/festivearrival.js');
 const { playerSignature } = await import('../js/core/signature.js');
 
 const css = readFileSync(new URL('../css/profile.css', import.meta.url), 'utf8');
@@ -21,6 +22,28 @@ test('the rewards envelope is sealed, stamped and labelled, with the waiting not
   setWaiting(envelope, false);
   assert.equal(envelope.querySelector('.env-note').textContent, '');
   assert.equal(envelope.getAttribute('aria-label'), COPY.rewardsEnvelope);
+});
+
+// Ken, Dec 29: milk and cookies bring their own icy envelope on the results
+test('the festive envelope has a snowflake seal and says what brought it', () => {
+  const envelope = makeEnvelope({ festive: COPY.festiveFrom.milk });
+  assert.equal(envelope.querySelector('.env-title').textContent, COPY.festiveEnvelope);
+  assert.equal(envelope.querySelector('.env-note').textContent, COPY.festiveFrom.milk);
+  assert.ok(envelope.querySelector('.env-seal-flake'), 'snowflake, not the letter');
+  assert.equal(envelope.querySelector('.env-seal-mark'), null);
+});
+
+test('a festive envelope waits until opened: a Delivery by the server, a resident by this device', () => {
+  const milk = { date: '2026-12-29', festive: { delivery: 7, opened: false } };
+  assert.equal(festiveWaiting(milk), true);
+  markFestiveOpened(milk);
+  assert.equal(festiveWaiting(milk), false);
+  assert.equal(festiveWaiting({ date: '2026-12-29', festive: { delivery: 7, opened: true } }), false);
+  const cookies = () => ({ date: '2026-12-30', festive: { resident: 3 } });
+  assert.equal(festiveWaiting(cookies()), true);
+  markFestiveOpened(cookies());
+  assert.equal(festiveWaiting(cookies()), false, 'read again on this device');
+  assert.equal(festiveWaiting({ date: '2026-12-30' }), false, 'nothing granted, no envelope');
 });
 
 test('the player signature is one or two strokes, the same each time for one player', () => {

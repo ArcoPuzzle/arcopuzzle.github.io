@@ -25,6 +25,7 @@ import { createGiftGreeting } from './giftgreeting.js';
 import { coreSkinLines } from './redeem.js';
 import { coreVariant } from '../core/arcology.js';
 import { meshKey } from '../core/amenityfit.js';
+import { festiveWaiting } from './festivearrival.js';
 
 const DATE_STYLE = { month: 'short', day: 'numeric', year: 'numeric' }; // Delivery arrival date
 const THUMB_BATCH = 12; // owned piece pictures built per worker call
@@ -284,6 +285,16 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
     card.append(presentArt(), node('strong', 'card-name', COPY.giftCard), node('span', 'card-meta', fill(COPY.giftFrom, { name: gift.from || gift.fromId })), open, status);
     return card;
   }
+  // The cookies' resident envelope, not opened on this device yet
+  function festiveCard(reward) {
+    const card = node('li', 'card owned-card delivery-card festive-card');
+    const open = node('button', 'primary', COPY.deliveryOpen);
+    open.type = 'button';
+    open.addEventListener('click', () => hooks.openFestive(reward));
+    card.append(node('strong', 'card-name', COPY.festiveEnvelope), node('span', 'card-meta', COPY.festiveFrom[reward.frost.piece]), open);
+    return card;
+  }
+  const festiveCards = () => (state.reward && state.reward.festive && state.reward.festive.resident !== undefined && festiveWaiting(state.reward) ? [festiveCard(state.reward)] : []);
   async function loadGifts() {
     wrapped = hooks.gifts ? await Promise.resolve(hooks.gifts.waiting()).catch(() => []) : [];
   }
@@ -312,9 +323,9 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
     const pieces = state.pieces.filter((piece) => matchesEvent(piece, eventChoice));
     query('#pieceCount').textContent = countText(pieces.length, caps && caps.pieces);
     query('#formerCount').textContent = countText(state.former.length, caps && caps.former);
-    query('#deliveryList').replaceChildren(...wrapped.map(giftCard), ...state.deliveries.map(deliveryCard));
+    query('#deliveryList').replaceChildren(...wrapped.map(giftCard), ...festiveCards(), ...state.deliveries.map(deliveryCard));
     query('#deliveryNext').hidden = state.deliveries.length < 2;
-    emptyNote(query('#deliveryList'), COPY.emptyDeliveries, !!api.user() && state.deliveries.length + wrapped.length === 0);
+    emptyNote(query('#deliveryList'), COPY.emptyDeliveries, !!api.user() && state.deliveries.length + wrapped.length + festiveCards().length === 0);
     query('#pieceList').replaceChildren(...pieces.map((piece) => {
       const card = pieceCard(piece, showPiece, thumbOf(piece));
       card.classList.toggle('is-shown', piece.id === shownPiece);
@@ -371,6 +382,7 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
       render();
       return wrapped.length;
     }),
+    render,
     openDelivery: (id) => openDelivery(id),
     reveal: (piece) => reveal(piece),
     state: () => state,

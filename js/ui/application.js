@@ -109,14 +109,17 @@ function signatureMark(player, written) {
 }
 
 // Tenancy Application pop-up: itemised lines, stamps, Sign here, the clipped Permit Delivery slip
-// hooks: player() {name, playerId, signature}, portrait(row), accept(id), openDelivery(id, closeForm), moveIn(row) -> Promise, reducedMotion()
+// hooks: player() {name, playerId, signature}, portrait(row), accept(id), openDelivery(id, closeForm), moveIn(row) -> Promise, reducedMotion(), closed() once the form is gone
 // envelope: the flying rewards envelope from swoopEnvelope, opened into the form first
 export function openApplication(reward, { points = null, hooks, envelope = null }) {
   const rows = applicationRows(reward);
   const times = applicationTimeline(rows);
   let finished = false;
   let timer = 0;
-  const pop = openPaperPop({ className: 'application-sheet', kicker: COPY.applicationKicker, onKey: () => finish(), onClose: () => clearTimeout(timer) });
+  const pop = openPaperPop({ className: 'application-sheet', kicker: COPY.applicationKicker, onKey: () => finish(), onClose: () => {
+    clearTimeout(timer);
+    if (hooks.closed) hooks.closed();
+  } });
   const form = node('div', 'app-form');
   const player = hooks.player() || { name: '', playerId: 0 };
 

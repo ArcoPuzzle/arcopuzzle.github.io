@@ -2,6 +2,11 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.5.6 (Dec 29, 2026)
+
+- Results: today's board is above the Puzzle rewards envelope again, and everything fits a laptop screen without scrolling.
+- The Pool of Milk and the Mountain of Cookies bring a Festive Delivery in its own icy envelope, behind the rewards envelope. It opens right from the results, with a reveal and a little snow. Left unopened, it waits in your Collection.
+
 ## 0.5.5 (Dec 29, 2026)
 
 - Resident cards are only as tall as what is on them.

@@ -1,4 +1,5 @@
 import { COPY } from './copy.js';
+import { snowflakePath } from './snowflake.js';
 import { motion, pause } from './motionclock.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -7,6 +8,7 @@ export const FLAP_MS = 150; // the flap lifts and the seal breaks
 export const SLIDE_MS = 340; // the form slides up out of the envelope
 export const DROP_MS = 300; // the envelope falls away off screen
 export const LEAD_MS = 260; // short pause before the first row starts
+const SEAL_FLAKE = 9.5; // snowflake pressed into the festive seal
 const FORM_WIDTH = 720; // widest the form gets, px
 const FORM_VIEW_SHARE = 0.92; // narrow screens: share of the window width
 const SLIDE_FROM_SHARE = 0.6; // the form's top starts this far down, under the pocket
@@ -49,10 +51,14 @@ function postage() {
 }
 
 // Wax seal on the flap's point
-function seal() {
+function seal(festive) {
   const wax = svg('svg', { viewBox: '0 0 40 40', class: 'env-seal', 'aria-hidden': 'true' });
   wax.append(svg('path', { d: 'M20 2 C27 3 30 1 34 6 C39 11 37 15 38 20 C39 27 36 30 33 34 C28 39 24 37 20 38 C13 39 10 37 6 33 C1 28 3 24 2 20 C1 13 4 10 7 6 C11 2 15 3 20 2 Z', class: 'env-seal-wax' }));
   wax.append(svg('circle', { cx: 20, cy: 20, r: 12, class: 'env-seal-ring' }));
+  if (festive) {
+    wax.append(svg('path', { d: snowflakePath(20, 20, SEAL_FLAKE), class: 'env-seal-flake' }));
+    return wax;
+  }
   const letter = svg('text', { x: 20, y: 25.5, class: 'env-seal-mark' });
   letter.textContent = 'A';
   wax.append(letter);
@@ -60,19 +66,22 @@ function seal() {
 }
 
 // The sealed, stamped rewards envelope; the back holds the lining and flap, the front the side flaps, pocket and label
-export function makeEnvelope({ waiting = false } = {}) {
-  const button = node('button', 'reward-envelope');
+// festive: icy paper, a snowflake seal and what brought it
+export function makeEnvelope({ waiting = false, festive = null } = {}) {
+  const button = node('button', `reward-envelope${festive ? ' is-festive' : ''}`);
+  const name = festive ? COPY.festiveEnvelope : COPY.rewardsEnvelope;
+  const line = festive || (waiting ? COPY.applicationWaiting : '');
   button.type = 'button';
   const back = node('span', 'env-back');
   const flap = node('span', 'env-flap');
-  flap.append(seal());
+  flap.append(seal(!!festive));
   back.append(node('span', 'env-inside'), flap);
   const front = node('span', 'env-front');
   const label = node('span', 'env-label');
-  label.append(node('strong', 'env-title', COPY.rewardsEnvelope), node('span', 'env-note', waiting ? COPY.applicationWaiting : ''));
+  label.append(node('strong', 'env-title', name), node('span', 'env-note', line));
   front.append(node('span', 'env-sides'), node('span', 'env-pocket'), label, postage());
   button.append(back, front);
-  button.setAttribute('aria-label', waiting ? `${COPY.rewardsEnvelope}, ${COPY.applicationWaiting}` : COPY.rewardsEnvelope);
+  button.setAttribute('aria-label', line ? `${name}, ${line}` : name);
   return button;
 }
 

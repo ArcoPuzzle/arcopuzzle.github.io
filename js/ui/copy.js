@@ -1,6 +1,7 @@
 // Draft copy, edit here
 const DELIVERY = 'Permit Delivery'; // draft name of a reward parcel; rename here
 const DELIVERIES = 'Permit Deliveries'; // its plural
+const FESTIVE_DELIVERY = DELIVERY.replace(/^\S+/, 'Festive'); // the milk and cookies envelope
 
 export const COPY = {
   wordmark: 'Arco',
@@ -695,6 +696,11 @@ export const COPY = {
   frostRewardCookies: '{name} came for the cookies and is in your Collection.',
   frostRewardMilk: `The Pool of Milk brought a festive ${DELIVERY}. It is in your Collection.`,
   seedPacketNote: 'There was a seed packet in the box: {crop}. It is in your seed tin.', // draft (Run E1)
+  festiveEnvelope: FESTIVE_DELIVERY, // draft
+  festiveFrom: { milk: 'from the Pool of Milk', cookies: 'from the Mountain of Cookies' }, // draft
+  festiveWaitingNote: `Your ${FESTIVE_DELIVERY} is waiting, unopened, in your Collection.`, // draft
+  festiveOpenedDelivery: `${FESTIVE_DELIVERY} opened. The piece is in your Collection.`, // draft
+  festiveArrival: '{name} came for the cookies and has joined your Collection.', // draft
   frostRewardFull: 'Your Collection was full, so the festive extra could not be added.',
   // Frost Line special modules (Run E3, draft)
   specialTitle: 'Special module', // draft
@@ -1195,7 +1201,7 @@ export const COPY = {
   festiveTipClose: 'Got it',
   // What milk and cookies are, on the tray card and in the inspector; draft
   festiveAbout: {
-    milk: 'A small concrete pool brimming with milk, with a cookie to dunk. It takes up a cell, nothing can rest on it, and it asks for {water} water, which your homes may need. Placing it costs {points} points. Submit with it standing and you get a festive module roll: a Permit Delivery, sometimes with winter seeds. The roll comes even if it has no water.',
+    milk: `A small concrete pool brimming with milk, with a cookie to dunk. It takes up a cell, nothing can rest on it, and it asks for {water} water, which your homes may need. Placing it costs {points} points. Submit with it standing and you get a festive module roll: a ${DELIVERY}, sometimes with winter seeds. The roll comes even if it has no water.`,
     cookies: 'A small oven burst open under a mountain of cookies. It takes up a cell, nothing can rest on it, and it asks for {power} power, which your homes may need. Placing it costs {points} points. Submit with it standing and you get a festive resident roll. The roll comes even if it has no power.',
   },
   // Feedback (draft for Ken)

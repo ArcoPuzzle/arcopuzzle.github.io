@@ -114,7 +114,7 @@ const frostView = (roll, granted) => ({
 // What the browser may see: no temperaments, no Delivery contents
 // The Permit Delivery is a bonus granted on its own; choices are residents only
 // granted: the Delivery row {id, opened} once it is in the Collection
-// frost: what milk or cookies granted, from the submit
+// frost: what milk or cookies granted: {delivery, opened} or {resident}, or {full}
 export function rewardView(rolls, { date, expires, picked = null, now = Date.now(), granted = null, frost = null }) {
   return {
     date, expires, picked, expired: !picked && now >= expires, percent: rolls.percent,
@@ -124,5 +124,7 @@ export function rewardView(rolls, { date, expires, picked = null, now = Date.now
     delivery: { ...(({ contents, ...rest }) => rest)(rolls.delivery), ...(granted ? { id: granted.id, opened: !!granted.opened } : {}) },
     choices: rolls.choices.filter((choice) => choice !== DELIVERY_CHOICE),
     ...(rolls.frost ? { frost: frostView(rolls.frost, frost) } : {}),
+    // The Collection row behind the festive envelope
+    ...(rolls.frost && frost && !frost.full ? { festive: { ...frost } } : {}),
   };
 }

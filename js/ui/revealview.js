@@ -7,6 +7,7 @@ import { ownedLines } from './functiontext.js';
 import { portCounts, needsOf, pieceExtras, pieceFunction } from '../core/piecefacts.js';
 import { portSkin } from '../core/portview.js';
 import { later } from './motionclock.js';
+import { snowfall } from './festivearrival.js';
 
 const PERCENT = 100; // chance to percent
 const ODDS_STEPS = 10; // percent shown to one decimal
@@ -177,6 +178,8 @@ export function openReveal({ stage, showroom, props, piece, name, seed, ready, r
   stage.before(home);
   slot.append(stage);
   page.append(bubble.svg, glow, slot, stamps, drawer, shut, actions);
+  // A festive piece arrives in light snow
+  if (piece.fv && !reducedMotion) page.append(snowfall(seed));
   document.body.append(page);
   document.body.classList.add('has-reveal');
   for (const cover of document.querySelectorAll('.reveal-cover')) cover.remove();

@@ -95,12 +95,19 @@ test('milk placed: one festive module Delivery that opens into a festive piece',
   const puzzle = withFestivePiece(read(date), true);
   const layout = withPiecePlaced(puzzle);
   const env = makeEnv(date, true);
-  const { result } = await submitAs(env, date, layout, puzzle);
+  const { token, result } = await submitAs(env, date, layout, puzzle);
   assert.equal(result.status, 201, JSON.stringify(result.body));
   assert.equal(result.body.verified, true);
   assert.deepEqual(result.body.reward.frost, { piece: 'milk', delivery: true, granted: true, full: false });
   const delivery = env.DB.db.prepare(`SELECT contents FROM deliveries WHERE origin = 'frost:${date}'`).get();
   assert.equal(JSON.parse(delivery.contents).fv, frostRolls('milk', SEED).delivery.fv);
+  // The envelope on the results: which Delivery, and opened or not, also when read again
+  const { festive } = result.body.reward;
+  assert.equal(festive.opened, false);
+  const readFestive = async () => (await servePuzzles(() => call(env, 'GET', `/rewards?date=${date}`, { token }))).body.reward.festive;
+  assert.deepEqual(await readFestive(), festive);
+  env.DB.db.prepare('UPDATE deliveries SET opened = 1 WHERE id = ?').run(festive.delivery);
+  assert.deepEqual(await readFestive(), { ...festive, opened: true });
   assert.equal(count(env, "SELECT COUNT(*) AS count FROM owned_residents WHERE origin LIKE 'frost:%'"), 0, 'milk brings no resident');
 });
 

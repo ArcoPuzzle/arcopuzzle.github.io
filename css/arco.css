@@ -1256,17 +1256,26 @@ body[data-mode='arcology'] :is(#buildReturn, #duplicateModule, #saveModule) { di
 .results-share { margin: 0; padding: 10px 12px; background: var(--field-bg); border: 1px solid var(--hairline); font: 15px/1.5 var(--font-mono); white-space: pre-wrap; user-select: all; }
 .results .status:empty { display: none; }
 
-/* Laptop heights: the score packs down and the envelope moves up, so it is never below the fold */
+/* Laptop heights: the score packs down, so the envelope is never below the fold */
 @media (max-height: 900px) {
   .results { gap: 10px; padding-block: 12px 14px; }
   .results-score { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; column-gap: 8px; padding: 6px 0; }
   .results-points { font-size: 52px; }
   .results-percent { flex: 1 0 100%; text-align: center; }
-  .results > * { order: 2; }
-  .results > .results-head, .results > .results-score, .results > .results-stats { order: 0; }
-  .results > .results-application, .results > .results-actions, .results > .status, .results > .results-rung { order: 1; }
   .results-application { padding-top: 8px; }
   .results-application .reward-envelope { width: min(270px, 100%); }
+}
+
+/* Short, wide windows: today's board beside the score, the envelopes under both */
+@media (max-height: 900px) and (min-width: 761px) {
+  .results:has(> .results-board:not([hidden])) { --results-width: 740px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: repeat(4, auto) 1fr; column-gap: 22px; }
+  .results:has(> .results-board:not([hidden])) > * { grid-column: 1; }
+  .results:has(> .results-board:not([hidden])) > :is(.results-head, .results-application, .results-breakdown) { grid-column: 1 / -1; }
+  .results:has(> .results-board:not([hidden])) > .results-head { grid-row: 1; }
+  .results:has(> .results-board:not([hidden])) > .results-board { grid-column: 2; grid-row: 2 / 6; align-content: start; padding-top: 6px; }
+  .results:has(> .results-board:not([hidden])) > .status { grid-row: 5; }
+  .results:has(> .results-board:not([hidden])) > .results-application { grid-row: 6; }
+  .results:has(> .results-board:not([hidden])) > .results-breakdown { grid-row: 7; }
 }
 
 /* Today's board in the results sheet */

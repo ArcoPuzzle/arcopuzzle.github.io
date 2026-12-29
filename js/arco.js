@@ -95,6 +95,10 @@ import { darkenScreen, REVEAL_DARK_MS } from './ui/revealview.js';
 import { setupPuzzle, LADDER_WORLD } from './ui/puzzle.js';
 import { setupScoreTab } from './ui/scoretab.js';
 import { setupResults } from './ui/results.js';
+import { openArrival, markFestiveOpened } from './ui/festivearrival.js';
+import { FLAP_MS } from './ui/envelope.js';
+import { pause } from './ui/motionclock.js';
+import { festivePlaced } from './core/festivedaily.js';
 import { createPuzzleStore } from './core/puzzlestore.js';
 import { easternDate } from './core/daily.js';
 import { layoutOf, asksBeforeSubmit } from './core/puzzleplay.js';
@@ -1512,7 +1516,7 @@ const board = setupBoard(api, { section: query('#resultsBoard'), openProfile: (t
   results.showReward(reward, game);
   firstDailyAsk = true;
 }, submission: (puzzle, layout) => scorer.call({ kind: 'submission', puzzle, layout }) });
-ownedArchive = setupOwnedArchive(app, { api, archive, showroom, moduleView: modules, hooks: { leaveResident: () => residentArchive.leave(), changed: () => residentArchive.refresh(), openApplication: (reward) => openTenancy(reward), reducedMotion: () => reducedMotion, goArcology: () => setMode('arcology'), received: () => arcology.ownedChanged(), gifts: { waiting: () => (frostOpen(frostState()) || frostState().test ? gifts.waiting() : []), open: (gift) => gifts.open(gift).finally(() => noteGifts(true)) } } });
+ownedArchive = setupOwnedArchive(app, { api, archive, showroom, moduleView: modules, hooks: { leaveResident: () => residentArchive.leave(), changed: () => residentArchive.refresh(), openApplication: (reward) => openTenancy(reward), openFestive: (reward) => openFestiveCard(reward), reducedMotion: () => reducedMotion, goArcology: () => setMode('arcology'), received: () => arcology.ownedChanged(), gifts: { waiting: () => (frostOpen(frostState()) || frostState().test ? gifts.waiting() : []), open: (gift) => gifts.open(gift).finally(() => noteGifts(true)) } } });
 // Arcology tab: its own world in the puzzle machinery; the starter is laid out in the puzzle worker
 arcology = setupArcology(app, {
   flagLine,
@@ -1709,7 +1713,8 @@ const results = setupResults(app, {
     const result = await api.reward(game.date);
     return result.ok && result.data.reward && result.data.reward.date === game.date ? result.data.reward : null;
   },
-  openApplication: (reward, game, points, envelope) => openTenancy(reward, game, points, envelope),
+  openApplication: (reward, game, points, envelope, closed) => openTenancy(reward, game, points, envelope, closed),
+  openFestive: (reward, envelope, closed) => openFestiveReward(reward, envelope, closed),
   reducedMotion: () => reducedMotion,
 });
 
@@ -1727,7 +1732,8 @@ function playMoveIn(row, record) {
 }
 
 // Tenancy Application pop-up from the results or the Collection
-function openTenancy(reward, game = null, points = null, envelope = null) {
+function openTenancy(reward, game = null, points = null, envelope = null, closed = null) {
+  let leaving = false; // off to a reveal, so the results stay away
   const puzzleRecord = (id) => (game && game.puzzle ? game.puzzle.residents.find((resident) => resident.id === id) : null);
   let current = reward;
   openApplication(reward, {
@@ -1756,6 +1762,7 @@ function openTenancy(reward, game = null, points = null, envelope = null) {
       openDelivery(id, closeForm) {
         if (current.test) return showToast(COPY.testRewardsDelivery);
         darkenScreen();
+        leaving = true;
         setTimeout(() => {
           if (closeForm) closeForm();
           results.close();
@@ -1764,8 +1771,51 @@ function openTenancy(reward, game = null, points = null, envelope = null) {
         }, reducedMotion ? 0 : REVEAL_DARK_MS);
       },
       reducedMotion: () => reducedMotion,
+      closed: () => !leaving && closed && closed(),
     },
   });
+}
+
+// The festive envelope: milk's Delivery opens its reveal, the cookies' resident steps out; true once opened
+async function openFestiveReward(reward, envelope = null, closed = null) {
+  const own = reward.festive;
+  if (own.delivery !== undefined) {
+    if (envelope) {
+      envelope.flying.classList.add('is-open');
+      await pause(FLAP_MS + FLAP_MS);
+    }
+    const lift = darkenScreen();
+    await pause(reducedMotion ? 0 : REVEAL_DARK_MS);
+    if (envelope) envelope.flying.remove();
+    setMode('collection');
+    if (own.piece) {
+      ownedArchive.reveal(own.piece);
+      return true;
+    }
+    const result = await ownedArchive.openDelivery(own.delivery);
+    if (!result.ok) {
+      lift();
+      showToast(COPY.rewardErrors[result.error] || COPY.rewardErrors.server);
+    }
+    return result.ok || result.error === 'already-opened';
+  }
+  if (!own.record) await ownedArchive.load();
+  const row = own.record ? null : ownedArchive.state().residents.find((entry) => entry.id === own.resident);
+  const record = own.record || (row ? { ...row.record, rarity: row.rarity } : null);
+  if (!record) {
+    if (envelope) envelope.flying.remove();
+    showToast(COPY.rewardErrors.server);
+    if (closed) closed();
+    return false;
+  }
+  openArrival({ record, portrait: residentPanel.portrait(record), envelope, reducedMotion, onClose: closed, onCollection: () => setMode('collection') });
+  return true;
+}
+// The same envelope from its card in the Collection
+async function openFestiveCard(reward) {
+  if (!(await openFestiveReward(reward))) return;
+  markFestiveOpened(reward);
+  ownedArchive.render();
 }
 loadAccountDailies();
 // Today's Daily done: the puzzle panel counts down to the next one
@@ -1918,7 +1968,7 @@ async function playRung(row) {
 // Test page: sample rewards after a rung or Daily, nothing saved (Run FL1)
 let sampleSeen = false; // the sample seed counts as known after its first showing
 function showSample(game, report, flakes = null) {
-  const sample = sampleRewards({ residents: game.puzzle.residents, percent: report.score.percent, date: game.date || easternDate(), rung: flakes !== null });
+  const sample = sampleRewards({ residents: game.puzzle.residents, percent: report.score.percent, date: game.date || easternDate(), rung: flakes !== null, treat: flakes === null ? festivePlaced(game.puzzle, report.layout) : null });
   results.note(COPY.testRewardsNote);
   if (flakes !== null) {
     results.showRung({ flakes, seed: sample.seedPacket, known: sampleSeen });

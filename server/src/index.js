@@ -1037,7 +1037,7 @@ async function grantFrost(env, userId, date, rolls, now) {
       env.DB.prepare(GRANT_DELIVERY_SQL).bind(userId, JSON.stringify(rolls.frost.delivery), now, origin, OWNED_CAPS.deliveries),
       env.DB.prepare(DELIVERY_OF_SQL).bind(userId, origin),
     ]);
-    return found.results[0] ? { delivery: found.results[0].id } : { full: true };
+    return festiveRow(found.results[0]);
   }
   const [counts, mine, had] = await env.DB.batch([
     env.DB.prepare(OWNED_COUNTS_SQL).bind(userId),
@@ -1050,6 +1050,17 @@ async function grantFrost(env, userId, date, rolls, now) {
   return { resident: made.id };
 }
 
+// A festive Delivery's id and whether it was opened
+const festiveRow = (row) => (row ? { delivery: row.id, opened: !!row.opened } : { full: true });
+
+// What milk or cookies granted at the submit; looks only, never grants
+async function frostGranted(env, userId, date, rolls) {
+  if (!rolls.frost) return null;
+  const row = await env.DB.prepare(rolls.frost.delivery ? DELIVERY_OF_SQL : FROST_RESIDENT_OF_SQL).bind(userId, frostOrigin(date)).first();
+  if (rolls.frost.delivery) return festiveRow(row);
+  return row ? { resident: row.id } : { full: true };
+}
+
 // Newest reward with its pick, or null; a date asks for that day
 async function readReward(request, env) {
   const user = await needUser(request, env);
@@ -1060,7 +1071,8 @@ async function readReward(request, env) {
   const rolls = JSON.parse(row.rolls);
   // Rewards rolled before the bonus rule get their Delivery here
   const granted = await grantDelivery(env, user.id, row.puzzle_date, rolls, nowOf(env).getTime());
-  return { status: 200, body: { reward: rewardView(rolls, { date: row.puzzle_date, expires: row.expires, picked: row.choice || null, now: nowOf(env).getTime(), granted }) } };
+  const frost = await frostGranted(env, user.id, row.puzzle_date, rolls);
+  return { status: 200, body: { reward: rewardView(rolls, { date: row.puzzle_date, expires: row.expires, picked: row.choice || null, now: nowOf(env).getTime(), granted, frost }) } };
 }
 
 // Puzzle home for an offer stored before it was kept: the filed layout and the Daily file

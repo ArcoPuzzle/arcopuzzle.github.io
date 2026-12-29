@@ -5,6 +5,7 @@ import { applyFrame } from './residentview.js';
 import { applicationWaiting } from '../core/application.js';
 import { rungRewards } from './rungrewards.js';
 import { makeEnvelope, setWaiting, swoopEnvelope } from './envelope.js';
+import { festiveWaiting, markFestiveOpened } from './festivearrival.js';
 
 const fill = (template, values) => template.replace(/\{(\w+)\}/g, (match, name) => String(values[name]));
 
@@ -36,7 +37,8 @@ const siteLink = () => `${location.origin}${location.pathname}`;
 
 // Results sheet after Submit: score, breakdown, share grid, Show par
 // hooks: recordOf(id), nameOf(id), portrait(record), showPar(), hidePar(), stats(game) as [label, value] pairs,
-// loadReward(game) for a Daily's application, openApplication(reward, game, points)
+// loadReward(game) for a Daily's application, openApplication(reward, game, points, flight, closed),
+// openFestive(reward, flight, closed) resolves true once opened
 export function setupResults(app, hooks) {
   const query = (selector) => document.querySelector(selector);
   const sheet = query('#results');
@@ -108,7 +110,30 @@ export function setupResults(app, hooks) {
   // A sealed rewards envelope opens the Tenancy Application; its note says when it waits
   const envelope = makeEnvelope();
   envelope.id = 'resultsEnvelope';
-  query('#resultsApplication').append(envelope);
+  // The festive envelope peeks out behind it until its turn (Frost Line)
+  const stack = node('div', 'env-stack');
+  stack.append(envelope);
+  let festive = null;
+  query('#resultsApplication').append(stack);
+  function setFront(which) {
+    stack.dataset.front = which;
+  }
+  function renderFestive(reward) {
+    const waiting = festiveWaiting(reward);
+    stack.classList.toggle('has-festive', waiting);
+    if (!waiting) {
+      if (festive) festive.remove();
+      festive = null;
+      setFront('rewards');
+      return;
+    }
+    if (festive) return;
+    festive = makeEnvelope({ festive: COPY.festiveFrom[reward.frost.piece] });
+    festive.id = 'resultsFestive';
+    festive.addEventListener('click', openFestive);
+    stack.append(festive);
+    setFront('rewards');
+  }
   // Milk or cookies placed: what the extra roll brought (Frost Line)
   const frostNote = node('p', 'results-frost', '');
   frostNote.hidden = true;
@@ -120,7 +145,10 @@ export function setupResults(app, hooks) {
     setWaiting(envelope, Boolean(reward && applicationWaiting(reward)));
     const frost = reward && reward.frost;
     frostNote.hidden = !frost;
-    if (frost) frostNote.textContent = frost.full ? COPY.frostRewardFull : frost.delivery ? COPY.frostRewardMilk : fill(COPY.frostRewardCookies, { name: frost.name });
+    renderFestive(reward);
+    const own = reward && reward.festive;
+    if (frost && own) frostNote.textContent = festiveWaiting(reward) ? COPY.festiveWaitingNote : own.delivery !== undefined ? COPY.festiveOpenedDelivery : fill(COPY.festiveArrival, { name: frost.name });
+    else if (frost) frostNote.textContent = frost.full ? COPY.frostRewardFull : frost.delivery ? COPY.frostRewardMilk : fill(COPY.frostRewardCookies, { name: frost.name });
   }
 
   // The rewards strip of a finished rung; null clears it
@@ -134,6 +162,7 @@ export function setupResults(app, hooks) {
   function open(report, game, note = '') {
     leavePar();
     query('#resultsApplication').hidden = true;
+    renderFestive(null);
     showRung(null);
     query('#resultsBreakdown').open = false;
     shown = { report, game, par: null, reward: null };
@@ -163,13 +192,36 @@ export function setupResults(app, hooks) {
   }
 
   query('#resultsClose').addEventListener('click', close);
+  // Back from an envelope with another still waiting: the sheet returns
+  function comeBack(current, front) {
+    if (shown !== current || app.game !== current.game || app.mode !== 'puzzle') return;
+    sheet.hidden = false;
+    requestAnimationFrame(() => {
+      setFront(front);
+      (front === 'festive' && festive ? festive : query('#resultsClose')).focus();
+    });
+  }
+  async function openFestive() {
+    if (!shown || !shown.reward || !festive) return;
+    if (stack.dataset.front !== 'festive') return setFront('festive');
+    const current = shown;
+    const { reward, game } = current;
+    const flight = hooks.reducedMotion && hooks.reducedMotion() ? null : swoopEnvelope(festive);
+    close();
+    const opened = await hooks.openFestive(reward, flight ? await flight : null, () => comeBack(current, 'rewards'));
+    if (!opened) return;
+    markFestiveOpened(reward);
+    if (shown === current) showReward(reward, game);
+  }
   // The results go, the envelope flies to the middle and opens into the form
   envelope.addEventListener('click', async () => {
     if (!shown || !shown.reward) return;
-    const { reward, game, report } = shown;
+    if (stack.dataset.front === 'festive') return setFront('rewards');
+    const current = shown;
+    const { reward, game, report } = current;
     const flight = hooks.reducedMotion && hooks.reducedMotion() ? null : swoopEnvelope(envelope);
     close();
-    hooks.openApplication(reward, game, report.score.points, flight ? await flight : null);
+    hooks.openApplication(reward, game, report.score.points, flight ? await flight : null, () => festive && comeBack(current, 'festive'));
   });
   // Share: the short result, Wordle style
   query('#resultsShareButton').addEventListener('click', async () => {

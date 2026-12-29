@@ -583,6 +583,35 @@ body.has-movein > :not(.movein-page):not(.toast):not(.debug-page) { filter: blur
 .paper-pop-page:has(.reward-envelope) .sheet { z-index: 1; }
 .paper-pop-page.is-intro { background: transparent; }
 .results-application .reward-envelope { justify-self: center; }
+/* Two envelopes: the one behind peeks out on the right, and they trade places */
+.env-stack { display: grid; justify-items: center; width: 100%; }
+.env-stack > .reward-envelope { grid-area: 1 / 1; }
+.env-stack.has-festive { --peek: 66px; padding-top: 10px; isolation: isolate; }
+.env-stack.has-festive > .reward-envelope { width: min(250px, 64%); z-index: 1; transform: translate(var(--peek), -8px) rotate(3deg); transition: transform 420ms cubic-bezier(0.25, 0.8, 0.3, 1); }
+.env-stack[data-front='rewards'].has-festive > #resultsEnvelope, .env-stack[data-front='festive'].has-festive > #resultsFestive { z-index: 2; transform: translate(calc(-1 * var(--peek)), 0); }
+.reward-envelope.is-festive { --env-paper: #d8e8f3; --env-lining: #b4cfe2; --env-edge: #5b7f9c; color: #234a68; }
+.is-festive .env-label { left: auto; right: 6%; bottom: 7%; width: 35%; gap: 2px; text-align: right; }
+.is-festive .env-title { font-size: 15px; line-height: 1; white-space: normal; }
+.is-festive .env-note { font-family: inherit; font-weight: 500; font-size: 11px; line-height: 1.15; white-space: normal; letter-spacing: 0.02em; text-transform: none; color: #2f5f85; }
+.is-festive .env-stamp { right: auto; left: 7%; }
+.is-festive .env-seal-wax { fill: #3d6f99; }
+.is-festive .env-seal-ring { stroke: #28527a; }
+.env-seal-flake { fill: none; stroke: #e6f2fa; stroke-width: 1.4; stroke-linecap: round; }
+/* Light snow over a festive reveal */
+.festive-snow { position: fixed; inset: 0; z-index: 2; overflow: hidden; color: #cfe3f1; pointer-events: none; }
+.festive-flake { position: absolute; top: -30px; left: var(--x); opacity: 0.75; animation: festive-fall var(--fall) var(--delay) linear infinite; }
+@keyframes festive-fall { to { transform: translate(var(--drift), calc(100vh + 60px)) rotate(180deg); } }
+.arrival-sheet .paper-pop-body { display: grid; justify-items: center; gap: 10px; text-align: center; }
+.arrival-sheet { width: min(420px, 92vw); }
+.arrival-portrait { height: 190px; max-width: 100%; object-fit: contain; }
+.arrival-name { margin: 0; font: 800 28px/1 var(--font-wordmark); }
+.arrival-line { margin: 0; }
+.paper-pop-page[data-tier] { --tier: var(--resident-common); }
+.paper-pop-page[data-tier='rare'] { --tier: var(--resident-rare); }
+.paper-pop-page[data-tier='landmark'] { --tier: var(--resident-landmark); }
+.paper-pop-page[data-tier='exotic'] { --tier: var(--resident-exotic); }
+.arrival-stamp { padding: 4px 12px; border: 3px solid var(--tier); color: var(--tier); font: 800 20px/1.1 var(--font-wordmark); letter-spacing: 0.08em; text-transform: uppercase; transform: rotate(var(--tilt)); }
+@media (prefers-reduced-motion: reduce) { .festive-snow { display: none; } .env-stack > .reward-envelope { transition: none !important; } }
 
 /* Move-in moment: two figures from the screen edges, a dap, a comic burst round their hands */
 .movein-page { position: fixed; inset: 0; z-index: 70; background: rgba(242, 240, 235, 0.62); cursor: pointer; --burst-x: 50vw; --burst-y: 45vh; --burst-size: 220px; }
