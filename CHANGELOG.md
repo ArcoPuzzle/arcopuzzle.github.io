@@ -2,6 +2,10 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.5.11 (Dec 29, 2026)
+
+- A piece with Clean burn no longer says it counts as industry.
+
 ## 0.5.10 (Dec 29, 2026)
 
 - A module's details are split into About, Traits and Needs. Every trait has its own row with a tag (Common, Strong, Top or Festive), a name and what it does, best ones first. Boosts such as "50% more power" have a name now too.
