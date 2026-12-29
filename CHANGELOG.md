@@ -2,6 +2,14 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.5.7 (Dec 29, 2026)
+
+- Owned pieces carry traits by rarity: one on a Common, two on a Rare, up to six on a Landmark, and a guaranteed top trait on an Exotic. Pieces you already own got theirs too, and nothing they had was changed.
+- Frost Line pieces carry one festive trait more. Gingerbread, Elf and Snowman residents love their own kind of home.
+- Every piece shows its full details: what it does, its size, cost, needs and rent, every trait, and what its Frost Line tag gives. Pieces you can't afford yet open their details too.
+- Bridges, balconies, homes and other pieces keep the windows, planters and other detail of their Permit Delivery reveal in the Collection and the Arcology.
+- From the Dec 31 Daily, the Pool of Milk and the Mountain of Cookies only bring their festive roll with all their water or power. The results say so when no roll came.
+
 ## 0.5.6 (Dec 29, 2026)
 
 - Results: today's board is above the Puzzle rewards envelope again, and everything fits a laptop screen without scrolling.
