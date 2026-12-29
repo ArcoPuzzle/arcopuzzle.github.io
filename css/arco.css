@@ -1261,7 +1261,7 @@ body[data-mode='arcology'] :is(#buildReturn, #duplicateModule, #saveModule) { di
   .results-percent { flex: 1 0 100%; text-align: center; }
   .results > * { order: 2; }
   .results > .results-head, .results > .results-score, .results > .results-stats { order: 0; }
-  .results > .results-application, .results > .results-actions, .results > .status { order: 1; }
+  .results > .results-application, .results > .results-actions, .results > .status, .results > .results-rung { order: 1; }
   .results-application { padding-top: 8px; }
   .results-application .reward-envelope { width: min(270px, 100%); }
 }

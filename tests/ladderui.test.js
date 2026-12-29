@@ -5,6 +5,7 @@ import { installFakeDom } from './fakedom.js';
 import { COPY } from '../js/ui/copy.js';
 import { WEATHER_CARDS, WEATHER_RULES, WEATHER_PARTICLES, LADDER } from '../js/config.js';
 import { rungId, ladderLength, ladderOrder } from '../js/core/ladder.js';
+import { cropById } from '../js/core/crops.js';
 
 installFakeDom();
 const { clipboardRows, weatherLines, createLadder } = await import('../js/ui/ladderplay.js');
@@ -12,6 +13,7 @@ const { clipboardList, orderLines } = await import('../js/ui/frostdesk.js');
 const { shownPages, showEventPages, searchHelp } = await import('../js/ui/helpwiki.js');
 const { introLines } = await import('../js/ui/puzzleintro.js');
 const { shareTitle } = await import('../js/ui/results.js');
+const { rungRewards } = await import('../js/ui/rungrewards.js');
 
 const PUZZLES = new URL('../puzzles/', import.meta.url);
 const readText = async (path) => readFileSync(new URL(path, PUZZLES), 'utf8');
@@ -133,6 +135,24 @@ test('snowflakes show only on the order form, with the explainer the first time'
   }
 });
 
+test('a finished rung: snowflakes earned, and a seed packet with its plant, rarity and place', () => {
+  const box = document.createElement('div');
+  box.append(...rungRewards({ flakes: 2, seed: 'poinsettia' }));
+  assert.equal(box.querySelectorAll('.is-earned').length, 2);
+  assert.equal(box.querySelectorAll('.is-missing').length, 1);
+  assert.equal(box.querySelector('.tin-name').textContent, COPY.crops.poinsettia.name);
+  assert.equal(box.querySelector('.tin-state').textContent, COPY.tinTiers[cropById('poinsettia').tier]);
+  assert.equal(box.querySelector('.tin-about').textContent, COPY.rungSeedNew);
+  const known = document.createElement('div');
+  known.append(...rungRewards({ flakes: 1, seed: 'poinsettia', known: true }));
+  assert.equal(known.querySelector('.tin-about').textContent, COPY.rungSeedKnown);
+  assert.ok(known.textContent.includes(COPY.rungFlakeOne));
+  const none = document.createElement('div');
+  none.append(...rungRewards({ flakes: 0 }));
+  assert.equal(none.querySelector('.rung-packet'), null, 'no packet, no card');
+  assert.equal(none.querySelectorAll('.is-earned').length, 0);
+});
+
 test('the test page: every rung open, a finish noted in memory only, nothing sent', async () => {
   const calls = [];
   const api = new Proxy({}, { get: (target, name) => () => calls.push(name) });
@@ -148,6 +168,9 @@ test('the test page: every rung open, a finish noted in memory only, nothing sen
   assert.ok(puzzle && puzzle.weather);
   const sent = await ladder.submit({ rung: puzzle.ladder.rung, puzzle }, { layout: puzzle.par.layout, points: puzzle.par.points, percent: 100 });
   assert.ok(sent.ok && sent.test);
+  assert.equal(sent.data.flakes, 0, 'par alone pays no snowflake');
+  const better = await ladder.submit({ rung: view.states[1].id, puzzle }, { layout: puzzle.par.layout, points: puzzle.par.points * 2, percent: 200 });
+  assert.equal(better.data.flakes, 3, 'the results strip gets the snowflakes');
   const after = await ladder.load();
   assert.equal(after.states[0].state, 'done');
   assert.deepEqual(calls, [], 'no account call on the test page');

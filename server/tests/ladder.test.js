@@ -8,7 +8,7 @@ import { FROST_LINE, FROST_LINE_SETTING, LADDER } from '../../js/config.js';
 import { scorePuzzleLayout } from '../../js/core/puzzle.js';
 import { percentOf } from '../../js/core/scoring.js';
 import { ladderOrder, opensOn, isSpecialRung, rungPath, indexPath, rungFlakes } from '../../js/core/ladder.js';
-import { ladderKey, ladderRolls } from '../../js/core/ladderrewards.js';
+import { ladderKey, ladderRolls, seedRoll } from '../../js/core/ladderrewards.js';
 import { rungSpecials } from '../src/ladder.js';
 import { parsePlayerId } from '../../js/core/playerid.js';
 
@@ -89,6 +89,20 @@ test('the clipboard: the account\'s own order, one open rung, the rest waiting o
   assert.equal(read.body.states[3].opens, '2027-01-01');
   assert.equal(read.body.snowflakes, 0);
   assert.equal(read.body.states.length, 37);
+});
+
+test('a rung says whether its seed was already known, and a failed cross does not count', async () => {
+  const seed = Array.from({ length: 500 }, (unused, index) => index + 1).find((value) => seedRoll(value, 100).won);
+  const { crop } = seedRoll(seed, 100);
+  for (const [found, expected] of [[undefined, false], [null, false], [5, true]]) {
+    const env = makeEnv(DAY3, true, { TEST_REWARD_SEED: String(seed) });
+    const { token, id } = await player(env);
+    if (found !== undefined) env.DB.db.prepare('INSERT INTO crop_discoveries (user_id, crop, found_at, tries, last_try) VALUES (?, ?, ?, 1, 1)').run(id, crop, found);
+    const sent = await serveFiles(() => call(env, 'POST', '/ladder/submit', { token, body: entryFor(ladderOrder(id, ids)[0]) }));
+    assert.equal(sent.status, 201, JSON.stringify(sent.body));
+    assert.equal(sent.body.seed, crop);
+    assert.equal(sent.body.seedKnown, expected);
+  }
 });
 
 test('a rung out of order is refused; the open one rewards once, pays snowflakes and opens the next', async () => {

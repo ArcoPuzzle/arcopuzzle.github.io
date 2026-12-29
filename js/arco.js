@@ -19,7 +19,7 @@ import { createCoreSite, POND_VIEW_AZIMUTH_DEG } from './render/coresite.js';
 import { createStrings } from './render/strings.js';
 import { createPicker } from './render/picking.js';
 import { STATE_NORMAL, STATE_SELECTED, STATE_HIGHLIGHT, STATE_GARDEN_FOCUS, STATE_GARDEN_PLOT, STATE_GARDEN_REST, sharedUniforms } from './render/materials.js';
-import { setupGarden, cropName } from './ui/garden.js';
+import { setupGarden } from './ui/garden.js';
 import { setupJournal } from './ui/journal.js';
 import { setupFarmCorner } from './ui/farmcorner.js';
 import { setupTagTips } from './ui/tagtips.js';
@@ -1357,7 +1357,7 @@ let accountDailies = null;
 const dailyDone = () => !!puzzleStore.daily(easternDate()) || (!!accountDailies && accountDailies.lastDaily === easternDate());
 const accountListeners = [];
 function puzzleStats(game) {
-  // A Ladder rung keeps no counts here; snowflakes show only on the Exchange form
+  // A Ladder rung keeps no counts here; its results strip shows the snowflakes
   if (game.kind === LADDER_WORLD) return [];
   if (game.kind === 'infinite') {
     const { played, best } = puzzleStore.infiniteStats();
@@ -1915,9 +1915,14 @@ async function playRung(row) {
   return () => openWeatherCard(rungPuzzle.weather, { special: rungPuzzle.special ? rungPuzzle.special.fv : null });
 }
 // Test page: sample rewards after a rung or Daily, nothing saved (Run FL1)
-function showSample(game, report) {
+let sampleSeen = false; // the sample seed counts as known after its first showing
+function showSample(game, report, flakes = null) {
   const sample = sampleRewards({ residents: game.puzzle.residents, percent: report.score.percent, date: game.date || easternDate() });
-  results.note(COPY.testRewardsNote.replace('{crop}', cropName(sample.seedPacket)));
+  results.note(COPY.testRewardsNote);
+  if (flakes !== null) {
+    results.showRung({ flakes, seed: sample.seedPacket, known: sampleSeen });
+    sampleSeen = true;
+  }
   results.showReward(sample, game);
 }
 // A finished rung goes to the account; the first finish brings the Tenancy Application
@@ -1927,9 +1932,9 @@ async function sendRung(game, report) {
   const sent = await ladder.submit(game, entry).catch(() => ({ ok: false, error: 'offline' }));
   if (!results.isOpen()) return;
   if (!sent.ok) return results.note(sent.error === 'rung-locked' ? COPY.ladderLockedNow : COPY.ladderRefused);
-  if (sent.test) return showSample(game, report);
+  if (sent.test) return showSample(game, report, sent.data.flakes);
   if (!sent.data.first) return results.note(COPY.ladderReplayNote.replace('{points}', String(sent.data.best.points)).replace('{percent}', String(sent.data.best.percent)));
-  results.note(sent.data.seed ? `${COPY.ladderFirstNote} ${COPY.ladderSeedNote.replace('{crop}', cropName(sent.data.seed))}` : COPY.ladderFirstNote);
+  results.showRung({ flakes: sent.data.flakes, seed: sent.data.seed, known: sent.data.seedKnown === true });
   if (sent.data.reward) results.showReward(sent.data.reward, game);
 }
 const frostShelf = setupFrostShelf({

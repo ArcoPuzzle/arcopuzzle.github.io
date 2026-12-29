@@ -6,7 +6,7 @@ import {
   FEEDBACK_MAX, FEEDBACK_KINDS, FEEDBACK_TAB, FEEDBACK_VERSION, ERROR_KIND, OWNED_CAPS, ARCOLOGY_PLAN_BYTES, ARCOLOGY_OWNED_PRICE,
 } from './config.js';
 import { rollRewards, rewardView, cleanHappiness, DELIVERY_CHOICE } from '../../js/core/rewards.js';
-import { NEIGHBOUR_POOL_SQL, OWNED_RESIDENTS_SQL, OWNED_PIECES_SQL, OPEN_DELIVERIES_SQL, OWNED_COUNTS_SQL, INSERT_RESIDENT_SQL, GRANT_DELIVERY_SQL, DELIVERY_OF_SQL, INSERT_PIECE_SQL, ownedResidentView, pieceView, deliveryView, offerRecords, offerRow, rewardOrigin, frostOrigin, frostResidentRow, UNIQUE_OWNED_SQL, uniqueOwned, FROST_RESIDENT_OF_SQL, SEED_PACKET_SQL } from './owned.js';
+import { NEIGHBOUR_POOL_SQL, OWNED_RESIDENTS_SQL, OWNED_PIECES_SQL, OPEN_DELIVERIES_SQL, OWNED_COUNTS_SQL, INSERT_RESIDENT_SQL, GRANT_DELIVERY_SQL, DELIVERY_OF_SQL, INSERT_PIECE_SQL, ownedResidentView, pieceView, deliveryView, offerRecords, offerRow, rewardOrigin, frostOrigin, frostResidentRow, UNIQUE_OWNED_SQL, uniqueOwned, FROST_RESIDENT_OF_SQL, SEED_PACKET_SQL, SEED_KNOWN_SQL } from './owned.js';
 import { withFestivePiece, festivePlaced, frostRolls } from '../../js/core/festivedaily.js';
 import { festiveFits, festiveModule, festiveKindOf } from '../../js/core/festive.js';
 import { WINTER_SEED_IDS } from '../../js/core/crops.js';
@@ -608,6 +608,8 @@ async function submitRung(request, env) {
   const offers = offerRecords({ ...puzzle, residents: puzzle.residents.map(withoutWeather) }, rolls, layout);
   const key = ladderKey(LADDER.event, rung);
   const expires = easternMidnightAfter(now);
+  // Read before the packet is added, so the results can say it was already owned
+  const seedKnown = rolls.seedPacket.won && Boolean(await env.DB.prepare(SEED_KNOWN_SQL).bind(user.id, rolls.seedPacket.crop).first());
   try {
     await env.DB.batch([
       env.DB.prepare(LADDER_FIRST_SQL).bind(user.id, LADDER.event, rung, puzzle.id, kept.points, kept.percent, rolls.flakes, layoutText, now.getTime()),
@@ -620,7 +622,7 @@ async function submitRung(request, env) {
     throw new Refusal(409, 'already-finished');
   }
   const granted = await grantDelivery(env, user.id, key, rolls, now.getTime());
-  return { status: 201, body: { rung, first: true, points: kept.points, percent: kept.percent, flakes: rolls.flakes, seed: rolls.seedPacket.won ? rolls.seedPacket.crop : null, reward: rewardView(rolls, { date: key, expires, now: now.getTime(), granted }) } };
+  return { status: 201, body: { rung, first: true, points: kept.points, percent: kept.percent, flakes: rolls.flakes, seed: rolls.seedPacket.won ? rolls.seedPacket.crop : null, seedKnown, reward: rewardView(rolls, { date: key, expires, now: now.getTime(), granted }) } };
 }
 
 // The Exchange (Run E4): the balance, a Snow machine owned, seeds known; open while the Ladder is

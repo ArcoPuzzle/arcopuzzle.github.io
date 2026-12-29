@@ -1731,11 +1731,14 @@ export const COPY = {
   ladderTestNote: 'Test page: every rung is open and nothing is saved.',
   ladderIntroTitle: 'RUNG {number} · {weather}',
   ladderIntroLine: 'FROST LINE LADDER · {residents} RESIDENTS',
-  ladderFirstNote: 'Rung climbed.',
   ladderReplayNote: 'Replay saved. Your best on this rung is {points} pts ({percent}% of par). Rewards come once per rung.',
-  testRewardsNote: 'Test page: sample rewards, nothing was saved. Sample seed packet: {crop}.', // draft (Run FL1)
+  testRewardsNote: 'Test page: sample rewards, nothing was saved.', // draft (Run FL1)
   testRewardsDelivery: `Test page: a sample ${DELIVERY} has nothing inside.`, // draft (Run FL1)
-  ladderSeedNote: 'There was a seed packet clipped to the rung: {crop}. It is in your seed tin.',
+  rungRewardsLabel: 'Rung rewards', // draft
+  rungFlakes: '{count} snowflakes earned', // draft
+  rungFlakeOne: '1 snowflake earned', // draft
+  rungSeedNew: 'New winter seed. Find it in the Festive plants tin on the Frost Line desk.',
+  rungSeedKnown: 'You already had this seed. It is in the Festive plants tin on the Frost Line desk.', // draft
   ladderRefused: 'The rung could not be saved.',
   ladderLockedNow: 'This rung is not open for you yet.',
   ladderShareTitle: 'Frost Line rung',

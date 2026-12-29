@@ -38,6 +38,7 @@ export const UNIQUE_OWNED_SQL = `SELECT DISTINCT json_extract(data, '$.festive')
 export const uniqueOwned = (result) => result.results.map((row) => row.festive);
 // A winter seed packet makes its crop known; an earlier find keeps its date
 export const SEED_PACKET_SQL = 'INSERT INTO crop_discoveries (user_id, crop, found_at, tries, last_try) VALUES (?1, ?2, ?3, 0, NULL) ON CONFLICT(user_id, crop) DO UPDATE SET found_at = COALESCE(found_at, excluded.found_at)';
+export const SEED_KNOWN_SQL = 'SELECT 1 AS known FROM crop_discoveries WHERE user_id = ?1 AND crop = ?2 AND found_at IS NOT NULL';
 export const FROST_RESIDENT_OF_SQL = 'SELECT id FROM owned_residents WHERE user_id = ?1 AND origin = ?2';
 const FROST_TRAIT_SALT = 0x2b7d41; // perk placeholder and temperament of the cookies resident
 

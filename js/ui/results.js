@@ -3,6 +3,7 @@ import { causeText, parWords } from './scoretab.js';
 import { shareText, shortShareText, dailyNumber } from '../core/puzzleplay.js';
 import { applyFrame } from './residentview.js';
 import { applicationWaiting } from '../core/application.js';
+import { rungRewards } from './rungrewards.js';
 import { makeEnvelope, setWaiting, swoopEnvelope } from './envelope.js';
 
 const fill = (template, values) => template.replace(/\{(\w+)\}/g, (match, name) => String(values[name]));
@@ -122,9 +123,18 @@ export function setupResults(app, hooks) {
     if (frost) frostNote.textContent = frost.full ? COPY.frostRewardFull : frost.delivery ? COPY.frostRewardMilk : fill(COPY.frostRewardCookies, { name: frost.name });
   }
 
+  // The rewards strip of a finished rung; null clears it
+  function showRung(rewards) {
+    const strip = query('#resultsRung');
+    strip.replaceChildren(...(rewards ? rungRewards(rewards) : []));
+    strip.setAttribute('aria-label', COPY.rungRewardsLabel);
+    strip.hidden = !rewards;
+  }
+
   function open(report, game, note = '') {
     leavePar();
     query('#resultsApplication').hidden = true;
+    showRung(null);
     query('#resultsBreakdown').open = false;
     shown = { report, game, par: null, reward: null };
     if (game.kind === 'daily') hooks.loadReward(game).then((reward) => reward && !shown.reward && showReward(reward, game));
@@ -221,6 +231,7 @@ export function setupResults(app, hooks) {
     close,
     refreshStats,
     showReward,
+    showRung,
     // A line under the result, such as what a Ladder submit saved
     note(text) {
       status.textContent = text;

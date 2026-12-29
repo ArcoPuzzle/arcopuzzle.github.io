@@ -37,5 +37,5 @@ test('test page sample rewards: one resident to sign, a Delivery and a seed pack
   assert.deepEqual(pickState(sample, 0).acceptable, ['r1']);
   assert.equal(applicationRows(sample).delivery.approved, true);
   assert.ok(typeof sample.seedPacket === 'string' && sample.seedPacket);
-  assert.match(COPY.testRewardsNote, /^Test page: sample rewards, nothing was saved\./);
+  assert.equal(COPY.testRewardsNote, 'Test page: sample rewards, nothing was saved.');
 });

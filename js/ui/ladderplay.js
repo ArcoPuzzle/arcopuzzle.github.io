@@ -98,7 +98,7 @@ export function createLadder({ api, readText, today, test = false }) {
     if (test) {
       const before = testDone[game.rung];
       testDone[game.rung] = before && before.points >= entry.points ? before : { points: entry.points, percent: entry.percent, flakes: before ? before.flakes : rungFlakes(game.puzzle, entry.points) };
-      return { ok: true, test: true, data: { first: !before, points: entry.points, percent: entry.percent } };
+      return { ok: true, test: true, data: { first: !before, points: entry.points, percent: entry.percent, flakes: testDone[game.rung].flakes } };
     }
     return api.ladderSubmit({ rung: game.rung, layout: entry.layout, points: entry.points, percent: entry.percent, happiness: entry.happiness });
   }
