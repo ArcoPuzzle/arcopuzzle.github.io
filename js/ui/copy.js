@@ -696,6 +696,9 @@ export const COPY = {
   frostRewardCookies: '{name} came for the cookies and is in your Collection.',
   frostRewardMilk: `The Pool of Milk brought a festive ${DELIVERY}. It is in your Collection.`,
   seedPacketNote: 'There was a seed packet in the box: {crop}. It is in your seed tin.', // draft (Run E1)
+  festiveNeedsSupply: { milk: 'The roll only comes if the pool has all its water when you submit.', cookies: 'The roll only comes if the oven has all its power when you submit.' }, // draft (Run P1)
+  festiveNoSupply: { milk: 'The roll comes even if it has no water.', cookies: 'The roll comes even if it has no power.' },
+  festiveDry: { milk: 'No festive roll this time: the Pool of Milk did not have all its water.', cookies: 'No festive roll this time: the Mountain of Cookies did not have all its power.' }, // draft (Run P1)
   festiveEnvelope: FESTIVE_DELIVERY, // draft
   festiveFrom: { milk: 'from the Pool of Milk', cookies: 'from the Mountain of Cookies' }, // draft
   festiveWaitingNote: `Your ${FESTIVE_DELIVERY} is waiting, unopened, in your Collection.`, // draft
@@ -1201,8 +1204,8 @@ export const COPY = {
   festiveTipClose: 'Got it',
   // What milk and cookies are, on the tray card and in the inspector; draft
   festiveAbout: {
-    milk: `A small concrete pool brimming with milk, with a cookie to dunk. It takes up a cell, nothing can rest on it, and it asks for {water} water, which your homes may need. Placing it costs {points} points. Submit with it standing and you get a festive module roll: a ${DELIVERY}, sometimes with winter seeds. The roll comes even if it has no water.`,
-    cookies: 'A small oven burst open under a mountain of cookies. It takes up a cell, nothing can rest on it, and it asks for {power} power, which your homes may need. Placing it costs {points} points. Submit with it standing and you get a festive resident roll. The roll comes even if it has no power.',
+    milk: `A small concrete pool brimming with milk, with a cookie to dunk. It takes up a cell, nothing can rest on it, and it asks for {water} water, which your homes may need. Placing it costs {points} points. Submit with it standing and you get a festive module roll: a ${DELIVERY}, sometimes with winter seeds.`,
+    cookies: 'A small oven burst open under a mountain of cookies. It takes up a cell, nothing can rest on it, and it asks for {power} power, which your homes may need. Placing it costs {points} points. Submit with it standing and you get a festive resident roll.',
   },
   // Feedback (draft for Ken)
   feedbackOpen: 'Report a bug or idea',
@@ -2085,6 +2088,52 @@ export const COPY = {
     planterlip: 'Has a built-in planter box with {slots} {slots|seed slot|seed slots} that is always watered. Gives {less} less water.',
     twinrotor: 'Makes {percent}% more power. Residents within {noise} {noise|cell|cells} hate the noise.',
   },
+  // Extra traits and piece details (Run P1): all draft
+  traitNames: {
+    smalllet: 'Small let', porchlamp: 'Porch lamp', easybuild: 'Easy build', pleasant: 'Pleasant spot', lowdraw: 'Low draw', neatlines: 'Neat lines',
+    goodaddress: 'Good address', courtyard: 'Courtyard', thickwalls: 'Thick walls', cistern: 'Hidden cistern', battery: 'Battery room', pantry: 'Pantry', gamescorner: 'Games corner', cabletray: 'Cable tray',
+    finestaddress: 'Finest address', grandsquare: 'Grand square', everythingclose: 'Everything close', servicecore: 'Service core',
+    emberglow: 'Ember glow', festivecheer: 'Festive cheer', winterlet: 'Winter let', snowproud: 'Snow proud', favouritehome: 'Favourite home',
+  },
+  traitLines: {
+    smalllet: 'Earns {rent} {rent|Brick|Bricks} of rent on its own.',
+    porchlamp: 'Has a light that needs no power. Homes within {lamp} cells count as lit.',
+    easybuild: 'Costs {cut} {cut|Brick|Bricks} less to place (at least 1).',
+    pleasant: 'Residents within {cells} {cells|cell|cells} are a little happier (+{happy} happiness).',
+    lowdraw: 'Needs {less} less water and {less} less power, where it uses them.',
+    neatlines: 'Its lines may bend {bends} more {bends|time|times}.',
+    goodaddress: 'Residents within {cells} {cells|cell|cells} pay {perResident} more {perResident|Brick|Bricks} of rent each, up to {upTo} residents.',
+    courtyard: 'Residents within {cells} {cells|cell|cells} are happier (+{happy} happiness).',
+    thickwalls: 'Cancels one hate for residents within {cells} {cells|cell|cells}.',
+    cistern: 'Homes and amenities touching it need {less} less water.',
+    battery: 'Homes and amenities touching it need {less} less power.',
+    pantry: 'Counts as a food place for residents within {cells} {cells|cell|cells}.',
+    gamescorner: 'Counts as a leisure place for residents within {cells} {cells|cell|cells}.',
+    cabletray: 'Lines on it and on pieces touching it may bend {bends} more {bends|time|times}.',
+    finestaddress: 'Residents within {cells} {cells|cell|cells} pay {perResident} more {perResident|Brick|Bricks} of rent each, up to {upTo} residents.',
+    grandsquare: 'Residents within {cells} {cells|cell|cells} are much happier (+{happy} happiness).',
+    everythingclose: 'Counts as food, leisure and company for residents within {cells} {cells|cell|cells}.',
+    servicecore: 'Homes and amenities touching it need {less} less water and power. Lines there may bend {bends} more {bends|time|times}.',
+    emberglow: 'Warms everything within {warmth} cells.',
+    festivecheer: 'Festive residents within {cells} {cells|cell|cells} are happier (+{happy} happiness).',
+    winterlet: 'Festive residents within {cells} {cells|cell|cells} pay {perResident} more {perResident|Brick|Bricks} of rent each, up to {upTo} residents.',
+    snowproud: 'With snow near it, residents within {cells} {cells|cell|cells} are happier (+{happy} happiness).',
+  },
+  roleHome: 'A home for {count} {count|resident|residents}.',
+  roleFavourite: '{kind} residents love living here (+{happy} happiness).',
+  roleFavouriteKinds: { gingerbread: 'Gingerbread', elf: 'Elf', snowman: 'Snowman' },
+  roleLight: 'Lights homes within {cells} cells.',
+  roleSupply: { pumproom: 'Lifts water to higher floors.', smallpump: 'Lifts water to higher floors.', pumptank: 'Lifts water to higher floors.', powerroom: 'Carries power further.', turbine: 'Makes power.', solar: 'Makes power.', generator: 'Makes power.', well: 'Gives water.', raincatcher: 'Gives water.' },
+  roleFarm: 'Counts as a farm for residents who want one.',
+  roleIndustry: 'Counts as industry for homes near it.',
+  roleStructure: 'A structural piece. The Mason perk counts it.',
+  roleDecor: 'A decorative piece. What it brings comes from its traits.',
+  rentHome: 'Each resident who lives here pays rent.',
+  rentTraits: 'Its traits add to your rent.',
+  rentNone: 'Earns no rent of its own.',
+  pieceNeeds: 'Needs {list}.',
+  cardTraits: '+{count}',
+  frostTagModule: `Frost Line: +{bonus}% ${DELIVERY} chance while it stands and the event runs (+{most}% at most).`,
   moduleFunctionShort: '{name}',
   utilityBoostLine: '{percent}% more {stat}',
   utilityStats: { water: 'water', power: 'power', head: 'pump head', reach: 'wire reach', light: 'light range' },

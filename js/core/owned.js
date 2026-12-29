@@ -1,7 +1,8 @@
 import { festiveModule } from './festive.js';
 import { PIECE_QUIRKS, PIECE_QUIRK_CHANCE, PERK_TYPES, RESIDENT_RARITIES, DEFAULT_RESIDENT_RARITY } from '../config.js';
-import { FAMILIES, normalizeVariant, sideType, shapeMark } from './catalog.js';
+import { AMENITY_IDS, FAMILIES, OPEN_SIDE_FAMILIES, normalizeVariant, sideType, shapeMark } from './catalog.js';
 
+const DETAILED = Object.keys(FAMILIES).filter((id) => (FAMILIES[id].rails || OPEN_SIDE_FAMILIES.includes(id)) && !AMENITY_IDS.includes(id)); // drawn with every open face detailed (df); key, ports and print stay plain
 const SIDE_COUNT = 4; // local sides of a module
 const ACCEPTING = ['connector', 'dock', 'plug']; // side types a neighbour may join
 
@@ -24,7 +25,8 @@ export function pieceVariant(piece) {
   // A browser piece names its festive id fv, a stored row festive
   const fv = piece.fv ?? piece.festive;
   const festive = festiveModule(fv);
-  return normalizeVariant({ family: piece.family, fp: piece.fp, h: festive && festive.family === piece.family ? festive.h : family.minStories, seed: piece.seed || 0, mask: 0, roof: false, ...(festive ? { fv } : {}) });
+  const plain = normalizeVariant({ family: piece.family, fp: piece.fp, h: festive && festive.family === piece.family ? festive.h : family.minStories, seed: piece.seed || 0, mask: 0, roof: false, ...(festive ? { fv } : {}) });
+  return DETAILED.includes(piece.family) ? { ...plain, df: 1 } : plain;
 }
 
 // A design worn by an owned piece: same family and footprint only; ports and function stay the piece's

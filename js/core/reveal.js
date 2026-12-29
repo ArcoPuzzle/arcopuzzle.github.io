@@ -35,7 +35,8 @@ export function revealVariant(piece) {
   if (!plain) return null;
   const family = FAMILIES[piece.family];
   const tall = Number.isInteger(piece.h) && piece.h >= family.minStories && piece.h <= family.maxStories ? piece.h : plain.h;
-  return normalizeVariant({ ...plain, h: tall, mask: REVEAL_MASK });
+  const full = normalizeVariant({ ...plain, h: tall, mask: REVEAL_MASK });
+  return plain.df ? { ...full, df: 1 } : full;
 }
 
 // Reveal beats: build stages with checks inside, then stamps

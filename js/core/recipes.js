@@ -4,6 +4,7 @@ import { box, prismX, prismY, prismZ, cyl, pyramid, octagon, createKit } from '.
 import { makeStyle, applyFacade, applyFacades, recess, railRecess, glassPane, groove, roofTray } from './facade.js';
 import { dressUtility } from './utilitylooks.js';
 import { addBalconies } from './balcony.js';
+import { makeRng, mixSeed } from './rng.js';
 import { addJetties } from './jetty.js';
 import { PIECE_RECIPES, turbineForm, solarForm } from './pieces.js';
 import { AMENITY_RECIPES, dressAmenity, dropFloatingProps, CAP_KINDS } from './amenities.js';
@@ -427,6 +428,38 @@ function tray(kit, top, floor = DECK_MM, wall = THIN_MM) {
   kit.slab('concrete', kit.clear, 0, top);
   kit.carve(kit.clear + wall, floor, top + 1);
   return kit.clear + wall;
+}
+
+// An owned balcony's dressing, drawn only: planters, a bench and a vine-covered timber frame, one mix per look seed
+const BALCONY_LOOKS = [{ planter: true, bench: true }, { planter: true, frame: true }, { planter: true, bench: true, frame: true }];
+const BALCONY_LOOK_SALT = 0x1ba6; // keeps the look roll apart from the body's
+const VINE_FRAME_MM = [0.8, 0.6, 4]; // frame post half width, slat half width, slat spacing
+const VINE_CLUMPS = 9; // leaf clumps along the frame
+export const balconyLook = (seed) => makeRng(mixSeed(seed >>> 0, BALCONY_LOOK_SALT)).int(0, BALCONY_LOOKS.length - 1);
+function dressBalcony(kit) {
+  const look = BALCONY_LOOKS[balconyLook(kit.baseSeed)];
+  const rng = makeRng(mixSeed(kit.baseSeed >>> 0, BALCONY_LOOK_SALT + 1));
+  const inner = kit.clear + THIN_MM;
+  const [farX, farY] = [kit.W - inner, kit.D - inner];
+  if (look.planter) {
+    kit.add('concrete', box(inner, farY - CURB_MM, DECK_MM, farX, farY, SOIL_TOP_MM));
+    const bushes = Math.max(2, Math.round((farX - inner) / (CURB_MM * 2)));
+    for (let spot = 0; spot < bushes; spot++) bush(kit, inner + ((spot + 0.5) / bushes) * (farX - inner), farY - CURB_MM / 2, SOIL_TOP_MM - SINK_MM, BUSH_MM[0], rng.pick(PLANT_GROUPS));
+  }
+  const [benchLength, benchDepth, benchHeight] = BENCH_MM;
+  const middle = (inner + farX) / 2;
+  if (look.bench) kit.add('wood', box(middle - benchLength / 2, inner + 1, DECK_MM, middle + benchLength / 2, inner + 1 + benchDepth, DECK_MM + benchHeight));
+  if (!look.frame) return;
+  const [post, slat, gap] = VINE_FRAME_MM;
+  const top = kit.H - 1;
+  for (const x of [inner + post, farX - post]) for (const y of [inner + post, farY - post]) kit.add('wood', box(x - post, y - post, DECK_MM, x + post, y + post, top));
+  for (const y of [inner + post, farY - post]) kit.add('wood', box(inner, y - post, top - post * 2, farX, y + post, top));
+  for (let x = inner + gap; x < farX - gap / 2; x += gap) kit.add('wood', box(x - slat, inner, top - slat, x + slat, farY, top + slat));
+  for (let clump = 0; clump < VINE_CLUMPS; clump++) {
+    const half = rng.range(1.1, 2);
+    const [x, y] = [rng.range(inner + half, farX - half), farY - half];
+    kit.add(rng.pick(PLANT_GROUPS), box(x - half, y - half, top - half * 2, x + half, y + half, top));
+  }
 }
 
 // Tray wall cut away on open sides; a corner goes only when both sides open
@@ -1596,6 +1629,7 @@ export function buildRecipe(worn, clearance, options = {}) {
   }
   // Railings on an arch that counts as a bridge, drawn only
   if (options.forms && variant.family === ARCH_FAMILY) bridgeRails(kit);
+  if (options.dress && worn.df && variant.family === 'balcony' && !festive) dressBalcony(kit);
   addBalconies(kit);
   addJetties(kit);
   if (options.dress && !festive) dressAmenity(kit);

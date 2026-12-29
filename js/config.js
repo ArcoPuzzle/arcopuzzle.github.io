@@ -584,6 +584,7 @@ export const PENTHOUSE_TOP_FAMILIES = ['raincatcher', 'solar']; // the only fami
 export const GLARE_LEVELS = 1; // draft: glare reaches homes this many floors above or below the light, never its own column (Run FL1)
 export const CABLE_CLUTTER_OLD_CELLS = 2; // Cable clutter reach of Dailies up to DAILY_NEAR_RULES_AFTER
 export const CABLE_CLUTTER_MIN = 2; // Cable clutter triggers at this many wires nearby
+export const FESTIVE_SUPPLY_FROM = '2026-12-31'; // first Daily whose milk or cookies must be fully supplied for their roll (Run P1)
 export const DAILY_GLARE_SIGHT_AFTER = '2026-12-20'; // Dailies dated after this let a solid piece screen a floodlight's glare
 export const DAILY_WHOLE_UNITS_AFTER = '2026-12-16'; // Dailies after this date show water and power in whole units
 export const PUZZLE_UNIT_SCALE = { water: 4, power: 2 }; // shown puzzle units per solver unit: a housing unit needs 1 of each
@@ -1392,6 +1393,40 @@ export const MODULE_FUNCTIONS = {
   planterlip: { kind: 'signature', cost: 'standard', slots: 1, less: 0.25, fromId: 15 },
   twinrotor: { kind: 'signature', cost: 'standard', boost: 0.3, noise: 1, scale: ['boost'], fromId: 15 },
 }; // draft: kind, families or service categories it rolls on, cost class (free, standard, premium, bargain: half price) and values by rarity; fromId: first owned piece id that may roll it, so older rolls stay; demand: units per footprint cell by utility, replacing SERVICE_DEMAND; signature: rolled only from SIGNATURE_POOLS, the stats in scale grow with rarity; skip: not built yet
+// Extra traits by rarity (Run P1): every value is a draft; Arcology only, owned pieces
+export const PIECE_TRAIT_COUNTS = {
+  common: { top: 0, strong: 0, common: [1, 1] },
+  rare: { top: 0, strong: 1, common: [1, 1] },
+  landmark: { top: 0.35, strong: 2, common: [2, 3] },
+  exotic: { top: 1, strong: 2, common: [0, 0] },
+}; // draft: traits a piece has in all; top is a chance; a function or special counts as one strong, a Common's as its one
+export const PIECE_TRAITS = {
+  smalllet: { tier: 'common', rent: 1 },
+  porchlamp: { tier: 'common', fits: 'dark', lamp: 1.5 },
+  easybuild: { tier: 'common', fits: 'priced', cut: 1 },
+  pleasant: { tier: 'common', happy: 0.1, cells: 1 },
+  lowdraw: { tier: 'common', fits: 'draws', less: 0.25 },
+  neatlines: { tier: 'common', fits: 'lines', bends: 1 },
+  goodaddress: { tier: 'strong', perResident: 1, cells: 2, upTo: 4 },
+  courtyard: { tier: 'strong', happy: 0.25, cells: 2 },
+  thickwalls: { tier: 'strong', ignore: 1, cells: 1 },
+  cistern: { tier: 'strong', less: 0.5, needs: ['water'], touch: true },
+  battery: { tier: 'strong', less: 0.5, needs: ['power'], touch: true },
+  pantry: { tier: 'strong', serves: ['food'], cells: 2 },
+  gamescorner: { tier: 'strong', serves: ['leisure'], cells: 2 },
+  cabletray: { tier: 'strong', bends: 2, touch: true },
+  finestaddress: { tier: 'top', perResident: 2, cells: 3, upTo: 6 },
+  grandsquare: { tier: 'top', happy: 0.5, cells: 3 },
+  everythingclose: { tier: 'top', serves: ['food', 'leisure', 'social'], cells: 3 },
+  servicecore: { tier: 'top', less: 1, needs: ['water', 'power'], bends: 2, touch: true },
+  emberglow: { tier: 'festive', warmth: 1.5 },
+  festivecheer: { tier: 'festive', happy: 0.25, cells: 3, festive: true },
+  winterlet: { tier: 'festive', perResident: 1, cells: 3, upTo: 4, festive: true },
+  snowproud: { tier: 'festive', happy: 0.25, cells: 2, snow: true },
+}; // draft: fits: what the family must have; touch: pieces sharing a face; upTo: residents paid for at most; festive: festive residents only; snow: only with snow near; fromId: first piece id that may roll it, for traits added later
+export const TRAIT_LEAST_DEMAND = 0.25; // an amenity a trait eases still draws this much
+export const FESTIVE_FAVOURITES = { gingerbread: ['gingerbreadhouse', 'gingerbreadmansion'], elf: ['elfbunkhouse'], snowman: ['igloo'] }; // festive homes each kind loves, Arcology only
+export const FESTIVE_FAVOURITE_HAPPY = 0.5; // draft: happiness for living in one
 export const SIGNATURE_CHANCE = { common: 0.4, rare: 0.6, landmark: 0.8, exotic: 1 }; // draft (Run M2): chance a piece with a signature pool rolls from it instead of the shared functions
 export const SIGNATURE_SCALE = { common: 1, rare: 1.5, landmark: 2, exotic: 3 }; // draft (Run M2): signature values times this by rarity
 export const SIGNATURE_STEPS = { upTo: 1, lit: 1, capacity: 1, boost: 0.05, reach: 1, spring: 0.25, range: 1, cut: 1, happy: 0.05, clean: 0.25, floors: 1, light: 1, head: 1, lines: 1, power: 0.25 }; // scaled signature values round to these

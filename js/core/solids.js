@@ -243,7 +243,8 @@ export function createSolids(wasm) {
     const ports = AMENITY_IDS.includes(variant.family) || PORT_LOOK_FAMILIES.includes(variant.family) || variant.fv ? variantMounts(variant) : [];
     const recipe = buildRecipe(variant, clearance, { dress: options.render !== false, forms: true, ports });
     // An owned amenity (no facade sides) is drawn with its full design on every face not built against; print and ports keep the plain body
-    const display = options.render !== false && AMENITY_IDS.includes(variant.family) && (variant.mask | 0) === 0 ? buildRecipe({ ...variant, mask: ~(variant.trim || 0) & FULL_MASK }, clearance, { dress: true, forms: true, ports, display: true }) : null;
+    const amenity = AMENITY_IDS.includes(variant.family);
+    const display = options.render !== false && (amenity || variant.df) && (variant.mask | 0) === 0 ? buildRecipe({ ...variant, mask: ~(variant.trim || 0) & FULL_MASK }, clearance, { dress: true, forms: true, ports, display: amenity }) : null;
     const bin = new Set();
     // Parts past a neighbouring face are trimmed away
     const keptSolids = (built) => {
