@@ -124,6 +124,8 @@ export function rewardView(rolls, { date, expires, picked = null, now = Date.now
     delivery: { ...(({ contents, ...rest }) => rest)(rolls.delivery), ...(granted ? { id: granted.id, opened: !!granted.opened } : {}) },
     choices: rolls.choices.filter((choice) => choice !== DELIVERY_CHOICE),
     ...(rolls.frost ? { frost: frostView(rolls.frost, frost) } : {}),
+    // Placed but not supplied, so no roll came
+    ...(rolls.dry ? { dry: rolls.dry } : {}),
     // The Collection row behind the festive envelope
     ...(rolls.frost && frost && !frost.full ? { festive: { ...frost } } : {}),
   };

@@ -66,5 +66,5 @@ export function rescoreDaily(puzzle, layout, date, oldFloor, claimed, score = sc
     if (same(before)) [result, floorRule] = [before, rules.alsoFloor];
   }
   if (!result.valid) return { scored: true, valid: false, reason: result.problems[0] || 'bad-layout', floorRule };
-  return { scored: true, valid: true, points: result.score.points, percent: result.score.percent, differs: !same(result), floorRule };
+  return { scored: true, valid: true, points: result.score.points, percent: result.score.percent, differs: !same(result), floorRule, ...(result.treat ? { treat: result.treat } : {}) };
 }

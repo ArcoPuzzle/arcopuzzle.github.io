@@ -144,7 +144,10 @@ export function setupResults(app, hooks) {
     query('#resultsApplication').hidden = !reward;
     setWaiting(envelope, Boolean(reward && applicationWaiting(reward)));
     const frost = reward && reward.frost;
-    frostNote.hidden = !frost;
+    const dry = reward && reward.dry;
+    frostNote.hidden = !frost && !dry;
+    // Milk or cookies stood without their supply
+    if (dry) frostNote.textContent = COPY.festiveDry[dry];
     renderFestive(reward);
     const own = reward && reward.festive;
     if (frost && own) frostNote.textContent = festiveWaiting(reward) ? COPY.festiveWaitingNote : own.delivery !== undefined ? COPY.festiveOpenedDelivery : fill(COPY.festiveArrival, { name: frost.name });

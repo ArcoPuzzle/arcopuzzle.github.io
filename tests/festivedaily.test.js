@@ -7,6 +7,7 @@ import { parsePuzzle } from '../js/core/daily.js';
 import { scorePuzzleLayout, unusedTrayPieces } from '../js/core/puzzle.js';
 import { DAILY_FESTIVE_IDS, TRAY_FESTIVE_IDS } from '../js/core/festive.js';
 import { rewardView, rollRewards } from '../js/core/rewards.js';
+import { playScore } from '../js/core/puzzleplay.js';
 
 const PUZZLES = new URL('../puzzles/', import.meta.url);
 const read = (date) => parsePuzzle(readFileSync(new URL(`${date}.json`, PUZZLES), 'utf8'));
@@ -92,4 +93,10 @@ test('cookies roll a festive resident, milk a festive module Delivery, from the 
   const view = rewardView(rolls, { date: '2027-01-01', expires: 1, now: 0, frost: { delivery: 7 } });
   assert.deepEqual(view.frost, { piece: 'milk', delivery: true, granted: true, full: false });
   assert.ok(!JSON.stringify(view).includes(milk.delivery.fv), 'Delivery contents stay hidden');
+});
+
+test('the browser report says whether the cookies had their power', () => {
+  const puzzle = withFestivePiece(read(firstWith('cookies')), true);
+  assert.deepEqual(playScore(puzzle, withPiecePlaced(puzzle)).treat, { piece: 'cookies', supplied: false });
+  assert.equal(playScore(puzzle, puzzle.par.layout).treat, undefined);
 });

@@ -60,6 +60,14 @@ function withPiecePlaced(puzzle) {
   return null;
 }
 
+// Dec 31 cookies fed by a cable from the power room beside them (Run P1)
+const FED = { date: '2026-12-31', cell: [-4, -2, 0], rot: 3, cable: { a: { module: 5, index: 8 }, b: { module: 1002, index: 0 }, type: 'power', pivots: [] } };
+function withFedCookies(puzzle) {
+  const { layout } = puzzle.par;
+  const entry = puzzle.tray.find((item) => item.festive);
+  return { ...layout, pieces: [...layout.pieces, { key: entry.key, cell: FED.cell, rot: FED.rot }], wires: { ...layout.wires, connections: [...layout.wires.connections, FED.cable] } };
+}
+
 // A submit as the browser makes it, with its own score of the layout
 async function submitAs(env, date, layout, puzzle) {
   const player = (await call(env, 'POST', '/signup', { body: { username: `frost${++addressCount}`, password: PASSWORD } })).body;
@@ -72,9 +80,9 @@ async function submitAs(env, date, layout, puzzle) {
 const count = (env, sql) => env.DB.db.prepare(sql).get().count;
 
 test('cookies placed: the Worker scores it as the browser does and grants one festive resident on top', async () => {
-  const date = firstWith('cookies');
+  const { date } = FED;
   const puzzle = withFestivePiece(read(date), true);
-  const layout = withPiecePlaced(puzzle);
+  const layout = withFedCookies(puzzle);
   const env = makeEnv(date, true);
   const { result, own } = await submitAs(env, date, layout, puzzle);
   assert.equal(result.status, 201, JSON.stringify(result.body));
@@ -90,10 +98,26 @@ test('cookies placed: the Worker scores it as the browser does and grants one fe
   assert.equal(count(env, "SELECT COUNT(*) AS count FROM deliveries WHERE origin LIKE 'frost:%'"), 0, 'cookies bring no Delivery');
 });
 
+test('from Dec 31 dry cookies bring no roll and the reward says why; the Worker looks for itself', async () => {
+  const { date } = FED;
+  assert.equal(firstWith('cookies'), date);
+  const puzzle = withFestivePiece(read(date), true);
+  const env = makeEnv(date, true);
+  const layout = withPiecePlaced(puzzle);
+  assert.equal(scorePuzzleLayout(puzzle, layout).treat.supplied, false);
+  const { token, result } = await submitAs(env, date, layout, puzzle);
+  assert.equal(result.status, 201, JSON.stringify(result.body));
+  assert.deepEqual([result.body.reward.dry, result.body.reward.frost], ['cookies', undefined]);
+  assert.equal(count(env, "SELECT COUNT(*) AS count FROM owned_residents WHERE origin LIKE 'frost:%'"), 0);
+  const again = (await servePuzzles(() => call(env, 'GET', `/rewards?date=${date}`, { token }))).body.reward;
+  assert.equal(again.dry, 'cookies', 'the note stays when read again');
+});
+
 test('milk placed: one festive module Delivery that opens into a festive piece', async () => {
   const date = firstWith('milk');
   const puzzle = withFestivePiece(read(date), true);
   const layout = withPiecePlaced(puzzle);
+  assert.ok(date < FED.date && !scorePuzzleLayout(puzzle, layout).treat.supplied, 'dry, before the supply rule');
   const env = makeEnv(date, true);
   const { token, result } = await submitAs(env, date, layout, puzzle);
   assert.equal(result.status, 201, JSON.stringify(result.body));

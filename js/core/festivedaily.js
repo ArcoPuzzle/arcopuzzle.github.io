@@ -1,4 +1,4 @@
-import { FROST_LINE, FESTIVE_DAILY_SHARE, FESTIVE_SEED_CHANCE } from '../config.js';
+import { FESTIVE_SUPPLY_FROM, FROST_LINE, FESTIVE_DAILY_SHARE, FESTIVE_SEED_CHANCE } from '../config.js';
 import { WINTER_SEED_IDS } from './crops.js';
 import { hashString, makeRng } from './rng.js';
 import { DAILY_FESTIVE_IDS, festiveVariant, rollFestiveModule } from './festive.js';
@@ -38,6 +38,11 @@ export function festivePlaced(puzzle, layout) {
   if (!entry || !layout || !Array.isArray(layout.pieces)) return null;
   return layout.pieces.some((piece) => piece.key === entry.key) ? entry.festive : null;
 }
+
+// True when a Daily of this date asks its milk or cookies to be fully supplied (Run P1); earlier ones never do
+export const treatNeedsSupply = (date) => typeof date === 'string' && date >= FESTIVE_SUPPLY_FROM;
+// The placed piece that brings its roll, or null when it stands dry; supplied: its full water or power came in
+export const rollingTreat = (fv, date, supplied) => (fv && (supplied || !treatNeedsSupply(date)) ? fv : null);
 
 // Festive pieces placed: they score on their own and never count as unused
 export const festiveCount = (puzzle, layout) => {

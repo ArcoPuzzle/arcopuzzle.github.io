@@ -164,11 +164,11 @@ function looseScore(puzzle, layout, cache) {
 // Live score for play: validity, score, evaluations, and raw points per candidate home
 export function playScore(puzzle, layout, { preview = null, cache = new Map() } = {}) {
   const checked = scorePuzzleLayout(puzzle, layout, { cache });
-  let { score, evaluations, specials = [], frozen = [] } = checked;
+  let { score, evaluations, specials = [], frozen = [], treat = null } = checked;
   // The Arcology never leaves its rules; blocked lines carry nothing
   const arcology = !!(puzzle.effects && puzzle.effects.arcology);
   let blocked = [];
-  if (!checked.valid && !checked.problems.some((problem) => BLOCKING.includes(problem))) ({ score, evaluations, blocked = [], specials = [], frozen = [] } = arcology ? scoreArcologyLoose(puzzle, layout, { cache }) : looseScore(puzzle, layout, cache));
+  if (!checked.valid && !checked.problems.some((problem) => BLOCKING.includes(problem))) ({ score, evaluations, blocked = [], specials = [], frozen = [], treat = null } = arcology ? scoreArcologyLoose(puzzle, layout, { cache }) : looseScore(puzzle, layout, cache));
   const previews = {};
   if (preview && score) {
     for (const home of preview.homes) {
@@ -177,7 +177,7 @@ export function playScore(puzzle, layout, { preview = null, cache = new Map() } 
     }
   }
   const lines = blocked.map((line) => ({ index: line.index, type: line.type, reason: line.reason, points: line.points }));
-  return { valid: checked.valid, problems: checked.problems, details: checked.details || {}, score, evaluations, previews, ...(arcology ? { blocked: lines } : {}), ...(specials.length > 0 ? { specials } : {}), ...(frozen.length > 0 ? { frozen } : {}) };
+  return { valid: checked.valid, problems: checked.problems, details: checked.details || {}, score, evaluations, previews, ...(arcology ? { blocked: lines } : {}), ...(specials.length > 0 ? { specials } : {}), ...(frozen.length > 0 ? { frozen } : {}), ...(treat ? { treat } : {}) };
 }
 
 // What a Daily sends: score and meters from one fresh scoring of the layout itself

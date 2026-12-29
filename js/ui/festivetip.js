@@ -1,5 +1,7 @@
 import { COPY } from './copy.js';
-import { treatValues } from './cards.js';
+import { treatValues, treatRule } from './cards.js';
+import { easternDate } from '../core/daily.js';
+import { treatNeedsSupply } from '../core/festivedaily.js';
 
 export const FESTIVE_TIP_KEY = 'arco.festiveTip'; // on this device: the last Daily whose tip was shown
 const CHECK_MS = 200; // how often the tip looks for its card
@@ -10,7 +12,7 @@ const EDGE_PX = 8; // the tip stays this far inside the window
 export const festiveEntryOf = (puzzle) => (puzzle && Array.isArray(puzzle.tray) ? puzzle.tray.find((entry) => entry.festive) || null : null);
 
 // Tip text for a piece, its numbers from the rules
-export const festiveTipText = (fv) => COPY.festiveTips[fv].replace(/\{(\w+)\}/g, (match, name) => String(treatValues(fv)[name]));
+export const festiveTipText = (fv, date = easternDate()) => `${COPY.festiveTips[fv].replace(/\{(\w+)\}/g, (match, name) => String(treatValues(fv)[name]))}${treatNeedsSupply(date) ? ` ${treatRule(fv, date)}` : ''}`;
 
 // Where the tip goes beside a box: right of it, above it or below it
 export function tipSpot(box, size, view) {

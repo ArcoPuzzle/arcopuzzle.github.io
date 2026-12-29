@@ -2,7 +2,7 @@ import { HOLIDAY_SPIRIT, LADDER_SEED_CHANCE, LADDER_SEED_TIERS, WINTER_CROP_ROWS
 import { makeRng, mixSeed } from './rng.js';
 import { rollRewards, offerMultiplier, rewardView } from './rewards.js';
 import { snowflakesFor } from './ladder.js';
-import { frostRolls } from './festivedaily.js';
+import { frostRolls, rollingTreat } from './festivedaily.js';
 
 // Ladder rung rewards (Frost Line, Run E2): the Daily's rolls, a winter seed roll and snowflakes, all from one stored seed
 const SEED_SALT = 0x5eed1e; // keeps the seed roll apart from the Daily's rolls
@@ -64,13 +64,15 @@ export function ladderRolls({ residents, happiness, percent, seed, luck = null, 
 
 // Test page sample rewards (Run FL1): one resident approved, a Delivery and a seed packet, saved nowhere
 // rung: a Ladder rung adds Holiday spirit, a Daily does not; treat: the milk or cookies placed, whose roll stays on the page
-export function sampleRewards({ residents, happiness = {}, percent = 100, date, now = Date.now(), rung = false, treat = null }) {
+export function sampleRewards({ residents, happiness = {}, percent = 100, date, now = Date.now(), rung = false, treat = null, supplied = true }) {
   const rolls = rollRewards({ residents: residents.filter((resident) => !resident.visit), happiness, percent, seed: SAMPLE_SEED, spirit: rung ? HOLIDAY_SPIRIT : 0 });
   rolls.residents = rolls.residents.map((row, index) => ({ ...row, offered: index === 0 }));
   rolls.delivery = { ...rolls.delivery, won: true };
   rolls.choices = rolls.residents.filter((row) => row.offered).map((row) => row.id);
   const packet = seedRoll(SAMPLE_SEED, percent);
-  const frost = treat ? frostRolls(treat, SAMPLE_SEED) : null;
+  const rolling = rollingTreat(treat, date, supplied);
+  if (treat && !rolling) rolls.dry = treat;
+  const frost = rolling ? frostRolls(rolling, SAMPLE_SEED) : null;
   if (frost) rolls.frost = frost;
   const festive = frost ? (frost.delivery ? { delivery: 0, piece: { ...frost.delivery, id: 0 } } : { resident: 0, record: frost.resident }) : null;
   return { ...rewardView(rolls, { date, expires: now + SAMPLE_HOURS * 3600e3, now, frost: festive }), test: true, seedPacket: packet.won ? packet.crop : WINTER_CROP_ROWS[0][0] };
