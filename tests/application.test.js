@@ -39,6 +39,12 @@ test('a resident line builds base, happiness, perks, multiplier, final; the slip
   assert.equal(offerMaths(reward().residents[0]), 'Base 7% + happiness 10%, times x1.25 = 21.3%');
 });
 
+test('Holiday spirit has its own line after the multiplier, on a rung only', () => {
+  const row = { ...reward().residents[0], spirit: 0.05, chance: 0.2625 };
+  assert.deepEqual(residentTerms(row).map(termText), ['Base 7%', '+ happiness 10%', 'x1.25', 'Holiday spirit +5%', '= 26.3%']);
+  assert.equal(offerMaths(row), 'Base 7% + happiness 10%, times x1.25, Holiday spirit +5% = 26.3%');
+});
+
 test('the rolled number never reaches the form', () => {
   const text = JSON.stringify(applicationRows(reward()));
   assert.equal(text.includes('roll'), false);

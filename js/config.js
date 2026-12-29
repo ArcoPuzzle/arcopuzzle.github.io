@@ -687,6 +687,7 @@ export const RARITY_EXTRAS = {
 }; // draft: traits a rarity adds to the base roll
 export const DEMANDING_DREAM_FLOORS = [6, 7]; // draft: an Exotic dreams of a building this many floors tall
 export const OFFER_BASE = { common: 0.1, rare: 0.07, landmark: 0.05, exotic: 0.03 }; // draft: offer chance by rarity
+export const HOLIDAY_SPIRIT = 0.05; // signing chance every resident gains on a Ladder rung, after the par multiplier
 export const OFFER_HAPPY_BONUS = [0, 0, 0.02, 0.04, 0.07, 0.1]; // draft: added offer chance per happiness segment count, 0 to 5
 export const OVER_PAR_MULTIPLIER = [[0, 0.25], [50, 0.5], [75, 0.75], [100, 1], [110, 1.25], [125, 1.5]]; // draft: [lowest percent of par, multiplier]
 export const OFFER_PAR_FROM = 100; // draft: from this percent of par, offers and Deliveries multiply by par itself, no cap
@@ -1450,7 +1451,7 @@ export const SERVICE_NEEDS = {
 
 // Release
 export const ARCH_TRIES = { unit: [0, 0, 0], block: [2, 3, 4], mega: [1, 1, 2] }; // draft: arches the generator adds across gaps, by scale and density
-export const VERSION = "0.5.2"; // shown on the title stamp and the profile menu
+export const VERSION = "0.5.3"; // shown on the title stamp and the profile menu
 export const FEEDBACK_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSdRv6_DM6RO6fGZY2v8I9CXF0UzFmWZWSX6ucmEwkdcC7Fi_g/viewform?usp=pp_url&entry.1080053549=PLAYER&entry.431350980=VERSION'; // feedback form; PLAYER and VERSION are filled in (js/ui/feedback.js)
 export const SITE_URL = 'https://arcopuzzle.github.io/'; // public address; share tags in index.html follow it (tools/site-address.js)
 export const MOVED_NOTE_UNTIL = '2027-03-01'; // draft: the sign-in form mentions the new address before this day

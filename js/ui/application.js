@@ -47,6 +47,7 @@ export function termText(term) {
   if (term.kind === 'level') return fill(COPY.applicationLevel, { level: COPY.specialLevels[term.level] || term.level, value: percentText(term.value) });
   if (term.kind === 'perk' && term.id) return fill(COPY.applicationPerkNamed, { name: COPY.perkNameOf[term.id] || COPY.amenityFunctionNames[term.id] || term.id, value: percentText(term.value) });
   if (term.kind === 'perk') return fill(COPY.applicationPerk, { value: percentText(term.value) });
+  if (term.kind === 'spirit') return fill(COPY.applicationSpirit, { value: percentText(term.value) });
   if (term.kind === 'times') return timesText(term.value);
   return `= ${percentText(term.value)}`;
 }

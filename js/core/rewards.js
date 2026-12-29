@@ -28,12 +28,12 @@ const segmentsOf = (value) => (Number.isInteger(value) ? Math.max(0, Math.min(HA
 const partsOf = (parts) => (parts || []).filter((part) => part.share > 0);
 
 // Offer maths for one resident: base by rarity, happiness bonus, Arcology luck, multiplier, final chance
-// parts: luck by perk {id, share}, one line each
-export function offerChance(rarity, segments, percent, luck = 0, parts = []) {
+// parts: luck by perk {id, share}, one line each; spirit: Holiday spirit on a rung, added after the multiplier
+export function offerChance(rarity, segments, percent, luck = 0, parts = [], spirit = 0) {
   const base = OFFER_BASE[rarity] ?? OFFER_BASE[DEFAULT_RESIDENT_RARITY];
   const bonus = OFFER_HAPPY_BONUS[segmentsOf(segments)] || 0;
   const multiplier = offerMultiplier(percent);
-  return { base, bonus, ...(luck > 0 ? { luck } : {}), ...(luck > 0 && partsOf(parts).length > 0 ? { perks: partsOf(parts) } : {}), multiplier, chance: Math.min(1, (base + bonus + luck) * multiplier) };
+  return { base, bonus, ...(luck > 0 ? { luck } : {}), ...(luck > 0 && partsOf(parts).length > 0 ? { perks: partsOf(parts) } : {}), multiplier, ...(spirit > 0 ? { spirit } : {}), chance: Math.min(1, (base + bonus + luck) * multiplier + spirit) };
 }
 
 // Delivery maths: base, perk luck, the same par multiplier as offers, final chance
@@ -83,13 +83,14 @@ export const newRewardSeed = (random = Math.random) => Math.floor(random() * REW
 
 // Every roll for one Daily, in a fixed order so the stored seed replays it
 // luck: chance shares from the player's Arcology perks (luckShares); none for players without one
-export function rollRewards({ residents, happiness, percent, seed, luck = null }) {
+// spirit: added to each resident's chance on a Ladder rung, none on a Daily
+export function rollRewards({ residents, happiness, percent, seed, luck = null, spirit = 0 }) {
   const rng = makeRng(seed);
   const shares = luck || { offer: 0, delivery: 0, odds: 0 };
   const rows = residents.map((resident) => {
     const rarity = rarityOf(resident);
     const segments = segmentsOf(happiness[resident.id]);
-    const maths = offerChance(rarity, segments, percent, shares.offer, shares.parts && shares.parts.offer);
+    const maths = offerChance(rarity, segments, percent, shares.offer, shares.parts && shares.parts.offer, spirit);
     const roll = rng.next();
     return { id: resident.id, name: resident.name, looks: resident.looks, rarity, segments, ...maths, roll, offered: roll < maths.chance };
   });

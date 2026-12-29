@@ -8,13 +8,14 @@ export const ROW_GAP_MS = 240; // after a verdict, the next row starts
 export const SLIP_SLIDE_MS = 720; // the Permit Delivery slip slides in and clips on
 export const FORM_PAD = 6; // digits of the player id on the form number
 
-// Terms of one resident line: base, happiness, perks, multiplier, final chance
+// Terms of one resident line: base, happiness, perks, multiplier, Holiday spirit on a rung, final chance
 export function residentTerms(row) {
   return [
     { kind: 'base', value: row.base },
     { kind: 'happy', value: row.bonus },
     ...perkTerms(row),
     { kind: 'times', value: row.multiplier },
+    ...(row.spirit > 0 ? [{ kind: 'spirit', value: row.spirit }] : []),
     { kind: 'equals', value: row.chance },
   ];
 }

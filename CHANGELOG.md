@@ -2,6 +2,10 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.5.3 (Dec 29, 2026)
+
+- Holiday spirit: on Ladder rungs every resident is 5 percentage points more likely to sign. It has its own line on the Tenancy Application. Dailies and rungs already finished stay as they were.
+
 ## 0.5.2 (Dec 29, 2026)
 
 - A finished Ladder rung shows its rewards in a small strip: the snowflakes earned, and a card for a seed packet with its plant, its rarity and where to find it. It says so when you already had that seed.

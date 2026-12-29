@@ -1593,7 +1593,8 @@ export const COPY = {
   cardEquipDone: 'Now your profile picture.',
   deliveryName: DELIVERY,
   rewardTitle: 'Offers',
-  rewardMaths: 'Base {base} + happiness {bonus}, times {multiplier} = {chance}',
+  rewardMaths: 'Base {base} + happiness {bonus}, times {multiplier}{spirit} = {chance}',
+  rewardMathsSpirit: ', Holiday spirit +{value}',
   rewardDeliveryMaths: `${DELIVERY}: {base}, times {multiplier} = {chance}`,
   rewardRoll: 'Rolled {roll}',
   rewardOffer: 'Offer',
@@ -2129,6 +2130,7 @@ export const COPY = {
   specialDelivered: 'Delivered', // draft
   specialKitSeed: 'a {crop} seed packet', // draft
   applicationPerk: '+ perks {value}', // draft
+  applicationSpirit: 'Holiday spirit +{value}',
   applicationPerkNamed: '+ {name} {value}', // draft: one perk's luck on the form
   applicationApproved: 'Approved', // draft
   applicationAccept: 'Accept', // draft
@@ -2191,7 +2193,7 @@ export const COPY = {
   applicationCardNote: 'Daily #{number}, open until midnight Eastern', // draft
   resultsBreakdown: 'Points breakdown', // draft
   moveInText: '{name} moved in!', // draft
-  rewardMathsLuck: 'Base {base} + happiness {bonus} + perks {luck}, times {multiplier} = {chance}',
+  rewardMathsLuck: 'Base {base} + happiness {bonus} + perks {luck}, times {multiplier}{spirit} = {chance}',
   rewardPerkLine: 'Arcology perks: +{luck}',
   arcologyDiscounts: 'Perk discounts',
   arcologyExtraBricks: 'Perk extra Bricks',

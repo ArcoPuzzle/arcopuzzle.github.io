@@ -72,7 +72,14 @@ test('rung rewards roll as the Daily does, plus a seed packet and snowflakes fro
   const happiness = { r1: 5, r2: 3 };
   const rolls = ladderRolls({ residents, happiness, percent: 130, seed: 77 });
   const daily = rollRewards({ residents, happiness, percent: 130, seed: 77 });
-  assert.deepEqual(rolls.residents, daily.residents, 'residents roll exactly as in the Daily');
+  // Holiday spirit is the one difference: 5 points on each resident's chance, after the multiplier
+  assert.deepEqual(rolls.residents.map((row) => row.roll), daily.residents.map((row) => row.roll), 'the same rolls as in the Daily');
+  rolls.residents.forEach((row, index) => {
+    assert.equal(row.spirit, 0.05);
+    assert.ok(Math.abs(row.chance - daily.residents[index].chance - 0.05) < 1e-9);
+    assert.equal(row.offered, row.roll < row.chance);
+    assert.equal(daily.residents[index].spirit, undefined, 'none on a Daily');
+  });
   assert.deepEqual(rolls.delivery, daily.delivery);
   assert.equal(rolls.flakes, 2);
   assert.deepEqual(ladderRolls({ residents, happiness, percent: 130, seed: 77 }), rolls, 'the stored seed replays it');

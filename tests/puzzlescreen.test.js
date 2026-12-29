@@ -37,5 +37,8 @@ test('test page sample rewards: one resident to sign, a Delivery and a seed pack
   assert.deepEqual(pickState(sample, 0).acceptable, ['r1']);
   assert.equal(applicationRows(sample).delivery.approved, true);
   assert.ok(typeof sample.seedPacket === 'string' && sample.seedPacket);
+  assert.ok(sample.residents.every((row) => row.spirit === undefined), 'a sample Daily has no Holiday spirit');
+  const rung = sampleRewards({ residents, percent: 110, date: '2027-01-05', now: 0, rung: true });
+  assert.ok(rung.residents.every((row) => row.spirit === 0.05));
   assert.equal(COPY.testRewardsNote, 'Test page: sample rewards, nothing was saved.');
 });
