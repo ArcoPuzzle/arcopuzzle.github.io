@@ -2,6 +2,10 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.5.20 (Dec 31, 2026)
+
+- A plant already growing in a saved Arcology keeps growing if its seed is no longer in your account. Before, that one plant stopped every save and every filing.
+
 ## 0.5.19 (Dec 31, 2026)
 
 - Arcology changes are kept in your browser the moment you make them and saved to your account soon after. A save that fails says why and is tried again, and a reload brings unsaved changes back. File plans says what went wrong in words.
