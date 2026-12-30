@@ -1,8 +1,10 @@
 import { CELL_MM, STORY_MM, LIGHT_DEMAND, LIGHT_RADIUS_CELLS, WINDOW_LIT_SHARE, FLICKER_SHARE, SCRAP_LAMP, CAMERA_AZIMUTH_DEG } from '../config.js';
 import { isScrapLamp, fxOf } from './fx.js';
-import { instancePose, poseApply, cellInPlinth, instanceCells } from './grid.js';
+import { instancePose, poseApply, cellInPlinth, instanceCells, worldFromModules } from './grid.js';
 import { buildRecipe } from './recipes.js';
 import { festiveModule } from './festive.js';
+import { isHang } from './catalog.js';
+import { balconyFixture } from './balconylamp.js';
 
 // Families that are outdoor lights in their own right
 export const LIGHT_FAMILIES = ['lamppost', 'floodlight'];
@@ -110,13 +112,15 @@ export function lightPlan(modules, services) {
   // Cells held at each level, so a wall lamp never sits inside a neighbour
   const taken = new Set();
   for (const instance of modules) for (const [x, y] of instanceCells(instance)) for (let level = instance.z; level < instance.z + instance.h; level++) taken.add(`${x},${y},${level}`);
+  let world = null;
+  const fixtureOf = (instance) => (isHang(instance) ? balconyFixture((world ||= worldFromModules(modules)), instance) : lampFixture(instance, taken));
   for (const instance of modules) {
     const share = shares.get(instance.id);
     const radius = lightRadius(instance);
     perModule[instance.id] = { share, window: windowLight(share), radius: LIGHT_FAMILIES.includes(instance.family) ? radius : 0 };
     // A Lamp module function: one light on the piece's top, no power needed (Arcology)
     const lamp = fxOf(instance).lamp;
-    if (lamp > 0) sources.push({ module: instance.id, kind: 'lamp', point: lampTop(instance), base: instance.z * STORY_MM, radius: lamp, lit: true, fixture: lampFixture(instance, taken) });
+    if (lamp > 0) sources.push({ module: instance.id, kind: 'lamp', point: lampTop(instance), base: instance.z * STORY_MM, radius: lamp, lit: true, fixture: fixtureOf(instance) });
     // Festive lights (Frost Line): string lights and floodlit festive pieces count as floodlights for glare; no power needed off a light family
     const festive = festiveModule(instance.fv);
     if (festive && festive.light && !LIGHT_FAMILIES.includes(instance.family)) sources.push({ module: instance.id, kind: festive.glare ? 'floodlight' : 'lamp', point: lampTop(instance), base: instance.z * STORY_MM, radius: festive.light, lit: true, glare: festive.light, festive: true });

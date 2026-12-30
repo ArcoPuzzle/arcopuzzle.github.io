@@ -491,44 +491,79 @@ function tray(kit, top, floor = DECK_MM, wall = THIN_MM) {
   return kit.clear + wall;
 }
 
+// Balcony outline: set back on open sides, out to the wall it hangs from
+function balconyEdges(kit) {
+  const walls = kit.variant.hw || 0;
+  const margin = (side) => ((walls >> side) & 1 ? kit.inset : kit.clear);
+  const outer = [margin(2), margin(3), kit.W - margin(0), kit.D - margin(1)];
+  const wall = (side) => ((walls >> side) & 1 ? 0 : THIN_MM);
+  return { outer, inner: [outer[0] + wall(2), outer[1] + wall(3), outer[2] - wall(0), outer[3] - wall(1)] };
+}
+
 // An owned balcony's dressing, drawn only: planters, a bench and a vine-covered timber frame, one mix per look seed
 const BALCONY_LOOKS = [{ planter: true, bench: true }, { planter: true, frame: true }, { planter: true, bench: true, frame: true }];
 const BALCONY_LOOK_SALT = 0x1ba6; // keeps the look roll apart from the body's
 const VINE_FRAME_MM = [0.8, 0.6, 4]; // frame post half width, slat half width, slat spacing
+const VINE_TOP_MM = 1; // frame top under the story line
 const VINE_CLUMPS = 9; // leaf clumps along the frame
 export const balconyLook = (seed) => makeRng(mixSeed(seed >>> 0, BALCONY_LOOK_SALT)).int(0, BALCONY_LOOKS.length - 1);
+// Middles of the frame's slats along the balcony
+function slatSpots(from, to, gap) {
+  const spots = [];
+  for (let x = from + gap; x < to - gap / 2; x += gap) spots.push(x);
+  return spots;
+}
+
+// Spots a light can hold on to, local mm: a frame beam, and the railing corners with their railed sides
+export function balconyFrame(variant) {
+  const kit = createKit(variant);
+  const { outer, inner } = balconyEdges(kit);
+  const look = variant.df ? BALCONY_LOOKS[balconyLook(variant.seed)] : {};
+  const open = variant.df && !variant.mask ? variant.trim || 0 : openSides(variant);
+  const railed = (side) => ((open >> side) & 1 ? 0 : 1);
+  const half = THIN_MM / 2;
+  const corners = [[2, 3], [0, 3], [0, 1], [2, 1]].map(([sideX, sideY]) => {
+    const rails = railed(sideX) + railed(sideY);
+    return { at: [sideX === 0 ? outer[2] - half : outer[0] + half, sideY === 1 ? outer[3] - half : outer[1] + half], rails, rail: rails ? BALCONY_TOP_MM : DECK_MM };
+  });
+  const slats = slatSpots(inner[0], inner[2], VINE_FRAME_MM[2]);
+  const middle = (inner[0] + inner[2]) / 2;
+  const slat = slats.reduce((best, x) => (Math.abs(x - middle) < Math.abs(best - middle) ? x : best), slats[0]);
+  const beam = look.frame ? [slat, (inner[1] + inner[3]) / 2, kit.H - VINE_TOP_MM - VINE_FRAME_MM[1]] : null;
+  return { deck: outer, floor: DECK_MM, corners, beam, furnished: !!look.bench };
+}
+
 function dressBalcony(kit) {
   const look = BALCONY_LOOKS[balconyLook(kit.baseSeed)];
   const rng = makeRng(mixSeed(kit.baseSeed >>> 0, BALCONY_LOOK_SALT + 1));
-  const inner = kit.clear + THIN_MM;
-  const [farX, farY] = [kit.W - inner, kit.D - inner];
+  const [nearX, nearY, farX, farY] = balconyEdges(kit).inner;
   if (look.planter) {
-    kit.add('concrete', box(inner, farY - CURB_MM, DECK_MM, farX, farY, SOIL_TOP_MM));
-    const bushes = Math.max(2, Math.round((farX - inner) / (CURB_MM * 2)));
-    for (let spot = 0; spot < bushes; spot++) bush(kit, inner + ((spot + 0.5) / bushes) * (farX - inner), farY - CURB_MM / 2, SOIL_TOP_MM - SINK_MM, BUSH_MM[0], rng.pick(PLANT_GROUPS));
+    kit.add('concrete', box(nearX, farY - CURB_MM, DECK_MM, farX, farY, SOIL_TOP_MM));
+    const bushes = Math.max(2, Math.round((farX - nearX) / (CURB_MM * 2)));
+    for (let spot = 0; spot < bushes; spot++) bush(kit, nearX + ((spot + 0.5) / bushes) * (farX - nearX), farY - CURB_MM / 2, SOIL_TOP_MM - SINK_MM, BUSH_MM[0], rng.pick(PLANT_GROUPS));
   }
   const [benchLength, benchDepth, benchHeight] = BENCH_MM;
-  const middle = (inner + farX) / 2;
-  if (look.bench) kit.add('wood', box(middle - benchLength / 2, inner + 1, DECK_MM, middle + benchLength / 2, inner + 1 + benchDepth, DECK_MM + benchHeight));
+  const middle = (nearX + farX) / 2;
+  if (look.bench) kit.add('wood', box(middle - benchLength / 2, nearY + 1, DECK_MM, middle + benchLength / 2, nearY + 1 + benchDepth, DECK_MM + benchHeight));
   if (!look.frame) return;
   const [post, slat, gap] = VINE_FRAME_MM;
-  const top = kit.H - 1;
-  for (const x of [inner + post, farX - post]) for (const y of [inner + post, farY - post]) kit.add('wood', box(x - post, y - post, DECK_MM, x + post, y + post, top));
-  for (const y of [inner + post, farY - post]) kit.add('wood', box(inner, y - post, top - post * 2, farX, y + post, top));
-  for (let x = inner + gap; x < farX - gap / 2; x += gap) kit.add('wood', box(x - slat, inner, top - slat, x + slat, farY, top + slat));
+  const top = kit.H - VINE_TOP_MM;
+  for (const x of [nearX + post, farX - post]) for (const y of [nearY + post, farY - post]) kit.add('wood', box(x - post, y - post, DECK_MM, x + post, y + post, top));
+  for (const y of [nearY + post, farY - post]) kit.add('wood', box(nearX, y - post, top - post * 2, farX, y + post, top));
+  for (const x of slatSpots(nearX, farX, gap)) kit.add('wood', box(x - slat, nearY, top - slat, x + slat, farY, top + slat));
   for (let clump = 0; clump < VINE_CLUMPS; clump++) {
     const half = rng.range(1.1, 2);
-    const [x, y] = [rng.range(inner + half, farX - half), farY - half];
+    const [x, y] = [rng.range(nearX + half, farX - half), farY - half];
     kit.add(rng.pick(PLANT_GROUPS), box(x - half, y - half, top - half * 2, x + half, y + half, top));
   }
 }
 
 // Tray wall cut away on open sides; a corner goes only when both sides open
-function openTray(kit, floor, top, wall = THIN_MM) {
+function openTray(kit, floor, top, wall = THIN_MM, edges = null) {
   const open = openSides(kit.variant);
   const rects = kit.rects(kit.clear);
   if (!open || rects.length !== 1) return;
-  const [minX, minY, maxX, maxY] = rects[0];
+  const [minX, minY, maxX, maxY] = edges || rects[0];
   const isOpen = (side) => ((open >> side) & 1) === 1;
   const lowY = isOpen(3) ? minY - CUT_OVER_MM : minY + wall;
   const highY = isOpen(1) ? maxY + CUT_OVER_MM : maxY - wall;
@@ -1017,11 +1052,14 @@ const RECIPES = {
   },
 
   balcony(kit) {
-    const inner = tray(kit, BALCONY_TOP_MM);
-    openTray(kit, DECK_MM, BALCONY_TOP_MM);
+    const { outer, inner } = balconyEdges(kit);
+    kit.add('concrete', box(outer[0], outer[1], 0, outer[2], outer[3], BALCONY_TOP_MM));
+    kit.cut(box(inner[0], inner[1], DECK_MM, inner[2], inner[3], BALCONY_TOP_MM + 1));
+    openTray(kit, DECK_MM, BALCONY_TOP_MM, THIN_MM, outer);
+    if (kit.dress) for (const [x0, y0, x1, y1] of kit.variant.hf || []) kit.add('concrete', box(x0, y0, 0, x1, y1, DECK_MM));
     if (kit.rng.chance(0.5)) {
-      kit.add('soil', box(inner, inner, DECK_MM, inner + CURB_MM, kit.D - inner, SOIL_TOP_MM));
-      bush(kit, inner + CURB_MM / 2, kit.D / 2, SOIL_TOP_MM, BUSH_MM[0], kit.rng.pick(PLANT_GROUPS));
+      kit.add('soil', box(inner[0], inner[1], DECK_MM, inner[0] + CURB_MM, inner[3], SOIL_TOP_MM));
+      bush(kit, inner[0] + CURB_MM / 2, kit.D / 2, SOIL_TOP_MM, BUSH_MM[0], kit.rng.pick(PLANT_GROUPS));
     }
   },
 
@@ -1661,6 +1699,8 @@ export function buildRecipe(worn, clearance, options = {}) {
   const kit = createKit(variant, clearance);
   // The display build of an owned amenity is never printed, so any face detail may make way for its entrance
   kit.display = !!options.display;
+  // Drawn builds only, never the print
+  kit.dress = !!options.dress;
   // Mesh builds only: climb railings; routing reads the plain body
   kit.forms = !!options.forms;
   // Port spots of the plain body, for looks that dress them

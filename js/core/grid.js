@@ -228,6 +228,13 @@ export function poseApply(pose, localX, localY, localZ) {
   return [pose.x + localX * cos - localY * sin, pose.y + localX * sin + localY * cos, pose.z + localZ];
 }
 
+// World ground point back to a module's local mm
+export function poseUndo(pose, worldX, worldY) {
+  const [cos, sin] = TURN_COS_SIN[pose.turns];
+  const [offX, offY] = [worldX - pose.x, worldY - pose.y];
+  return [offX * cos + offY * sin, offY * cos - offX * sin];
+}
+
 // Footprint outline corners in local mm
 export function footprintOutline(footprintId) {
   const [sizeX, sizeY] = footprintSize(footprintId, 0);

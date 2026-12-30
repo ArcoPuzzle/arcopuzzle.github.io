@@ -20,6 +20,12 @@ const PLATE_MM = [0.6, 2.2, 3]; // wall plate depth, width, height
 const ARM_MM = 0.6; // bracket arm thickness
 const POST_RADIUS_MM = 0.55; // roof lamp post radius
 const FIXTURE_BULB_MM = 1.2; // Lamp function bulb radius
+const BALCONY_BULB_MM = 0.8; // balcony light bulb radius
+const BALCONY_POST_MM = 0.35; // balcony lamp post radius
+const CORD_MM = 0.15; // hanging lamp cord radius
+const SHADE_MM = [1.4, 0.4, 1.1]; // lamp shade radius low and high, height
+const DOWN_PLATE_MM = [0.5, 1.4, 2]; // balcony wall plate depth, width, height
+const DOWN_LIFT_MM = 1.2; // plate middle over the bulb
 
 function poolTexture() {
   const size = POOL_TEXTURE_PX;
@@ -69,6 +75,7 @@ export function createNightLights(view, light) {
   const cordMaterial = new THREE.LineBasicMaterial({ color: CORD_COLOR, clippingPlanes: sectionPlanes });
   const fixtureMaterial = new THREE.MeshStandardMaterial({ color: FIXTURE_COLOR, roughness: 0.7, metalness: 0.2, clippingPlanes: sectionPlanes });
   const fixtureBulb = new THREE.SphereGeometry(FIXTURE_BULB_MM, 10, 8);
+  const balconyBulb = new THREE.SphereGeometry(BALCONY_BULB_MM, 10, 8);
   const points = [];
   let parts = [];
   let time = 'day';
@@ -77,7 +84,7 @@ export function createNightLights(view, light) {
   function clear() {
     for (const part of parts) {
       group.remove(part);
-      if (part.geometry !== poolGeometry && part.geometry !== bulbGeometry && part.geometry !== fixtureBulb) part.geometry.dispose();
+      if (part.geometry !== poolGeometry && part.geometry !== bulbGeometry && part.geometry !== fixtureBulb && part.geometry !== balconyBulb) part.geometry.dispose();
       if (part.dispose) part.dispose();
     }
     parts = [];
@@ -88,8 +95,37 @@ export function createNightLights(view, light) {
     parts.push(part);
   }
 
+  // Upright round part of a fixture
+  function addRod(low, high, x, y, from, to) {
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(high, low, to - from, 10), fixtureMaterial);
+    rod.rotation.x = Math.PI / 2;
+    rod.position.set(x, y, (from + to) / 2);
+    add(rod);
+  }
+
+  // A balcony's light: a cord and shade under a beam, a shaded lamp on the wall, or a post on the railing
+  function addBalconyLight(fixture) {
+    const [x, y, z] = fixture.bulb;
+    const bulb = new THREE.Mesh(balconyBulb, bulbOn);
+    bulb.position.set(x, y, z);
+    add(bulb);
+    if (fixture.kind === 'post') return addRod(BALCONY_POST_MM, BALCONY_POST_MM, x, y, fixture.base[2] - POOL_LIFT_MM, z);
+    addRod(SHADE_MM[0], SHADE_MM[1], x, y, z + BALCONY_BULB_MM / 2, z + BALCONY_BULB_MM / 2 + SHADE_MM[2]);
+    if (fixture.kind === 'hang') return addRod(CORD_MM, CORD_MM, x, y, z + SHADE_MM[2], fixture.base[2] + POOL_LIFT_MM);
+    const across = fixture.normal[0] !== 0;
+    const [deep, wide, tall] = DOWN_PLATE_MM;
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(across ? deep : wide, across ? wide : deep, tall), fixtureMaterial);
+    plate.position.set(fixture.wall[0], fixture.wall[1], z + DOWN_LIFT_MM);
+    add(plate);
+    const reach = Math.hypot(x - fixture.wall[0], y - fixture.wall[1]);
+    const stub = new THREE.Mesh(new THREE.BoxGeometry(across ? reach : ARM_MM, across ? ARM_MM : reach, ARM_MM), fixtureMaterial);
+    stub.position.set((fixture.wall[0] + x) / 2, (fixture.wall[1] + y) / 2, z + DOWN_LIFT_MM);
+    add(stub);
+  }
+
   // A Lamp function's own light: wall plate, arm and bulb, or a short post on the roof
   function addFixture(fixture) {
+    if (fixture.pool) return addBalconyLight(fixture);
     const bulb = new THREE.Mesh(fixtureBulb, bulbOn);
     bulb.position.set(...fixture.bulb);
     add(bulb);
@@ -153,6 +189,11 @@ export function createNightLights(view, light) {
           lampSpots.push(new THREE.Vector3(...glow));
           const pool = new THREE.Mesh(poolGeometry, poolMaterial);
           pool.position.set(glow[0], glow[1], (fixture && fixture.kind === 'post' ? fixture.base[2] : source.base) + POOL_LIFT_MM);
+          // A balcony's pool stays on its deck
+          if (fixture && fixture.pool) {
+            pool.position.set(fixture.pool.at[0], fixture.pool.at[1], fixture.pool.at[2] + POOL_LIFT_MM);
+            pool.scale.setScalar(fixture.pool.radius / POOL_RADIUS_MM);
+          }
           pool.renderOrder = 1;
           add(pool);
         }
