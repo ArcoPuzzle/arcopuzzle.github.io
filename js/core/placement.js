@@ -1,4 +1,4 @@
-import { groupCarried, jointGroups, moduleItems, archEnds, spanEnds, ARCH_FAMILIES, WALL_SPAN_FAMILIES } from './supports.js';
+import { groupCarried, jointGroups, moduleItems, wallHang, withoutHung, archEnds, spanEnds, ARCH_FAMILIES, WALL_SPAN_FAMILIES } from './supports.js';
 import { streamReason } from './stream.js';
 import { MAX_MODULES, PLOT_TYPES, PENTHOUSE_TOP_FAMILIES } from '../config.js';
 import { basicSourceId } from './fx.js';
@@ -13,7 +13,7 @@ import {
   worldHeight,
   worldFromModules,
 } from './grid.js';
-import { FAMILIES, OPEN_SIDE_FAMILIES, STANDING_FAMILIES, carries, isProp, defaultPlacement, isDocked, sideType, passEligible, facadeLike } from './catalog.js';
+import { FAMILIES, OPEN_SIDE_FAMILIES, STANDING_FAMILIES, carries, isProp, isHang, holdsWall, defaultPlacement, isDocked, sideType, passEligible, facadeLike } from './catalog.js';
 
 export const placementOf = (instance) => instance.placement || defaultPlacement(instance);
 
@@ -41,24 +41,29 @@ export function outwardMask(world, instance) {
   return mask;
 }
 
+// A platform with its mask fitted to the walls beside it, keeping the made mask for its ports
+export function reopened(world, instance) {
+  const mask = outwardMask(world, instance);
+  if (mask === instance.mask) return instance;
+  const made = instance.pm === undefined ? instance.mask : instance.pm;
+  const fresh = { ...instance, mask, pm: made };
+  if (mask === made) delete fresh.pm;
+  return fresh;
+}
+
 // Fresh platform masks for a module list; others kept as they are
 // keepMade: a built piece keeps its made mask for ports; the generator makes them
 export function reopenSides(modules, { keepMade = true } = {}) {
   const world = worldFromModules(modules);
   return modules.map((instance) => {
     if (!OPEN_SIDE_FAMILIES.includes(instance.family)) return instance;
+    // Ports keep the mask the piece was made with (pm), so they never move
+    if (keepMade) return reopened(world, instance);
     const mask = outwardMask(world, instance);
     if (mask === instance.mask) return instance;
-    if (!keepMade) {
-      const fresh = { ...instance, mask };
-      // A platform that loses the wall its pass-through needs drops it
-      if (fresh.pt && !passEligible(fresh.family, mask)) delete fresh.pt;
-      return fresh;
-    }
-    // Ports keep the mask the piece was made with (pm), so they never move
-    const made = instance.pm === undefined ? instance.mask : instance.pm;
-    const fresh = { ...instance, mask, pm: made };
-    if (mask === made) delete fresh.pm;
+    const fresh = { ...instance, mask };
+    // A platform that loses the wall its pass-through needs drops it
+    if (fresh.pt && !passEligible(fresh.family, mask)) delete fresh.pt;
     return fresh;
   });
 }
@@ -71,6 +76,24 @@ export function supportsUnder(world, instance) {
     return below && below.id !== instance.id && below.z + below.h === instance.z ? below : null;
   });
 }
+
+// How a balcony hangs on the wall beside it (wallHang), or null: on the ground, on a roof or beside no wall
+export function wallHold(world, instance) {
+  if (!isHang(instance) || instance.z === 0) return null;
+  const cells = instanceCells(instance);
+  const supports = supportsUnder(world, instance);
+  const holderAt = ([cellX, cellY]) => {
+    const other = moduleAt(world, cellX, cellY, instance.z);
+    return other && other.id !== instance.id && holdsWall(other) ? other : null;
+  };
+  const topAt = (cell) => {
+    const support = supports[cells.indexOf(cell)];
+    return !!support && carries(support, true);
+  };
+  return wallHang(cells, holderAt, topAt);
+}
+// True for a balcony the wall holds up
+export const isHung = (world, instance) => !!(wallHold(world, instance) || {}).held;
 
 // True when both bridge ends meet a dock
 function hasTwoDocks(world, instance) {
@@ -97,7 +120,7 @@ export function spanHolds(world, instance) {
   return spanEnds(cells).map(({ end, past }) => {
     const under = end.map((cell) => supports[cells.findIndex((own) => own[0] === cell[0] && own[1] === cell[1])]).find(Boolean);
     if (under) return { kind: 'floor', id: under === 'plinth' ? null : under.id };
-    const wall = past.map(([cellX, cellY]) => moduleAt(world, cellX, cellY, instance.z)).find((other) => other && other.id !== instance.id && !isArch(other));
+    const wall = past.map(([cellX, cellY]) => moduleAt(world, cellX, cellY, instance.z)).find((other) => other && other.id !== instance.id && !isArch(other) && !isHung(world, other));
     return wall ? { kind: 'wall', id: wall.id } : { kind: 'none', id: null };
   });
 }
@@ -128,6 +151,8 @@ const PLUG_REASON = 'A docked bridge needs a dock face at both ends, at its own 
 const GAP_REASON = 'A docked bridge needs an open gap under it';
 const CLOSE_REASON = 'That would close the gap under a docked bridge';
 const CAP_REASON = 'A roof piece needs a top under every cell';
+const HANG_REASON = 'A balcony needs a roof under every cell, or a full wall beside it';
+const HANG_HELD_REASON = 'Pointing out, a balcony needs a support under the cell next to the wall. Add one, or turn it along the wall (R)';
 const ARCH_END_REASON = 'An arch needs a wall at both ends, on its own floor';
 const ARCH_GAP_REASON = 'An arch needs an open gap under it';
 const ARCH_CLOSE_REASON = 'That would close the gap under an arch';
@@ -138,7 +163,7 @@ const isArch = (instance) => ARCH_FAMILIES.includes(instance.family);
 // Module holding an arch end: any module on the arch's floor but another arch
 function archWall(world, instance, [cellX, cellY]) {
   const other = moduleAt(world, cellX, cellY, instance.z);
-  return other && other.id !== instance.id && !isArch(other) ? other : null;
+  return other && other.id !== instance.id && !isArch(other) && !isHung(world, other) ? other : null;
 }
 
 // Reason an arch may not span here, or ''
@@ -147,7 +172,7 @@ function archReason(world, instance, cells, handPlaced) {
   if (!archEnds(cells, instance.rot).every((cell) => archWall(world, instance, cell))) return ARCH_END_REASON;
   if (!handPlaced && instance.z > 0 && cells.some(([cellX, cellY]) => moduleAt(world, cellX, cellY, instance.z - 1))) return ARCH_GAP_REASON;
   const others = [...world.modules.values()].filter((other) => other.id !== instance.id);
-  const held = jointGroups(moduleItems([...others, instance], instanceCells)).some((group) => group.members.includes(instance.id));
+  const held = jointGroups(withoutHung(moduleItems([...others, instance], instanceCells))).some((group) => group.members.includes(instance.id));
   return held ? '' : ARCH_HOLD_REASON;
 }
 
@@ -218,25 +243,26 @@ function closesGap(world, instance, cells, handPlaced) {
 }
 
 // A hand placed arch stops the column: it carries what stands on it
-function anythingAbove(world, instance, top, archStops = false) {
+// passHung: a balcony on a wall further up is held there, so it never counts
+function anythingAbove(world, instance, top, archStops = false, passHung = false) {
   for (const [cellX, cellY] of instanceCells(instance)) {
     for (let level = instance.z + instance.h; level < top; level++) {
       const other = moduleAt(world, cellX, cellY, level);
       if (other && archStops && isArch(other)) break;
-      if (other && other.id !== instance.id) return true;
+      if (other && other.id !== instance.id && !(passHung && isHung(world, other))) return true;
     }
   }
   return false;
 }
 
 // In the Arcology a plot may be shaded by pieces above it, never with one resting on it
-function capBelow(world, instance, strict, arcology = false, archStops = false) {
+function capBelow(world, instance, strict, arcology = false, archStops = false, passHung = false) {
   if (archStops && isArch(instance)) return false;
   for (const [cellX, cellY] of instanceCells(instance)) {
     for (let level = instance.z - 1; level >= 0; level--) {
       const other = moduleAt(world, cellX, cellY, level);
       if (other && archStops && isArch(other)) break;
-      if (other && other.id !== instance.id && strictCap(other, strict) && !(arcology && isPlot(other) && plotTypeOf(other) !== PLANTER_BOX)) return true;
+      if (other && other.id !== instance.id && strictCap(other, strict) && !(passHung && isHung(world, other)) && !(arcology && isPlot(other) && plotTypeOf(other) !== PLANTER_BOX)) return true;
     }
   }
   return false;
@@ -345,18 +371,23 @@ export function checkPlacement(world, instance, options = {}) {
     const reason = archReason(world, instance, cells, !!options.freeSides);
     if (reason) return { ok: false, reason };
   }
+  // A balcony on a wall: along it, or pointing out over a support (Run S1)
+  const hold = freeBuild ? wallHold(world, instance) : null;
+  const hung = !!hold && hold.held;
+  if (hold && !hung) return { ok: false, reason: HANG_HELD_REASON };
   const supports = isArch(instance) ? [] : supportsUnder(world, instance);
   if (docked && !overGap(world, instance)) return { ok: false, reason: GAP_REASON };
   // A module with nothing under it may hang in a support's rigid group
   const hangs = !STANDING_FAMILIES.includes(instance.family) && groupCarried([...world.modules.values()], instance, instanceCells);
   const spanOk = wallSpan(instance, options) && spanHolds(world, instance).every((hold) => hold.kind !== 'none');
-  if (!docked && !isArch(instance) && !supports.some(Boolean) && !hangs && !spanOk) return { ok: false, reason: 'No support below' };
+  if (freeBuild && isHang(instance) && !hung && supports.some((support) => !support)) return { ok: false, reason: HANG_REASON };
+  if (!hung && !docked && !isArch(instance) && !supports.some(Boolean) && !hangs && !spanOk) return { ok: false, reason: 'No support below' };
   // Roof pieces (never stackable) sit fully on tops; roofed buildings may still cantilever
-  if (!docked && !family.stack && placementOf(instance) === 'Cap' && supports.some((support) => !support)) return { ok: false, reason: CAP_REASON };
+  if (!hung && !docked && !family.stack && placementOf(instance) === 'Cap' && supports.some((support) => !support)) return { ok: false, reason: CAP_REASON };
   // Raised steps, ramps and curved supports sit fully on a top
   if (raises && instance.z > 0 && supports.some((support) => !support)) return { ok: false, reason: CAP_REASON };
   for (const support of supports) {
-    if (!docked && support && support !== 'plinth' && !carries(support, freeBuild)) {
+    if (!hung && !docked && support && support !== 'plinth' && !carries(support, freeBuild)) {
       return { ok: false, reason: 'Nothing can sit on that part' };
     }
   }
@@ -375,15 +406,15 @@ export function checkPlacement(world, instance, options = {}) {
     return { ok: false, reason: 'Needs support at both ends' };
   }
   const top = worldHeight(world) + 1;
-  if (strictCap(instance, options.strictCaps) && anythingAbove(world, instance, top, !!options.freeSides)) {
+  if (!hung && strictCap(instance, options.strictCaps) && anythingAbove(world, instance, top, !!options.freeSides, freeBuild)) {
     return { ok: false, reason: 'Top level only' };
   }
-  if (capBelow(world, instance, options.strictCaps, !!options.arcology, !!options.freeSides)) return { ok: false, reason: 'Nothing can sit over a cap' };
+  if (!hung && capBelow(world, instance, options.strictCaps, !!options.arcology, !!options.freeSides, freeBuild)) return { ok: false, reason: 'Nothing can sit over a cap' };
   if (!carries(instance, freeBuild)) {
     for (const [cellX, cellY] of cells) {
       const above = moduleAt(world, cellX, cellY, instance.z + instance.h);
       // A hand placed arch bears on its walls, not on this
-      if (above && above.id !== instance.id && above.z === instance.z + instance.h && !(options.freeSides && isArch(above))) {
+      if (above && above.id !== instance.id && above.z === instance.z + instance.h && !(options.freeSides && isArch(above)) && !(freeBuild && isHung(world, above))) {
         return { ok: false, reason: 'Something rests on this spot' };
       }
     }

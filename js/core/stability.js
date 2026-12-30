@@ -1,4 +1,4 @@
-import { jointGroups, bodyItems } from './supports.js';
+import { jointGroups, bodyItems, wallHung } from './supports.js';
 import { STABILITY_MARGIN } from '../config.js';
 import { convexHull, hullDistance, nearestInHull } from './hull.js';
 import { solveFeasible } from './simplex.js';
@@ -328,10 +328,23 @@ function interfaceMargins(interfaces, contacts) {
   }
 }
 
+// Bodies without hung balconies, whose weight goes to the middle of what holds them
+function withHeld(given, hung) {
+  const extra = new Map();
+  for (const body of given) if (hung.has(body.id)) extra.set(hung.get(body.id), (extra.get(hung.get(body.id)) || 0) + massOf(body).weight);
+  return given.filter((body) => !hung.has(body.id)).map((body) => {
+    if (!extra.has(body.id)) return body;
+    const mass = massOf(body);
+    return { ...body, mass: { ...mass, weight: mass.weight + extra.get(body.id) } };
+  });
+}
+
 // A support group as one rigid body
-function mergeGroups(bodies) {
+function mergeGroups(given) {
+  const hung = wallHung(bodyItems(given));
+  const bodies = hung.size === 0 ? given : withHeld(given, hung);
   const groups = jointGroups(bodyItems(bodies));
-  if (groups.length === 0) return { merged: bodies, groups };
+  if (groups.length === 0) return { merged: bodies, groups, hung };
   const byId = new Map(bodies.map((body) => [body.id, body]));
   const grouped = new Set(groups.flatMap((group) => group.members));
   const merged = bodies.filter((body) => !grouped.has(body.id));
@@ -353,7 +366,7 @@ function mergeGroups(bodies) {
       members: group.members,
     });
   }
-  return { merged, groups, byId };
+  return { merged, groups, byId, hung };
 }
 
 export function quickStable(given, margin = STABILITY_MARGIN) {
@@ -366,7 +379,7 @@ export function quickStable(given, margin = STABILITY_MARGIN) {
 }
 
 export function checkStability(given, options = {}) {
-  const { merged: bodies, groups, byId } = mergeGroups(given);
+  const { merged: bodies, groups, byId, hung } = mergeGroups(given);
   const margin = options.margin === undefined ? STABILITY_MARGIN : options.margin;
   const contacts = findContacts(bodies);
   const grounded = findGrounded(bodies, contacts);
@@ -438,6 +451,14 @@ export function checkStability(given, options = {}) {
       modules.set(id, { ...shared, com, group: group.members, supports: id === lead ? shared.supports : [lead] });
       if (id !== lead) interfaces.push({ upper: id, lower: lead, force: com.weight, x: com.x, y: com.y, z: byId.get(id).z0, margin: shared.margin, rigid: true });
     }
+  }
+  // A hung balcony stands or falls with the module that holds it
+  for (const [id, holder] of hung) {
+    const own = given.find((body) => body.id === id);
+    const com = massOf(own);
+    const { group, ...shared } = modules.get(holder);
+    modules.set(id, { ...shared, com, supports: [holder] });
+    interfaces.push({ upper: id, lower: holder, force: com.weight, x: com.x, y: com.y, z: own.z0, margin: shared.margin, rigid: true });
   }
   let status = 'pass';
   for (const entry of modules.values()) {

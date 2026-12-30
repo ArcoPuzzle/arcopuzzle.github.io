@@ -10,7 +10,7 @@ import {
   PHYSICS_MOVE_TOL_CELLS,
 } from '../config.js';
 import { FOOTPRINTS, footprintSize, instancePose, instanceCells, plinthReachMm } from './grid.js';
-import { jointGroups, moduleItems } from './supports.js';
+import { jointGroups, moduleItems, wallHung } from './supports.js';
 import { FAMILIES, isDocked } from './catalog.js';
 import { profileColliders } from './profiles.js';
 import { dockColliders, plugColliders } from './docks.js';
@@ -144,7 +144,14 @@ export function createPhysicsWorld(RAPIER, modules) {
   // A support group is one rigid body
   const byId = new Map(modules.map((instance) => [instance.id, instance]));
   const groupOf = new Map();
-  for (const group of jointGroups(moduleItems(modules, instanceCells))) for (const id of group.members) groupOf.set(id, group);
+  const items = moduleItems(modules, instanceCells);
+  const hung = wallHung(items);
+  for (const group of jointGroups(items.filter((item) => !hung.has(item.id)))) for (const id of group.members) groupOf.set(id, group);
+  // A balcony on a wall is part of the body that holds it, and adds no weight off its middle
+  for (const [id, holder] of hung) {
+    if (!groupOf.has(holder)) groupOf.set(holder, { members: [holder] });
+    groupOf.set(id, groupOf.get(holder));
+  }
   const groupBodies = new Map();
   const newBody = (rest) => world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(rest[0], rest[1], rest[2]).setRotation(turnOf(rest)));
   const entries = modules.map((instance) => {
@@ -164,7 +171,7 @@ export function createPhysicsWorld(RAPIER, modules) {
       // Boxes turn by quarter turns only, so a group member's box is laid square in the lead's frame
       const ends = [shape.min, shape.max].map((point) => turnPoint(local.turn, point.map((value) => value / UNIT_MM)).map((value, axis) => value * UNIT_MM + local.at[axis] * UNIT_MM));
       const square = { kind: shape.kind, min: [0, 1, 2].map((axis) => Math.min(ends[0][axis], ends[1][axis])), max: [0, 1, 2].map((axis) => Math.max(ends[0][axis], ends[1][axis])) };
-      world.createCollider(SHAPE_BUILDERS[shape.kind](RAPIER, square).setFriction(PHYSICS_FRICTION).setDensity(DENSITY), body);
+      world.createCollider(SHAPE_BUILDERS[shape.kind](RAPIER, square).setFriction(PHYSICS_FRICTION).setDensity(hung.has(instance.id) ? 0 : DENSITY), body);
     }
     const corner = farCorner(shapes);
     const startCorner = turnPoint(turnOf(rest), corner);

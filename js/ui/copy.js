@@ -1410,7 +1410,7 @@ export const COPY = {
     'hate:stringlights': 'String lights stand within 2 cells.',
     'hate:plaza': 'A Christmas tree plaza stands within 3 cells.',
     'hate:flood': 'Thaw: the lowest floor of the home is floor {floor}, where the meltwater collects.',
-    'dream:tall': 'The home\'s building reaches floor {floors} or higher. A building is every piece joined by touching faces; walkways and bridges do not join two buildings into one, but bridge cells resting on top of a building count as part of it.',
+    'dream:tall': 'The home\'s building reaches floor {floors} or higher. A building is every piece joined by touching faces; bridges do not join two, but their cells on top of a building count as part of it.',
     'dream:bridge': 'A walkway, bridge or conveyor gantry touches both this home\'s building and a different building.',
     'dream:garden': 'A garden sits in this home\'s building above floor 1. In the Arcology and Infinite a planter, farm plot or hydroponic counts too.',
     'dream:market': 'A market is part of this home\'s building, touching the home directly or through other pieces. A market on the end of a bridge counts for the building that end rests on.',
@@ -2115,6 +2115,7 @@ export const COPY = {
   // What a piece does in the Arcology and the Sandbox, by family (Run S1, draft)
   pieceAbout: {
     buttress: 'Carries bridges, balconies and full pieces on its flat top. It leans on a wall, or stands alone as a pillar.',
+    balcony: 'Sits on a roof, or on the side of a full piece at any floor above the ground. Along the wall it needs nothing under it. Pointing out 2 cells, it needs a support under the cell next to the wall.',
   },
   roleFarm: 'Counts as a farm for residents who want one.',
   roleIndustry: 'Counts as industry for homes near it.',

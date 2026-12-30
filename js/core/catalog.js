@@ -227,6 +227,12 @@ export const PROP_FAMILIES = ['buttress'];
 export const isProp = (instance) => PROP_FAMILIES.includes(instance.family);
 export const carries = (instance, freeBuild = false) => canSupport(instance) || (freeBuild && isProp(instance));
 
+// Balconies may hang on the side of a full module in the Arcology and the Sandbox (Run S1)
+export const HANG_FAMILIES = ['balcony'];
+const NO_HOLD = ['pilotis', 'strut', 'pier', 'support', 'arch', 'archway', 'bridge', 'watermain']; // stackable, but without a full wall
+export const isHang = (instance) => HANG_FAMILIES.includes(instance.family) && !instance.fv;
+export const holdsWall = (instance) => FAMILIES[instance.family].stack && !NO_HOLD.includes(instance.family) && !(festiveModule(instance.fv) || {}).low;
+
 // Local side type after rotation
 export function sideType(instance, worldSide) {
   const family = FAMILIES[instance.family];

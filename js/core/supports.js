@@ -1,9 +1,50 @@
 import { CELL_MM, STORY_MM } from '../config.js';
+import { isHang, holdsWall } from './catalog.js';
 
 export const SUPPORT_FAMILIES = ['support']; // families that spread what they carry
 export const GROUP_REACH = 1; // cells a group reaches past its support, so at most 3 by 3
 export const ARCH_FAMILIES = ['archway']; // spans carried by the modules at both ends
 export const WALL_SPAN_FAMILIES = ['gantry']; // Arcology spans whose ends may hang on a wall at their level
+
+const STEPS = [[1, 0], [0, 1], [-1, 0], [0, -1]]; // sides, in rotation order
+const HANG_REACH = 2; // most cells a hung balcony sticks out
+
+// How a balcony meets a wall: null, or its holder, whether it points out and whether it is held
+// holderAt: the full module beside a cell; topAt: true when a cell rests on a top that carries
+export function wallHang(cells, holderAt, topAt) {
+  if (cells.every(topAt)) return null;
+  let found = null;
+  for (const [stepX, stepY] of STEPS) {
+    const inner = cells.filter(([x, y]) => !cells.some(([otherX, otherY]) => otherX === x + stepX && otherY === y + stepY));
+    const holders = inner.map(([x, y]) => holderAt([x + stepX, y + stepY]));
+    if (!holders.every(Boolean)) continue;
+    const depth = Math.round(cells.length / inner.length);
+    if (depth === 1) return { holder: holders[0], out: false, held: true };
+    if (depth > HANG_REACH || (found && found.held)) continue;
+    found = { holder: holders[0], out: true, held: inner.every(topAt) };
+  }
+  return found;
+}
+
+// Hung balconies in a list of items: balcony id to the id of the module that holds it
+export function wallHung(items) {
+  const hung = new Map();
+  for (const item of items) {
+    if (!item.hang || item.z0 <= 0) continue;
+    const covers = (other, [x, y]) => other.cells.some(([otherX, otherY]) => otherX === x && otherY === y);
+    const holderAt = (cell) => items.find((other) => other.wall && other.z0 <= item.z0 && item.z0 < other.z1 && covers(other, cell));
+    const topAt = (cell) => items.some((other) => !other.hang && other.z1 === item.z0 && covers(other, cell));
+    const hold = wallHang(item.cells, holderAt, topAt);
+    if (hold && hold.held) hung.set(item.id, hold.holder.id);
+  }
+  return hung;
+}
+
+// Items without the balconies that hang on a wall
+export const withoutHung = (items) => {
+  const hung = wallHung(items);
+  return hung.size === 0 ? items : items.filter((item) => !hung.has(item.id));
+};
 
 // Both ends of a span along its long side: its end cells and the cells just past them
 export function spanEnds(cells) {
@@ -118,6 +159,8 @@ export const jointGroups = (items) => withArches(items, rigidGroups(items));
 export const moduleItems = (modules, cellsOf) => modules.map((instance) => {
   const cells = cellsOf(instance);
   const item = { id: instance.id, cells, z0: instance.z, z1: instance.z + instance.h, support: SUPPORT_FAMILIES.includes(instance.family) };
+  if (isHang(instance)) item.hang = true;
+  else if (holdsWall(instance)) item.wall = true;
   if (ARCH_FAMILIES.includes(instance.family)) item.ends = archEnds(cells, instance.rot);
   if (WALL_SPAN_FAMILIES.includes(instance.family) && !instance.dock) item.spanEnds = spanEnds(cells);
   return item;
@@ -130,6 +173,8 @@ export const bodyItems = (bodies) => bodies.map((body) => ({
   z0: Math.round(body.z0 / STORY_MM),
   z1: Math.round(body.z1 / STORY_MM),
   support: !!body.support,
+  ...(body.hang ? { hang: true } : {}),
+  ...(body.wall ? { wall: true } : {}),
   ...(body.ends ? { ends: body.ends } : {}),
   ...(body.spanEnds ? { spanEnds: body.spanEnds } : {}),
 }));
@@ -137,5 +182,5 @@ export const bodyItems = (bodies) => bodies.map((body) => ({
 // True when a module would hang as a member of a support's group
 export function groupCarried(modules, instance, cellsOf) {
   const items = moduleItems([...modules.filter((other) => other.id !== instance.id), instance], cellsOf);
-  return rigidGroups(items).some((group) => group.members.includes(instance.id));
+  return rigidGroups(withoutHung(items)).some((group) => group.members.includes(instance.id));
 }

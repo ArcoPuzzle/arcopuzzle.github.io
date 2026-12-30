@@ -2,8 +2,8 @@ import { emptyWiring, keepWiring, mapWiring, withoutBrokenLines } from './wiring
 import { settleJoins } from './mainjoin.js';
 import { CELL_MM, STORY_MM, MAX_MODULES } from '../config.js';
 import { columnTop, footprintCells, footprintSize, worldFromModules, worldHeight, instanceCells, instanceInZone, moduleAt, SIDES } from './grid.js';
-import { FAMILIES, isDocked, isProp, normalizeVariant } from './catalog.js';
-import { checkPlacement, validateStructure, reopenSides } from './placement.js';
+import { FAMILIES, isDocked, isHang, isProp, normalizeVariant } from './catalog.js';
+import { checkPlacement, validateStructure, reopenSides, wallHold } from './placement.js';
 import { frontageReason } from './frontage.js';
 import { ARCH_FAMILIES, archEnds } from './supports.js';
 import { markArch } from './stream.js';
@@ -96,6 +96,12 @@ export function restLevels(world, footprintId, rot, originX, originY, height) {
     if (free && held) levels.push(level);
   }
   return levels;
+}
+
+// Levels where a balcony's cells are free beside a wall, low to high
+export function hangLevels(world, instance) {
+  const cells = instanceCells(instance);
+  return Array.from({ length: worldHeight(world) }, (unused, level) => level).filter((level) => cells.every(([cellX, cellY]) => !moduleAt(world, cellX, cellY, level)) && !!wallHold(world, { ...instance, z: level }));
 }
 
 // Rest level at or under a wanted level, then stepped by shift within the column
@@ -331,7 +337,11 @@ export function createBuild(initial = [], { cap = MAX_MODULES, stream = null } =
         const levels = archLevels(world, instance);
         const wanted = at !== undefined ? at : level !== null ? level : levels.length > 0 ? levels[levels.length - 1] : instance.z;
         instance.z = pickLevel(levels, wanted, shift);
-      } else if (level !== null || shift !== 0) instance.z = pickLevel(restLevels(world, variant.fp, turn, originX, originY, instance.h), level === null ? instance.z : level, shift);
+      } else if (level !== null || shift !== 0) {
+        const levels = restLevels(world, variant.fp, turn, originX, originY, instance.h);
+        if (freeBuild() && isHang(instance)) for (const other of hangLevels(world, instance)) if (!levels.includes(other)) levels.push(other);
+        instance.z = pickLevel(levels.sort((first, second) => first - second), level === null ? instance.z : level, shift);
+      }
       markWet(instance, placeStream);
       if (FAMILIES[instance.family].disabled) return { instance, ok: false, reason: DISABLED_REASON };
       if (lifted !== null && isSite(lifted) && instance.z === 0 && !onOwnSpot(lifted, instance)) return { instance, ok: false, reason: SITE_PLINTH_REASON };

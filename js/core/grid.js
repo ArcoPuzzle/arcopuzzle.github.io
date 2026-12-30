@@ -3,7 +3,7 @@ import { CELL_MM, STORY_MM, PLINTH_DIAMETER_CELLS, DOCK_LIP_MM } from '../config
 import { hashString } from './rng.js';
 import { profileBoxes, profileClaims } from './profiles.js';
 import { dockSlots, plugRails } from './docks.js';
-import { isDocked } from './catalog.js';
+import { isDocked, isHang, holdsWall } from './catalog.js';
 
 export const FOOTPRINTS = {
   '1x1': [[0, 0]],
@@ -202,6 +202,8 @@ function bodyBlock(instance) {
     z0: instance.z * STORY_MM,
     z1: (instance.z + instance.h) * STORY_MM,
     ...(SUPPORT_FAMILIES.includes(instance.family) ? { support: true } : {}),
+    // A balcony may hang on a wall, and full modules hold one
+    ...(isHang(instance) ? { hang: true } : holdsWall(instance) ? { wall: true } : {}),
     // An arch rests on nothing below, only on the modules at both ends
     ...(ARCH_FAMILIES.includes(instance.family) ? { bottoms: [], ends: archEnds(instanceCells(instance), instance.rot) } : {}),
     // An undocked gantry end with nothing under it may hang on a wall (Arcology rule)

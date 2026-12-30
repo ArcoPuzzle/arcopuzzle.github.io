@@ -2,6 +2,7 @@ import { SIDES, instanceCells, moduleAt, variantKey, worldFromModules, cellInPli
 import { AMENITY_IDS, CROWN_FAMILIES, ARCH_FAMILY, ARCH_OVER_WATER, ARCH_ON_PLINTH, archForm, canSupport, isProp } from './catalog.js';
 import { runMeets, facingProblem } from './climbs.js';
 import { archBridges, bridgeBeds, withBridgeFields, isOpenTop } from './archbridge.js';
+import { isHung, reopened } from './placement.js';
 import { HOME_LOOK_FAMILIES } from './homelooks.js';
 
 // Amenities fitted to where they stand: trimmed sides and roof feature
@@ -235,6 +236,8 @@ export function fitAmenity(world, instance, bridges = null) {
     else delete fitted.sj;
     return fitted;
   }
+  // A balcony on a wall opens its railing there
+  if (isHung(world, instance)) return reopened(world, instance);
   // A curved support shows a bearing top under a load, and a pillar's shape with no wall to lean on (Run S1)
   if (isProp(instance) && !instance.fv) {
     const { ld, pl, ...plain } = instance;
