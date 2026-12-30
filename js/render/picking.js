@@ -1,9 +1,14 @@
 import * as THREE from '../../vendor/three/three.module.min.js';
+import { isTouch } from '../ui/inputmode.js';
 
 const CLICK_SLOP_PX = 5; // pointer travel still counted as a click
+const TOUCH_SLOP_PX = 12; // the same for a fingertip
+const HOLD_MS = 500; // a still finger this long stands in for a right click
+const DOUBLE_TAP_MS = 350; // two taps this close together are a double click
+const DOUBLE_TAP_PX = 28; // and this near each other
 const INSIDE_MM = 1; // step past a hit face into the module
 
-// Handlers: onPick(id or null, shiftKey, event), onDouble(id or null)
+// Handlers: onPick(id or null, shiftKey, event), onDouble(id or null), onHold({clientX, clientY})
 export function createPicker(canvas, rig, moduleView, handlers) {
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
@@ -78,15 +83,60 @@ export function createPicker(canvas, rig, moduleView, handlers) {
     return out;
   }
 
+  const slopOf = (event) => (isTouch(event) ? TOUCH_SLOP_PX : CLICK_SLOP_PX);
+  let holdTimer = 0;
+  let lastTap = null;
+  let doubledAt = -Infinity;
+  // A second finger or a drag is the camera's, never a tap or a hold
+  const drop = () => {
+    pressed = null;
+    clearTimeout(holdTimer);
+  };
   canvas.addEventListener('pointerdown', (event) => {
-    pressed = event.button === 0 ? [event.clientX, event.clientY] : null;
+    drop();
+    if (event.isPrimary === false || event.button !== 0) return;
+    pressed = [event.clientX, event.clientY];
+    if (!isTouch(event) || !handlers.onHold) return;
+    const { clientX, clientY } = event;
+    holdTimer = setTimeout(() => {
+      if (!pressed) return;
+      pressed = null;
+      handlers.onHold({ clientX, clientY });
+    }, HOLD_MS);
   });
+  canvas.addEventListener('pointermove', (event) => {
+    if (pressed && Math.hypot(event.clientX - pressed[0], event.clientY - pressed[1]) > slopOf(event)) clearTimeout(holdTimer);
+  });
+  canvas.addEventListener('pointercancel', drop);
+  // Holding a finger down is handled above, so the browser's own menu event is dropped
+  let fingerLast = false;
+  window.addEventListener('pointerdown', (event) => {
+    fingerLast = isTouch(event) && event.button === 0;
+  }, true);
+  window.addEventListener('contextmenu', (event) => {
+    if (!event.isTrusted || !fingerLast || event.target !== canvas) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
+  // Touch browsers do not all send a double click
+  function doubleTap(event) {
+    const now = performance.now();
+    const again = lastTap && now - lastTap.time <= DOUBLE_TAP_MS && Math.hypot(event.clientX - lastTap.x, event.clientY - lastTap.y) <= DOUBLE_TAP_PX;
+    lastTap = again ? null : { x: event.clientX, y: event.clientY, time: now };
+    if (!again) return;
+    doubledAt = now;
+    handlers.onDouble(pickAt(event));
+  }
   canvas.addEventListener('pointerup', (event) => {
     if (!pressed || event.button !== 0) return;
     const travel = Math.hypot(event.clientX - pressed[0], event.clientY - pressed[1]);
-    pressed = null;
-    if (travel <= CLICK_SLOP_PX) handlers.onPick(pickAt(event), event.shiftKey, event);
+    drop();
+    if (travel > slopOf(event)) return;
+    handlers.onPick(pickAt(event), event.shiftKey, event);
+    if (isTouch(event)) doubleTap(event);
   });
-  canvas.addEventListener('dblclick', (event) => handlers.onDouble(pickAt(event)));
+  canvas.addEventListener('dblclick', (event) => {
+    if (performance.now() - doubledAt > DOUBLE_TAP_MS) handlers.onDouble(pickAt(event));
+  });
   return { targetAt, pointAt, rayAt, surfaceAt, surfacesAt, idAt: pickAt };
 }

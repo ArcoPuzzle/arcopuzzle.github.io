@@ -543,3 +543,35 @@
 /* First Daily offer */
 .basics-offer { --sheet-width: 420px; }
 .basics-offer-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* Touch: fingertips in place of the mouse drawing, no key letters */
+.tut-mouse .m-finger { fill: var(--tut-yellow); stroke: var(--tut-box-solid, #16131f); stroke-width: 1.5; }
+.tut-mouse.is-touch[data-gesture="zoom"] .is-first { top: -8px; right: -12px; }
+.tut-mouse.is-touch[data-gesture="zoom"] .is-second { top: auto; right: auto; bottom: -8px; left: -12px; }
+.tut-box-mouse:has(.is-touch)[data-gesture="zoom"] { padding: 6px 12px; }
+.input-touch .tut-key, .input-touch .tut-demo-button { display: none; }
+
+/* A way past a step that takes too long */
+.tut-skip { display: block; margin: 4px 0 -4px; padding: 8px 0; font: 400 13px/1.2 var(--font-ui); color: var(--tut-text-soft); text-decoration: underline; background: none; border: 0; cursor: pointer; pointer-events: auto; }
+.tut-skip:hover, .tut-skip:focus-visible { color: var(--tut-text); }
+.input-touch .tut-skip { min-height: 40px; }
+.tut-skip[hidden] { display: none; }
+
+/* On-screen controls sit just above the tutorial's bar */
+.tutorial-on .screen-controls { bottom: calc(var(--tut-bar-height, 110px) + 14px + var(--gap)); z-index: 29; }
+
+/* A Daily still waiting for Start never covers a lesson */
+.tutorial-on .loading-card { display: none !important; }
+
+/* Narrow screens: the columns slide in, so the bar takes the width and they end above it */
+@media (max-width: 1080px) {
+  .tutorial-on { --tut-bar-side: var(--gap); }
+  body.tutorial-on[data-mode] .column { bottom: calc((var(--tut-bar-height, 110px) + 14px + var(--gap)) / var(--ui)); }
+}
+@media (max-width: 1080px) and (max-height: 599px) {
+  .tutorial-on .column > :not(.tut-used, .mode-pane), .tutorial-on .column .mode-pane > :not(.tut-used) { display: none !important; } /* a short column holds only what the step uses */
+  .tutorial-on .screen-controls { display: none; } /* no room over the scene; every step has its own touch action */
+}
+@media (max-width: 560px) {
+  .tut-comfy { position: static; }
+}

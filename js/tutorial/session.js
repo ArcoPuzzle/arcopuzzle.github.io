@@ -9,10 +9,13 @@ import { createDemo } from './demo.js';
 import { createTutorialChrome, showExitNote } from './chrome.js';
 import { anchorIds } from '../core/puzzle.js';
 import { PANEL_SELECTORS, panelStates, stepPanels, stepTargets, stepFocus, clickAllowed, isSceneTarget } from './focus.js';
-import { cameraEaseMs, clampDirection, orderShare, STEP_GAP_MS } from './pace.js';
+import { cameraEaseMs, clampDirection, orderShare, STEP_GAP_MS, SKIP_AFTER_MS } from './pace.js';
+import { textOf, actOf, noteOf, demoOf } from './words.js';
+import { isTouch } from '../ui/inputmode.js';
+import { OPEN_CLASSES } from '../ui/slideover.js';
 import { confettiPuff } from '../ui/confetti.js';
 
-const TUTORIAL_UI = ['.tut-chrome', '.tut-overlay', '.tut-ident', '.tut-banner', 'dialog', '[role="dialog"]', '[role="alertdialog"]']; // the tutorial's own parts and dialogs, never locked
+const TUTORIAL_UI = ['.screen-controls', '.tut-chrome', '.tut-overlay', '.tut-ident', '.tut-banner', 'dialog', '[role="dialog"]', '[role="alertdialog"]']; // the tutorial's own parts and dialogs, never locked
 const LOCKED_EVENTS = ['pointerdown', 'click', 'dblclick', 'contextmenu']; // events the lock stops outside the focus
 const READING = '.has-reason'; // condition lines open their description at any step
 const IDENTIFY_EVENTS = ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick', 'contextmenu']; // stopped first, on the window, while Identify is on
@@ -34,6 +37,8 @@ const WORK_PAD_PX = 36; // a demo path's area the box keeps clear
 const DROP_LIFT = 0.12; // a demo drops this share up a spot's height
 const DONE_PUFF = { ms: 600, white: 0 }; // the success puff: short and all green
 const DONE_GREEN = '#7fd58c'; // success green, as --tut-green
+const COLUMNS_MS = 150; // how often the slide-over columns follow the step
+const AFTER_SELECT = ['rotate', 'return']; // actions whose button comes after picking a piece
 
 // Convex hull of screen points, for outlines that follow a piece's silhouette
 function hullOf(points) {
@@ -74,6 +79,11 @@ export function createTutorialSession(app, hooks) {
   let demo = null;
   // show: the demo plays and the game waits; turn: the player acts
   let phase = 'turn';
+  // The step visit offered a skip, and the timers behind it and the side columns
+  let skipVisit = -1;
+  let skipTimer = null;
+  let columnTimer = null;
+  const touch = () => !!hooks.input && hooks.input.touch();
 
   // One world anchor point per target for the step on screen
   const anchors = new Map();
@@ -245,7 +255,7 @@ export function createTutorialSession(app, hooks) {
   // Free screen: the stage over the bottom bar
   function safe() {
     const rect = viewRect();
-    const bar = shownRect('.tut-bar');
+    const bar = shownRect('.screen-controls') || shownRect('.tut-bar');
     return { left: rect.left + SAFE_SIDE_PX, right: rect.right - SAFE_SIDE_PX, top: rect.top + SAFE_SIDE_PX, bottom: (bar ? bar.top : rect.bottom) - SAFE_SIDE_PX };
   }
   // Scene between the side columns, under the title and over the bar
@@ -268,7 +278,7 @@ export function createTutorialSession(app, hooks) {
   }
   // Screen a box must leave free: the frame and every game panel on screen
   function avoid() {
-    const rects = ['.tut-title', '.tut-bar', '.tut-comfy'].map(shownRect);
+    const rects = ['.tut-title', '.tut-bar', '.tut-comfy', '.screen-controls'].map(shownRect);
     for (const selector of Object.values(PANEL_SELECTORS)) {
       const element = document.querySelector(selector);
       if (element && (element.classList.contains('tut-used') || element.classList.contains('tut-rest'))) rects.push(shownRect(selector));
@@ -329,7 +339,7 @@ export function createTutorialSession(app, hooks) {
 
   // Scene parts a step points at and its demo clicks: the camera turns until all show
   function stepSceneTargets(step) {
-    const fromDemo = (step.demo || []).flatMap((move) => [...(move.drag || []), ...(move.line || []), move.click, move.to, move.from]).filter((target) => target && isSceneTarget(target));
+    const fromDemo = (demoOf(step, touch()) || []).flatMap((move) => [...(move.drag || []), ...(move.line || []), move.click, move.to, move.from]).filter((target) => target && isSceneTarget(target));
     return [...stepFocus(step).targets, ...fromDemo.filter((target) => !stepFocus(step).targets.some((known) => JSON.stringify(known) === JSON.stringify(target)))];
   }
 
@@ -359,14 +369,14 @@ export function createTutorialSession(app, hooks) {
 
   // UI parts a step points at or its demo uses, scrolled into view inside their drawer
   function stepUiTargets(step) {
-    const moves = step.demo || [];
+    const moves = demoOf(step, touch()) || [];
     const fromDemo = moves.flatMap((move) => [...(move.drag || []), ...(move.line || []), move.click, move.to, move.from]);
     return [...stepTargets(step), ...fromDemo].filter((target) => target && !isSceneTarget(target));
   }
 
   // Key caps a hands-on step uses: Identify's Q and any key its demo presses
   function keysOf(step) {
-    if (step.mode !== 'do') return [];
+    if (step.mode !== 'do' || touch()) return [];
     const keys = (step.demo || []).filter((move) => move.key).map((move) => move.key);
     if (step.wait && step.wait.action && ['identify', 'ident-hover'].includes(step.wait.action.kind)) keys.unshift('Q');
     return [...new Set(keys)];
@@ -386,8 +396,10 @@ export function createTutorialSession(app, hooks) {
     return {
       variant,
       label: step.label || hooks.copy.labels[variant] || '',
-      text: shown ? shown.text : '',
-      act: done ? step.done || hooks.copy.niceDefault : showing ? '' : step.act || '',
+      text: textOf(step, touch()),
+      act: done ? step.done || hooks.copy.niceDefault : showing ? '' : actOf(step.fresh && !hooks.lines.drawing() ? { ...step, ...step.fresh } : step, touch()),
+      skip: !done && step.mode === 'do' && skipVisit === state.visit ? hooks.copy.skipStep : '',
+      touch: touch(),
       pinned: done,
       mouse: !done && action && action.kind === 'camera' ? action.gesture : null,
       keys: done ? [] : keysOf(step),
@@ -399,7 +411,7 @@ export function createTutorialSession(app, hooks) {
       keep: keepTargets(step),
       chips: step.chips || null,
       ports: step.ports || null,
-      note: step.note || null,
+      note: noteOf(step, touch()),
       side: step.boxSide || null,
     };
   }
@@ -417,7 +429,10 @@ export function createTutorialSession(app, hooks) {
       options.finished = true;
       options.onFinish();
     }
-    if (chrome) chrome.render(state);
+    if (chrome) {
+      chrome.render(state);
+      document.body.style.setProperty('--tut-bar-height', `${chrome.element.offsetHeight}px`);
+    }
     if (state.visit === shownVisit) {
       if (state.doneHere) {
         if (demo) demo.stop();
@@ -434,6 +449,7 @@ export function createTutorialSession(app, hooks) {
     shownVisit = state.visit;
     anchors.clear();
     const mine = ++token;
+    clearTimeout(skipTimer);
     // Identify left on from its own step closes when the next step is about something else
     if (chrome && chrome.identify.active() && !identStep(step)) chrome.identify.set(false);
     if (demo) demo.stop();
@@ -441,6 +457,7 @@ export function createTutorialSession(app, hooks) {
     phase = step.mode === 'do' && step.demo && !state.doneHere && !demoPlayed.has(step.index) ? 'show' : 'turn';
     overlay.clear({ keep: true, keepMs: STEP_GAP_MS });
     showPanels(step);
+    showColumns();
     const began = performance.now();
     const closeView = (step.scene || []).some((op) => op.op === 'camera' && op.close);
     frameTargets(stepSceneTargets(step), mine, stepUiTargets(step), closeView).then((ready) => {
@@ -492,9 +509,10 @@ export function createTutorialSession(app, hooks) {
 
   // Screen the player works in for a step: its demo path, kept free of the box
   function workOf(step) {
-    if (step.mode !== 'do' || !step.demo) return [];
+    const script = demoOf(step, touch());
+    if (step.mode !== 'do' || !script) return [];
     const points = [];
-    for (const move of step.demo) for (const target of [...(move.drag || []), ...(move.line || []), move.click, move.to, move.from]) if (target) points.push(pointOf(target));
+    for (const move of script) for (const target of [...(move.drag || []), ...(move.line || []), move.click, move.to, move.from]) if (target) points.push(pointOf(target));
     const known = points.filter(Boolean);
     if (known.length < 2) return [];
     const box = boundsOf(known);
@@ -507,7 +525,7 @@ export function createTutorialSession(app, hooks) {
     if (!step || step.mode !== 'do') return null;
     const rects = stepFocus(step).targets.map(locate).filter(Boolean).map((found) => ({ left: found.rect.left - CUT_PAD_PX, top: found.rect.top - CUT_PAD_PX, right: found.rect.right + CUT_PAD_PX, bottom: found.rect.bottom + CUT_PAD_PX }));
     const points = [];
-    for (const move of step.demo || []) for (const target of [...(move.drag || []), ...(move.line || []), move.from, move.click, move.to]) if (target) points.push(pointOf(target));
+    for (const move of demoOf(step, touch()) || []) for (const target of [...(move.drag || []), ...(move.line || []), move.from, move.click, move.to]) if (target) points.push(pointOf(target));
     const known = points.filter(Boolean);
     const segments = [];
     for (let index = 1; index < known.length; index++) if (Math.hypot(known[index].x - known[index - 1].x, known[index].y - known[index - 1].y) > 1) segments.push([known[index - 1], known[index]]);
@@ -517,17 +535,51 @@ export function createTutorialSession(app, hooks) {
   // Show: the demo plays once, then the yellow box takes over
   async function playDemo(step, mine) {
     if (mine !== token || !run || !overlay || phase !== 'show') return;
-    if (!demo) demo = createDemo(overlay.element, { point: pointOf, element: (target) => (isSceneTarget(target) ? null : uiElement(target)) });
+    if (!demo) demo = createDemo(overlay.element, { point: pointOf, element: (target) => (isSceneTarget(target) ? null : uiElement(target)), touch });
     demoPlayed.add(step.index);
-    const finished = await demo.play(step.demo);
+    const finished = await demo.play(demoOf(step, touch()));
     if (!finished || mine !== token || !run) return;
     phase = 'turn';
     overlay.update(viewOf(run.state()));
     yourTurn(step, mine);
   }
 
+  // A step still open after a while offers a way past it
+  function offerSkip(step, mine) {
+    clearTimeout(skipTimer);
+    if (step.mode !== 'do') return;
+    skipTimer = setTimeout(() => {
+      if (mine !== token || !run || !overlay || run.state().doneHere) return;
+      skipVisit = run.state().visit;
+      overlay.update(viewOf(run.state()));
+    }, SKIP_AFTER_MS);
+  }
+  function skipStep() {
+    const step = run && run.state().step;
+    if (!step || step.mode !== 'do' || run.state().doneHere) return;
+    const kind = step.wait.action.kind;
+    // Later steps need these done, so the skip does them
+    if (kind === 'identify') chrome.identify.set(true);
+    else if (kind === 'unbend' && hooks.lines.drawing()) hooks.lines.rightClick();
+    else {
+      hooks.builder.cancel();
+      hooks.cancelPlacing();
+      run.skip();
+    }
+  }
+
+  // Narrow screens: the column a step uses slides in, and steps aside while something is held
+  function showColumns() {
+    const step = run && run.state().step;
+    const kind = step && step.wait && step.wait.action ? step.wait.action.kind : null;
+    const away = !step || hooks.builder.holding() || hooks.placing() !== null || (AFTER_SELECT.includes(kind) && app.selection.length === 0);
+    const used = away ? [] : stepUiTargets(step).map(uiElement).filter(Boolean);
+    for (const [side, name] of Object.entries(OPEN_CLASSES)) document.body.classList.toggle(name, used.some((element) => element.closest(`.column-${side}`)));
+  }
+
   // Your turn: a pulsing yellow ghost of the piece at its spot
   function yourTurn(step, mine) {
+    offerSkip(step, mine);
     if (step.mode !== 'do' || !step.ghost || run.state().doneHere) return;
     const instance = scene.spotInstance(step.ghost.spot);
     Promise.resolve(hooks.modules.prepare([instance])).then(() => {
@@ -617,10 +669,18 @@ export function createTutorialSession(app, hooks) {
 
   function identifyListener(event) {
     if (!run || !chrome || !chrome.identify.active() || !(event.target instanceof Element)) return;
-    if (event.target.closest('.tut-chrome')) return;
+    if (event.type === 'pointerdown' && isTouch(event)) chrome.identify.point(event);
+    if (event.target.closest('.tut-chrome, .tut-skip')) return;
     event.preventDefault();
     event.stopImmediatePropagation();
   }
+
+  // Another input in use: the words on screen change to match
+  if (hooks.input) hooks.input.onChange(() => {
+    if (!run || !overlay) return;
+    if (chrome) chrome.identify.refresh();
+    overlay.update(viewOf(run.state()));
+  });
 
   return {
     // True while a tutorial runs
@@ -660,7 +720,7 @@ export function createTutorialSession(app, hooks) {
       hooks.hideTitle();
       hooks.setMode('puzzle');
       if (!scene) scene = createTutorialScene(app, { ...hooks, notify: (action) => did(action), room: sceneRoom }, tutorial.data);
-      overlay = createTutorialOverlay({ locate, safe, avoid, keepClear, noLeader, sceneFocus: hooks.sceneFocus, keepBoxes: TUTOR_FOCUS.boxes, action: (id) => this.stop(id) });
+      overlay = createTutorialOverlay({ locate, safe, avoid, keepClear, noLeader, sceneFocus: hooks.sceneFocus, keepBoxes: TUTOR_FOCUS.boxes, action: (id) => this.stop(id), skip: skipStep });
       document.body.classList.add('tutorial-on');
       for (const type of LOCKED_EVENTS) document.addEventListener(type, lockListener, true);
       for (const type of IDENTIFY_EVENTS) window.addEventListener(type, identifyListener, true);
@@ -684,6 +744,7 @@ export function createTutorialSession(app, hooks) {
       });
       chrome = createTutorialChrome(this, {
         copy: hooks.copy,
+        touch,
         title: tutorial.title || hooks.copy.title,
         busy: () => hooks.builder.holding() || hooks.lines.drawing() || hooks.placing() !== null,
         exit: (reason) => this.stop(reason),
@@ -701,6 +762,7 @@ export function createTutorialSession(app, hooks) {
         keepsRun: () => !!run && identStep(run.state().step),
         found: (found) => found && found.outline && found.outline.module !== undefined && did(scene.named({ kind: 'ident-hover', module: found.outline.module })),
       });
+      columnTimer = setInterval(showColumns, COLUMNS_MS);
       run.start(at);
     },
     // Check pressed in the tutorial world: a result for the step, never a submission
@@ -722,6 +784,8 @@ export function createTutorialSession(app, hooks) {
         return;
       }
       token++;
+      clearTimeout(skipTimer);
+      clearInterval(columnTimer);
       if (demo) demo.remove();
       demo = null;
       phase = 'turn';
@@ -732,7 +796,7 @@ export function createTutorialSession(app, hooks) {
       if (chrome) chrome.remove();
       for (const type of LOCKED_EVENTS) document.removeEventListener(type, lockListener, true);
       for (const type of IDENTIFY_EVENTS) window.removeEventListener(type, identifyListener, true);
-      document.body.classList.remove('tutorial-on');
+      document.body.classList.remove('tutorial-on', ...Object.values(OPEN_CLASSES));
       showPanels(null);
       run = null;
       overlay = null;

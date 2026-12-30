@@ -8,6 +8,7 @@ export const DEMO_MOVE_FULL_PX = 900; // a move this long or more takes the long
 export const DEMO_FADE_IN_MS = 150; // the ghost cursor fades in this long at the screen centre
 export const STEP_GAP_MS = 250; // a new box is fully in this long after its step starts showing
 export const DONE_PAUSE_MS = 1200; // a finished hands-on step stays green this long before moving on
+export const SKIP_AFTER_MS = 20000; // a hands-on step not done by then offers Skip this step
 export const READ_BASE_MS = TUTOR_READ.baseMs; // a read-only step's time before its text
 export const READ_MS_PER_CHAR = TUTOR_READ.msPerChar; // reading time per character of box text
 export const READ_MIN_MS = TUTOR_READ.minMs; // shortest a read-only step stays up

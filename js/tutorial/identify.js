@@ -2,6 +2,7 @@ import { POINTS, POWER_SUPPLY, POWER_RELAYS, NOISY_FAMILIES } from '../config.js
 import { FAMILIES, PUMP_FAMILIES, HOUSING_FAMILIES } from '../core/catalog.js';
 import { portSkin } from '../core/portview.js';
 import { COPY } from '../ui/copy.js';
+import { isTouch } from '../ui/inputmode.js';
 
 const TIP_OFFSET_PX = 18; // card sits this far from the pointer
 const MAX_EXTRAS = 1; // one extra fact at most, so a card stays at two sentences
@@ -63,27 +64,28 @@ export function identifyAt(event, hooks) {
     return null;
   }
   if (!target) return null;
-  const found = identifyUi(target, ident);
+  const found = identifyUi(target, ident, hooks.touch && hooks.touch() ? ident.touch : {});
   if (!found) return null;
   return { ...found, outline: { element: found.element } };
 }
 
 // A UI part under the pointer and the element to ring
-function identifyUi(target, ident) {
+// touch: lines worded for fingers, by selector or name
+function identifyUi(target, ident, touch) {
   const part = target.closest(TUTORIAL_PARTS);
-  if (part) for (const [selector, [name, line]] of Object.entries(ident.tutorial)) if (part.matches(selector)) return { name, line, element: part };
+  if (part) for (const [selector, [name, line]] of Object.entries(ident.tutorial)) if (part.matches(selector)) return { name, line: touch[selector] || line, element: part };
   const trait = target.closest('[data-need], [data-kind]');
   if (trait) {
     const kind = trait.dataset.need ? 'need' : trait.dataset.kind;
     if (ident[kind]) return { name: trait.textContent.trim() || kind, line: fill(ident[kind], NUMBERS), element: trait };
   }
   const card = target.closest('#residentCards > [data-id]');
-  if (card) return { name: (card.querySelector('strong, .card-name') || card).textContent.trim(), line: ident.resident, element: card };
+  if (card) return { name: (card.querySelector('strong, .card-name') || card).textContent.trim(), line: touch.resident || ident.resident, element: card };
   const trayCard = target.closest('#buildPalette > .card');
-  if (trayCard) return { name: (trayCard.querySelector('.card-name') || trayCard).textContent.trim(), line: fill(ident.trayCard, NUMBERS), element: trayCard };
+  if (trayCard) return { name: (trayCard.querySelector('.card-name') || trayCard).textContent.trim(), line: fill(touch.trayCard || ident.trayCard, NUMBERS), element: trayCard };
   for (const [selector, [name, line]] of Object.entries(ident.panels)) {
     const panel = target.closest(selector);
-    if (panel) return { name, line, element: panel };
+    if (panel) return { name, line: touch[selector] || line, element: panel };
   }
   // Tags and small marks carry their own tooltip
   const tipped = target.closest('[title]');
@@ -96,7 +98,10 @@ function identifyUi(target, ident) {
 export function createIdentify(hooks) {
   const banner = document.createElement('div');
   banner.className = 'tut-banner';
-  banner.textContent = hooks.copy.identBanner;
+  const refresh = () => {
+    banner.textContent = hooks.touch && hooks.touch() ? hooks.copy.identBannerTouch : hooks.copy.identBanner;
+  };
+  refresh();
   banner.hidden = true;
   const svg = document.createElementNS(SVG_NS, 'svg');
   svg.classList.add('tut-ident-ring');
@@ -130,13 +135,18 @@ export function createIdentify(hooks) {
     const y = event.clientY + TIP_OFFSET_PX + height > window.innerHeight ? event.clientY - TIP_OFFSET_PX - height : event.clientY + TIP_OFFSET_PX;
     card.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
   }
-  const leave = () => {
+  // A lifted finger leaves the card up to read
+  const leave = (event) => {
+    if (event && isTouch(event)) return;
     card.hidden = true;
     ring.setAttribute('d', '');
   };
 
   return {
     active: () => on,
+    refresh,
+    // Names what is under a touch, which has no hover
+    point: move,
     set(next) {
       if (next === on) return;
       on = next;

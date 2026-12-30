@@ -55,7 +55,9 @@ const tapKey = (key) => window.dispatchEvent(new KeyboardEvent('keydown', { key,
 export const HELD_BUTTONS = { piece: ['turn', 'lower', 'higher', 'cancel'], resident: ['cancel'], line: ['bend', 'cancel'], selected: ['move'] };
 
 // hands: held() names one of HELD_BUTTONS or null; move() picks up the selected piece
-// The bar at the bottom centre; hidden in the tutorial and on other screens
+const TUTORIAL_SKIPS = ['lower', 'higher']; // held buttons whose keys the tutorial uses itself
+// used(action): what the bar did to the camera, for the tutorial
+// The bar at the bottom centre; hidden on other screens
 export function setupScreenControls(app, rig, setting, hands = null) {
   const bar = document.createElement('div');
   bar.className = 'screen-controls';
@@ -93,14 +95,19 @@ export function setupScreenControls(app, rig, setting, hands = null) {
     const now = (hands && hands.held()) || null;
     if (now === holding) return;
     holding = now;
-    for (const [id, element] of Object.entries(held)) element.hidden = !(HELD_BUTTONS[now] || []).includes(id);
+    const guided = document.body.classList.contains('tutorial-on');
+    for (const [id, element] of Object.entries(held)) element.hidden = !(HELD_BUTTONS[now] || []).includes(id) || (guided && TUTORIAL_SKIPS.includes(id));
     measure();
   }
   bar.hidden = true;
   document.body.append(bar);
   undo.addEventListener('click', () => press('z'));
   redo.addEventListener('click', () => press('y'));
-  reset.addEventListener('click', () => rig.home(false));
+  const used = (action) => hands && hands.used && hands.used(action);
+  reset.addEventListener('click', () => {
+    rig.home(false);
+    used({ kind: 'home-view' });
+  });
   let sliding = false;
   zoom.addEventListener('input', () => {
     sliding = true;
@@ -108,6 +115,7 @@ export function setupScreenControls(app, rig, setting, hands = null) {
   });
   zoom.addEventListener('change', () => {
     sliding = false;
+    used({ kind: 'camera', gesture: 'zoom' });
   });
   // The wheel, a pinch or a glide moves the slider too
   let frame = 0;
@@ -123,7 +131,7 @@ export function setupScreenControls(app, rig, setting, hands = null) {
     if (!bar.hidden && bar.offsetHeight > 0) document.body.style.setProperty('--screen-controls-height', `${bar.offsetHeight}px`);
   }
   function refresh() {
-    const shown = setting.on() && SHOWN_MODES.includes(app.mode) && !document.body.classList.contains('tutorial-on') && !document.body.classList.contains('has-title');
+    const shown = setting.on() && SHOWN_MODES.includes(app.mode) && !document.body.classList.contains('has-title');
     bar.hidden = !shown;
     document.body.classList.toggle('has-screen-controls', shown);
     measure();

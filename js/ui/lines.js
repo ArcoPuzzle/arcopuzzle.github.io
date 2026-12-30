@@ -1,3 +1,4 @@
+import { isTouch } from './inputmode.js';
 import { COPY } from './copy.js';
 import { letterOf, historyOf } from './keys.js';
 import { PIVOT_OFF_MM, WIRE_PIVOT_OFF_MM, CORNER_STUB_MM, PIPE_AXIS_SNAP, PIPE_RADIUS_MM } from '../config.js';
@@ -11,6 +12,7 @@ import { portStates, settledHover, playablePort, portSkin } from '../core/portvi
 import { portCard } from '../core/portcard.js';
 
 const PORT_HIT_PX = 12; // press and hover reach around a port
+const PORT_TOUCH_PX = 16; // the same reach for a fingertip
 const STRING_HIT_PX = 16; // click reach around a line, wide for trackpads
 const DEPTH_SLACK_MM = 2.5; // a port this close behind the surface still counts as seen
 const LINE_RADIUS_MM = PIPE_RADIUS_MM; // thickest line; its centre may sit this far behind a drawn surface and still show
@@ -108,10 +110,11 @@ export function setupLines(app, hooks) {
 
   function nearestPort(event, list) {
     let best = null;
+    const reach = isTouch(event) ? PORT_TOUCH_PX : PORT_HIT_PX;
     for (const port of list) {
       const [x, y] = screen(tipOf(port));
       const gap = Math.hypot(x - event.clientX, y - event.clientY);
-      if (gap <= PORT_HIT_PX && (!best || gap < best.gap)) best = { port, gap };
+      if (gap <= reach && (!best || gap < best.gap)) best = { port, gap };
     }
     return best && seen(best.port, event) ? best.port : null;
   }
@@ -499,9 +502,12 @@ export function setupLines(app, hooks) {
     if (event.button !== 0 || event.target !== hooks.canvas || drawing || !enabled() || app.tool) return;
     const port = nearestPort(event, shownPorts());
     if (!port) return;
+    // A fingertip near a port no line may start from now goes to the piece behind it
+    const start = { kind: 'line-start', port: endOf(port), module: port.module, type: stringTypeOf(port.type) };
+    if (isTouch(event) && !allowed({ ...start, quiet: true })) return;
     event.stopImmediatePropagation();
     event.preventDefault();
-    if (!allowed({ kind: 'line-start', port: endOf(port), module: port.module, type: stringTypeOf(port.type) })) return;
+    if (!allowed(start)) return;
     // Touch has no hover: a tap shows the card for a moment
     if (event.pointerType === 'touch') {
       cardUntil = performance.now() + CARD_TAP_MS;

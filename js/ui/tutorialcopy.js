@@ -5,6 +5,7 @@ export const TUTOR_COPY = {
   labels: { show: 'Watch', turn: 'Your turn', nice: 'Nice', warn: 'Watch out', ident: 'Identify' },
   niceDefault: 'Done',
   notNow: 'Not yet. Follow the highlighted step.',
+  skipStep: 'Skip this step', // shows once a step takes a while
   title: 'Learning the basics',
   chapterTitle: '{number} · {title}',
   prev: 'Previous step',
@@ -50,7 +51,7 @@ export const TUTOR_COPY = {
     start: 'Start lesson 1', // draft (Run M14: was Start, which read like the Daily's own Start)
     skip: 'Skip, I know how to play',
   },
-  // Chapters: a title, each box's text, the exact action of each hands-on step and its Nice line
+  // Chapters: a title, each box's text, the exact action of each hands-on step and its Nice line; touch: the same words for fingers
   chapters: {
     welcome: {
       title: 'Welcome',
@@ -61,6 +62,11 @@ export const TUTOR_COPY = {
       identifyDone: 'Press Q any time you are not sure what something is.',
       acts: { identifyDo: 'Press Q, or the Identify button', identHover: "Press Q when you're done" },
       nice: { identifyDo: 'Identify: on', identHover: 'Got it' },
+      touch: {
+        identHover: 'Tap anything to learn what it is.',
+        identifyDone: 'Tap Identify any time you are not sure what something is.',
+        acts: { identifyDo: 'Tap the Identify button', identHover: 'Tap or hold the home to see its info' },
+      },
     },
     camera: {
       title: 'Camera',
@@ -68,11 +74,15 @@ export const TUTOR_COPY = {
       orbitDo: 'Orbit round the building to see another side.',
       panDo: 'You can also move the view up and down.',
       zoomDo: 'Zoom in for a closer look.',
-      zoomNote: 'No scroll wheel? Turn on on-screen controls in Settings.',
+      zoomNote: 'On a trackpad, slide two fingers. No wheel? Turn on on-screen controls in Settings.',
       frameDo: 'Framing brings one piece to the middle.',
       frameDone: 'To reset the view, double click empty space or press Home.',
-      acts: { orbitDo: 'Drag on empty space', panDo: 'Right drag up or down', zoomDo: 'Scroll the mouse wheel', frameDo: 'Double click the home' },
+      acts: { orbitDo: 'Drag on empty space', panDo: 'Shift + drag up or down, or right drag', zoomDo: 'Scroll the mouse wheel', frameDo: 'Double click the home' },
       nice: { orbitDo: 'Orbit: done', panDo: 'Pan: done', zoomDo: 'Zoom: done', frameDo: 'Framed' },
+      touch: {
+        frameDone: 'To reset the view, double tap empty space.',
+        acts: { orbitDo: 'Drag on empty space with one finger', panDo: 'Drag up or down with two fingers', zoomDo: 'Pinch with two fingers', frameDo: 'Double tap the home' },
+      },
     },
     site: {
       title: 'The site',
@@ -87,6 +97,7 @@ export const TUTOR_COPY = {
       tray: 'Your tray holds the pieces you can add today.',
       acts: { trayDo: 'Click Build to open it' },
       nice: { trayDo: 'Build: open' },
+      touch: { acts: { trayDo: 'Tap Build to open it' } },
     },
     residents: {
       title: 'Residents',
@@ -100,6 +111,7 @@ export const TUTOR_COPY = {
       dreamPoints: 'A dream come true earns {dreamMet} points. It never costs any.',
       acts: { openDo: "Click Mira's card" },
       nice: { openDo: 'Card: open' },
+      touch: { acts: { openDo: "Tap Mira's card" } },
     },
     placing: {
       title: 'Placing pieces',
@@ -116,6 +128,10 @@ export const TUTOR_COPY = {
       topHint: 'Put the housing unit on the yellow spot, on top of the home.',
       acts: { placeDo: 'Drag the deck access to the yellow spot', rotateDo: 'Click the deck access, then press R', returnDo: 'Click the deck access, then Return to tray', topDo: 'Drag the housing unit to the yellow spot' },
       nice: { placeDo: 'Placed', rotateDo: 'Turned', returnDo: 'Back in the tray', topDo: 'Stacked' },
+      touch: {
+        how: 'To place a piece, tap its card, then tap the site.',
+        acts: { placeDo: 'Tap the deck access, then the yellow spot', rotateDo: 'Tap the deck access, then Rotate', returnDo: 'Tap the deck access, then Return to tray', topDo: 'Tap the housing unit, then the yellow spot' },
+      },
     },
     housing: {
       title: 'Housing',
@@ -125,6 +141,10 @@ export const TUTOR_COPY = {
       notYet: 'Her want is met, but not her needs. The home has no water or power yet.',
       acts: { houseDo: 'Click Mira, then the ground floor home' },
       nice: { houseDo: 'Mira moved in' },
+      touch: {
+        how: 'To move a resident in, tap their card, then tap a home.',
+        acts: { houseDo: 'Tap Mira, then the ground floor home' },
+      },
     },
     water: {
       title: 'Water',
@@ -143,7 +163,11 @@ export const TUTOR_COPY = {
       liftDo: 'Then pipe the pump to the top home.',
       liftHint: 'Pipe the pump to the top home.',
       noPower: 'The pump has no power yet, so no water reaches the top home.',
-      acts: { bendDo: "Click the catcher's source, then empty space", unbendDo: 'Right click anywhere', finishDo: "Click the home's water in", pumpDo: "Click the catcher's source, then the pump's in", liftDo: "Click the pump's out, then the top home's in" },
+      acts: { bendDo: "Click the catcher's source, then empty space", unbendDo: 'Right click anywhere', finishDo: "Click the home's water in", finishFresh: "Click the catcher's source, then the home's in", pumpDo: "Click the catcher's source, then the pump's in", liftDo: "Click the pump's out, then the top home's in" },
+      touch: {
+        bendDo: 'Pipes run from a port that gives water to one that takes it. Tap empty space to bend.',
+        acts: { bendDo: "Tap the catcher's source, then empty space", unbendDo: 'Tap and hold anywhere', finishDo: "Tap the home's water in", finishFresh: "Tap the catcher's source, then the home's in", pumpDo: "Tap the catcher's source, then the pump's in", liftDo: "Tap the pump's out, then the top home's in" },
+      },
       nice: { bendDo: 'Bend added', unbendDo: 'Bend gone', finishDo: 'Water reaches the home', pumpDo: 'The pump has water', liftDo: 'Pipe laid' },
     },
     power: {
@@ -158,6 +182,7 @@ export const TUTOR_COPY = {
       reach: 'A wire reaches {wireCells} cells from its source.',
       relay: 'A relay passes power on, but only along wires. The reach starts again there.',
       acts: { pumpDo: "Click the turbine's source, then the pump's in", topDo: "Click the turbine's source, then the top home's in", homeDo: "Click the turbine's source, then the home's in" },
+      touch: { acts: { pumpDo: "Tap the turbine's source, then the pump's in", topDo: "Tap the turbine's source, then the top home's in", homeDo: "Tap the turbine's source, then the home's in" } },
       nice: { pumpDo: 'Top home has water', topDo: 'Top home powered', homeDo: 'Home powered' },
     },
     wants: {
@@ -173,6 +198,7 @@ export const TUTOR_COPY = {
       moveHint: 'Move the power room to the yellow spot.',
       worth: 'Moving it cost {siteMove} point. The noise would have cost {hateCost}.',
       acts: { houseDo: 'Click Ivy, then the top home', marketDo: 'Drag the market stall to the yellow spot', moveDo: 'Right click the power room, then the yellow spot' },
+      touch: { acts: { houseDo: 'Tap Ivy, then the top home', marketDo: 'Tap the market stall, then the yellow spot', moveDo: 'Hold the power room, then tap the yellow spot' } },
       nice: { houseDo: 'Ivy moved in', marketDo: 'Market placed', moveDo: 'Power room moved' },
     },
     standing: {
@@ -184,6 +210,7 @@ export const TUTOR_COPY = {
       fixed: 'Now it stands. Everything you add has to.',
       acts: { fixDo: 'Right click the deck, then click the yellow spot' },
       nice: { fixDo: 'It stands' },
+      touch: { acts: { fixDo: 'Hold the deck, then tap the yellow spot' } },
     },
     score: {
       title: 'Score',
@@ -199,6 +226,7 @@ export const TUTOR_COPY = {
       beaten: 'You beat par. In the Daily, this button is Submit and saves your score.',
       acts: { gardenDo: 'Drag the roof garden to the yellow spot', checkDo: 'Press Check' },
       nice: { gardenDo: 'Dream met', checkDo: 'Par beaten' },
+      touch: { acts: { gardenDo: 'Tap the roof garden, then the yellow spot', checkDo: 'Tap Check' } },
     },
     ready: {
       title: "You're ready",
@@ -256,6 +284,20 @@ export const TUTOR_COPY = {
       '.tut-title': ['Where you are', 'The chapter and the step you are on.'],
       '.tut-comfy': ['Comfy reading', 'Gives you longer to read each step.'],
     },
+    // Lines that read differently on touch
+    touch: {
+      trayCard: 'Tap it, then tap the site to place it. Each one you leave unused earns {unused} points.',
+      resident: 'A resident. Tap the card to see what they need, want, hate and dream of.',
+      '#residentsDrawer': 'The people to house today. Tap a card, then a home.',
+      '.tut-prev': 'Goes back one step.',
+      '.tut-exit': 'Leaves the tutorial and keeps your progress.',
+      '.tut-identify-btn': 'Names anything you tap.',
+      '.tut-play': 'Stops or starts the steps that play by themselves.',
+      '.tut-replay': 'Starts this chapter again.',
+      '.tut-next': 'Goes on one step, once your turn is done.',
+      '.tut-timeline': 'Drag the knob, or tap a step you reached, to go back to it.',
+    },
   },
   identBanner: 'IDENTIFY · hover anything to learn what it is · Q to go back',
+  identBannerTouch: 'IDENTIFY · tap anything to learn what it is · tap Identify to go back',
 };

@@ -209,7 +209,7 @@ export function createCameraRig(canvas, reducedMotion) {
   };
   canvas.addEventListener('wheel', stopFollowing, { passive: true });
   canvas.addEventListener('pointerdown', (event) => {
-    if (event.button === 2) stopFollowing();
+    if (event.button === 2 || event.shiftKey) stopFollowing();
   });
   canvas.addEventListener(
     'touchstart',

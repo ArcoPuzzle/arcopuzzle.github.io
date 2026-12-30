@@ -36,7 +36,8 @@ const portRows = (skins) => skins.map((skin) => ({ skins: [skin], ...COPY.tutori
 
 // Text box from a chapter's copy key; at points the leader somewhere other than the focus
 function say(chapter, key, at = null) {
-  return { text: fill(TUTOR_COPY.chapters[chapter][key]), at };
+  const { touch } = TUTOR_COPY.chapters[chapter];
+  return { text: fill(TUTOR_COPY.chapters[chapter][key]), ...(touch && touch[key] ? { touch: fill(touch[key]) } : {}), at };
 }
 const hint = (chapter, key) => fill(TUTOR_COPY.chapters[chapter][key]);
 // Focus targets
@@ -53,18 +54,23 @@ const fit = (targets, extra = {}) => ({ op: 'camera', fit: targets, ...extra });
 // Close view on a line's two ports, box on the right
 const portView = (name, extra = {}) => fit(linePorts(name), { close: PORT_STEP_SHARE, ...extra });
 const watch = (chapter, key, focus, extra = {}) => ({ mode: 'watch', focus, bubble: say(chapter, key), ...extra });
+// The action line's touch words, where they differ
+function touchAct(chapter, key) {
+  const { touch } = TUTOR_COPY.chapters[chapter];
+  return touch && touch.acts && touch.acts[key] ? { touchAct: fill(touch.acts[key]) } : {};
+}
 // Exact action line and its short confirmation from the chapter's copy
 function doStep(chapter, key, focus, action, extra = {}) {
   const copy = TUTOR_COPY.chapters[chapter];
   const act = copy.acts && copy.acts[key] ? fill(copy.acts[key]) : '';
   const done = copy.nice && copy.nice[key] ? fill(copy.nice[key]) : TUTOR_COPY.niceDefault;
   const { also, ...rest } = extra;
-  return { mode: 'do', focus, bubble: say(chapter, key), act, done, wait: also ? { action, also } : { action }, ...rest };
+  return { mode: 'do', focus, bubble: say(chapter, key), act, ...touchAct(chapter, key), done, wait: also ? { action, also } : { action }, ...rest };
 }
 
 // Demo scripts: a drag with the piece carried, a line between ports, clicks
-const carryTo = (from, to) => [{ drag: [from, to], carry: true }];
 const clickTo = (from, to) => [{ click: from }, { click: to, dashed: true }];
+const carry = (from, to) => ({ demo: [{ drag: [from, to], carry: true }], touchDemo: clickTo(from, to) }); // touch taps the card, then the spot
 const rightMove = (name, to) => [{ click: piece(name), button: 'right' }, { to, dashed: true }, { click: to }];
 
 // A line step: the player draws it between two pulsing ports; the outcome replays it on rewind
@@ -97,7 +103,7 @@ const chapters = [
       watch('camera', 'orbit', piece('home'), { scene: [{ op: 'camera', pose: { azimuth: 70, zoom: 1.15 } }] }),
       doStep('camera', 'orbitDo', null, { kind: 'camera', gesture: 'rotate' }, { demo: [{ mouse: 'rotate' }] }),
       doStep('camera', 'panDo', null, { kind: 'camera', gesture: 'pan' }, { demo: [{ mouse: 'pan' }] }),
-      doStep('camera', 'zoomDo', null, { kind: 'camera', gesture: 'zoom' }, { demo: [{ mouse: 'zoom' }], note: { text: TUTOR_COPY.chapters.camera.zoomNote, icon: 'settings' } }),
+      doStep('camera', 'zoomDo', null, { kind: 'camera', gesture: 'zoom' }, { demo: [{ mouse: 'zoom' }], note: { text: TUTOR_COPY.chapters.camera.zoomNote, icon: 'settings', mouseOnly: true } }),
       doStep('camera', 'frameDo', piece('home'), { kind: 'frame', piece: 'home' }, { demo: [{ click: piece('home'), double: true }], result: [{ op: 'camera', home: true }] }),
       watch('camera', 'frameDone', null),
     ],
@@ -132,12 +138,12 @@ const chapters = [
     id: 'placing',
     steps: [
       watch('placing', 'how', tray('deck'), { scene: [{ op: 'drawer', id: 'buildDrawer', open: true }] }),
-      doStep('placing', 'placeDo', spot('deck', DECK_FIRST), { kind: 'place', piece: 'deck', cell: DECK_FIRST.cell }, { demo: carryTo(tray('deck'), spot('deck', DECK_FIRST)), ghost: spot('deck', DECK_FIRST), allow: [{ kind: 'pick', piece: 'deck' }, { kind: 'turn', piece: 'deck' }], hint: hint('placing', 'placeHint'), result: [{ op: 'place', piece: 'deck', cell: DECK_FIRST.cell, rot: DECK_FIRST.rot }] }),
+      doStep('placing', 'placeDo', spot('deck', DECK_FIRST), { kind: 'place', piece: 'deck', cell: DECK_FIRST.cell }, { ...carry(tray('deck'), spot('deck', DECK_FIRST)), ghost: spot('deck', DECK_FIRST), allow: [{ kind: 'pick', piece: 'deck' }, { kind: 'turn', piece: 'deck' }], hint: hint('placing', 'placeHint'), result: [{ op: 'place', piece: 'deck', cell: DECK_FIRST.cell, rot: DECK_FIRST.rot }] }),
       watch('placing', 'ghost', piece('deck')),
-      doStep('placing', 'rotateDo', piece('deck'), { kind: 'rotate', piece: 'deck' }, { demo: [{ click: piece('deck') }, { key: 'R' }], allow: [{ kind: 'lift', piece: 'deck' }, { kind: 'move', piece: 'deck' }], hint: hint('placing', 'rotateHint'), result: [{ op: 'rotate', piece: 'deck', rot: 1 }] }),
+      doStep('placing', 'rotateDo', piece('deck'), { kind: 'rotate', piece: 'deck' }, { demo: [{ click: piece('deck') }, { key: 'R' }], touchDemo: clickTo(piece('deck'), ui('#buildRotate')), allow: [{ kind: 'lift', piece: 'deck' }, { kind: 'move', piece: 'deck' }], hint: hint('placing', 'rotateHint'), result: [{ op: 'rotate', piece: 'deck', rot: 1 }] }),
       doStep('placing', 'returnDo', piece('deck'), { kind: 'return', piece: 'deck' }, { demo: [{ click: piece('deck') }, { click: ui('#buildReturn'), dashed: true }], hint: hint('placing', 'returnHint'), result: [{ op: 'return', piece: 'deck' }] }),
       watch('placing', 'leftOver', tray('deck')),
-      doStep('placing', 'topDo', spot('topHome', S.topHome), { kind: 'place', piece: 'topHome', cell: S.topHome.cell }, { demo: carryTo(tray('topHome'), spot('topHome', S.topHome)), ghost: spot('topHome', S.topHome), scene: [{ op: 'camera', frame: 'home' }], allow: [{ kind: 'pick', piece: 'topHome' }, { kind: 'turn', piece: 'topHome' }], hint: hint('placing', 'topHint'), result: [{ op: 'place', piece: 'topHome', cell: S.topHome.cell, rot: 0 }] }),
+      doStep('placing', 'topDo', spot('topHome', S.topHome), { kind: 'place', piece: 'topHome', cell: S.topHome.cell }, { ...carry(tray('topHome'), spot('topHome', S.topHome)), ghost: spot('topHome', S.topHome), scene: [{ op: 'camera', frame: 'home' }], allow: [{ kind: 'pick', piece: 'topHome' }, { kind: 'turn', piece: 'topHome' }], hint: hint('placing', 'topHint'), result: [{ op: 'place', piece: 'topHome', cell: S.topHome.cell, rot: 0 }] }),
     ],
   },
   {
@@ -156,7 +162,7 @@ const chapters = [
       watch('water', 'portsWater', linePorts('catcherHome')[0], { scene: [fit([linePorts('catcherHome')[0]], { pad: PORT_CLOSE_MM })], ports: portRows(WATER_PORT_ORDER) }),
       doStep('water', 'bendDo', linePorts('catcherHome')[0], { kind: 'bend' }, { demo: [{ click: linePorts('catcherHome')[0] }, { click: BEND_AT, dashed: true }], scene: [portView('catcherHome')], boxSide: 'right', allow: [{ kind: 'line-start', piece: 'catcher' }, { kind: 'unbend' }], hint: hint('water', 'lineHint') }),
       doStep('water', 'unbendDo', null, { kind: 'unbend' }, { joined: true, boxSide: 'right', demo: [{ from: BEND_AT }, { click: BEND_AT, button: 'right' }], allow: [{ kind: 'line-start', piece: 'catcher' }, { kind: 'bend' }], hint: hint('water', 'lineHint') }),
-      lineStep('water', 'finishDo', 'lineHint', 'catcherHome', 'water', ['catcher', 'home'], { focus: linePorts('catcherHome')[1], demo: [{ from: linePorts('catcherHome')[0] }, { click: linePorts('catcherHome')[0] }, { click: linePorts('catcherHome')[1], dashed: true }] }),
+      lineStep('water', 'finishDo', 'lineHint', 'catcherHome', 'water', ['catcher', 'home'], { focus: linePorts('catcherHome')[1], fresh: { act: fill(TUTOR_COPY.chapters.water.acts.finishFresh), ...touchAct('water', 'finishFresh') }, demo: [{ from: linePorts('catcherHome')[0] }, { click: linePorts('catcherHome')[0] }, { click: linePorts('catcherHome')[1], dashed: true }] }),
       watch('water', 'head', [piece('catcher'), piece('topHome')]),
       watch('water', 'pump', piece('pump'), { note: { text: TUTOR_COPY.chapters.water.pumpNote }, scene: [{ op: 'site', add: ['pump'] }, fit([piece('catcher'), piece('pump')])] }),
       lineStep('water', 'pumpDo', 'pumpHint', 'catcherPump', 'water', ['catcher', 'pump']),
@@ -184,7 +190,7 @@ const chapters = [
       watch('wants', 'noise', piece('relay'), { accent: 'warn' }),
       doStep('wants', 'moveDo', spot('relay', S.relayMove), { kind: 'move', piece: 'relay', cell: S.relayMove.cell }, { demo: rightMove('relay', spot('relay', S.relayMove)), ghost: spot('relay', S.relayMove), scene: [fit([piece('relay'), spot('relay', S.relayMove)])], allow: [{ kind: 'lift', piece: 'relay' }, { kind: 'turn' }], hint: hint('wants', 'moveHint'), result: [{ op: 'move', piece: 'relay', cell: S.relayMove.cell }] }),
       watch('wants', 'worth', piece('relay')),
-      doStep('wants', 'marketDo', spot('market', S.market), { kind: 'place', piece: 'market', cell: S.market.cell }, { demo: carryTo(tray('market'), spot('market', S.market)), ghost: spot('market', S.market), scene: [{ op: 'tray', set: { market: 1 } }, fit([spot('market', S.market), piece('topHome')], { azimuth: MARKET_AZIMUTH })], allow: [{ kind: 'pick', piece: 'market' }, { kind: 'turn', piece: 'market' }], hint: hint('wants', 'marketHint'), result: [{ op: 'place', piece: 'market', cell: S.market.cell }] }),
+      doStep('wants', 'marketDo', spot('market', S.market), { kind: 'place', piece: 'market', cell: S.market.cell }, { ...carry(tray('market'), spot('market', S.market)), ghost: spot('market', S.market), scene: [{ op: 'tray', set: { market: 1 } }, fit([spot('market', S.market), piece('topHome')], { azimuth: MARKET_AZIMUTH })], allow: [{ kind: 'pick', piece: 'market' }, { kind: 'turn', piece: 'market' }], hint: hint('wants', 'marketHint'), result: [{ op: 'place', piece: 'market', cell: S.market.cell }] }),
     ],
   },
   {
@@ -204,7 +210,7 @@ const chapters = [
       watch('score', 'costs', ui('#scoreTab'), { accent: 'warn' }),
       watch('score', 'happy', card('r1')),
       watch('score', 'happyMeans', card('r1')),
-      doStep('score', 'gardenDo', spot('garden', S.garden), { kind: 'place', piece: 'garden', cell: S.garden.cell }, { demo: carryTo(tray('garden'), spot('garden', S.garden)), ghost: spot('garden', S.garden), scene: [{ op: 'tray', set: { garden: 1 } }], allow: [{ kind: 'pick', piece: 'garden' }, { kind: 'turn', piece: 'garden' }], hint: hint('score', 'gardenHint'), result: [{ op: 'place', piece: 'garden', cell: S.garden.cell }] }),
+      doStep('score', 'gardenDo', spot('garden', S.garden), { kind: 'place', piece: 'garden', cell: S.garden.cell }, { ...carry(tray('garden'), spot('garden', S.garden)), ghost: spot('garden', S.garden), scene: [{ op: 'tray', set: { garden: 1 } }], allow: [{ kind: 'pick', piece: 'garden' }, { kind: 'turn', piece: 'garden' }], hint: hint('score', 'gardenHint'), result: [{ op: 'place', piece: 'garden', cell: S.garden.cell }] }),
       doStep('score', 'checkDo', ui('#puzzleSubmit'), { kind: 'check', beaten: true }, { demo: [{ click: ui('#puzzleSubmit') }], allow: [{ kind: 'check' }], hint: hint('score', 'checkHint') }),
       watch('score', 'beaten', ui('#scoreTab')),
     ],

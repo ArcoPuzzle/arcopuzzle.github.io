@@ -478,7 +478,7 @@ export const COPY = {
   legendZoom: 'Zoom',
   legendZoomKeys: 'Scroll, or pinch',
   legendPan: 'Move up and down',
-  legendPanKeys: 'Right drag, or two fingers',
+  legendPanKeys: 'Right drag, Shift + drag, or two fingers',
   legendFrame: 'Frame a module',
   legendFrameKeys: 'Double click it',
   legendReset: 'Reset view',

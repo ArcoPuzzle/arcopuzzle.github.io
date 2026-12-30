@@ -63,7 +63,7 @@ const nearestOnRect = (rect, point) => {
 const nearestOf = (points, from) => points.reduce((best, point) => (Math.hypot(point.x - from.x, point.y - from.y) < Math.hypot(best.x - from.x, best.y - from.y) ? point : best));
 
 // One text box with its leader, the target outline, the UI cut-out and the scene fade
-// hooks: locate(target), safe(), avoid(), sceneFocus(boxes, amount), keepBoxes, action(id), keepClear() what a box may never cover
+// hooks: locate(target), safe(), avoid(), sceneFocus(boxes, amount), keepBoxes, action(id), skip(), keepClear() what a box may never cover
 export function createTutorialOverlay(hooks) {
   const root = node('div', 'tut-overlay');
   root.hidden = true;
@@ -93,9 +93,13 @@ export function createTutorialOverlay(hooks) {
   const hint = node('p', 'tut-box-hint');
   const note = node('p', 'tut-box-note');
   const actions = node('div', 'tut-box-actions');
+  const skip = node('button', 'tut-skip');
+  skip.type = 'button';
+  skip.hidden = true;
+  skip.addEventListener('click', () => hooks.skip && hooks.skip());
   const chips = node('div', 'tut-box-chips');
   const ports = node('div', 'tut-box-ports');
-  main.append(text, note, chips, ports, act, hint, actions);
+  main.append(text, note, chips, ports, act, hint, skip, actions);
   side.append(count, mouse, keys);
   body.append(main, side);
   box.append(head, body);
@@ -137,9 +141,11 @@ export function createTutorialOverlay(hooks) {
     text.textContent = next.text;
     note.replaceChildren(...(next.note && next.note.icon ? [noteIcon(next.note.icon)] : []), document.createTextNode(next.note ? next.note.text : ''));
     note.hidden = !next.note;
-    if (mouse.dataset.gesture !== (next.mouse || '')) {
+    const icon = next.mouse ? `${next.touch ? 'touch' : 'mouse'} ${next.mouse}` : '';
+    if (mouse.dataset.icon !== icon) {
+      mouse.dataset.icon = icon;
       mouse.dataset.gesture = next.mouse || '';
-      mouse.replaceChildren(...(next.mouse ? [mouseIcon(next.mouse)] : []));
+      mouse.replaceChildren(...(next.mouse ? [mouseIcon(next.mouse, next.touch)] : []));
     }
     mouse.hidden = !next.mouse;
     const capsWanted = (next.keys || []).join(' ');
@@ -180,6 +186,8 @@ export function createTutorialOverlay(hooks) {
     ports.hidden = !(next.ports && next.ports.length);
     act.textContent = next.act;
     act.hidden = !next.act;
+    skip.textContent = next.skip || '';
+    skip.hidden = !next.skip;
     actions.replaceChildren();
     for (const entry of next.actions || []) {
       const press = node('button', `tut-btn${entry.primary ? ' is-primary' : ''}`);

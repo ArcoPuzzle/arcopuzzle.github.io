@@ -2,7 +2,7 @@
 import { demoMoveMs, DEMO_FADE_IN_MS } from './pace.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
-export const DEMO_TIMES = { click: 285, pause: 195, key: 525, mouse: 1200, fade: 225 }; // ghost cursor action times, ms; moves time by distance
+export const DEMO_TIMES = { click: 285, pause: 195, key: 525, mouse: 1200, hold: 700, fade: 225 }; // ghost cursor action times, ms; moves time by distance
 const ARC_SHARE = 0.18; // dashed path bows up by this share of its length
 const CARRY_SCALE = 0.62; // carried card size
 const CARRY_OFFSET = [-18, 34]; // carried card hangs below the tip
@@ -17,6 +17,9 @@ const MOUSE = [
   ['line', { class: 'm-split', x1: 20, y1: 2, x2: 20, y2: 22 }],
   ['line', { class: 'm-split', x1: 2, y1: 22, x2: 38, y2: 22 }],
 ]; // mouse drawing, 40 by 56
+const FINGERS = { rotate: [[20, 28]], pan: [[10, 28], [30, 28]], zoom: [[29, 14], [11, 42]] }; // fingertips of each touch gesture, same grid
+const FINGER_R = 8; // fingertip radius
+const PINCH_ARROWS = ['\u2197', '\u2199']; // a pinch spreads apart
 
 // SVG drawing from shape data
 function drawing(shapes, viewBox, size) {
@@ -40,26 +43,27 @@ const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 
 const GESTURE_ARROWS = { rotate: ['\u2190', '\u2192'], pan: ['\u2191', '\u2193'], zoom: ['\u2191', '\u2193'] }; // the two arrows of each gesture
 
-// Small mouse drawing for a camera gesture: which button, which way; arrows are real parts so they take room
-export function mouseIcon(gesture) {
+// Small mouse or fingertip drawing for a camera gesture: which button, which way; arrows are real parts so they take room
+export function mouseIcon(gesture, touch = false) {
+  const fingers = touch ? FINGERS[gesture] : null;
   const icon = document.createElement('span');
-  icon.className = 'tut-mouse';
+  icon.className = `tut-mouse${fingers ? ' is-touch' : ''}`;
   icon.dataset.gesture = gesture;
   const arrows = document.createElement('span');
   arrows.className = 'tut-mouse-arrows';
   arrows.setAttribute('aria-hidden', 'true');
-  for (const [index, glyph] of (GESTURE_ARROWS[gesture] || []).entries()) {
+  for (const [index, glyph] of ((fingers && gesture === 'zoom' ? PINCH_ARROWS : GESTURE_ARROWS[gesture]) || []).entries()) {
     const arrow = document.createElement('span');
     arrow.className = `tut-mouse-arrow is-${index === 0 ? 'first' : 'second'}`;
     arrow.textContent = glyph;
     arrows.append(arrow);
   }
-  icon.append(drawing(MOUSE, '0 0 40 56'), arrows);
+  icon.append(drawing(fingers ? fingers.map(([cx, cy]) => ['circle', { class: 'm-finger', cx, cy, r: FINGER_R }]) : MOUSE, '0 0 40 56'), arrows);
   return icon;
 }
 
-// Player on a layer: point(target) gives a screen point, element(target) a node to carry
-export function createDemo(layer, { point, element }) {
+// Player on a layer: point(target) gives a screen point, element(target) a node to carry, touch() true for taps and holds
+export function createDemo(layer, { point, element, touch = () => false }) {
   const root = document.createElement('div');
   root.className = 'tut-demo';
   root.hidden = true;
@@ -127,7 +131,7 @@ export function createDemo(layer, { point, element }) {
       ring.className = 'tut-demo-ring';
       ring.style.transform = `translate(${at.x}px, ${at.y}px)`;
       root.append(ring);
-      await hold(time('click') / (times > 1 ? 2 : 1));
+      await hold(touch() && which === 'right' ? time('hold') : time('click') / (times > 1 ? 2 : 1));
       press(which, false);
       setTimeout(() => ring.remove(), time('click') * 2);
       if (times > 1) await hold(time('click') / 3);
@@ -161,7 +165,7 @@ export function createDemo(layer, { point, element }) {
   }
 
   async function gesture(kind) {
-    const icon = mouseIcon(kind);
+    const icon = mouseIcon(kind, touch());
     icon.classList.add('tut-demo-mouse', 'is-playing');
     icon.style.transform = `translate(${at.x - 28}px, ${at.y - 40}px)`;
     root.append(icon);

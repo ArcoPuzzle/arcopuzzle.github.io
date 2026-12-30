@@ -250,6 +250,20 @@ export function createTutorialRun({ chapters, scene, hooks = {}, clock = realClo
       advance();
       return true;
     },
+    // Passes a hands-on step left undone, with its outcome in place; steps joined to it go too
+    skip() {
+      const step = current();
+      if (!step || ended || step.mode !== 'do' || doneHere) return false;
+      let target = index + 1;
+      while (target < steps.length && steps[target].joined) target++;
+      const passed = steps.slice(index, target);
+      for (const entry of passed) markDone(entry.index);
+      if (target >= steps.length) {
+        index = steps.length - 1;
+        advance();
+      } else enter(target, { live: passed.every((entry) => !(entry.result && entry.result.length)) });
+      return true;
+    },
     prev() {
       if (index <= 0) return false;
       ended = false;

@@ -1,3 +1,5 @@
+import { textOf, actOf } from './words.js';
+
 // Scrubbable timeline: chapters of equal width, a tick per step, a knob to drag
 const fillCopy = (text, values) => text.replace(/\{(\w+)\}/g, (match, key) => (values[key] !== undefined ? values[key] : match));
 
@@ -37,7 +39,7 @@ const node = (tag, className, text = '') => {
 };
 
 // The track and its parts; seek(index) rewinds, run() gives the run for progress
-export function createTimeline({ copy, run, seek }) {
+export function createTimeline({ copy, run, seek, touch = () => false }) {
   const root = node('div', 'tut-timeline');
   root.setAttribute('role', 'slider');
   root.setAttribute('aria-label', copy.timeline);
@@ -123,7 +125,7 @@ export function createTimeline({ copy, run, seek }) {
     hoverLine.hidden = false;
     hoverLine.style.left = pct(positions[index]);
     previewHead.textContent = fillCopy(copy.previewHead, { number: step.chapter + 1, title: chapter.title, step: step.inChapter + 1 });
-    previewText.textContent = step.act || (step.bubble ? step.bubble.text : '');
+    previewText.textContent = actOf(step, touch()) || textOf(step, touch());
     preview.hidden = false;
     const box = track.getBoundingClientRect();
     const half = preview.offsetWidth / 2;

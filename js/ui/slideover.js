@@ -1,4 +1,4 @@
-const OPEN_CLASSES = { left: 'left-open', right: 'right-open' }; // body class per open panel
+export const OPEN_CLASSES = { left: 'left-open', right: 'right-open' }; // body class per open panel
 
 // Edge tabs open the side columns as slide-over panels on narrow screens
 export function setupSlideovers(app) {

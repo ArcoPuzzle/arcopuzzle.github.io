@@ -128,6 +128,7 @@ import { openRedeem } from './ui/redeem.js';
 import { createPromo } from './ui/promoplay.js';
 import { deviceKind, openDeviceNote } from './ui/phonecard.js';
 import { setupTouchTip } from './ui/touchtip.js';
+import { createInputMode } from './ui/inputmode.js';
 import { setupFestiveTip } from './ui/festivetip.js';
 import { announceOnce } from './ui/whatsnew.js';
 import { setupTutorial } from './ui/tutorial.js';
@@ -431,6 +432,12 @@ const picker = createPicker(canvas, rig, modules, {
     if (app.tutorial) app.tutorial.did(box ? { kind: 'frame', id } : { kind: 'home-view' });
     if (box) rig.frame(box);
     else rig.home(false);
+  },
+  // Touch has no right button: holding a finger still does the same; Tending has its own buttons
+  onHold({ clientX, clientY }) {
+    if (garden && garden.active()) return;
+    rightDown = { x: clientX, y: clientY, time: performance.now() };
+    canvas.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX, clientY, button: 2 }));
   },
 });
 
@@ -1408,6 +1415,7 @@ setupScreenControls(app, rig, controlsSetting, {
     return builder.canLift() && app.tool !== 'garden' && app.selection.length === 1 && !builder.isLocked(app.selection[0]) ? 'selected' : null;
   },
   move: () => builder.lift(app.selection[0]),
+  used: (action) => app.tutorial && app.tutorial.did(action),
 });
 // Animation replays: fake data only, so the reward and ownership endpoints are cut off here
 const debugRoute = location.hash === DEBUG_HASH;
@@ -2124,6 +2132,11 @@ noteGifts();
 
 // A phone or tablet's first visit gets one note, over the title; the test pages never do
 const touchFirst = window.matchMedia('(pointer: coarse)').matches;
+// Tutorial words and key hints follow the input last used
+const inputMode = createInputMode({ first: touchFirst });
+const markInput = (touch) => document.body.classList.toggle('input-touch', touch);
+inputMode.onChange(markInput);
+markInput(inputMode.touch());
 const showDeviceNote = () => openDeviceNote(debugRoute || moduleTestRoute ? null : deviceKind({ coarse: touchFirst, width: window.screen.width, height: window.screen.height, agent: navigator.userAgent }), {
   storage: deviceStore,
   controls: controlsSetting,
@@ -2170,6 +2183,8 @@ const tutorialSession = createTutorialSession(app, {
   },
   idAt: (event) => picker.idAt(event),
   placing: () => residentPanel.placing(),
+  cancelPlacing: () => residentPanel.cancel(),
+  input: inputMode,
   checkLabel: { label: TUTOR_COPY.check, blocked: TUTOR_COPY.checkBlocked, ready: TUTOR_COPY.checkReady },
   copy: TUTOR_COPY,
   // Tutorial 3D focus: boxes kept in full colour, the rest faded by amount

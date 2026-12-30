@@ -6,6 +6,7 @@ import { trayLeft } from '../core/puzzleplay.js';
 import { residentRecord } from '../core/roster.js';
 import { serviceBase, drawnRoute, emptyWiring, endKey, pairKey } from '../core/wiring.js';
 import { routeLine } from './route.js';
+import { createTouchGestures } from './gestures.js';
 import { cameraEaseMs, viewDirection, clampDirection, clampPose, CAMERA_TOP_DEG } from './pace.js';
 
 export const TUTORIAL_WORLD = 'tutorial'; // the puzzle world a tutorial plays in
@@ -17,6 +18,7 @@ const FIT_HEADINGS = 24; // headings tried so every framed port faces the camera
 const FIT_KEEP = 0.05; // pull toward the current heading between near ties
 const CLOSE_ICON_MM = 3.7; // smallest line-end port glyph across, at its shown size
 const CLOSE_ICON_PX = 30; // a close view never shows a port glyph smaller than this
+const CLOSE_FILL_MAX = 0.85; // most of the free scene the ports may span, over the smallest glyph
 const CLOSE_WAIT_MS = 6000; // a close view waits this long for its ports to arrive
 const CLOSE_HEADINGS = 72; // headings a close view tries
 const TURN_STEP_DEG = 1; // a close view's turn is taken in steps this small
@@ -254,7 +256,10 @@ export function createTutorialScene(app, hooks, data) {
     const view = hooks.canvas.getBoundingClientRect();
     const shorter = Math.min(room.right - room.left, room.bottom - room.top);
     const pxPerMm = view.height / (camera.top - camera.bottom);
-    const zoom = Math.min(CAMERA_ZOOM_MAX, Math.max((op.close * shorter) / (extent * pxPerMm), CLOSE_ICON_PX / (CLOSE_ICON_MM * pxPerMm)));
+    // Never so close that a port leaves the free scene on a short screen
+    const spanOf = (list) => Math.max(...list) - Math.min(...list) + CLOSE_ICON_MM;
+    const most = (CLOSE_FILL_MAX * Math.min((room.right - room.left) / spanOf(across), (room.bottom - room.top) / spanOf(rise))) / pxPerMm;
+    const zoom = Math.min(CAMERA_ZOOM_MAX, most, Math.max((op.close * shorter) / (extent * pxPerMm), CLOSE_ICON_PX / (CLOSE_ICON_MM * pxPerMm)));
     const scale = pxPerMm * zoom;
     const middle = tips.reduce((sum, tip) => sum.add(tip), new THREE.Vector3()).divideScalar(tips.length);
     middle.addScaledVector(right, (Math.max(...across) + Math.min(...across)) / 2 - middle.dot(right)).addScaledVector(up, (Math.max(...rise) + Math.min(...rise)) / 2 - middle.dot(up));
@@ -481,7 +486,27 @@ export function createTutorialScene(app, hooks, data) {
 
   // Camera gestures: the control state at the start, real pointer travel or a wheel turn
   let gesture = null;
+  const tellGesture = (kind) => {
+    if (app.tutorial && app.world === TUTORIAL_WORLD) hooks.notify({ kind: 'camera', gesture: kind });
+  };
+  // Touch is read from the fingers themselves: the control restarts whenever one lands or lifts
+  const fingers = createTouchGestures();
+  let touching = false;
+  const onFinger = (event, step) => {
+    if (event.pointerType !== 'touch') return;
+    for (const kind of step(event.pointerId, event.clientX, event.clientY) || []) tellGesture(kind);
+  };
+  hooks.canvas.addEventListener('pointerdown', (event) => {
+    touching = event.pointerType === 'touch';
+    onFinger(event, fingers.down);
+  }, true);
+  hooks.canvas.addEventListener('pointermove', (event) => onFinger(event, fingers.move));
+  for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, (event) => onFinger(event, fingers.lift), true);
+  hooks.canvas.addEventListener('wheel', () => {
+    touching = false;
+  }, { capture: true, passive: true });
   hooks.rig.controls.addEventListener('start', () => {
+    if (touching) return;
     gesture = { kind: CONTROL_STATES[hooks.rig.controls.state] || 'zoom', wheel: hooks.rig.controls.state === -1, travel: 0 };
   });
   hooks.canvas.addEventListener('pointermove', (event) => {
@@ -490,8 +515,7 @@ export function createTutorialScene(app, hooks, data) {
   hooks.rig.controls.addEventListener('end', () => {
     const ended = gesture;
     gesture = null;
-    if (!ended || !app.tutorial || app.world !== TUTORIAL_WORLD) return;
-    if (ended.wheel || ended.travel >= GESTURE_PX) hooks.notify({ kind: 'camera', gesture: ended.kind });
+    if (ended && (ended.wheel || ended.travel >= GESTURE_PX)) tellGesture(ended.kind);
   });
   // Drawers opened or closed
   document.addEventListener('toggle', (event) => {

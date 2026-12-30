@@ -53,7 +53,7 @@ const setIcon = (button, icon) => button.querySelector('svg').replaceWith(glyph(
 const fill = (text, values) => text.replace(/\{(\w+)\}/g, (match, key) => (values[key] !== undefined ? values[key] : match));
 
 // Tutorial frame: title block, timeline, button row, Comfy reading, Identify and keys
-// hooks: copy, title, identify (identifyAt hooks), onIdentify(on), busy() true while the game holds something, exit(reason)
+// hooks: copy, title, touch() true while touch is in use, identify (identifyAt hooks), onIdentify(on), busy() true while the game holds something, exit(reason)
 export function createTutorialChrome(session, hooks) {
   const copy = hooks.copy;
   const title = node('div', 'tut-chrome tut-title');
@@ -67,7 +67,7 @@ export function createTutorialChrome(session, hooks) {
   title.append(titleIcon, titleWords);
 
   const bar = node('div', 'tut-chrome tut-bar');
-  const timeline = createTimeline({ copy, run: () => session.run(), seek: (target) => session.run() && session.run().jump(target) });
+  const timeline = createTimeline({ copy, touch: hooks.touch, run: () => session.run(), seek: (target) => session.run() && session.run().jump(target) });
   const buttons = node('div', 'tut-buttons');
   const prev = squareButton('tut-prev', 'prev', 'A', copy.prev, () => session.run().prev());
   const exit = squareButton('tut-exit', 'exit', 'Esc', copy.exit, () => hooks.exit('exit'));
@@ -95,6 +95,7 @@ export function createTutorialChrome(session, hooks) {
   const identify = createIdentify({
     ...hooks.identify,
     copy,
+    touch: hooks.touch,
     found: (found) => hooks.found && hooks.found(found),
     changed(on) {
       identifyButton.setAttribute('aria-pressed', String(on));
