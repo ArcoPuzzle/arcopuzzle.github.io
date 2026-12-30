@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildRecipe } from '../js/core/recipes.js';
+import { inShape } from '../js/core/kit.js';
 import { normalizeVariant } from '../js/core/catalog.js';
 import { variantMounts } from '../js/core/mounts.js';
 import { wheelFlow, withFlow } from '../js/core/stream.js';
@@ -67,5 +68,23 @@ test('the wheel still prints the body it printed before; the drawn wheel is neve
       assert.deepEqual(pointsOf(op.shape), pointsOf(plain[index].shape));
       assert.ok(GROUPS[op.group][3], `${op.group} is print only`);
     });
+  }
+});
+
+test('both rims of the drawn wheel close into a full circle', () => {
+  for (const flow of [1, -1]) {
+    for (const h of [1, 2]) {
+      const variant = { ...wheelOf(11, h), ...(flow < 0 ? { wf: -1 } : {}) };
+      const { ops, anchors, kit } = buildRecipe(variant, undefined, { dress: true, forms: true, ports: variantMounts(variant) });
+      const timber = ops.filter((op) => /^wheelTimber/.test(op.group));
+      const [axleX, axleZ] = anchors.spinY[0];
+      for (const side of [-4.6, 4.6]) {
+        for (let degree = 0.5; degree < 360; degree++) {
+          const angle = (degree * Math.PI) / 180;
+          const point = [axleX + 10.65 * Math.cos(angle), kit.D / 2 + side, axleZ + 10.65 * Math.sin(angle)];
+          assert.ok(timber.some((op) => inShape(op.shape, point)), `flow ${flow} height ${h} gap at ${degree}`);
+        }
+      }
+    }
   }
 });

@@ -445,6 +445,8 @@ function faceDress(kit, kind) {
   }
 }
 
+const NO_FACES = ['wheel']; // open frames with no wall to settle details on
+
 // Adds a kind's render-only life layer
 export function dressAmenity(kit) {
   const kind = kit.variant.family;
@@ -467,7 +469,7 @@ export function dressAmenity(kit) {
     if (kit.entrance && kit.entrance.signs > 0) wallSign(kit, kit.entrance.side);
     markPhase(kit, 'moved');
     // Building faces: no two details overlap and none hang past the flat wall; a sign with no room moves face
-    if (!CAP_DRESS[kind]) {
+    if (!CAP_DRESS[kind] && !NO_FACES.includes(kind)) {
       const skipped = kit.entrance ? [kit.entrance.side] : [];
       let settled = settleFaces(kit);
       while (settled.signSides.length > 0 && skipped.length < 4) {
