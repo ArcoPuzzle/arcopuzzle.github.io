@@ -2,6 +2,14 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.5.19 (Dec 31, 2026)
+
+- Arcology changes are kept in your browser the moment you make them and saved to your account soon after. A save that fails says why and is tried again, and a reload brings unsaved changes back. File plans says what went wrong in words.
+- A module card you cannot afford says what the piece costs. A card with every copy placed has a green tint and a check instead of the same grey.
+- The vine frame covers the whole balcony again, on one cell or two, and its plants no longer cut into the timber. The furniture stays where it was.
+- A balcony's card and its preview in the Collection show the furniture and its lamp, so what you see is what you place.
+- The infill block has three new skins, the same as the slab's: Solid, Panelled and Gallery.
+
 ## 0.5.18 (Dec 30, 2026)
 
 - Balconies side by side join into one: the floor runs through, the railing between them goes, and corners close up. It works on walls and roofs, on screen and in the print files.
