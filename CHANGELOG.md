@@ -2,6 +2,12 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.5.16 (Dec 30, 2026)
+
+- A balcony on a wall now touches it. The slab and the railing ends run right up to the wall, on every side and floor, on screen and in the print files.
+- A balcony's light hangs on to something: a small lamp under a pergola beam, a short post on a railing corner, or a patio light on the wall above a plain balcony. It still needs no power.
+- The water wheel is a full circle again. Six pieces of each rim were drawn a little too high, which left gaps as it turned.
+
 ## 0.5.15 (Dec 30, 2026)
 
 - A curved support that carries a piece keeps its own shape. Only the top quarter changes: it flares out to meet the piece above, like the capital of a column. The same goes for one standing on its own.
