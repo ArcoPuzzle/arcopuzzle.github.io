@@ -1269,7 +1269,7 @@ async function saveDraft(request, env) {
   if (!stored) throw new Refusal(404, 'no-arcology');
   if (!coreKept(plan, stored)) throw new Refusal(400, 'core-moved');
   if (oldPorts(plan)) throw new Refusal(400, 'old-ports');
-  const garden = gardenCheck(plan, cropRows.results);
+  const garden = gardenCheck(plan, cropRows.results, stored);
   if (garden.length > 0) throw new Refusal(400, garden[0]);
   const { plan: stamped, times } = seedlingsLocked(plan, stored, cropRows, pieceRows, designRows, now);
   const makeover = await makeoverFor(env, user.id, stamped, now);
@@ -1296,7 +1296,7 @@ async function claimCrop(request, env) {
   if (!stored) throw new Refusal(404, 'no-arcology');
   if (!coreKept(plan, stored)) throw new Refusal(400, 'core-moved');
   if (oldPorts(plan)) throw new Refusal(400, 'old-ports');
-  const garden = gardenCheck(plan, cropRows.results);
+  const garden = gardenCheck(plan, cropRows.results, stored);
   if (garden.length > 0) throw new Refusal(400, garden[0]);
   const { plan: stamped, times } = seedlingsLocked(plan, stored, cropRows, pieceRows, designRows, now);
   const outcome = claimOutcome({ plan: stamped, rows: cropRows.results, pid, index, playerId: user.id, now });
@@ -1327,7 +1327,7 @@ async function filePlans(request, env) {
   if (!found.results[0]) throw new Refusal(404, 'no-arcology');
   if (!coreKept(sent, found.results[0])) throw new Refusal(400, 'core-moved');
   if (oldPorts(sent)) throw new Refusal(400, 'old-ports');
-  const garden = gardenCheck(sent, cropRows.results);
+  const garden = gardenCheck(sent, cropRows.results, found.results[0]);
   if (garden.length > 0) throw new Refusal(400, garden[0]);
   const makeover = await makeoverFor(env, user.id, sent, now);
   const plan = legacyKept(seedlingsLocked(sent, found.results[0], cropRows, pieceRows, designRows, now).plan, makeover);

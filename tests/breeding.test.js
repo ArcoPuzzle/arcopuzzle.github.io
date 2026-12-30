@@ -227,6 +227,14 @@ test('saves: unknown crops, wet crops outside a tray and a locked hydroponic pla
   assert.deepEqual(gardenCheck(plan(), []), []);
   gardens.get(1)[0] = grown('corn');
   assert.deepEqual(gardenCheck(plan(), []), ['unknown-crop']);
+  // A saved plant keeps its slot; a saved "?" seedling does not make its crop known
+  const saved = JSON.stringify(plan());
+  assert.deepEqual(gardenCheck(plan(), [], { draft: saved, filed: null }), []);
+  assert.deepEqual(gardenCheck(plan(), [], { draft: null, filed: saved }), []);
+  gardens.get(1)[0] = { ...grown('corn'), q: 1 };
+  const seedling = JSON.stringify(plan());
+  gardens.get(1)[0] = grown('corn');
+  assert.deepEqual(gardenCheck(plan(), [], { draft: seedling, filed: null }), ['unknown-crop']);
   gardens.get(1)[0] = grown('watercress');
   assert.ok(gardenCheck(plan(), [{ crop: 'watercress', found_at: 1, tries: 1, last_try: '' }]).includes('wet-crop'));
   gardens.get(1)[0] = null;

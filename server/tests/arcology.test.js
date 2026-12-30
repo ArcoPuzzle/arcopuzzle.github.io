@@ -246,3 +246,20 @@ test('a draft or filing with the ports from before Run F4E is refused; the same 
   assert.equal((await call(env, 'POST', '/arcology/draft', { token, body: { plan: plan(basicById('home').key, SITE_CONFIG.ARCOLOGY_PLAN_PORTS) } })).status, 200);
   assert.equal((await call(env, 'GET', '/arcology', { token })).body.arcology.draft.ports, SITE_CONFIG.ARCOLOGY_PLAN_PORTS);
 });
+
+test('a plant already saved keeps growing after its seed is lost: it saves and files, but the crop cannot be planted anywhere else', async () => {
+  const env = makeEnv();
+  const { token, user } = await signUp(env, 'grower');
+  await call(env, 'GET', '/arcology', { token });
+  const planned = (...plot) => ({ pieces: [{ ...at(basicById('farm'), 0), pid: 1, plot: [...plot, ...Array(9 - plot.length).fill(null)] }], residents: {}, wires: { connections: [], cuts: [] }, skins: {} });
+  const plant = { c: 'poinsettia', t: NOON };
+  const send = (path, plan) => call(env, 'POST', path, { token, body: { plan, facts: {} } });
+  assert.equal((await send('/arcology/draft', planned(plant))).body.error, 'unknown-crop', 'never found');
+  env.DB.db.prepare("INSERT INTO crop_discoveries (user_id, crop, found_at, tries, last_try) VALUES (?, 'poinsettia', ?, 0, NULL)").run(user.id, NOON);
+  assert.equal((await send('/arcology/draft', planned(plant))).status, 200);
+  env.DB.db.prepare('DELETE FROM crop_discoveries WHERE user_id = ?').run(user.id);
+  assert.equal((await send('/arcology/draft', planned(plant))).status, 200, 'saves');
+  const filed = await send('/arcology/file', planned(plant));
+  assert.equal(filed.status, 200, JSON.stringify(filed.body));
+  for (const path of ['/arcology/draft', '/arcology/file']) assert.equal((await send(path, planned(plant, plant))).body.error, 'unknown-crop', `${path}: a new slot is refused`);
+});

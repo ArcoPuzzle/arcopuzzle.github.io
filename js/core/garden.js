@@ -110,19 +110,32 @@ export function settleSeedlings(plot, found) {
   return changed;
 }
 
+// One plant in one slot of one plot
+const plantKey = (pid, index, crop) => `${pid}:${index}:${crop}`;
+
+// Plants already growing in stored plans; "?" seedlings do not count
+export function growingPlants(plans) {
+  const growing = new Set();
+  for (const plan of plans) for (const piece of (plan && plan.pieces) || []) {
+    if (piece.pid !== undefined) (piece.plot || []).forEach((slot, index) => slot && slot.q !== 1 && growing.add(plantKey(piece.pid, index, slot.c)));
+  }
+  return growing;
+}
+
 // Garden problems in a plan: a crop not known yet, a wet crop outside a tray, a "?" with no recipe
 // known: crop ids the player may plant; typeOf(piece): its plot type or null; recipeOk(id): true when the crop can sprout
-export function gardenProblems(plan, known, typeOf, wetOf, recipeOk) {
+// growing: plants already saved, as plantKey text; they stay allowed when their seed is no longer known
+export function gardenProblems(plan, known, typeOf, wetOf, recipeOk, growing = new Set()) {
   const problems = new Set();
   for (const piece of plan.pieces) {
     if (!piece.plot) continue;
     const type = typeOf(piece);
     if (!type) problems.add('not-a-plot');
-    for (const slot of piece.plot) {
-      if (!slot) continue;
-      if (slot.q === 1 ? !recipeOk(slot.c) : !known.has(slot.c)) problems.add('unknown-crop');
+    piece.plot.forEach((slot, index) => {
+      if (!slot) return;
+      if (slot.q === 1 ? !recipeOk(slot.c) : !known.has(slot.c) && !growing.has(plantKey(piece.pid, index, slot.c))) problems.add('unknown-crop');
       if (wetOf(slot.c) && !isWetType(type)) problems.add('wet-crop');
-    }
+    });
   }
   return [...problems];
 }
