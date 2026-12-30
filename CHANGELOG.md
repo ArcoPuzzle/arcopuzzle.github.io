@@ -2,6 +2,11 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.5.17 (Dec 30, 2026)
+
+- A balcony's light shines on its deck. It used to light up mostly the wall behind it.
+- Lamps that come from a piece's trait or function are dimmer. They light the same homes as before.
+
 ## 0.5.16 (Dec 30, 2026)
 
 - A balcony on a wall now touches it. The slab and the railing ends run right up to the wall, on every side and floor, on screen and in the print files.

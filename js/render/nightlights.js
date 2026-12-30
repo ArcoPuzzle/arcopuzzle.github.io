@@ -2,6 +2,7 @@ import * as THREE from '../../vendor/three/three.module.min.js';
 import {
   POOL_RADIUS_MM, POOL_STRENGTH, WINDOW_GLOW, NIGHT_POINT_LIGHTS, POINT_LIGHT_STRENGTH, POINT_LIGHT_REACH_MM, POINT_CLUSTER_MM,
   STRING_BULB_GAP_MM, STRING_BULB_MM, LAMP_GLOW_STRENGTH, LAMP_DAY_GLOW,
+  TRAIT_LAMP_SHARE, TRAIT_POINT_SHARE, BALCONY_POINT_SHARE,
 } from '../config.js';
 import { sectionPlanes } from './materials.js';
 
@@ -14,6 +15,7 @@ const CORD_COLOR = 0x2d2b2a; // string light cord colour
 const POINT_COLOR = 0xffb86b; // point light colour
 const POINT_DUSK_SHARE = 0.35; // point light strength at dusk, share of night
 const POINT_LIFT_MM = 4; // point light sits above its lamps
+const BALCONY_POINT_MM = 9; // balcony light source over the middle of its deck, clear of the wall
 const POINT_DECAY = 2; // physical falloff
 const FIXTURE_COLOR = 0x3b3a37; // lamp bracket and post steel
 const PLATE_MM = [0.6, 2.2, 3]; // wall plate depth, width, height
@@ -54,7 +56,7 @@ function clusters(points, cap) {
     const centre = new THREE.Vector3();
     for (const point of best) centre.add(point);
     centre.divideScalar(best.length);
-    found.push(centre);
+    found.push({ centre, share: Math.max(...best.map((point) => point.share)) });
     for (const point of best) left.splice(left.indexOf(point), 1);
   }
   return found;
@@ -71,6 +73,9 @@ export function createNightLights(view, light) {
   const poolGeometry = new THREE.PlaneGeometry(POOL_RADIUS_MM * 2, POOL_RADIUS_MM * 2);
   const bulbGeometry = new THREE.IcosahedronGeometry(STRING_BULB_MM, 0);
   const bulbOn = new THREE.MeshStandardMaterial({ color: BULB_COLOR, emissive: BULB_COLOR, emissiveIntensity: 0, roughness: 0.6, clippingPlanes: sectionPlanes });
+  // A trait's own lamps are dimmer than lamp posts and string lights
+  const traitPool = poolMaterial.clone();
+  const traitBulb = bulbOn.clone();
   const bulbOff = new THREE.MeshStandardMaterial({ color: BULB_OFF_COLOR, roughness: 0.6, clippingPlanes: sectionPlanes });
   const cordMaterial = new THREE.LineBasicMaterial({ color: CORD_COLOR, clippingPlanes: sectionPlanes });
   const fixtureMaterial = new THREE.MeshStandardMaterial({ color: FIXTURE_COLOR, roughness: 0.7, metalness: 0.2, clippingPlanes: sectionPlanes });
@@ -106,7 +111,7 @@ export function createNightLights(view, light) {
   // A balcony's light: a cord and shade under a beam, a shaded lamp on the wall, or a post on the railing
   function addBalconyLight(fixture) {
     const [x, y, z] = fixture.bulb;
-    const bulb = new THREE.Mesh(balconyBulb, bulbOn);
+    const bulb = new THREE.Mesh(balconyBulb, traitBulb);
     bulb.position.set(x, y, z);
     add(bulb);
     if (fixture.kind === 'post') return addRod(BALCONY_POST_MM, BALCONY_POST_MM, x, y, fixture.base[2] - POOL_LIFT_MM, z);
@@ -126,7 +131,7 @@ export function createNightLights(view, light) {
   // A Lamp function's own light: wall plate, arm and bulb, or a short post on the roof
   function addFixture(fixture) {
     if (fixture.pool) return addBalconyLight(fixture);
-    const bulb = new THREE.Mesh(fixtureBulb, bulbOn);
+    const bulb = new THREE.Mesh(fixtureBulb, traitBulb);
     bulb.position.set(...fixture.bulb);
     add(bulb);
     if (fixture.kind === 'post') {
@@ -159,22 +164,24 @@ export function createNightLights(view, light) {
     }
     const centres = clusters(lampSpots, NIGHT_POINT_LIGHTS);
     points.forEach((point, index) => {
-      const centre = centres[index];
-      point.intensity = centre && group.visible ? POINT_LIGHT_STRENGTH * strength : 0;
-      if (centre) point.position.set(centre.x, centre.y, centre.z + POINT_LIFT_MM);
+      const { centre = null, share = 0 } = centres[index] || {};
+      point.intensity = centre && group.visible ? POINT_LIGHT_STRENGTH * strength * share : 0;
+      if (centre) point.position.copy(centre);
     });
   }
 
   function applyTime() {
     poolMaterial.opacity = POOL_STRENGTH[time];
+    traitPool.opacity = POOL_STRENGTH[time] * TRAIT_LAMP_SHARE;
     bulbOn.emissiveIntensity = Math.max(WINDOW_GLOW[time], LAMP_DAY_GLOW) * LAMP_GLOW_STRENGTH;
+    traitBulb.emissiveIntensity = bulbOn.emissiveIntensity * TRAIT_LAMP_SHARE;
     placePoints();
     view.requestRender();
   }
 
   return {
     group,
-    warm: [{ material: poolMaterial, kind: 'mesh' }, { material: bulbOn, kind: 'instanced' }, { material: bulbOff, kind: 'instanced' }, { material: cordMaterial, kind: 'lines' }, { material: fixtureMaterial, kind: 'mesh' }],
+    warm: [{ material: poolMaterial, kind: 'mesh' }, { material: traitPool, kind: 'mesh' }, { material: bulbOn, kind: 'instanced' }, { material: traitBulb, kind: 'mesh' }, { material: bulbOff, kind: 'instanced' }, { material: cordMaterial, kind: 'lines' }, { material: fixtureMaterial, kind: 'mesh' }],
     // plan from lightPlan in core/lights.js
     set(plan) {
       clear();
@@ -186,8 +193,11 @@ export function createNightLights(view, light) {
           // A fixture's pool falls under its bulb, a roof post's on the roof
           const fixture = source.fixture || null;
           const glow = fixture ? fixture.bulb : source.point;
-          lampSpots.push(new THREE.Vector3(...glow));
-          const pool = new THREE.Mesh(poolGeometry, poolMaterial);
+          // A balcony is lit from over its deck, never from beside the wall
+          const spot = fixture && fixture.pool ? new THREE.Vector3(...fixture.pool.at).setZ(fixture.pool.at[2] + BALCONY_POINT_MM) : new THREE.Vector3(...glow).setZ(glow[2] + POINT_LIFT_MM);
+          spot.share = !fixture ? 1 : fixture.pool ? BALCONY_POINT_SHARE : TRAIT_POINT_SHARE;
+          lampSpots.push(spot);
+          const pool = new THREE.Mesh(poolGeometry, fixture ? traitPool : poolMaterial);
           pool.position.set(glow[0], glow[1], (fixture && fixture.kind === 'post' ? fixture.base[2] : source.base) + POOL_LIFT_MM);
           // A balcony's pool stays on its deck
           if (fixture && fixture.pool) {
