@@ -1,6 +1,7 @@
 import { CELL_MM, SIDE_CLEAR_MM } from '../config.js';
 import { SIDES, instanceCells, instancePose, moduleAt, poseUndo } from './grid.js';
-import { FAMILIES, holdsWall } from './catalog.js';
+import { FAMILIES, holdsWall, isHang } from './catalog.js';
+import { SIDE_JOIN, SIDE_OPEN, SIDE_OWN, SIDE_RAIL, SIDE_WALL, isFilled, packCell } from './balconyplan.js';
 import { profilePlan } from './profiles.js';
 
 const FACE_GAP_MM = 0.1; // a wall's face behind its cell edge
@@ -41,13 +42,53 @@ function setBacks(holder, side, instance) {
   return [[Math.min(...along) * CELL_MM + face.pier + FACE_GAP_MM, (Math.max(...along) + 1) * CELL_MM - face.pier - FACE_GAP_MM, -face.shift]];
 }
 
-// How a hung balcony meets its walls: local side bits, and local floor strips into set back faces
-export function wallReach(world, instance) {
+// Another balcony at a cell on the same level
+const balconyAt = (world, instance, [x, y]) => {
+  const other = moduleAt(world, x, y, instance.z);
+  return other && other.z === instance.z && isHang(other) ? other : null;
+};
+const wallAt = (world, instance, [x, y]) => {
+  const other = moduleAt(world, x, y, instance.z);
+  return other && other.id !== instance.id && holdsWall(other) ? other : null;
+};
+
+// Cell marks where a balcony joins the ones beside it and the wall it hangs from, or null for neither
+export function balconyMarks(world, instance, hungAt) {
+  const hung = hungAt(world, instance);
+  let touches = false;
+  const marks = instanceCells(instance).map(([x, y]) => {
+    // Local side to the cell past it, and what stands there
+    const past = (side) => SIDES[(side + instance.rot) & 3];
+    const seen = [0, 1, 2, 3].map((side) => {
+      const [stepX, stepY] = past(side);
+      const other = balconyAt(world, instance, [x + stepX, y + stepY]);
+      if (other) return { state: other.id === instance.id ? SIDE_OWN : SIDE_JOIN, other };
+      if (hung && wallAt(world, instance, [x + stepX, y + stepY])) return { state: SIDE_WALL, other: null };
+      return { state: moduleAt(world, x + stepX, y + stepY, instance.z) ? SIDE_OPEN : SIDE_RAIL, other: null };
+    });
+    const corners = [0, 1, 2, 3].map((side) => {
+      const next = (side + 1) & 3;
+      const [one, two] = [seen[side], seen[next]];
+      if (!isFilled(one.state) || !isFilled(two.state)) return false;
+      if (one.state === SIDE_WALL && two.state === SIDE_WALL) return true;
+      const cell = [x + past(side)[0] + past(next)[0], y + past(side)[1] + past(next)[1]];
+      if (balconyAt(world, instance, cell)) return true;
+      // Along a wall both balconies must reach it
+      const beside = one.other || two.other;
+      return (one.state === SIDE_WALL || two.state === SIDE_WALL) && !!wallAt(world, instance, cell) && (beside.id === instance.id || hungAt(world, beside));
+    });
+    const states = seen.map(({ state }) => (state === SIDE_OWN ? SIDE_RAIL : state));
+    if (states.some(isFilled)) touches = true;
+    return packCell(states, corners);
+  });
+  return touches ? marks : null;
+}
+
+// Local floor strips from a hung balcony into wall faces set back from the cell edge, drawn only
+export function wallFill(world, instance) {
   const pose = instancePose(instance);
   const fill = [];
-  let sides = 0;
   for (const { side, past, holders } of wallSides(world, instance)) {
-    sides |= 1 << ((side - instance.rot + 4) & 3);
     const axis = side & 1 ? 0 : 1;
     past.forEach((cell, index) => {
       for (const [low, high, depth] of setBacks(holders[index], side, instance)) {
@@ -61,5 +102,5 @@ export function wallReach(world, instance) {
       }
     });
   }
-  return { sides, fill };
+  return fill;
 }

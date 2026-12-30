@@ -75,7 +75,7 @@ test('trait effects are local: beside the home they work, far away they do not',
   assert.equal(near('easybuild').bricks.cut[2], PIECE_TRAITS.easybuild.cut);
   assert.equal(near('neatlines').fx[2].bends.power, PIECE_TRAITS.neatlines.bends);
   assert.equal(near('cabletray').fx[1].bends.water, PIECE_TRAITS.cabletray.bends);
-  for (const id of ['pleasant', 'courtyard', 'grandsquare']) {
+  for (const id of ['pleasant', 'courtyard', 'grandsquare', 'cookout']) {
     assert.equal(near(id).residents.a.boost, PIECE_TRAITS[id].happy, id);
     assert.equal(far(id).residents.a.boost, 0, id);
   }
@@ -83,7 +83,7 @@ test('trait effects are local: beside the home they work, far away they do not',
     assert.equal(near(id).residents.a.rent.flat, PIECE_TRAITS[id].perResident, id);
     assert.equal(far(id).residents.a.rent.flat, 0, id);
   }
-  for (const id of ['pantry', 'gamescorner', 'everythingclose']) assert.deepEqual([near(id).residents.a.serves, far(id).residents.a.serves], [PIECE_TRAITS[id].serves, []], id);
+  for (const id of ['pantry', 'gamescorner', 'everythingclose', 'cookout']) assert.deepEqual([near(id).residents.a.serves, far(id).residents.a.serves], [PIECE_TRAITS[id].serves, []], id);
   assert.deepEqual([near('thickwalls').residents.a.ignore, far('thickwalls').residents.a.ignore], [1, 0]);
   assert.deepEqual([near('cistern').extra.water[1], near('cistern').extra.power[1]], [-PIECE_TRAITS.cistern.less, undefined]);
   assert.equal(near('battery').extra.power[1], -PIECE_TRAITS.battery.less);

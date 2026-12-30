@@ -2083,7 +2083,7 @@ export const COPY = {
   traitNames: {
     smalllet: 'Small let', porchlamp: 'Porch lamp', easybuild: 'Easy build', pleasant: 'Pleasant spot', lowdraw: 'Low draw', neatlines: 'Neat lines',
     goodaddress: 'Good address', courtyard: 'Courtyard', thickwalls: 'Thick walls', cistern: 'Hidden cistern', battery: 'Battery room', pantry: 'Pantry', gamescorner: 'Games corner', cabletray: 'Cable tray',
-    finestaddress: 'Finest address', grandsquare: 'Grand square', everythingclose: 'Everything close', servicecore: 'Service core',
+    finestaddress: 'Finest address', grandsquare: 'Grand square', everythingclose: 'Everything close', servicecore: 'Service core', cookout: 'Cookout',
     emberglow: 'Ember glow', festivecheer: 'Festive cheer', winterlet: 'Winter let', snowproud: 'Snow proud', favouritehome: 'Favourite home',
   },
   traitLines: {
@@ -2105,6 +2105,7 @@ export const COPY = {
     grandsquare: 'Residents within {cells} {cells|cell|cells} are much happier (+{happy} happiness).',
     everythingclose: 'Counts as food, leisure and company for residents within {cells} {cells|cell|cells}.',
     servicecore: 'Homes and amenities touching it need {less} less water and power. Lines there may bend {bends} more {bends|time|times}.',
+    cookout: 'Has a barbecue. Counts as food and company for residents within {cells} {cells|cell|cells}, and they are much happier (+{happy} happiness).',
     emberglow: 'Warms everything within {warmth} cells.',
     festivecheer: 'Festive residents within {cells} {cells|cell|cells} are happier (+{happy} happiness).',
     winterlet: 'Festive residents within {cells} {cells|cell|cells} pay {perResident} more {perResident|Brick|Bricks} of rent each, up to {upTo} residents.',

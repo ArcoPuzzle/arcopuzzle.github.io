@@ -1,4 +1,4 @@
-import { PIECE_TRAITS, PIECE_TRAIT_COUNTS, LIGHT_RADIUS_CELLS, MODULE_UTILITY_FAMILIES, SERVICE_CATEGORIES, SERVICE_NEEDS, DEFAULT_RESIDENT_RARITY } from '../config.js';
+import { BARBECUE_CHANCE, PIECE_TRAITS, PIECE_TRAIT_COUNTS, LIGHT_RADIUS_CELLS, MODULE_UTILITY_FAMILIES, SERVICE_CATEGORIES, SERVICE_NEEDS, DEFAULT_RESIDENT_RARITY } from '../config.js';
 import { HOUSING_FAMILIES } from './catalog.js';
 import { makeRng, mixSeed } from './rng.js';
 import { festiveModule } from './festive.js';
@@ -6,6 +6,7 @@ import { festiveModule } from './festive.js';
 // Traits an owned piece carries beside its function or special (Run P1), worked out from its server id
 const TRAIT_VERSION = 1; // a new version rerolls every trait, so never change it
 const TIER_SALTS = { top: 0x7a01, strong: 0x7a02, common: 0x7a03, festive: 0x7a04 }; // one stream per tier, so a new pool moves no other
+const LOOK_SALT = 0x7a06; // the barbecue roll, apart from every other
 const COUNT_SALT = 0x7a05; // keeps the count roll apart
 const AMENITY_FAMILIES = Object.values(SERVICE_CATEGORIES).flat();
 
@@ -17,6 +18,8 @@ const FITS = {
   lines: (family) => FITS.draws(family) || MODULE_UTILITY_FAMILIES.includes(family),
   // Not a light already
   dark: (family) => LIGHT_RADIUS_CELLS[family] === undefined,
+  // Comes only with a barbecue
+  grill: (family) => family === 'balcony',
   // Costs enough to be cheaper
   priced: (family) => !AMENITY_FAMILIES.includes(family),
 };
@@ -32,6 +35,9 @@ export const traitBricks = (traits, price) => traits.reduce((left, trait) => (PI
 
 const streamOf = (id, salt) => makeRng(mixSeed(mixSeed(id >>> 0, salt), TRAIT_VERSION));
 
+// True for the few owned balconies with a barbecue, from the piece's own id
+export const hasBarbecue = ({ family, id, fv = null, festive = null }) => family === 'balcony' && !fv && !festive && Number.isInteger(id) && id >= PIECE_TRAITS.cookout.fromId && streamOf(id, LOOK_SALT).chance(BARBECUE_CHANCE);
+
 // Traits by tier a piece carries in all; the function or special it already has counts as one
 export function traitCounts(rarity, id, has = false) {
   const rule = PIECE_TRAIT_COUNTS[rarity] || PIECE_TRAIT_COUNTS[DEFAULT_RESIDENT_RARITY];
@@ -45,11 +51,13 @@ export function traitCounts(rarity, id, has = false) {
 export function rollTraits({ family, rarity = DEFAULT_RESIDENT_RARITY, id, has = false, fv = null }) {
   if (!Number.isInteger(id)) return [];
   const counts = { ...traitCounts(rarity || DEFAULT_RESIDENT_RARITY, id, has), festive: festiveModule(fv) ? 1 : 0 };
-  return Object.keys(TIER_SALTS).flatMap((tier) => {
+  // The barbecue's trait comes on top of the rolls, never from them
+  const own = hasBarbecue({ family, id, fv }) ? ['cookout'] : [];
+  return own.concat(Object.keys(TIER_SALTS).flatMap((tier) => {
     const rng = streamOf(id, TIER_SALTS[tier]);
-    const left = traitPool(tier, family, id);
+    const left = traitPool(tier, family, id).filter((trait) => PIECE_TRAITS[trait].fits !== 'grill');
     const picked = [];
     while (picked.length < counts[tier] && left.length > 0) picked.push(left.splice(rng.int(0, left.length - 1), 1)[0]);
     return picked;
-  });
+  }));
 }

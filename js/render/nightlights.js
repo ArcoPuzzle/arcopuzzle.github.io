@@ -15,7 +15,9 @@ const CORD_COLOR = 0x2d2b2a; // string light cord colour
 const POINT_COLOR = 0xffb86b; // point light colour
 const POINT_DUSK_SHARE = 0.35; // point light strength at dusk, share of night
 const POINT_LIFT_MM = 4; // point light sits above its lamps
-const BALCONY_POINT_MM = 9; // balcony light source over the middle of its deck, clear of the wall
+const BALCONY_LIFT_MM = { hang: 0, post: 3, down: -2 }; // balcony light source over its bulb, by fixture
+const WALL_CLEAR_MM = 6; // wall lamp's light source this far out from the wall
+const HALO_MM = 11; // soft glow round a balcony bulb
 const POINT_DECAY = 2; // physical falloff
 const FIXTURE_COLOR = 0x3b3a37; // lamp bracket and post steel
 const PLATE_MM = [0.6, 2.2, 3]; // wall plate depth, width, height
@@ -53,11 +55,21 @@ function clusters(points, cap) {
       const near = left.filter((other) => point.distanceTo(other) <= POINT_CLUSTER_MM);
       if (!best || near.length > best.length) best = near;
     }
-    const centre = new THREE.Vector3();
-    for (const point of best) centre.add(point);
-    centre.divideScalar(best.length);
-    found.push({ centre, share: Math.max(...best.map((point) => point.share)) });
+    const middle = new THREE.Vector3();
+    for (const point of best) middle.add(point);
+    middle.divideScalar(best.length);
+    // Light comes from a real lamp, never from between two
+    const centre = best.reduce((near, point) => (point.distanceTo(middle) < near.distanceTo(middle) ? point : near));
+    found.push({ centre, share: centre.share });
     for (const point of best) left.splice(left.indexOf(point), 1);
+  }
+  // Spare lights go to more balcony lamps, farthest from the lit ones first
+  const spare = points.filter((point) => point.balcony && !found.some(({ centre }) => centre === point));
+  while (spare.length > 0 && found.length < cap) {
+    const apart = (point) => Math.min(...found.map(({ centre }) => centre.distanceTo(point)));
+    const next = spare.reduce((far, point) => (apart(point) > apart(far) ? point : far));
+    found.push({ centre: next, share: next.share });
+    spare.splice(spare.indexOf(next), 1);
   }
   return found;
 }
@@ -73,9 +85,10 @@ export function createNightLights(view, light) {
   const poolGeometry = new THREE.PlaneGeometry(POOL_RADIUS_MM * 2, POOL_RADIUS_MM * 2);
   const bulbGeometry = new THREE.IcosahedronGeometry(STRING_BULB_MM, 0);
   const bulbOn = new THREE.MeshStandardMaterial({ color: BULB_COLOR, emissive: BULB_COLOR, emissiveIntensity: 0, roughness: 0.6, clippingPlanes: sectionPlanes });
-  // A trait's own lamps are dimmer than lamp posts and string lights
+  // A trait's own lamps are set apart from lamp posts and string lights
   const traitPool = poolMaterial.clone();
   const traitBulb = bulbOn.clone();
+  const haloMaterial = new THREE.SpriteMaterial({ map: poolMaterial.map, color: POOL_COLOR, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, clippingPlanes: sectionPlanes });
   const bulbOff = new THREE.MeshStandardMaterial({ color: BULB_OFF_COLOR, roughness: 0.6, clippingPlanes: sectionPlanes });
   const cordMaterial = new THREE.LineBasicMaterial({ color: CORD_COLOR, clippingPlanes: sectionPlanes });
   const fixtureMaterial = new THREE.MeshStandardMaterial({ color: FIXTURE_COLOR, roughness: 0.7, metalness: 0.2, clippingPlanes: sectionPlanes });
@@ -89,7 +102,7 @@ export function createNightLights(view, light) {
   function clear() {
     for (const part of parts) {
       group.remove(part);
-      if (part.geometry !== poolGeometry && part.geometry !== bulbGeometry && part.geometry !== fixtureBulb && part.geometry !== balconyBulb) part.geometry.dispose();
+      if (part.geometry !== poolGeometry && part.geometry !== bulbGeometry && part.geometry !== fixtureBulb && part.geometry !== balconyBulb && !part.isSprite) part.geometry.dispose();
       if (part.dispose) part.dispose();
     }
     parts = [];
@@ -106,6 +119,28 @@ export function createNightLights(view, light) {
     rod.rotation.x = Math.PI / 2;
     rod.position.set(x, y, (from + to) / 2);
     add(rod);
+  }
+
+  // Light on a balcony's deck: centred under the bulb, cut at the deck's edges
+  function addDeckPool({ at, radius, deck: [minX, minY, maxX, maxY] }) {
+    const [x0, y0, x1, y1] = [Math.max(minX, at[0] - radius), Math.max(minY, at[1] - radius), Math.min(maxX, at[0] + radius), Math.min(maxY, at[1] + radius)];
+    const corners = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(corners.flatMap(([x, y]) => [x, y, at[2] + POOL_LIFT_MM]), 3));
+    geometry.setAttribute('normal', new THREE.Float32BufferAttribute(corners.flatMap(() => [0, 0, 1]), 3));
+    geometry.setAttribute('uv', new THREE.Float32BufferAttribute(corners.flatMap(([x, y]) => [(x - at[0]) / (2 * radius) + 0.5, (y - at[1]) / (2 * radius) + 0.5]), 2));
+    geometry.setIndex([0, 1, 2, 0, 2, 3]);
+    const pool = new THREE.Mesh(geometry, traitPool);
+    pool.renderOrder = 1;
+    add(pool);
+  }
+
+  function addHalo([x, y, z]) {
+    const halo = new THREE.Sprite(haloMaterial);
+    halo.position.set(x, y, z);
+    halo.scale.setScalar(HALO_MM);
+    halo.renderOrder = 2;
+    add(halo);
   }
 
   // A balcony's light: a cord and shade under a beam, a shaded lamp on the wall, or a post on the railing
@@ -173,6 +208,7 @@ export function createNightLights(view, light) {
   function applyTime() {
     poolMaterial.opacity = POOL_STRENGTH[time];
     traitPool.opacity = POOL_STRENGTH[time] * TRAIT_LAMP_SHARE;
+    haloMaterial.opacity = traitPool.opacity;
     bulbOn.emissiveIntensity = Math.max(WINDOW_GLOW[time], LAMP_DAY_GLOW) * LAMP_GLOW_STRENGTH;
     traitBulb.emissiveIntensity = bulbOn.emissiveIntensity * TRAIT_LAMP_SHARE;
     placePoints();
@@ -181,7 +217,7 @@ export function createNightLights(view, light) {
 
   return {
     group,
-    warm: [{ material: poolMaterial, kind: 'mesh' }, { material: traitPool, kind: 'mesh' }, { material: bulbOn, kind: 'instanced' }, { material: traitBulb, kind: 'mesh' }, { material: bulbOff, kind: 'instanced' }, { material: cordMaterial, kind: 'lines' }, { material: fixtureMaterial, kind: 'mesh' }],
+    warm: [{ material: poolMaterial, kind: 'mesh' }, { material: traitPool, kind: 'mesh' }, { material: haloMaterial, kind: 'sprite' }, { material: bulbOn, kind: 'instanced' }, { material: traitBulb, kind: 'mesh' }, { material: bulbOff, kind: 'instanced' }, { material: cordMaterial, kind: 'lines' }, { material: fixtureMaterial, kind: 'mesh' }],
     // plan from lightPlan in core/lights.js
     set(plan) {
       clear();
@@ -193,17 +229,20 @@ export function createNightLights(view, light) {
           // A fixture's pool falls under its bulb, a roof post's on the roof
           const fixture = source.fixture || null;
           const glow = fixture ? fixture.bulb : source.point;
-          // A balcony is lit from over its deck, never from beside the wall
-          const spot = fixture && fixture.pool ? new THREE.Vector3(...fixture.pool.at).setZ(fixture.pool.at[2] + BALCONY_POINT_MM) : new THREE.Vector3(...glow).setZ(glow[2] + POINT_LIFT_MM);
-          spot.share = !fixture ? 1 : fixture.pool ? BALCONY_POINT_SHARE : TRAIT_POINT_SHARE;
+          const balcony = !!(fixture && fixture.pool);
+          const spot = new THREE.Vector3(...glow).setZ(glow[2] + (balcony ? BALCONY_LIFT_MM[fixture.kind] : POINT_LIFT_MM));
+          // A wall lamp lights the deck before it, not the wall beside it
+          if (balcony && fixture.normal) spot.set(fixture.wall[0] + fixture.normal[0] * WALL_CLEAR_MM, fixture.wall[1] + fixture.normal[1] * WALL_CLEAR_MM, spot.z);
+          spot.balcony = balcony;
+          spot.share = !fixture ? 1 : balcony ? BALCONY_POINT_SHARE[fixture.kind] : TRAIT_POINT_SHARE;
           lampSpots.push(spot);
+          if (balcony) {
+            addDeckPool(fixture.pool);
+            addHalo(glow);
+            continue;
+          }
           const pool = new THREE.Mesh(poolGeometry, fixture ? traitPool : poolMaterial);
           pool.position.set(glow[0], glow[1], (fixture && fixture.kind === 'post' ? fixture.base[2] : source.base) + POOL_LIFT_MM);
-          // A balcony's pool stays on its deck
-          if (fixture && fixture.pool) {
-            pool.position.set(fixture.pool.at[0], fixture.pool.at[1], fixture.pool.at[2] + POOL_LIFT_MM);
-            pool.scale.setScalar(fixture.pool.radius / POOL_RADIUS_MM);
-          }
           pool.renderOrder = 1;
           add(pool);
         }

@@ -7,7 +7,7 @@ import { INSET, packProfiles } from '../js/core/profiles.js';
 import { isHung } from '../js/core/placement.js';
 import { fitModules } from '../js/core/amenityfit.js';
 import { pieceVariant } from '../js/core/owned.js';
-import { balconyLook } from '../js/core/recipes.js';
+import { balconyLook } from '../js/core/balconydecor.js';
 import { balconyFixture } from '../js/core/balconylamp.js';
 import { lightPlan } from '../js/core/lights.js';
 import { getSolids } from './helpers.js';

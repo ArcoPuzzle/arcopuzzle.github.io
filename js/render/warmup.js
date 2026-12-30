@@ -8,6 +8,7 @@ function standIn(geometry, { material, kind, shadows = false, colored = false })
   if (kind === 'points') object = new THREE.Points(geometry, material);
   else if (kind === 'lines') object = new THREE.LineSegments(geometry, material);
   else if (kind === 'instanced') object = new THREE.InstancedMesh(geometry, material, 1);
+  else if (kind === 'sprite') object = new THREE.Sprite(material);
   else object = new THREE.Mesh(geometry, material);
   if (colored) object.setColorAt(0, new THREE.Color());
   object.castShadow = shadows;

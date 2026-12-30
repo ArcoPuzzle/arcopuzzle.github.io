@@ -335,6 +335,9 @@ export function normalizeVariant(variant) {
   if (Number.isInteger(variant.sk)) record.sk = variant.sk >>> 0;
   // A festive module (Frost Line): its id, kept only on its own base family
   if (festiveFits(variant.fv, variant.family)) record.fv = variant.fv;
+  // An owned piece drawn in full, and a balcony with its barbecue; never part of the key
+  if (variant.df) record.df = 1;
+  if (variant.gr && variant.family === 'balcony') record.gr = 1;
   // The Arcology Core: a core that supplies water and power
   if (variant.hub && variant.family === HUB_FAMILY) record.hub = 1;
   // Port sides: facade sides that take facade ports, when fewer than the facade

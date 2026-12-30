@@ -45,7 +45,10 @@ export function traitSummary({ rows, fn = null, rarity = 'common', mod = null, b
     else if (id === 'neatlines' || id === 'cabletray') add('bends', trait.bends);
     else if (['pleasant', 'courtyard', 'grandsquare'].includes(id)) add('happy', trait.happy);
     else if (['goodaddress', 'finestaddress'].includes(id)) add('rentEach', trait.perResident);
-    else if (id === 'servicecore') {
+    else if (id === 'cookout') {
+      add('happy', trait.happy);
+      return false;
+    } else if (id === 'servicecore') {
       add('bends', trait.bends);
       return false;
     } else return false;

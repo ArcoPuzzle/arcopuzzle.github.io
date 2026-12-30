@@ -9,7 +9,7 @@ import {
   ARCOLOGY_CORE, ARCOLOGY_DECOR_BRICKS, PLOT_TYPES, ARCOLOGY_SOURCE_BRICKS, ARCOLOGY_SCRAPPY_BRICKS, SCRAP_LAMP, ARCOLOGY_MID_BRICKS, ARCOLOGY_CORE_SEARCH, ARCOLOGY_CORE_TRIES, ARCOLOGY_PLAN_PORTS, ARCOLOGY_FIRST_PORTS,
   ARCOLOGY_PLINTH_CELLS, ARCOLOGY_PLINTH_LIP_MM, ARCOLOGY_SCENE_CELLS, LOOK_ERA, LOOK_SPAN, PORT_ERA, AMENITY_PRICE_MIN, SERVICE_RENT, SIGNATURE_SOURCES,
 } from '../config.js';
-import { FAMILIES, normalizeVariant, residentCapacity } from './catalog.js';
+import { FAMILIES, isHang, normalizeVariant, residentCapacity } from './catalog.js';
 import { isCoreSkin } from './promo.js';
 import { variantKey, FOOTPRINTS, cellInPlinth, worldFromModules } from './grid.js';
 import { checkPlacement } from './placement.js';
@@ -246,7 +246,8 @@ export function skinVariant(variant, design) {
   if (!variant || !design || design.family !== variant.family || design.fp !== variant.fp || !Number.isInteger(design.seed)) return null;
   const family = FAMILIES[variant.family];
   const mask = family.rails && Number.isInteger(design.faces) ? ~design.faces & 15 : variant.mask;
-  return normalizeVariant({ ...variant, mask, sk: design.seed >>> 0 });
+  // Only a balcony keeps its furniture under a design
+  return normalizeVariant({ ...variant, mask, sk: design.seed >>> 0, df: isHang(variant) ? variant.df : undefined });
 }
 
 // The plain variant a skinned piece reads its ports from
@@ -330,6 +331,12 @@ export function ownedGroups(pieces, skins = {}, designs = {}) {
   for (const group of groups.values()) {
     group.fn = groupFunction(group);
     group.traits = rollTraits({ family: group.plain.family, rarity: group.rarity, id: Math.min(...group.ids), has: !!(group.fn || group.special), fv: group.plain.fv });
+    // The barbecue shows with its trait, both from the oldest copy's id
+    if (group.plain.family === 'balcony') {
+      const gr = group.traits.includes('cookout') ? 1 : undefined;
+      group.plain = normalizeVariant({ ...group.plain, gr });
+      group.variant = normalizeVariant({ ...group.variant, gr });
+    }
     // Amenities: a range modifier and extra requirements from the oldest copy's id; a special keeps neither
     const oldest = group.ids.length > 0 ? Math.min(...group.ids) : null;
     const amenity = !group.special && serviceCategory(group.plain.family);

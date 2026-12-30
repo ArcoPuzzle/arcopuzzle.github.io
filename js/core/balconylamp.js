@@ -5,7 +5,9 @@ import { fitAmenity } from './amenityfit.js';
 import { withLooks } from './basiclooks.js';
 import { inShape } from './kit.js';
 import { wallSides } from './balconyfit.js';
-import { buildRecipe, balconyFrame } from './recipes.js';
+import { balconyPlan, BALCONY_TOP_MM, DECK_MM } from './balconyplan.js';
+import { frameBeam } from './balconydecor.js';
+import { buildRecipe } from './recipes.js';
 
 const HANG_DROP_MM = 7; // bulb this far under its pergola beam
 const POST_MM = 5; // post lamp height over the railing
@@ -18,7 +20,9 @@ const FACE_MM = 0.5; // a face this near the cell edge is the wall's front
 const SLIDE_MM = 1; // step along the wall between tries
 const DEEPEST_MM = 5; // farthest set back face a lamp sits on
 const DEPTH_STEP_MM = 0.25; // step into the wall while feeling for it
-const POOL_EDGE_MM = 1; // light pool kept inside the deck
+const POOL_MM = { hang: 13, post: 19, down: 17 }; // reach of the light on the deck, by fixture
+const POOL_EDGE_MM = 0.3; // light kept off the slab's outer faces
+const FLOOR_POST_MM = 3.6; // standing lamp in from the cell corner
 const GLASS = ['glass', 'glow', 'water']; // groups that hold no lamp
 const FACING = [Math.sin((CAMERA_AZIMUTH_DEG * Math.PI) / 180), -Math.cos((CAMERA_AZIMUTH_DEG * Math.PI) / 180)]; // ground direction toward the home camera
 
@@ -80,21 +84,26 @@ function wallSpot(world, instance) {
   return null;
 }
 
-// A balcony's own light, by its look: under a pergola beam, on the wall above it, or a post on a railing corner
+// A balcony's own light, by its look: under its vine frame, on a railing corner, or on the wall above a bare one
 export function balconyFixture(world, instance) {
   const fitted = fitAmenity(world, instance);
-  const frame = balconyFrame(fitted);
+  const plan = balconyPlan(fitted);
   const pose = instancePose(instance);
   const place = (point) => poseApply(pose, ...point);
-  const [minX, minY, maxX, maxY] = frame.deck;
-  const pool = { at: place([(minX + maxX) / 2, (minY + maxY) / 2, frame.floor]), radius: Math.min(maxX - minX, maxY - minY) / 2 - POOL_EDGE_MM };
-  if (frame.beam) return { kind: 'hang', base: place(frame.beam), bulb: place([frame.beam[0], frame.beam[1], frame.beam[2] - HANG_DROP_MM]), pool };
-  const wall = frame.furnished ? null : wallSpot(world, instance);
-  if (wall) return { ...wall, pool };
+  // What the light falls on: the deck under the bulb, cut at its edges
+  const [low, high] = [place([plan.deck[0], plan.deck[1], DECK_MM]), place([plan.deck[2], plan.deck[3], DECK_MM])];
+  const deck = [Math.min(low[0], high[0]) + POOL_EDGE_MM, Math.min(low[1], high[1]) + POOL_EDGE_MM, Math.max(low[0], high[0]) - POOL_EDGE_MM, Math.max(low[1], high[1]) - POOL_EDGE_MM];
+  const lit = (fixture) => ({ ...fixture, pool: { at: [fixture.bulb[0], fixture.bulb[1], low[2]], radius: POOL_MM[fixture.kind], deck } });
+  const beam = frameBeam(fitted);
+  if (beam) return lit({ kind: 'hang', base: place(beam), bulb: place([beam[0], beam[1], beam[2] - HANG_DROP_MM]) });
+  const wall = fitted.df ? null : wallSpot(world, instance);
+  if (wall) return lit(wall);
   // The railing corner nearest the home camera, both sides railed first
-  const best = frame.corners.map(({ at, rails, rail }) => {
-    const base = place([...at, rail]);
-    return { base, rails, score: base[0] * FACING[0] + base[1] * FACING[1] };
-  }).sort((first, second) => second.rails - first.rails || second.score - first.score)[0];
-  return { kind: 'post', base: best.base, bulb: [best.base[0], best.base[1], best.base[2] + POST_MM], pool };
+  const best = plan.posts.map(({ at, railed }) => {
+    const base = place([...at, BALCONY_TOP_MM]);
+    return { base, railed, score: base[0] * FACING[0] + base[1] * FACING[1] };
+  }).sort((first, second) => second.railed - first.railed || second.score - first.score)[0];
+  // No railing left: a lamp standing on the deck
+  const base = best ? best.base : place([FLOOR_POST_MM, FLOOR_POST_MM, DECK_MM]);
+  return lit({ kind: 'post', base, bulb: [base[0], base[1], pose.z + BALCONY_TOP_MM + POST_MM] });
 }

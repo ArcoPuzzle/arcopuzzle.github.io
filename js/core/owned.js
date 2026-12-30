@@ -1,4 +1,5 @@
 import { festiveModule } from './festive.js';
+import { hasBarbecue } from './piecetraits.js';
 import { PIECE_QUIRKS, PIECE_QUIRK_CHANCE, PERK_TYPES, RESIDENT_RARITIES, DEFAULT_RESIDENT_RARITY } from '../config.js';
 import { AMENITY_IDS, FAMILIES, OPEN_SIDE_FAMILIES, normalizeVariant, sideType, shapeMark } from './catalog.js';
 
@@ -26,7 +27,7 @@ export function pieceVariant(piece) {
   const fv = piece.fv ?? piece.festive;
   const festive = festiveModule(fv);
   const plain = normalizeVariant({ family: piece.family, fp: piece.fp, h: festive && festive.family === piece.family ? festive.h : family.minStories, seed: piece.seed || 0, mask: 0, roof: false, ...(festive ? { fv } : {}) });
-  return DETAILED.includes(piece.family) ? { ...plain, df: 1 } : plain;
+  return DETAILED.includes(piece.family) ? { ...plain, df: 1, ...(hasBarbecue(piece) ? { gr: 1 } : {}) } : plain;
 }
 
 // A design worn by an owned piece: same family and footprint only; ports and function stay the piece's
@@ -34,7 +35,7 @@ export function applySkin(variant, design) {
   if (!variant || !design || design.family !== variant.family || design.fp !== variant.fp) return null;
   const family = FAMILIES[variant.family];
   const mask = family.rails ? ~design.faces & 15 : variant.mask;
-  const skinned = normalizeVariant({ ...variant, seed: design.seed, mask, prof: design.prof });
+  const skinned = normalizeVariant({ ...variant, seed: design.seed, mask, prof: design.prof, df: undefined });
   for (const field of ['xp', 'pt', 'jb', 'bc', 'dock']) {
     if (variant[field] === undefined) delete skinned[field];
     else skinned[field] = variant[field];
