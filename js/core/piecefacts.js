@@ -2,9 +2,10 @@ import { variantMounts } from './mounts.js';
 import { powerRole } from './power.js';
 import { rolesOf } from './water.js';
 import { specialOf, amenityFunction } from './specials.js';
-import { rollFunction, rollModifier, rollExtraNeeds } from './modfunctions.js';
+import { rollFunction, rollModifier, rollExtraNeeds, lightIds } from './modfunctions.js';
 import { rollTraits } from './piecetraits.js';
-import { quirkOf, pieceRarity } from './owned.js';
+import { quirkOf, pieceRarity, pieceVariant } from './owned.js';
+import { isHang } from './catalog.js';
 
 const PORT_ORDER = ['water-in', 'water-out', 'power', 'line']; // port types in reading order
 
@@ -41,6 +42,11 @@ export function pieceFunction(piece) {
 
 // Extra traits of an owned piece from its own id (Run P1)
 export const pieceTraits = (piece) => rollTraits({ family: piece.family, rarity: pieceRarity(piece), id: piece.id, has: !!(pieceFunction(piece) || pieceExtras(piece).special), fv: piece.fv ?? piece.festive });
+
+// A lit balcony's card, preview and reveal show its lamp; a placed one gets its real light instead
+export const variantWithLamp = (variant, lit) => (variant && lit && isHang(variant) ? { ...variant, lt: 1 } : variant);
+export const pieceLit = (piece) => lightIds([piece], () => pieceFunction(piece), () => pieceTraits(piece)).size > 0;
+export const cardVariant = (piece) => variantWithLamp(pieceVariant(piece), pieceLit(piece));
 
 // An owned amenity's range modifier and extra requirements from its id; a special keeps neither
 export function pieceRolls(piece) {

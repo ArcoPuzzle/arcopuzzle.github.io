@@ -196,7 +196,20 @@ export function renderBuildCards(list, entries, { onPick, onDrag, onRefuse = nul
     else if (entry.refused && count > 0) {
       card.classList.add('is-out');
       card.title = entry.refused;
+      if (entry.module) {
+        card.classList.add('is-costly');
+        card.append(node('span', 'card-costs', entry.refused));
+      }
       pressable(card, () => onRefuse && onRefuse(entry));
+    } else if (count <= 0 && entry.placedMark) {
+      // Every copy stands: a green check over the picture
+      card.classList.add('is-placed');
+      card.setAttribute('aria-disabled', 'true');
+      card.title += `\n${COPY.cardPlaced}`;
+      const mark = node('span', 'card-placed', '\u2713');
+      mark.setAttribute('role', 'img');
+      mark.setAttribute('aria-label', COPY.cardPlaced);
+      card.append(mark);
     } else if (count <= 0) {
       card.classList.add('is-out');
       card.setAttribute('aria-disabled', 'true');

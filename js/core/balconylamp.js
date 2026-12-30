@@ -5,7 +5,7 @@ import { fitAmenity } from './amenityfit.js';
 import { withLooks } from './basiclooks.js';
 import { inShape } from './kit.js';
 import { wallSides } from './balconyfit.js';
-import { balconyPlan, BALCONY_TOP_MM, DECK_MM } from './balconyplan.js';
+import { balconyPlan, bestPost, BALCONY_TOP_MM, DECK_MM } from './balconyplan.js';
 import { frameBeam } from './balconydecor.js';
 import { buildRecipe } from './recipes.js';
 
@@ -99,11 +99,8 @@ export function balconyFixture(world, instance) {
   const wall = fitted.df ? null : wallSpot(world, instance);
   if (wall) return lit(wall);
   // The railing corner nearest the home camera, both sides railed first
-  const best = plan.posts.map(({ at, railed }) => {
-    const base = place([...at, BALCONY_TOP_MM]);
-    return { base, railed, score: base[0] * FACING[0] + base[1] * FACING[1] };
-  }).sort((first, second) => second.railed - first.railed || second.score - first.score)[0];
+  const best = bestPost(plan, FACING, place);
   // No railing left: a lamp standing on the deck
-  const base = best ? best.base : place([FLOOR_POST_MM, FLOOR_POST_MM, DECK_MM]);
+  const base = best ? place([...best, BALCONY_TOP_MM]) : place([FLOOR_POST_MM, FLOOR_POST_MM, DECK_MM]);
   return lit({ kind: 'post', base, bulb: [base[0], base[1], pose.z + BALCONY_TOP_MM + POST_MM] });
 }

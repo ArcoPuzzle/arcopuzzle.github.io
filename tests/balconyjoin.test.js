@@ -8,8 +8,9 @@ import { fitModules, meshKey } from '../js/core/amenityfit.js';
 import { ownedGroups, skinVariant } from '../js/core/arcology.js';
 import { pieceVariant } from '../js/core/owned.js';
 import { hasBarbecue, rollTraits } from '../js/core/piecetraits.js';
-import { computeEffects } from '../js/core/perkeffects.js';
-import { balconyPlan, DECK_MM } from '../js/core/balconyplan.js';
+import { balconyPlan } from '../js/core/balconyplan.js';
+import { balconyLook } from '../js/core/balconydecor.js';
+import { cardVariant, pieceLit } from '../js/core/piecefacts.js';
 import { buildRecipe } from '../js/core/recipes.js';
 import { getSolids } from './helpers.js';
 
@@ -124,4 +125,38 @@ test('copies show the barbecue of their oldest', () => {
   const piece = (id) => ({ family: 'balcony', fp: '1x2', seed: 3, id, rarity: 'common' });
   assert.equal(ownedGroups([piece(15), piece(17)])[0].variant.gr, 1);
   assert.equal(ownedGroups([piece(15), piece(14)])[0].variant.gr, undefined);
+});
+
+test('the vine frame spans the whole balcony, and nothing stands in its posts or touches its leaves', () => {
+  for (let seed = 0; seed < 300; seed++) {
+    if (balconyLook(seed) === 0) continue;
+    for (const [fp, cells] of [['1x1', 1], ['1x2', 2]]) {
+      const { anchors, ops } = buildRecipe(balcony(2, fp, [0, 0, 1], seed), undefined, { dress: true });
+      const posts = anchors.decor.filter(({ kind }) => kind === 'post').map(({ rect }) => rect);
+      assert.equal(posts.length, 4);
+      assert.ok(Math.min(...posts.map((rect) => rect[0])) < 5 && Math.max(...posts.map((rect) => rect[2])) > cells * CELL_MM - 5, 'end to end');
+      for (const [index, { rect }] of anchors.decor.entries()) for (const other of anchors.decor.slice(index + 1)) {
+        assert.ok(rect[2] <= other.rect[0] + 1e-6 || other.rect[2] <= rect[0] + 1e-6 || rect[3] <= other.rect[1] + 1e-6 || other.rect[3] <= rect[1] + 1e-6, `seed ${seed} ${fp}`);
+      }
+      const boxes = ops.filter((op) => op.shape.kind === 'box');
+      const timber = boxes.filter((op) => ['woodStub', 'timberStub'].includes(op.group) && op.shape.max[2] > 20);
+      const leaves = boxes.filter((op) => ['leafGreen', 'mossDeep', 'mossYellow'].includes(op.group));
+      for (const leaf of leaves) for (const beam of timber) assert.ok([0, 1, 2].some((axis) => leaf.shape.max[axis] <= beam.shape.min[axis] || beam.shape.max[axis] <= leaf.shape.min[axis]), 'leaves clear of the timber');
+    }
+  }
+});
+
+test('a card draws the balcony as it is placed, with its lamp; only the lamp differs', () => {
+  const lit = Array.from({ length: 400 }, (unused, id) => ({ family: 'balcony', fp: '1x2', seed: id, id, rarity: 'common' })).filter(pieceLit);
+  assert.ok(lit.length > 5);
+  const kinds = new Set();
+  for (const piece of lit) {
+    const [card, placed] = [cardVariant(piece), pieceVariant(piece)].map((variant) => buildRecipe(variant, undefined, { dress: true }).ops);
+    assert.deepEqual(card.slice(0, placed.length), placed);
+    assert.ok(card.slice(placed.length).some((op) => op.group === 'glow'), 'a bulb');
+    assert.notEqual(meshKey(cardVariant(piece)), meshKey(pieceVariant(piece)));
+    kinds.add(card.length - placed.length);
+  }
+  assert.equal(kinds.size, 2, 'hanging and standing lamps');
+  assert.equal(normalizeVariant(cardVariant(lit[0])).lt, undefined, 'a placed piece never carries it');
 });

@@ -66,7 +66,8 @@ test('dry milk or cookies say why no roll came, and the tip names the rule from 
 
 test('Collection pictures are looked up by the key the parts are kept under, which a detailed piece changes', () => {
   const source = readFileSync(new URL('../js/ui/ownedarchive.js', import.meta.url), 'utf8');
-  assert.match(source, /thumbs\.get\(meshKey\(pieceVariant\(piece\)\)\)/);
+  assert.match(source, /thumbs\.get\(meshKey\(cardVariant\(piece\)\)\)/);
+  assert.match(source, /state\.pieces\.map\(cardVariant\)[^;]*\[meshKey\(variant\), variant\]/);
   assert.doesNotMatch(source, /partOf\(variantKey/);
 });
 

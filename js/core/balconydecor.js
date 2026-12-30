@@ -1,6 +1,6 @@
 import { CELL_MM, HUMAN_MM, HUMAN_SHARES, SIDE_CLEAR_MM } from '../config.js';
 import { FOOTPRINTS } from './grid.js';
-import { DECK_MM, RAIL_MM } from './balconyplan.js';
+import { BALCONY_TOP_MM, DECK_MM, RAIL_MM, balconyPlan, bestPost } from './balconyplan.js';
 import { makeRng, mixSeed } from './rng.js';
 import { box, cyl, prismZ, prismY } from './kit.js';
 
@@ -15,7 +15,13 @@ const KEEP_MM = 0.35; // gap kept between things
 const GRID_MM = 0.7; // spots tried this far apart
 const PLANTER_MM = [11, 3, 2.4]; // planter box length, depth, height
 const FRAME_MM = [15.4, 0.7, 0.45, 3.4, 24]; // vine frame side, post half width, slat half width, slat spacing, top
-const VINE_CLUMPS = 9; // leaf clumps on the frame
+const VINE_CLUMPS = 9; // leaf clumps on the frame, to a cell
+const VINE_SALT = 0x1baa; // leaves of a second cell
+const LEAF_GAP_MM = 0.02; // leaves kept off the timber and each other
+const FRAME_START_MM = SIDE_CLEAR_MM + RAIL_MM + 0.2; // frame in from the cell edge
+const NUDGE_MM = 0.35; // step a thing is moved clear of a post
+const NUDGE_MOST = 30; // most steps it is moved
+const CARD_LAMP_MM = { drop: 7, post: 5, bulb: 0.8, rod: 0.35, cord: 0.15, shade: [1.4, 0.4, 1.1] }; // lamp on a card, as the night lights draw it
 const CHAIR_MM = 2.7; // chair seat side
 const TABLE_MM = { bistro: 2.1, wooden: 2.2 }; // round table radius, square table half side
 const TUCK_MM = [0.2, 1.1]; // how far a chair is pushed back from its table
@@ -35,12 +41,11 @@ const lookOf = (seed) => LOOKS[balconyLook(seed)];
 export const balconyLook = (seed) => makeRng(mixSeed(seed >>> 0, LOOK_SALT)).int(0, LOOKS.length - 1);
 export const balconySeat = (seed) => makeRng(mixSeed(seed >>> 0, SEAT_SALT)).weighted(SEATS);
 
-// Corner of the vine frame: one cell, at the end its seed picks
+// Corner of the frame's own cell, at the end its seed picks: the lamp and the furniture are set out from it
 function frameSpot(variant) {
   const cells = FOOTPRINTS[variant.fp].length;
   const cell = makeRng(mixSeed(variant.seed >>> 0, SEAT_SALT + 1)).int(0, cells - 1);
-  const start = SIDE_CLEAR_MM + RAIL_MM + 0.2;
-  return [cell * CELL_MM + start, start];
+  return [cell * CELL_MM + FRAME_START_MM, FRAME_START_MM];
 }
 const slatsOf = ([x]) => Array.from({ length: 5 }, (unused, step) => x + FRAME_MM[0] / 2 + (step - 2) * FRAME_MM[3]);
 
@@ -189,18 +194,48 @@ function planterBox(kit, rng, [x0, y0, x1, y1]) {
   for (let spot = 0; spot < 4; spot++) plantTuft(kit, rng, x0 + ((spot + 0.5 + rng.range(-0.12, 0.12)) / 4) * (x1 - x0), (y0 + y1) / 2, top, rng.range(1.1, 1.5));
 }
 
-function vineFrame(kit, rng, [x, y]) {
-  const [side, post, slat, , top] = FRAME_MM;
-  for (const dx of [post, side - post]) for (const dy of [post, side - post]) kit.add('timberStub', box(x + dx - post, y + dy - post, DECK_MM - SINK_MM, x + dx + post, y + dy + post, top - 0.3));
-  for (const dy of [post, side - post]) kit.add('timberStub', box(x, y + dy - post, top - post * 2 - 0.3, x + side, y + dy + post, top - 0.3));
-  for (const at of slatsOf([x, y])) kit.add('woodStub', box(at - slat, y, top - slat * 2, at + slat, y + side, top));
-  // Vines along the far beam, trailing down one post
-  for (let clump = 0; clump < VINE_CLUMPS; clump++) {
+// Corner posts of the full frame, one to a corner of the balcony
+function framePosts(cells) {
+  const [side, post] = FRAME_MM;
+  const [near, far] = [FRAME_START_MM, cells * CELL_MM - FRAME_START_MM - post * 2];
+  return [near, far].flatMap((x) => [FRAME_START_MM, FRAME_START_MM + side - post * 2].map((y) => [x, y, x + post * 2, y + post * 2]));
+}
+
+// Vine frame over the whole balcony; its plants hang on the outside of the far beam, clear of the timber
+function vineFrame(kit, rng, spot, cells) {
+  const [side, post, slat, gap, top] = FRAME_MM;
+  const [low, high, y] = [FRAME_START_MM, cells * CELL_MM - FRAME_START_MM, spot[1]];
+  for (const [x0, y0, x1, y1] of framePosts(cells)) kit.add('timberStub', box(x0, y0, DECK_MM - SINK_MM, x1, y1, top - 0.3));
+  for (const dy of [post, side - post]) kit.add('timberStub', box(low, y + dy - post, top - post * 2 - 0.3, high, y + dy + post, top - 0.3));
+  // Slats keep one spacing from the one the lamp hangs on
+  const middle = slatsOf(spot)[2];
+  for (let at = middle - Math.floor((middle - low - slat) / gap) * gap; at <= high - slat; at += gap) kit.add('woodStub', box(at - slat, y, top - slat * 2, at + slat, y + side, top));
+  const back = y + side;
+  // Each clump sits a hair off the last, so no two faces share a plane
+  const clump = (at, half, tone, step) => {
+    const off = LEAF_GAP_MM * (step + 1);
+    kit.add(tone, box(at - half, back + off, top - half * 1.6 - off, at + half, back + off + half * 1.2, top + 0.3 + off));
+    kit.add(tone, box(at - half * 0.8, back - half * 0.7, top + off, at + half * 0.8, back + off + half * 0.6, top + 0.5 + off));
+  };
+  for (let step = 0; step < VINE_CLUMPS; step++) {
     const half = rng.range(0.8, 1.5);
-    const along = rng.range(x + half, x + side - half);
-    kit.add(rng.pick(LEAVES), box(along - half, y + side - half * 1.7, top - half * 1.6, along + half, y + side, top + 0.3));
+    const at = rng.range(spot[0] + half, spot[0] + side - half);
+    clump(at, half, rng.pick(LEAVES), step);
   }
-  for (let leaf = 0; leaf < 5; leaf++) kit.add(rng.pick(LEAVES), cyl(x + post + rng.range(-0.2, 0.2), y + side - post, top - 4 - leaf * 2.6, top - 2.2 - leaf * 2.6, rng.range(0.7, 1.1), 0.6, 7));
+  // The rest of a longer frame, on a stream of its own so nothing else moves
+  const more = makeRng(mixSeed(kit.baseSeed >>> 0, VINE_SALT));
+  for (let step = 0; step < VINE_CLUMPS * (cells - 1); step++) {
+    const half = more.range(0.8, 1.5);
+    const from = spot[0] > CELL_MM ? low : spot[0] + side;
+    const to = spot[0] > CELL_MM ? spot[0] : high;
+    clump(more.range(from + half, to - half), half, more.pick(LEAVES), VINE_CLUMPS + step);
+  }
+  for (let leaf = 0; leaf < 5; leaf++) {
+    const tone = rng.pick(LEAVES);
+    const slip = rng.range(-0.2, 0.2);
+    const radius = rng.range(0.7, 1.1);
+    kit.add(tone, cyl(spot[0] + post + slip, back + radius + LEAF_GAP_MM, top - 4 - leaf * 2.6, top - 2.2 - leaf * 2.6, radius, 0.6, 7));
+  }
 }
 
 // One loose thing in its footprint
@@ -243,9 +278,22 @@ export function dressBalcony(kit) {
     const spot = frameSpot({ fp: variant.fp, seed });
     const [side, post] = FRAME_MM;
     for (const dx of [0, side - post * 2]) for (const dy of [0, side - post * 2]) taken.push({ kind: 'post', rect: [spot[0] + dx, spot[1] + dy, spot[0] + dx + post * 2, spot[1] + dy + post * 2] });
-    vineFrame(kit, rng, spot);
+    vineFrame(kit, rng, spot, cells);
   }
   const free = ([x0, y0, x1, y1]) => taken.every(({ rect }) => x1 + KEEP_MM <= rect[0] || x0 >= rect[2] + KEEP_MM || y1 + KEEP_MM <= rect[1] || y0 >= rect[3] + KEEP_MM);
+  // Where things really stand: moved the least it takes to clear the frame's other posts
+  const placed = look.frame ? framePosts(cells).map((rect) => ({ kind: 'post', rect })) : [];
+  const apart = (one, two, gap) => one[2] + gap <= two[0] || one[0] >= two[2] + gap || one[3] + gap <= two[1] || one[1] >= two[3] + gap;
+  const clearOf = (rect) => {
+    const fits = ([x0, y0, x1, y1]) => x0 >= minX - 1e-6 && y0 >= minY - 1e-6 && x1 <= maxX + 1e-6 && y1 <= maxY + 1e-6 && placed.every((other) => apart([x0, y0, x1, y1], other.rect, 0));
+    for (let ring = 0; ring <= NUDGE_MOST; ring++) {
+      const steps = Array.from({ length: ring * 2 + 1 }, (unused, index) => index - ring);
+      const tries = steps.flatMap((along) => steps.filter((across) => Math.max(Math.abs(along), Math.abs(across)) === ring).map((across) => [along * NUDGE_MM, across * NUDGE_MM]));
+      const moved = tries.sort((one, two) => Math.hypot(...one) - Math.hypot(...two)).map(([dx, dy]) => [rect[0] + dx, rect[1] + dy, rect[2] + dx, rect[3] + dy]).find(fits);
+      if (moved) return moved;
+    }
+    return rect;
+  };
   // Seeded free spot for a footprint, or null; where: 'back' along the far railing, 'front' along the near one
   const spotFor = (kind, [wide, deep], where = 'any') => {
     const spots = [];
@@ -254,7 +302,9 @@ export function dressBalcony(kit) {
     if (spots.length === 0) return null;
     const rect = rng.pick(spots);
     taken.push({ kind, rect });
-    return rect;
+    const moved = clearOf(rect);
+    placed.push({ kind, rect: moved });
+    return moved;
   };
   if (variant.gr) {
     const spot = spotFor('barbecue', [8.2, 4], 'back') || spotFor('barbecue', [8.2, 4]);
@@ -283,5 +333,23 @@ export function dressBalcony(kit) {
     const spot = spotFor(kind, LOOSE_SIZES[kind]);
     if (spot) loose(kit, rng, kind, spot);
   }
-  kit.anchors.decor = taken.map(({ kind, rect }) => ({ kind, rect }));
+  kit.anchors.decor = placed.map(({ kind, rect }) => ({ kind, rect }));
+}
+
+// The lamp of a balcony on its card, drawn into the piece; a placed one has its own light
+export function cardLamp(kit, facing) {
+  const { drop, post, bulb, rod, cord, shade } = CARD_LAMP_MM;
+  const beam = frameBeam({ ...kit.variant, seed: kit.baseSeed });
+  if (beam) {
+    const [x, y, z] = [beam[0], beam[1], beam[2] - drop];
+    kit.add('glow', cyl(x, y, z - bulb, z + bulb * 0.6, bulb * 0.7, bulb, 10));
+    kit.add('darkStub', cyl(x, y, z + bulb / 2, z + bulb / 2 + shade[2], shade[0], shade[1], 12));
+    kit.add('darkStub', cyl(x, y, z + shade[2], beam[2] + SINK_MM, cord, cord, 6));
+    return;
+  }
+  const spot = bestPost(balconyPlan(kit.variant), facing);
+  if (!spot) return;
+  const top = BALCONY_TOP_MM + post;
+  kit.add('darkStub', cyl(spot[0], spot[1], BALCONY_TOP_MM - SINK_MM, top, rod, rod, 8));
+  kit.add('glow', cyl(spot[0], spot[1], top - bulb, top + bulb, bulb, bulb * 0.7, 10));
 }

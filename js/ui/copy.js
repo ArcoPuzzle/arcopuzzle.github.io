@@ -908,6 +908,9 @@ export const COPY = {
   arcologyScoreError: 'Not filed: the resident check stopped with an error. Your plan is unchanged; try Filing again.', // draft: the resident scorer threw
   arcologyScoreChanged: 'Not filed: the plan changed while residents were being checked. File again when it settles.', // draft: the score is for another plan
   arcologyDraft: 'Draft, not filed yet',
+  arcologyErrorCode: 'The server refused it ({code}).', // draft: an answer with no words of its own
+  arcologySaved: 'All changes saved.', // draft
+  arcologySaveFailed: 'Not saved to your account yet. {reason} Your changes are kept in this browser and saving is tried again.', // draft
   arcologyDraftHint: 'Your changes save as a draft while you build. File plans to move your residents in and start their rent.', // draft (Run L1B)
   arcologyFiledAt: 'Filed {date}',
   arcologyFiled: 'Plans filed.',
@@ -925,7 +928,16 @@ export const COPY = {
     'old-ports': 'This Arcology was saved by an older version of the site. Reload the page and try again.',
     'bad-facts': 'Still checking residents. Try again in a moment.',
     'too-large': 'These plans are too big to file.',
-    server: "Couldn't file. Try again in a moment.",
+    'bad-plan': 'Something in this plan could not be read.', // draft
+    'bad-json': 'The plan did not arrive whole. Try again.', // draft
+    'no-arcology': 'No Arcology was found for this account. Reload the page.', // draft
+    'unknown-crop': 'A plot holds a crop you have not found yet.', // draft
+    'wet-crop': 'A water crop is planted in a dry plot.', // draft
+    'not-a-plot': 'Something is planted on a piece that is not a plot.', // draft
+    'plot-locked': 'A placed plot or garden piece is not unlocked yet.', // draft
+    'signed-out': 'You are signed out. Sign in again; your changes are kept in this browser.', // draft
+    offline: 'The server did not answer. Try again in a moment.', // draft
+    server: 'The server had a problem. Try again in a moment.', // draft
   },
   arcologyOwnedTab: 'Owned',
   arcologyBasicTab: 'Basic',
@@ -1126,7 +1138,8 @@ export const COPY = {
   happyRent: 'Rent: {percent}%', // draft
   happyRentStep: 'The next point adds {step}% rent', // draft (Run FL2)
   happyRentPaid: 'Paying {percent}% until the next filing', // draft
-  arcologyNoBricks: 'Needs {cost}, {spare} spare',
+  arcologyNoBricks: 'Costs {cost}', // draft
+  cardPlaced: 'Already placed', // draft: hover on a card whose every copy stands
   arcologyOwnedEmpty: `No owned pieces yet. Open a ${DELIVERY} in the Collection.`,
   arcologyOverdrawn: 'Bricks are below 0. Get back to 0 or more to file.', // draft
   arcologyBricksLabel: 'Bricks',
@@ -1154,7 +1167,7 @@ export const COPY = {
   perksSheetClose: 'Close', // draft
   badgeEarnedClose: 'Close', // draft
   arcologySkinNoneHere: 'There are currently no skins for this piece.', // draft: Skin drawer, a piece with no skins at all (Run M8)
-  arcologySlabSkins: { solid: 'Solid', panelled: 'Panelled' }, // draft: the basic slab's built-in skins (Run M8)
+  arcologySlabSkins: { solid: 'Solid', panelled: 'Panelled', gallery: 'Gallery' }, // draft: built-in skins of the basic slab and the infill block
   arcologyRelaySkins: { relay: 'Relay', tower: 'Relay with tower' }, // draft: the basic relay's built-in skins (Run M13)
   arcologySkinRefused: { 'no-fit': 'That design is for another kind or size of piece.', fixed: 'Skins do not change how this piece looks.' }, // draft: a skin that can't go on the piece
   arcologySkinBlocked: 'Something is built against its {face}, where this design has a balcony or inset.', // draft: a skin refused by a neighbour

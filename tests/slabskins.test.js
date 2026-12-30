@@ -6,7 +6,7 @@ import { variantMounts, seated } from '../js/core/mounts.js';
 import { groupAt } from '../js/core/kit.js';
 import { buildRecipe } from '../js/core/recipes.js';
 import { meshKey } from '../js/core/amenityfit.js';
-import { SLAB_SKINS, SLAB_HOOKS, slabSkinOf } from '../js/core/slabskins.js';
+import { INFILL_SKINS, SLAB_SKINS, SLAB_HOOKS, slabSkinOf } from '../js/core/slabskins.js';
 import { drawerOffer } from '../js/ui/skincards.js';
 import { COPY } from '../js/ui/copy.js';
 
@@ -70,5 +70,23 @@ test('the skin drawer offers designs, the slab skins, or only the no-skins line'
   assert.equal(drawerOffer({ designsFit: false, slab: true }), 'slab');
   assert.equal(drawerOffer({ designsFit: false, slab: false }), 'none');
   assert.equal(COPY.arcologySkinNoneHere, 'There are currently no skins for this piece.');
-  assert.deepEqual(COPY.arcologySlabSkins, { solid: 'Solid', panelled: 'Panelled' });
+  for (const name of [...SLAB_SKINS, ...INFILL_SKINS]) assert.ok(COPY.arcologySlabSkins[name], name);
+});
+
+test('the infill block wears the slab looks too, keeps its own as the default, and prints in each', async () => {
+  const { getSolids } = await import('./helpers.js');
+  const { checkPrintability } = await import('../js/core/printability.js');
+  const solids = await getSolids();
+  const infill = (extra = {}) => ({ ...basicById('infill').variant, lk: 77, le: 2, ...extra });
+  assert.equal(hash(opsOf(infill({ lg: 0 }))), hash(opsOf(infill())));
+  assert.deepEqual(INFILL_SKINS, ['solid', 'panelled', 'gallery']);
+  const panelled = opsOf(infill({ lg: 2 }));
+  assert.equal(opsOf(infill({ lg: 1 })).length, 1, 'one plain block');
+  assert.equal(panelled.filter((op) => op.cut).length, 6, 'a panel to each cell of each wall');
+  assert.ok(opsOf(infill({ lg: 3 })).some((op) => op.group === 'glass'));
+  for (const lg of [1, 2, 3]) {
+    const built = solids.buildVariant(infill({ lg }), { connectors: true });
+    assert.equal(built.parts, 1);
+    assert.equal(checkPrintability(built.solid, { pieces: built.parts }).status, 'pass', `skin ${lg} prints`);
+  }
 });

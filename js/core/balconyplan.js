@@ -85,3 +85,12 @@ export function balconyPlan(variant) {
   const deck = floors.reduce((box, floor) => [Math.min(box[0], floor[0]), Math.min(box[1], floor[1]), Math.max(box[2], floor[2]), Math.max(box[3], floor[3])]);
   return { floors, rails, posts, deck, wide, deep };
 }
+
+// Railing spot for a lamp: a corner railed both ways first, then the one farthest along a ground direction
+export function bestPost(plan, facing, place = (point) => point) {
+  const ranked = plan.posts.map(({ at, railed }) => {
+    const [x, y] = place([...at, BALCONY_TOP_MM]);
+    return { at, railed, score: x * facing[0] + y * facing[1] };
+  }).sort((first, second) => second.railed - first.railed || second.score - first.score);
+  return ranked.length > 0 ? ranked[0].at : null;
+}

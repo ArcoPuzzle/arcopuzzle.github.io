@@ -32,10 +32,13 @@ import { stampLook, stampMiddle, withLooks } from '../core/basiclooks.js';
 import { meshKey } from '../core/amenityfit.js';
 import { trayLook, HOME_LOOK_FAMILIES, MAKEOVER_ERA, LEGACY_STYLES, legacyIndexOf, middleOf } from '../core/homelooks.js';
 import { legacyCards, toggleMark, drawerOffer } from './skincards.js';
-import { SLAB_SKINS, RELAY_SKINS, relayLookOf } from '../core/slabskins.js';
+import { SLAB_SKINS, INFILL_SKINS, RELAY_SKINS, relayLookOf } from '../core/slabskins.js';
 import { showBadgeEarned } from './badgepopup.js';
 import { skinShows, skinProblem, wornMask, wornShape } from '../core/skinfit.js';
 import { skinBlockedFace } from '../core/frontage.js';
+import { variantWithLamp } from '../core/piecefacts.js';
+import { lightIds } from '../core/modfunctions.js';
+import { createDraftKeeper, newerUnsent } from '../core/draftkeeper.js';
 import { stampPorts } from '../core/mounts.js';
 import { stampPortEras } from '../core/portera.js';
 import { emptyWiring, parseWiring, withoutCoveredLines } from '../core/wiring.js';
@@ -106,8 +109,7 @@ export function setupArcology(app, hooks) {
   let legacyOpen = false; // Skin drawer: the Legacy card group shown open
   let groups = [];
   let puzzle = null;
-  let saveTimer = 0;
-  let lastSaved = '';
+  let saveState = null; // {state, error} of the last draft send
   let filing = false;
   let message = '';
   // New owned residents or pieces wait for the parked world to show
@@ -121,6 +123,24 @@ export function setupArcology(app, hooks) {
   // Lines taken out because a neighbour covered their port
   const coveredNote = (count) => showNote(fill(count === 1 ? COPY.linesCoveredOne : COPY.linesCovered, { count }));
 
+  // Unsent changes stay in this browser until the server has them, through a reload too
+  const keeper = createDraftKeeper({
+    storage: hooks.storage,
+    quietMs: DRAFT_SAVE_MS,
+    send: (plan) => hooks.api.saveArcologyDraft(plan),
+    allowed: (user) => !!hooks.api.user() && hooks.api.user().id === user,
+    onSaved(plan, answer) {
+      if (!answer || !data) return;
+      farm.applyTimes(plan, answer.times, answer.now);
+      badgeFrom(answer);
+    },
+    onState(state, error) {
+      if (test) return;
+      if (state === 'failed') console.error('Arcology draft not saved', error);
+      saveState = state === 'saving' ? saveState : { state, error };
+      gateFiling();
+    },
+  });
   const here = () => app.mode === WORLD && app.world === WORLD && !!puzzle;
   // The loaded data belongs to the account signed in now
   const ownerNow = () => !!data && !!hooks.api.user() && hooks.api.user().id === dataOwner;
@@ -315,6 +335,13 @@ export function setupArcology(app, hooks) {
     return basic ? 1 + ARCOLOGY_TRAY_ORDER.indexOf(basic.id) : 0;
   };
 
+  // A tray card's picture: a lit balcony shows its lamp
+  function cardLook(entry) {
+    const group = groups.find((item) => item.key === entry.key);
+    const lit = !!group && lightIds([{ id: 0 }], () => group.fn, () => group.traits || []).size > 0;
+    return variantWithLamp(trayLook(entry.variant), lit);
+  }
+
   // Tray: owned pieces with their copies and Bricks, basic pieces with their Bricks; a piece that will not fit says so
   function trayEntries(modules) {
     if (!puzzle) return [];
@@ -327,15 +354,15 @@ export function setupArcology(app, hooks) {
     }, 0);
     return trayLeft(puzzle, modules).map((entry) => {
       const basic = basicByKey(entry.key);
-      const thumb = hooks.puzzleUi.thumbOf(trayLook(entry.variant));
+      const thumb = hooks.puzzleUi.thumbOf(cardLook(entry));
       const cost = costOf(entry.variant);
       const unlock = basic ? lockedUntil(basic.id) : 0;
-      const refused = test ? '' : unlock > 0 ? lockText(unlock) : !canPlace(cost, spare) ? fill(COPY.arcologyNoBricks, { cost: bricksText(cost), spare: bricksText(Math.max(0, spare)) }) : '';
+      const refused = test ? '' : unlock > 0 ? lockText(unlock) : !canPlace(cost, spare) ? fill(COPY.arcologyNoBricks, { cost: bricksText(cost) }) : '';
       if (!basic) {
         const group = groups.find((item) => item.key === entry.key);
         if (test && !group) return { ...entry, tab: DELIVERY_FAMILIES.includes(entry.variant.family) ? 'owned' : 'sandbox', countLabel: countText(Infinity), refused, rarity: 'common', thumb };
         const output = group && serviceCategory(group.plain.family) ? outputOf(entry.key) : 0;
-        return { ...entry, tab: 'owned', module: true, countLabel: test ? countText(Infinity) : '', cost, output, refused, rarity: group ? group.rarity : 'common', thumb, facts: group ? cardFacts(group.fn, group.plain.family, group.rarity, group.special, group.plain.fp, { extra: group.extra || [], mod: group.mod || null, traits: group.traits || [] }) : null };
+        return { ...entry, tab: 'owned', module: true, placedMark: !test, countLabel: test ? countText(Infinity) : '', cost, output, refused, rarity: group ? group.rarity : 'common', thumb, facts: group ? cardFacts(group.fn, group.plain.family, group.rarity, group.special, group.plain.fp, { extra: group.extra || [], mod: group.mod || null, traits: group.traits || [] }) : null };
       }
       return { ...entry, tab: basic.tab, module: true, rarity: null, cost, refused, locked: unlock > 0 ? lockText(unlock) : '', thumb };
     }).sort((first, second) => trayRank(first.key) - trayRank(second.key));
@@ -355,14 +382,14 @@ export function setupArcology(app, hooks) {
       else if (Number.isInteger(piece.lg)) looked.lg = piece.lg;
     }
     // The basic slab's built-in skin (Run M8)
-    if ((slabBasic(instance) || relayBasic(instance)) && Number.isInteger(piece.lg)) looked.lg = piece.lg;
+    if ((slabBasic(instance) || infillBasic(instance) || relayBasic(instance)) && Number.isInteger(piece.lg)) looked.lg = piece.lg;
     return piece.skin && !designGone(piece.skin) ? dressed(looked, piece.skin) : looked;
   });
   const legacyHeld = () => !!(data && data.legacy);
 
 
   // Default on a basic Studio or Home is its made-over look; a design leaves the look pick as it was
-  const withDefaultLook = (instance, designKey) => (!designKey && (HOME_LOOK_FAMILIES.includes(instance.family) || slabBasic(instance)) && skinRole(instance, groups) === 'basic' ? { ...instance, lg: 0 } : instance);
+  const withDefaultLook = (instance, designKey) => (!designKey && (HOME_LOOK_FAMILIES.includes(instance.family) || slabBasic(instance) || infillBasic(instance)) && skinRole(instance, groups) === 'basic' ? { ...instance, lg: 0 } : instance);
 
   // Core skins the account keeps; the Core wears one only while it is owned (Run FL3)
   const coreSkinsHeld = () => ((data && data.coreSkins) || []).map((entry) => entry.skin).filter((skin) => COPY.coreSkinNames[skin]);
@@ -370,6 +397,8 @@ export function setupArcology(app, hooks) {
 
   // The Arcology's basic slab, the piece with built-in skins
   const slabBasic = (instance) => skinRole(instance, groups) === 'basic' && (basicByKey(variantKey(instance)) || {}).id === 'slab';
+  // The infill block wears the slab's looks beside its own (0.5.19)
+  const infillBasic = (instance) => skinRole(instance, groups) === 'basic' && (basicByKey(variantKey(instance)) || {}).id === 'infill';
   // The Arcology's basic relay, the piece with a plain and a tower skin (Run M13)
   const relayBasic = (instance) => skinRole(instance, groups) === 'basic' && (basicByKey(variantKey(instance)) || {}).id === 'relay';
 
@@ -413,7 +442,7 @@ export function setupArcology(app, hooks) {
     }
     hooks.moduleView.prepare(puzzle.tray.flatMap((entry) => [entry.variant, trayLook(entry.variant)])).then(() => here() && hooks.puzzleUi.refreshTray(), () => {});
     const stamped = eras.stamped.length > 0;
-    lastSaved = pickedAt >= 0 || newPlots || checked.removed > 0 || stamped ? '' : JSON.stringify(kept);
+    if (!keeper.busy()) keeper.settle(null, pickedAt >= 0 || newPlots || checked.removed > 0 || stamped ? '' : JSON.stringify(kept));
     if ((newPlots || checked.removed > 0 || stamped) && pickedAt < 0) queueSave();
     if (checked.removed > 0) coveredNote(checked.removed);
     render();
@@ -441,22 +470,14 @@ export function setupArcology(app, hooks) {
     return { pieces, residents, wires: layout.wires || emptyWiring(), skins: { ...skins }, core: [...coreCell], ...((modulesNow().find(isCore) || {}).cs ? { coreSkin: modulesNow().find(isCore).cs } : {}), ports: ARCOLOGY_PLAN_PORTS, ...farm.planFields() };
   }
 
-  // The draft follows every change, a moment after the last one; taken now, so leaving the tab still saves it
+  // The draft follows every change: kept in this browser now, on the server a moment later
   function queueSave() {
     // A scene mid-install queues nothing quietly; install queues the plan itself
     if (!here() || !data || !ownScene('draft save', { quiet: installing })) return;
     const plan = currentPlan();
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(async () => {
-      const text = JSON.stringify(plan);
-      if (text === lastSaved || !ownScene('draft save')) return;
-      const result = await hooks.api.saveArcologyDraft(plan);
-      if (result.ok) {
-        lastSaved = text;
-        farm.applyTimes(plan, result.data.times, result.data.now);
-        badgeFrom(result.data);
-      }
-    }, DRAFT_SAVE_MS);
+    // A later opening starts from this, never from the plan first loaded
+    data.arcology.draft = plan;
+    keeper.queue(dataOwner, plan);
   }
 
   // Home Makeover earned by this plan: the pop-up, and legacy looks from now on
@@ -470,6 +491,7 @@ export function setupArcology(app, hooks) {
   }
 
   // Server copy; the first visit lays out the starter and shows how it works
+  let restored = false; // unsent changes came back at this load
   // The server copy, kept only while the same account is signed in
   async function readData() {
     const asked = hooks.api.user() ? hooks.api.user().id : null;
@@ -481,6 +503,13 @@ export function setupArcology(app, hooks) {
     const live = new Set((data.residents || []).map((entry) => residentKey(entry.id)));
     for (const entry of data.residents || []) if (entry.record) entry.record = { ...entry.record, wants: liveWants(entry.record.wants, live) };
     dataOwner = asked;
+    // Changes that never reached the server come back before anything else
+    const unsent = test ? null : cleanPlan(newerUnsent(hooks.storage, asked, data.arcology.draftSaved ?? null));
+    if (unsent) {
+      unsent.residents = Object.fromEntries(Object.entries(unsent.residents).filter(([key]) => live.has(key)));
+      data.arcology.draft = unsent;
+      restored = true;
+    }
     farm.setCrops(data.crops, data.now);
     return true;
   }
@@ -502,6 +531,11 @@ export function setupArcology(app, hooks) {
     }
     if (app.mode !== WORLD || !ownerNow()) return true;
     if (!here()) install(plan);
+    if (restored && here()) {
+      keeper.settle(null);
+      queueSave();
+    }
+    restored = false;
     if (!data.arcology.helpSeen) {
       data.arcology.helpSeen = true;
       openArcologyHelp({ onClose: () => hooks.api.arcologySeen() });
@@ -640,12 +674,16 @@ export function setupArcology(app, hooks) {
     }));
   }
 
+  // What stopped a filing or a save, in words; an unknown answer shows its code
+  const errorText = (code) => COPY.arcologyErrors[code] || fill(COPY.arcologyErrorCode, { code });
+  const savingText = () => (!saveState ? '' : saveState.state === 'failed' ? fill(COPY.arcologySaveFailed, { reason: errorText(saveState.error) }) : COPY.arcologySaved);
+
   // File plans waits while Bricks are below 0, and says so
   function gateFiling() {
     const ready = here() && !!data;
     fileButton.disabled = !ready || filing || overdraft;
     if (draftHint) draftHint.hidden = !ready || !!data.arcology.filedAt;
-    if (ready && !loading) stateLine.textContent = overdraft ? COPY.arcologyOverdrawn : message || (data.arcology.filedAt ? fill(COPY.arcologyFiledAt, { date: new Date(data.arcology.filedAt).toLocaleString('en-US', DATE_STYLE) }) : COPY.arcologyDraft);
+    if (ready && !loading) stateLine.textContent = overdraft ? COPY.arcologyOverdrawn : message || savingText() || (data.arcology.filedAt ? fill(COPY.arcologyFiledAt, { date: new Date(data.arcology.filedAt).toLocaleString('en-US', DATE_STYLE) }) : COPY.arcologyDraft);
   }
 
   function render() {
@@ -815,10 +853,11 @@ export function setupArcology(app, hooks) {
     filing = false;
     if (!result.ok) {
       console.error('Filing refused', result.error);
-      say(COPY.arcologyErrors[result.error] || COPY.arcologyErrors.server);
+      say(errorText(result.error));
       return;
     }
-    lastSaved = JSON.stringify(plan);
+    keeper.settle(dataOwner, JSON.stringify(plan));
+    saveState = null;
     badgeFrom(result.data);
     await load({ show: false });
     // New notices and last-filing facts feed the effects, so every resident is scored again
@@ -847,7 +886,10 @@ export function setupArcology(app, hooks) {
     if (!data || !data.arcology.filed || !(await confirmAt(revertButton, COPY.arcologyConfirmRevert, COPY.arcologyRevert))) return;
     message = '';
     install(await withCore(data.arcology.filed));
-    if (ownScene('revert')) hooks.api.saveArcologyDraft(currentPlan());
+    if (ownScene('revert')) {
+      keeper.settle(null);
+      queueSave();
+    }
   }
 
   // Skin drawer: saved designs of the same family and footprint, plus Default
@@ -888,7 +930,8 @@ export function setupArcology(app, hooks) {
       return;
     }
     // A piece with no skins says only that (Run M8); the slab has its built-in skins
-    const slabLook = slabBasic(selected);
+    const blockSkins = slabBasic(selected) ? SLAB_SKINS : infillBasic(selected) ? INFILL_SKINS : [];
+    const slabLook = blockSkins.length > 0;
     const designsFit = skinShows(selected);
     const relayLook = relayBasic(selected);
     const offer = drawerOffer({ designsFit, slab: slabLook || relayLook });
@@ -902,9 +945,9 @@ export function setupArcology(app, hooks) {
     const homeLook = HOME_LOOK_FAMILIES.includes(selected.family) && skinRole(selected, groups) === 'basic';
     const [shown] = withLooks([{ ...selected, skin: undefined, ws: undefined, wm: undefined, wd: undefined }]);
     const lookOf = (lg) => ({ ...group.plain, lk: shown.lk, le: MAKEOVER_ERA, lg, ...middleOf(selected) });
-    const slabPick = slabLook && Number.isInteger(selected.lg) && selected.lg >= 1 && selected.lg <= SLAB_SKINS.length ? selected.lg : 0;
+    const slabPick = slabLook && Number.isInteger(selected.lg) && selected.lg >= 1 && selected.lg <= blockSkins.length ? selected.lg : 0;
     const worn = !selected.skin && homeLook ? legacyIndexOf(shown) : slabPick;
-    const defaultThumb = homeLook ? lookThumb(lookOf(0)) : plainPart ? makeThumb(plainPart, group.plain) : '';
+    const defaultThumb = homeLook ? lookThumb(lookOf(0)) : infillBasic(selected) ? lookThumb({ ...group.plain, lk: shown.lk, le: shown.le }) : plainPart ? makeThumb(plainPart, group.plain) : '';
     // Only the selected piece changes; others of its kind keep their own look
     const items = relayLook ? [] : [card(COPY.arcologySkinDefault, defaultThumb, !selected.skin && worn === 0, () => wear(selected.id, null), defaultThumb ? '' : 'card-default')];
     // The relay's two built-in skins, free for everyone; no pick wears the tower it always had
@@ -912,8 +955,8 @@ export function setupArcology(app, hooks) {
       const chosen = !selected.skin && (relayLookOf(selected) === null ? name === 'tower' : relayLookOf(selected) === index);
       if (relayLook) items.push(card(COPY.arcologyRelaySkins[name], lookThumb({ ...group.plain, lk: shown.lk, le: shown.le, lg: index + 1 }), chosen, () => wearLegacy(selected.id, index + 1)));
     });
-    SLAB_SKINS.forEach((name, index) => {
-      if (slabLook) items.push(card(COPY.arcologySlabSkins[name], lookThumb({ ...group.plain, lk: shown.lk, le: shown.le, lg: index + 1 }), slabPick === index + 1, () => wearLegacy(selected.id, index + 1)));
+    blockSkins.forEach((name, index) => {
+      items.push(card(COPY.arcologySlabSkins[name], lookThumb({ ...group.plain, lk: shown.lk, le: shown.le, lg: index + 1 }), slabPick === index + 1, () => wearLegacy(selected.id, index + 1)));
     });
     if (designsFit) choices.forEach((entry, index) => items.push(card(fill(COPY.arcologySkinDesign, { number: index + 1 }), wornThumb(selected, entry), selected.skin === entry.key, () => wear(selected.id, entry.key))));
     const legacy = homeLook && legacyHeld() ? legacyCards({ count: LEGACY_STYLES[selected.family].length, open: legacyOpen, chosen: worn }) : [];
@@ -1106,6 +1149,8 @@ export function setupArcology(app, hooks) {
     const id = user ? user.id : null;
     if (id === owner) return;
     owner = id;
+    keeper.drop();
+    saveState = null;
     data = null;
     dataOwner = null;
     puzzle = null;
@@ -1181,7 +1226,7 @@ export function setupArcology(app, hooks) {
   async function claim(instance, index) {
     if (!here() || !data || claiming || instance.pid === undefined || !ownScene('crop claim')) return null;
     claiming = true;
-    clearTimeout(saveTimer);
+    keeper.settle(null);
     const plan = currentPlan();
     const result = await hooks.api.claimCrop(plan, instance.pid, index);
     claiming = false;
@@ -1190,7 +1235,6 @@ export function setupArcology(app, hooks) {
       queueSave();
       return null;
     }
-    lastSaved = '';
     farm.applyTimes(plan, result.data.times, result.data.now);
     badgeFrom(result.data);
     farm.setSlot(instance.pid, index, result.data.slot);

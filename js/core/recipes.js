@@ -17,9 +17,9 @@ import { gardenDecor } from './gardendecor.js';
 import { infill, isInfill } from './infill.js';
 import { newHome, newStudio, legacyStyleOf, hasMiddlePorts, portStrip, MIDDLE_SHAPE } from './homelooks.js';
 import { variedHome, variedStudio, VARIED_SHAPE } from './homevariety.js';
-import { slabSkinOf, slabBlock } from './slabskins.js';
+import { slabSkinOf, slabBlock, infillSkinOf, infillBlock } from './slabskins.js';
 import { balconyPlan, BALCONY_TOP_MM, DECK_MM } from './balconyplan.js';
-import { dressBalcony } from './balconydecor.js';
+import { cardLamp, dressBalcony } from './balconydecor.js';
 import { LAMP_RECIPES, addBeacon } from './lamps.js';
 import { basicSourceId, isBasicPump } from './fx.js';
 import { joinedPumpLayout } from './mainjoin.js';
@@ -697,11 +697,17 @@ function verticalRotor(kit) {
   kit.anchors.spin = [centerX, centerY];
 }
 
+const CARD_FACING = [1, -1]; // a card shows a balcony from this corner
+
 const RECIPES = {
   core(kit) {
     // The Arcology Core has its own look
     if (kit.variant.hub) return coreLook(kit);
-    if (isInfill({ ...kit.variant, seed: kit.baseSeed }) && !kit.worn && kit.variant.sk === undefined) return infill(kit);
+    if (isInfill({ ...kit.variant, seed: kit.baseSeed }) && !kit.worn && kit.variant.sk === undefined) {
+      const skin = kit.basicLook ? infillSkinOf(kit.variant.lg) : null;
+      if (skin === 'gallery') return RECIPES.deck(kit);
+      return skin ? infillBlock(kit, skin) : infill(kit);
+    }
     mass(kit);
     styled(kit, ['slit', 'blank', 'oct'], 0, facadeTop(kit));
     if (kit.roof) roofGear(kit);
@@ -1674,10 +1680,15 @@ export function buildRecipe(worn, clearance, options = {}) {
   }
   // Railings on an arch that counts as a bridge, drawn only
   if (options.forms && variant.family === ARCH_FAMILY) bridgeRails(kit);
-  if (options.dress && worn.df && variant.family === 'balcony' && !festive) dressBalcony(kit);
+  const furnished = !!(options.dress && worn.df && variant.family === 'balcony' && !festive);
+  if (furnished) {
+    dressBalcony(kit);
+    if (worn.lt) cardLamp(kit, CARD_FACING);
+  }
   addBalconies(kit);
   addJetties(kit);
-  if (options.dress && !festive) dressAmenity(kit);
+  // Balcony furniture is no wall detail, so nothing slides or drops it
+  if (options.dress && !festive && !furnished) dressAmenity(kit);
   // Owned utility looks and trait marks, drawn only
   if (options.dress && !festive) dressUtility(kit);
   if (AMENITY_IDS.includes(variant.family) && !festive) dropFloatingProps(kit);

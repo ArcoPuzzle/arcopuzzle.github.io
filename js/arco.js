@@ -1548,6 +1548,7 @@ arcology = setupArcology(app, {
   residents,
   collection,
   moduleView: modules,
+  storage: window.localStorage,
   starter: (seed) => puzzleWorker.call({ kind: 'starter', seed }).catch(() => null),
   migrate: (plan, seed) => puzzleWorker.call({ kind: 'core', plan, seed }).catch(() => null),
   flows: () => (app.analysis ? app.analysis.flows : null),

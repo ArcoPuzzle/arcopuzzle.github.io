@@ -40,7 +40,7 @@ export function arcologyView(row, residentRows) {
   const wantsMet = Object.entries(facts).filter(([key, entry]) => live.has(key) && entry && entry.wants === true).map(([key]) => key);
   // Dreams the last filing counted, so the browser can mark a newer one pending
   const dreamsMet = Object.entries(facts).filter(([key, entry]) => live.has(key) && entry && entry.dream === true).map(([key]) => key);
-  return { seed: row.seed, started: row.started, draft: livePlan(row.draft, live), filed: livePlan(row.filed, live), filedAt: row.filed_at ?? null, scores, wantsMet, dreamsMet, helpSeen: !!row.help_seen };
+  return { seed: row.seed, started: row.started, draft: livePlan(row.draft, live), filed: livePlan(row.filed, live), draftSaved: row.draft_saved ?? null, filedAt: row.filed_at ?? null, scores, wantsMet, dreamsMet, helpSeen: !!row.help_seen };
 }
 
 // Saved designs a plan's skins name, as {id: design}

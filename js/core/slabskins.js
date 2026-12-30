@@ -20,6 +20,20 @@ export const isSlabPiece = (variant) => !!variant && variant.family === 'deck' &
 // The built-in skin a slab wears, or null
 export const slabSkinOf = (worn) => (isSlabPiece(worn) && Number.isInteger(worn.lg) && worn.lg >= 1 && worn.lg <= SLAB_SKINS.length ? SLAB_SKINS[worn.lg - 1] : null);
 
+// Built-in skins of the infill block: the slab's own looks at two cells; none keeps its seeded windows and doors
+export const INFILL_SKINS = ['solid', 'panelled', 'gallery']; // skin names in lg order from 1
+export const infillSkinOf = (lg) => (Number.isInteger(lg) && lg >= 1 && lg <= INFILL_SKINS.length ? INFILL_SKINS[lg - 1] : null);
+
+// One recessed panel to each cell of a wall
+export function infillBlock(kit, skin) {
+  kit.slab('concrete', kit.inset, 0, kit.H);
+  if (skin !== 'panelled') return;
+  for (const run of kit.walls) {
+    const wide = run.length / run.cells;
+    for (let cell = 0; cell < run.cells; cell++) kit.cut(run.box(cell * wide + PANEL_MARGIN_MM, (cell + 1) * wide - PANEL_MARGIN_MM, PANEL_MARGIN_MM, kit.H - PANEL_MARGIN_MM, -CUT_PAST_MM, PANEL_DEPTH_MM));
+  }
+}
+
 // A plain solid block, panelled with one large recessed panel a side when asked
 export function slabBlock(kit, skin) {
   const { H, inset } = kit;

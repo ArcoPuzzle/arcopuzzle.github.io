@@ -28,3 +28,20 @@ test('a locked tray card shows only a padlock in its top left corner, and the un
   assert.match(rule, /left: \d+px/);
   assert.match(rule, /top: \d+px/);
 });
+
+test('a card too dear shows its own price, and one with every copy placed shows a green check', () => {
+  const { key, variant } = basicById('block');
+  const list = document.createElement('ul');
+  renderBuildCards(list, [
+    { key: 'dear', variant, module: true, cost: 9, refused: COPY.arcologyNoBricks.replace('{cost}', '9 Bricks'), count: 1 },
+    { key: 'done', variant, module: true, rarity: 'common', placedMark: true, cost: 9, refused: 'Costs 9 Bricks', count: 0 },
+    { key, variant, module: true, cost: 1, count: 1 },
+  ], { onPick() {} });
+  const [dear, done, open] = list.children;
+  assert.equal(dear.querySelector('.card-costs').textContent, 'Costs 9 Bricks');
+  assert.equal(dear.querySelector('.card-placed'), null);
+  assert.equal(done.querySelector('.card-placed').getAttribute('aria-label'), COPY.cardPlaced);
+  assert.equal(done.querySelector('.card-costs'), null);
+  assert.ok(!done.classList.contains('is-out'), 'not greyed like a dear one');
+  assert.equal(open.querySelector('.card-costs') || open.querySelector('.card-placed'), null);
+});

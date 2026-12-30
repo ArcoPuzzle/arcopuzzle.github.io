@@ -15,7 +15,7 @@ import { functionBricks } from '../core/modfunctions.js';
 import { ownedBrickCost } from '../core/arcology.js';
 import { bricksText } from './arcologyhelp.js';
 import { traitBricks } from '../core/piecetraits.js';
-import { pieceFunction, pieceExtras, pieceRolls, pieceTraits } from '../core/piecefacts.js';
+import { cardVariant, pieceFunction, pieceExtras, pieceRolls, pieceTraits } from '../core/piecefacts.js';
 import { cardFacts, amenityInfo, ownDetails } from './functiontext.js';
 import { showNote } from './toast.js';
 import { cropName } from './garden.js';
@@ -116,10 +116,10 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
   let building = false;
 
   // Pictures by mesh key, built a batch at a time while the Collection is open
-  const thumbOf = (piece) => thumbs.get(meshKey(pieceVariant(piece))) || '';
+  const thumbOf = (piece) => thumbs.get(meshKey(cardVariant(piece))) || '';
   async function fillThumbs() {
     if (building || !moduleView || app.mode !== 'collection') return;
-    const missing = [...new Map(state.pieces.map(pieceVariant).filter(Boolean).map((variant) => [meshKey(variant), variant])).entries()].filter(([key]) => !thumbs.has(key));
+    const missing = [...new Map(state.pieces.map(cardVariant).filter(Boolean).map((variant) => [meshKey(variant), variant])).entries()].filter(([key]) => !thumbs.has(key));
     if (missing.length === 0) return;
     building = true;
     const batch = missing.slice(0, THUMB_BATCH);
@@ -155,7 +155,7 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
   }
   // An owned piece's picture, built when it is not there yet
   async function piecePicture(piece) {
-    const variant = pieceVariant(piece);
+    const variant = cardVariant(piece);
     if (!moduleView || !variant) return '';
     await moduleView.prepare([variant]);
     const part = moduleView.partOf(meshKey(variant));
@@ -210,7 +210,7 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
     hooks.leaveResident();
     shownPiece = piece.id;
     render();
-    return archive.showPiece(pieceVariant(piece), pieceInfo(piece, { live: !!hooks.frostLive && hooks.frostLive() }));
+    return archive.showPiece(cardVariant(piece), pieceInfo(piece, { live: !!hooks.frostLive && hooks.frostLive() }));
   }
 
   // The reveal over the app; See in Collection leaves the piece on the plinth, Close goes back, or on to the Arcology
