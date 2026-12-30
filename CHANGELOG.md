@@ -2,6 +2,13 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.5.14 (Dec 30, 2026)
+
+- The part of a bridge that rests on a tower now counts as that tower, with anything standing on it. This helps residents who dream of a tall building, a market or a roof garden in theirs. It never lowers a score, and Dailies use it from Dec 31.
+- In the Arcology and the Sandbox, curved supports carry bridges, balconies and full pieces, and can stand on their own as pillars.
+- In the Arcology and the Sandbox, balconies can hang on a wall above the ground. Along the wall they need nothing under them. Pointing out, they need a support under the cell next to the wall.
+- A new Decor piece for 1 Brick, the Infill block: plain concrete, two cells long, with a blank face, a window or two, or a door. The Sandbox has it too.
+
 ## 0.5.13 (Dec 30, 2026)
 
 - Every tutorial step can be finished by touch. One finger turns the view, two fingers move or zoom it, a double tap frames a piece, and holding a finger down works like a right click. The last two work in the whole game.
