@@ -47,8 +47,10 @@ const TRANSFER_BAND_MM = 8; // transfer slab beam band start
 const BUTTRESS_HALF_MM = 5.5; // buttress half thickness
 const BUTTRESS_HEAD_MM = 6; // buttress width at the top
 const BUTTRESS_TOE_MM = 5; // buttress height at the toe
-const BUTTRESS_CAP_MM = 3; // bearing plate on a curved support that carries a piece
-const BUTTRESS_FLARE_MM = 16; // height of the curved flare under the bearing plate
+const CAPITAL_MM = 12.5; // height of the flared top on a curved support that carries a piece
+const CAPITAL_SHARE = [0.15, 0.25]; // least and most of the support's height the flared top takes
+const CAPITAL_LIP_MM = 1.5; // upright edge at the top of the flare
+const CAPITAL_LEAN = 0.8; // flare reach per height, under 1 so it prints
 const SAW_PITCH_MM = 12.4; // sawtooth roof spacing
 const SAW_DROP_MM = 5; // sawtooth roof depth
 const SHOP_SILL_MM = 3; // shopfront sill
@@ -395,31 +397,59 @@ function curveBetween([lowX, lowZ], [highX, highZ]) {
   return points;
 }
 
-// Flat plate over every cell on a flare that never leans past 45 degrees, for a curved support under a load
-function bearingTop(kit) {
-  const base = kit.H - BUTTRESS_CAP_MM;
-  const half = CELL_MM / 2 - kit.inset;
-  const reach = half - BUTTRESS_HALF_MM;
-  const low = base - Math.min(BUTTRESS_FLARE_MM, base - DECK_MM);
-  // Arc from upright to 45 degrees, scaled to the flare's height
-  const steps = Array.from({ length: CURVE_STEPS + 1 }, (unused, step) => (step / CURVE_STEPS) * (Math.PI / 4));
-  const outline = steps.map((angle) => [BUTTRESS_HALF_MM + (reach * (1 - Math.cos(angle))) / (1 - Math.SQRT1_2), low + ((base - low) * Math.sin(angle)) / Math.SQRT1_2]);
-  kit.slab('concrete', kit.inset, base, kit.H);
-  for (const [x, y] of kit.cellCenters()) {
-    kit.add('concrete', box(x - BUTTRESS_HALF_MM, y - BUTTRESS_HALF_MM, 0, x + BUTTRESS_HALF_MM, y + BUTTRESS_HALF_MM, base + SINK_MM));
-    for (let step = 0; step < CURVE_STEPS; step++) kit.add('concrete', pyramid(x, y, outline[step][1], outline[step + 1][1] + (step === CURVE_STEPS - 1 ? 0 : SINK_MM), outline[step][0], outline[step + 1][0]));
+// How far along a curved support's slope stands at a height
+function slopeAt(points, height) {
+  for (let index = 1; index < points.length; index++) {
+    const [[fromAlong, fromZ], [toAlong, toZ]] = [points[index - 1], points[index]];
+    if (height <= toZ) return fromAlong + ((toAlong - fromAlong) * (height - fromZ)) / (toZ - fromZ);
+  }
+  return points[points.length - 1][0];
+}
+
+const capitalFrom = (kit) => kit.H - Math.min(kit.H * CAPITAL_SHARE[1], Math.max(kit.H * CAPITAL_SHARE[0], CAPITAL_MM));
+
+// Flared top of a curved support under a load, like a column's capital; drawn before the support, which stays as it is
+// sides: along and across ranges of the support where the flare starts, each [from, to]
+function capital(kit, { alongX, length, width }, sides) {
+  const low = capitalFrom(kit);
+  const high = kit.H - CAPITAL_LIP_MM;
+  const rise = high - low;
+  const spans = sides.map(([from, to], axis) => {
+    const limit = [length, width][axis] - kit.inset;
+    return [[from, Math.min(from - kit.inset, rise * CAPITAL_LEAN), -1], [to, Math.min(limit - to, rise * CAPITAL_LEAN), 1]];
+  });
+  const [along, across] = spans.map(([first, last]) => [first[0] - first[1], last[0] + last[1]]);
+  kit.add('concrete', span(alongX, along[0], along[1], across[0], across[1], low, kit.H));
+  for (const [axis, ends] of spans.entries()) {
+    for (const [edge, reach, sign] of ends) {
+      if (reach < SINK_MM) continue;
+      const lean = reach / rise;
+      const start = Math.max(0, 2 * lean - 1);
+      const curve = Array.from({ length: CURVE_STEPS + 1 }, (unused, step) => step / CURVE_STEPS).map((share) => [edge + sign * rise * (start * share + (lean - start) * share * share), low + rise * share]);
+      const past = edge + sign * (reach + CUT_OVER_MM);
+      const [from, to] = axis === 0 ? across : along;
+      kit.cut(cross(axis === 0 ? alongX : !alongX, [[edge, low - CUT_OVER_MM], ...curve, [past, high], [past, low - CUT_OVER_MM]], from - CUT_OVER_MM, to + CUT_OVER_MM));
+    }
   }
 }
 
 // A curved support with no wall beside it: the same curve on every side
 function pillar(kit) {
-  kit.slab('concrete', kit.clear, 0, DECK_MM);
-  for (const [alongX, length, width] of [[true, kit.W, kit.D], [false, kit.D, kit.W]]) {
+  const fins = [[true, kit.W, kit.D], [false, kit.D, kit.W]].map(([alongX, length, width]) => {
     const middle = length / 2;
     const toe = middle - kit.clear;
-    const right = curveBetween([middle + toe, BUTTRESS_TOE_MM], [middle + BUTTRESS_HEAD_MM / 2, kit.H]);
-    const left = right.map(([along, height]) => [2 * middle - along, height]).reverse();
-    kit.add('concrete', cross(alongX, [[middle - toe, 0], [middle + toe, 0], ...right, ...left], width / 2 - BUTTRESS_HALF_MM, width / 2 + BUTTRESS_HALF_MM));
+    return { alongX, middle, toe, width, slope: curveBetween([middle + toe, BUTTRESS_TOE_MM], [middle + BUTTRESS_HEAD_MM / 2, kit.H]) };
+  });
+  if (kit.variant.ld) {
+    capital(kit, { alongX: true, length: kit.W, width: kit.D }, fins.map(({ middle, slope }) => {
+      const edge = slopeAt(slope, capitalFrom(kit));
+      return [2 * middle - edge, edge];
+    }));
+  }
+  kit.slab('concrete', kit.clear, 0, DECK_MM);
+  for (const { alongX, middle, toe, width, slope } of fins) {
+    const left = slope.map(([along, height]) => [2 * middle - along, height]).reverse();
+    kit.add('concrete', cross(alongX, [[middle - toe, 0], [middle + toe, 0], ...slope, ...left], width / 2 - BUTTRESS_HALF_MM, width / 2 + BUTTRESS_HALF_MM));
   }
 }
 
@@ -790,13 +820,13 @@ const RECIPES = {
   buttress(kit) {
     const { alongX, length, width } = axes(kit);
     const clear = kit.clear;
-    if (kit.variant.ld) bearingTop(kit);
     if (kit.variant.pl) return pillar(kit);
-    kit.slab('concrete', clear, 0, DECK_MM);
     // The tall end reaches its cell face, against the wall it leans on
     const back = kit.inset;
     // Basic Arcology supports curve from toe to head
     const slope = kit.looked ? curveBetween([length - clear, BUTTRESS_TOE_MM], [back + BUTTRESS_HEAD_MM, kit.H]) : [[length - clear, BUTTRESS_TOE_MM], [back + BUTTRESS_HEAD_MM, kit.H]];
+    if (kit.variant.ld) capital(kit, { alongX, length, width }, [[back, slopeAt(slope, capitalFrom(kit))], [width / 2 - BUTTRESS_HALF_MM, width / 2 + BUTTRESS_HALF_MM]]);
+    kit.slab('concrete', clear, 0, DECK_MM);
     const profile = [[back, 0], [length - clear, 0], ...slope, [back, kit.H]];
     kit.add('concrete', cross(alongX, profile, width / 2 - BUTTRESS_HALF_MM, width / 2 + BUTTRESS_HALF_MM));
   },

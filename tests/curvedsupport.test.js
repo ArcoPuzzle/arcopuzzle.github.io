@@ -102,7 +102,27 @@ test('a loaded support stays when its wall goes; a bare one goes with it', () =>
   assert.equal(build.remove([loaded]).ok, false, 'the home rests on it');
 });
 
-test('its look follows the load and the wall, each a closed solid with a full flat top under a load', async () => {
+// Area of a closed mesh cut level at a height
+function areaAt({ solid: { positions, index } }, height) {
+  let twice = 0;
+  for (let face = 0; face < index.length; face += 3) {
+    const corners = [0, 1, 2].map((corner) => Array.from(positions.slice(index[face + corner] * 3, index[face + corner] * 3 + 3)));
+    let up = null;
+    let down = null;
+    for (let corner = 0; corner < 3; corner++) {
+      const [from, to] = [corners[corner], corners[(corner + 1) % 3]];
+      if (from[2] < height === to[2] < height) continue;
+      const share = (height - from[2]) / (to[2] - from[2]);
+      const point = [from[0] + (to[0] - from[0]) * share, from[1] + (to[1] - from[1]) * share];
+      if (from[2] < height) up = point;
+      else down = point;
+    }
+    if (up && down) twice += up[0] * down[1] - down[0] * up[1];
+  }
+  return Math.abs(twice / 2);
+}
+
+test('under a load only its top flares, and the rest is the plain support', async () => {
   const solids = await getSolids();
   const wall = { ...piece('housing', '1x1', 2, 1, 0, 0), id: 1 };
   const curve = { ...at(CURVE, 0, 0, 0, 2), id: 2, lk: 7 };
@@ -111,18 +131,23 @@ test('its look follows the load and the wall, each a closed solid with a full fl
   const looks = [fitted([wall, curve]), fitted([wall, curve, load]), fitted([curve]), fitted([curve, load])];
   assert.deepEqual(looks.map(({ ld, pl }) => [ld, pl]), [[undefined, undefined], [1, undefined], [undefined, 1], [1, 1]]);
   assert.equal(new Set(looks.map(meshKey)).size, 4);
-  for (const long of [false, true]) {
-    for (const look of looks) {
-      const built = solids.buildVariant(long ? { ...look, fp: '1x2' } : look);
-      const text = `${long} ${meshKey(look)}`;
-      assert.ok(built.render.positions.length > 0, text);
-      const print = checkPrintability(built.solid, { pieces: built.parts });
-      assert.equal(print.status, 'pass', `${text} ${JSON.stringify(print.rules)}`);
-      if (!look.ld) continue;
-      // Flat bearing top: points at the full height reach every edge of the footprint
-      const tops = [];
-      for (let index = 0; index < built.render.positions.length; index += 3) if (Math.abs(built.render.positions[index + 2] - 2 * STORY_MM) < 1e-3) tops.push(built.render.positions[index]);
-      assert.ok(Math.min(...tops) < 0.5 && Math.max(...tops) > CELL_MM * (long ? 2 : 1) - 0.5, text);
+  for (const fp of ['1x1', '1x2']) {
+    for (const h of [1, 2, 3, 4]) {
+      for (const [bare, loaded] of [[looks[0], looks[1]], [looks[2], looks[3]]]) {
+        const text = `${fp} ${h} ${meshKey(loaded)}`;
+        const [plain, carrying] = [bare, loaded].map((look) => solids.buildVariant({ ...look, fp, h }));
+        for (const built of [plain, carrying]) {
+          const print = checkPrintability(built.solid, { pieces: built.parts });
+          assert.equal(print.status, 'pass', `${text} ${JSON.stringify(print.rules)}`);
+        }
+        const height = h * STORY_MM;
+        // The lower 75% is the plain support, slice for slice
+        for (let share = 0.02; share < 0.75; share += 0.06) {
+          assert.ok(Math.abs(areaAt(plain, share * height) - areaAt(carrying, share * height)) < 0.01, `${text} at ${share.toFixed(2)}`);
+        }
+        const top = areaAt(carrying, height - 0.5);
+        assert.ok(top > 2 * areaAt(plain, height - 0.5) && top <= CELL_MM * CELL_MM * (fp === '1x2' ? 2 : 1), `${text} top ${top}`);
+      }
     }
   }
 });

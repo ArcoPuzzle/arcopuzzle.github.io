@@ -238,7 +238,7 @@ export function fitAmenity(world, instance, bridges = null) {
   }
   // A balcony on a wall opens its railing there
   if (isHung(world, instance)) return reopened(world, instance);
-  // A curved support shows a bearing top under a load, and a pillar's shape with no wall to lean on (Run S1)
+  // A curved support shows a flared top under a load, and a pillar's shape with no wall to lean on (Run S1)
   if (isProp(instance) && !instance.fv) {
     const { ld, pl, ...plain } = instance;
     const loaded = instanceCells(instance).some(([x, y]) => {
