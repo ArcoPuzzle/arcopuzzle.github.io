@@ -2,6 +2,11 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.5.15 (Dec 30, 2026)
+
+- A curved support that carries a piece keeps its own shape. Only the top quarter changes: it flares out to meet the piece above, like the capital of a column. The same goes for one standing on its own.
+- The Sandbox always offers the Curved support and a two-cell Balcony, next to the Infill block.
+
 ## 0.5.14 (Dec 30, 2026)
 
 - The part of a bridge that rests on a tower now counts as that tower, with anything standing on it. This helps residents who dream of a tall building, a market or a roof garden in theirs. It never lowers a score, and Dailies use it from Dec 31.
