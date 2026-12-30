@@ -98,7 +98,7 @@ export function setupBuild(app, canvas, moduleView, collectionPanel, hooks) {
     renderBuildCards(palette, list, { onPick: (entry) => allowed({ kind: 'pick', key: entry.key }) && pick(entry), onDrag: (entry) => allowed({ kind: 'pick', key: entry.key }) && pick(entry, true), onRefuse: (entry) => {
       refuse(entry.refused);
       if (hooks.refused) hooks.refused(entry);
-    }, pressedKey: picked ? picked.key : '', special: hooks.specialOf || null });
+    }, pressedKey: picked ? picked.key : '', special: hooks.specialOf || null, freeBuild: app.mode !== 'puzzle' });
   }
 
   // A card that cannot be placed now says why

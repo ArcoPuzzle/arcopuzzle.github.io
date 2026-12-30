@@ -79,6 +79,9 @@ function node(tag, className, text) {
 const basicIdOf = (variant) => (ARCOLOGY_BASIC.find((entry) => ['family', 'fp', 'h', 'seed'].every((field) => entry[field] === variant[field])) || {}).id;
 export const pieceName = (variant) => (variant.fv && COPY.festiveModuleNames[variant.fv]) || COPY.arcologyBasicNames[basicSourceId(variant) || basicIdOf(variant)] || FAMILIES[variant.family].label;
 
+// What a piece does by hand in the Arcology and the Sandbox; puzzles keep other rules, so they never show it
+export const pieceAbout = (variant) => (variant.fv ? '' : COPY.pieceAbout[variant.family] || '');
+
 // Fixed module card: rarity tag, picture, name, one info row, cost and output line; empty parts keep their room
 const CARD_NAME_LONG = 13; // characters before a module card name steps down a size
 const CARD_NAME_LONGER = 16; // characters before it steps down again
@@ -147,7 +150,7 @@ function pressable(card, onPress) {
 // Build drawer cards: entries carry count (Infinity in the sandbox)
 // Arcology entries may carry countLabel (Bricks in place of a count), note, and refused (why it cannot go now)
 // special(entry): a festive piece's judged state, whether one stands, and hover for its card (Run E3)
-export function renderBuildCards(list, entries, { onPick, onDrag, onRefuse = null, pressedKey = '', special = null }) {
+export function renderBuildCards(list, entries, { onPick, onDrag, onRefuse = null, pressedKey = '', special = null, freeBuild = false }) {
   list.replaceChildren();
   for (const entry of entries) {
     const { card, family } = cardShell(entry);
@@ -179,6 +182,7 @@ export function renderBuildCards(list, entries, { onPick, onDrag, onRefuse = nul
     if (own) card.append(trayNeeds(own.special, own));
     const about = festiveAbout(entry.variant);
     if (about) card.title += `\n${about}`;
+    if (freeBuild && pieceAbout(entry.variant)) card.title += `\n${pieceAbout(entry.variant)}`;
     // Hovering a heat source's card shows its reach round the placed ones; the words are in its tooltip (Run FL1)
     const warmth = warmthOf(entry.variant);
     if (warmth > 0) {

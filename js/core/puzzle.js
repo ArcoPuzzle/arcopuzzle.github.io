@@ -189,10 +189,11 @@ export function validateLayout(puzzle, layout, { baseOf = serviceBase, effectsOf
   const details = {};
   const arcology = puzzle.id === 'arcology';
   const penthouseTops = nearRulesOn(puzzle);
-  const broken = ordered.find((instance) => !checkPlacement(world, instance, { stream, ignoreCap: true, freeSides: true, arcology, penthouseTops }).ok);
+  const placing = { stream, ignoreCap: true, freeSides: true, arcology, freeBuild: arcology, penthouseTops };
+  const broken = ordered.find((instance) => !checkPlacement(world, instance, placing).ok);
   if (broken) {
     problems.push(moved(broken) ? 'placement' : 'site-broken');
-    details[moved(broken) ? 'placement' : 'site-broken'] = { module: broken.id, family: broken.family, reason: checkPlacement(world, broken, { stream, ignoreCap: true, freeSides: true, arcology, penthouseTops }).reason };
+    details[moved(broken) ? 'placement' : 'site-broken'] = { module: broken.id, family: broken.family, reason: checkPlacement(world, broken, placing).reason };
   }
   if (problems.length === 0) {
     const stability = checkStability(modules.map(toBody));

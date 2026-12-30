@@ -9,7 +9,7 @@ import { variantMounts } from '../core/mounts.js';
 import { COPY } from './copy.js';
 import { withTip } from './tagtips.js';
 import { bindDrawer } from './drawers.js';
-import { footprintText, floorText, categoryLabel, pieceName, warmthText, festiveAbout } from './cards.js';
+import { footprintText, floorText, categoryLabel, pieceName, warmthText, festiveAbout, pieceAbout } from './cards.js';
 import { pairKey } from '../core/wiring.js';
 import { playablePort, HIDDEN_PORT_TYPES, portSkin } from '../core/portview.js';
 import { PORT_COLORS } from '../render/portmarks.js';
@@ -584,6 +584,7 @@ export function createInspector(body, prefix = 'arco.inspector', { fresh = () =>
     if (bridge) body.querySelector('.inspector-head').append(bridge);
     const about = festiveAbout(variant);
     if (about) body.querySelector('.inspector-head').append(node('p', 'inspector-about', about));
+    if (state.freeBuild && pieceAbout(variant)) body.querySelector('.inspector-head').append(node('p', 'inspector-about', pieceAbout(variant)));
     // A heat source's warmth reach; hovering the line shows it in the scene (Run FL1)
     if (warmthOf(variant) > 0 && lines.length === 0) {
       const warm = node('p', 'inspector-fn inspector-warmth', warmthText(warmthOf(variant)));
@@ -684,6 +685,7 @@ export function createInspector(body, prefix = 'arco.inspector', { fresh = () =>
     headLines(top, state.pieceLines, factsOf(variant, state.bricks), variant.id, statsOf(variant, state.pieceLines, state));
     const about = festiveAbout(variant);
     if (about) top.append(node('p', 'inspector-about', about));
+    if (state.freeBuild && !state.pieceLines && pieceAbout(variant)) top.append(node('p', 'inspector-about', pieceAbout(variant)));
     // The Arcology shows more of what a piece does
     const tidy = !!state.arcology;
     const bridge = tidy ? bridgeLine(state.structure, variant) : null;

@@ -222,6 +222,11 @@ export function canSupport(instance) {
   return familyCarries(instance) && !(festiveModule(instance.fv) || {}).low;
 }
 
+// Curved supports carry like a full cell in the Arcology and the Sandbox, never in puzzles (Run S1)
+export const PROP_FAMILIES = ['buttress'];
+export const isProp = (instance) => PROP_FAMILIES.includes(instance.family);
+export const carries = (instance, freeBuild = false) => canSupport(instance) || (freeBuild && isProp(instance));
+
 // Local side type after rotation
 export function sideType(instance, worldSide) {
   const family = FAMILIES[instance.family];

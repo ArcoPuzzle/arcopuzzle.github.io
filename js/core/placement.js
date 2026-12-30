@@ -13,7 +13,7 @@ import {
   worldHeight,
   worldFromModules,
 } from './grid.js';
-import { FAMILIES, OPEN_SIDE_FAMILIES, STANDING_FAMILIES, canSupport, defaultPlacement, isDocked, sideType, passEligible, facadeLike } from './catalog.js';
+import { FAMILIES, OPEN_SIDE_FAMILIES, STANDING_FAMILIES, carries, isProp, defaultPlacement, isDocked, sideType, passEligible, facadeLike } from './catalog.js';
 
 export const placementOf = (instance) => instance.placement || defaultPlacement(instance);
 
@@ -309,9 +309,12 @@ function reserveConflict(world, instance, cells) {
 }
 
 // Reason text is draft UI copy; strictCaps: lights too keep everything off their column (the generator); freeSides: facades and connectors may meet
+// freeBuild: the Arcology and the Sandbox, where curved supports carry and stand alone (Run S1)
 // penthouseTops: only rain catchers and solar panels on a penthouse (player placement and puzzles, Run FL1)
 export function checkPlacement(world, instance, options = {}) {
   const family = FAMILIES[instance.family];
+  const freeBuild = !!options.freeBuild;
+  const raises = family.raises || (freeBuild && isProp(instance));
   const cells = instanceCells(instance);
   const exists = world.modules.has(instance.id);
   if (!exists && !options.ignoreCap && world.modules.size >= (options.cap || MAX_MODULES)) {
@@ -331,7 +334,7 @@ export function checkPlacement(world, instance, options = {}) {
   }
   const reserve = reserveConflict(world, instance, cells) || coreFrontConflict(world, instance, cells);
   if (reserve) return { ok: false, reason: reserve };
-  if (family.ground && instance.z !== 0 && !family.raises) return { ok: false, reason: 'Ground level only' };
+  if (family.ground && instance.z !== 0 && !raises) return { ok: false, reason: 'Ground level only' };
   // The Arcology's water main runs into the ground, so it sits only on the plinth
   if (options.arcology && basicSourceId(instance) === 'water' && instance.z !== 0) return { ok: false, reason: 'Plinth only' };
   // A farm plot is dug into the plinth
@@ -350,10 +353,10 @@ export function checkPlacement(world, instance, options = {}) {
   if (!docked && !isArch(instance) && !supports.some(Boolean) && !hangs && !spanOk) return { ok: false, reason: 'No support below' };
   // Roof pieces (never stackable) sit fully on tops; roofed buildings may still cantilever
   if (!docked && !family.stack && placementOf(instance) === 'Cap' && supports.some((support) => !support)) return { ok: false, reason: CAP_REASON };
-  // Raised steps and ramps sit fully on a top
-  if (family.raises && instance.z > 0 && supports.some((support) => !support)) return { ok: false, reason: CAP_REASON };
+  // Raised steps, ramps and curved supports sit fully on a top
+  if (raises && instance.z > 0 && supports.some((support) => !support)) return { ok: false, reason: CAP_REASON };
   for (const support of supports) {
-    if (!docked && support && support !== 'plinth' && !canSupport(support)) {
+    if (!docked && support && support !== 'plinth' && !carries(support, freeBuild)) {
       return { ok: false, reason: 'Nothing can sit on that part' };
     }
   }
@@ -376,7 +379,7 @@ export function checkPlacement(world, instance, options = {}) {
     return { ok: false, reason: 'Top level only' };
   }
   if (capBelow(world, instance, options.strictCaps, !!options.arcology, !!options.freeSides)) return { ok: false, reason: 'Nothing can sit over a cap' };
-  if (!canSupport(instance)) {
+  if (!carries(instance, freeBuild)) {
     for (const [cellX, cellY] of cells) {
       const above = moduleAt(world, cellX, cellY, instance.z + instance.h);
       // A hand placed arch bears on its walls, not on this

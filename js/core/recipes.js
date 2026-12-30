@@ -46,6 +46,8 @@ const TRANSFER_BAND_MM = 8; // transfer slab beam band start
 const BUTTRESS_HALF_MM = 5.5; // buttress half thickness
 const BUTTRESS_HEAD_MM = 6; // buttress width at the top
 const BUTTRESS_TOE_MM = 5; // buttress height at the toe
+const BUTTRESS_CAP_MM = 3; // bearing plate on a curved support that carries a piece
+const BUTTRESS_FLARE_MM = 16; // height of the curved flare under the bearing plate
 const SAW_PITCH_MM = 12.4; // sawtooth roof spacing
 const SAW_DROP_MM = 5; // sawtooth roof depth
 const SHOP_SILL_MM = 3; // shopfront sill
@@ -390,6 +392,34 @@ function curveBetween([lowX, lowZ], [highX, highZ]) {
     points.push([lowX - (lowX - highX) * Math.sin(angle), highZ - (highZ - lowZ) * Math.cos(angle)]);
   }
   return points;
+}
+
+// Flat plate over every cell on a flare that never leans past 45 degrees, for a curved support under a load
+function bearingTop(kit) {
+  const base = kit.H - BUTTRESS_CAP_MM;
+  const half = CELL_MM / 2 - kit.inset;
+  const reach = half - BUTTRESS_HALF_MM;
+  const low = base - Math.min(BUTTRESS_FLARE_MM, base - DECK_MM);
+  // Arc from upright to 45 degrees, scaled to the flare's height
+  const steps = Array.from({ length: CURVE_STEPS + 1 }, (unused, step) => (step / CURVE_STEPS) * (Math.PI / 4));
+  const outline = steps.map((angle) => [BUTTRESS_HALF_MM + (reach * (1 - Math.cos(angle))) / (1 - Math.SQRT1_2), low + ((base - low) * Math.sin(angle)) / Math.SQRT1_2]);
+  kit.slab('concrete', kit.inset, base, kit.H);
+  for (const [x, y] of kit.cellCenters()) {
+    kit.add('concrete', box(x - BUTTRESS_HALF_MM, y - BUTTRESS_HALF_MM, 0, x + BUTTRESS_HALF_MM, y + BUTTRESS_HALF_MM, base + SINK_MM));
+    for (let step = 0; step < CURVE_STEPS; step++) kit.add('concrete', pyramid(x, y, outline[step][1], outline[step + 1][1] + (step === CURVE_STEPS - 1 ? 0 : SINK_MM), outline[step][0], outline[step + 1][0]));
+  }
+}
+
+// A curved support with no wall beside it: the same curve on every side
+function pillar(kit) {
+  kit.slab('concrete', kit.clear, 0, DECK_MM);
+  for (const [alongX, length, width] of [[true, kit.W, kit.D], [false, kit.D, kit.W]]) {
+    const middle = length / 2;
+    const toe = middle - kit.clear;
+    const right = curveBetween([middle + toe, BUTTRESS_TOE_MM], [middle + BUTTRESS_HEAD_MM / 2, kit.H]);
+    const left = right.map(([along, height]) => [2 * middle - along, height]).reverse();
+    kit.add('concrete', cross(alongX, [[middle - toe, 0], [middle + toe, 0], ...right, ...left], width / 2 - BUTTRESS_HALF_MM, width / 2 + BUTTRESS_HALF_MM));
+  }
 }
 
 function axes(kit) {
@@ -758,6 +788,8 @@ const RECIPES = {
   buttress(kit) {
     const { alongX, length, width } = axes(kit);
     const clear = kit.clear;
+    if (kit.variant.ld) bearingTop(kit);
+    if (kit.variant.pl) return pillar(kit);
     kit.slab('concrete', clear, 0, DECK_MM);
     // The tall end reaches its cell face, against the wall it leans on
     const back = kit.inset;

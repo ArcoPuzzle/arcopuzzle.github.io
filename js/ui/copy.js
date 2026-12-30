@@ -2112,6 +2112,10 @@ export const COPY = {
   },
   roleFavourite: '{kind} residents love living here (+{happy} happiness).',
   roleFavouriteKinds: { gingerbread: 'Gingerbread', elf: 'Elf', snowman: 'Snowman' },
+  // What a piece does in the Arcology and the Sandbox, by family (Run S1, draft)
+  pieceAbout: {
+    buttress: 'Carries bridges, balconies and full pieces on its flat top. It leans on a wall, or stands alone as a pillar.',
+  },
   roleFarm: 'Counts as a farm for residents who want one.',
   roleIndustry: 'Counts as industry for homes near it.',
   roleStructure: 'A structural piece. The Mason perk counts it.',

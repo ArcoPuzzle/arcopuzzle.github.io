@@ -2,7 +2,7 @@ import { emptyWiring, keepWiring, mapWiring, withoutBrokenLines } from './wiring
 import { settleJoins } from './mainjoin.js';
 import { CELL_MM, STORY_MM, MAX_MODULES } from '../config.js';
 import { columnTop, footprintCells, footprintSize, worldFromModules, worldHeight, instanceCells, instanceInZone, moduleAt, SIDES } from './grid.js';
-import { FAMILIES, isDocked, normalizeVariant } from './catalog.js';
+import { FAMILIES, isDocked, isProp, normalizeVariant } from './catalog.js';
 import { checkPlacement, validateStructure, reopenSides } from './placement.js';
 import { frontageReason } from './frontage.js';
 import { ARCH_FAMILIES, archEnds } from './supports.js';
@@ -37,7 +37,7 @@ const FACING_FAMILIES = [...CLIMB_FAMILIES, ...LEAN_FAMILIES];
 function allowed(world, instance, options) {
   const result = checkPlacement(world, instance, { ...options, freeSides: true, penthouseTops: true });
   if (!result.ok) return result;
-  const reason = facingProblem(world, instance);
+  const reason = facingProblem(world, instance, options.freeBuild);
   if (reason) return { ok: false, reason };
   // Arcology: an amenity's entrance face stays open
   const front = options.arcology ? frontageReason([...world.modules.values()], instance) : '';
@@ -46,13 +46,14 @@ function allowed(world, instance, options) {
 }
 
 // Ids of facing pieces that face wrong in a list
-function badFacing(list) {
+function badFacing(list, freeBuild) {
   const world = worldFromModules(list);
-  return new Set(list.filter((instance) => FACING_FAMILIES.includes(instance.family) && facingProblem(world, instance)).map((instance) => instance.id));
+  return new Set(list.filter((instance) => FACING_FAMILIES.includes(instance.family) && facingProblem(world, instance, freeBuild)).map((instance) => instance.id));
 }
 
 // Removal ids plus struts and buttresses left leaning on nothing
-export function withLeaners(list, ids) {
+// freeBuild: a curved support that carries something stays, as a pillar
+export function withLeaners(list, ids, freeBuild = false) {
   const gone = new Set(ids);
   const leaners = list.filter((instance) => LEAN_FAMILIES.includes(instance.family));
   if (leaners.length === 0) return [...gone];
@@ -62,6 +63,7 @@ export function withLeaners(list, ids) {
     const world = worldFromModules(list.filter((instance) => !gone.has(instance.id)));
     for (const instance of leaners) {
       if (gone.has(instance.id) || !fine.has(instance.id) || !facingProblem(world, instance)) continue;
+      if (freeBuild && isProp(instance) && list.some((other) => !gone.has(other.id) && restsOn(other, instance))) continue;
       gone.add(instance.id);
       grew = true;
     }
@@ -210,6 +212,8 @@ export function createBuild(initial = [], { cap = MAX_MODULES, stream = null } =
     liftedWiring = null;
     lifted = null;
   }
+  // The Arcology and the Sandbox build freely; puzzles keep their own rules (Run S1)
+  const freeBuild = () => rules.arcology || rules.idBase === 0;
   const standing = () => (lifted === null ? modules : modules.filter((instance) => instance.id !== lifted));
   const near = (list, changed, keepIds) => (rules.keepMasks ? list : reopenNear(list, changed, keepIds));
   const lockedIn = (ids) => ids.some((id) => rules.locked.has(id));
@@ -244,7 +248,7 @@ export function createBuild(initial = [], { cap = MAX_MODULES, stream = null } =
     return [settled, withoutLinesOf(nextWiring || keepWiring(wiring, modules, settled), changed)];
   }
 
-  const problemIds = (list) => new Set(validateStructure(worldFromModules(list), { freeSides: true, arcology: rules.arcology }).map((problem) => problem.id));
+  const problemIds = (list) => new Set(validateStructure(worldFromModules(list), { freeSides: true, arcology: rules.arcology, freeBuild: freeBuild() }).map((problem) => problem.id));
 
   // True when a change breaks a module that was fine
   function breaksOthers(next, skipId) {
@@ -256,14 +260,16 @@ export function createBuild(initial = [], { cap = MAX_MODULES, stream = null } =
     return [...problemIds(next)].filter((id) => id !== skipId && !before.has(id));
   }
 
+  const placeRules = () => ({ cap: placeCap, stream: placeStream, arcology: rules.arcology, freeBuild: freeBuild() });
+
   function check(instance) {
-    return allowed(worldFromModules(modules), instance, { cap: placeCap, stream: placeStream, arcology: rules.arcology });
+    return allowed(worldFromModules(modules), instance, placeRules());
   }
 
   // True when a change turns a facing piece that was fine into a bad one
   function blocksFacing(next, skipId) {
-    const before = badFacing(modules);
-    for (const id of badFacing(next)) {
+    const before = badFacing(modules, freeBuild());
+    for (const id of badFacing(next, freeBuild())) {
       if (id !== skipId && !before.has(id)) return true;
     }
     return false;
@@ -329,13 +335,15 @@ export function createBuild(initial = [], { cap = MAX_MODULES, stream = null } =
       markWet(instance, placeStream);
       if (FAMILIES[instance.family].disabled) return { instance, ok: false, reason: DISABLED_REASON };
       if (lifted !== null && isSite(lifted) && instance.z === 0 && !onOwnSpot(lifted, instance)) return { instance, ok: false, reason: SITE_PLINTH_REASON };
-      let result = allowed(world, instance, { cap: placeCap, stream: placeStream, arcology: rules.arcology });
-      // Steps and struts turn to face what they climb to or lean on
-      if (!result.ok && FACING_FAMILIES.includes(instance.family) && checkPlacement(world, instance, { cap: placeCap, stream: placeStream, freeSides: true, arcology: rules.arcology, penthouseTops: true }).ok) {
+      let result = allowed(world, instance, placeRules());
+      // Steps and struts turn to face what they climb to or lean on; a curved support turns to a wall beside it first
+      const looksForWall = result.ok && isProp(instance) && !!facingProblem(world, instance);
+      if ((!result.ok || looksForWall) && FACING_FAMILIES.includes(instance.family) && checkPlacement(world, instance, { ...placeRules(), freeSides: true, penthouseTops: true }).ok) {
         for (let step = 1; step < 4; step++) {
           const turned = { ...instance, rot: (turn + step) & 3 };
           turned.z = level === null && shift === 0 ? restLevel(world, variant.fp, turned.rot, originX, originY) : instance.z;
-          if (allowed(world, turned, { cap: placeCap, stream: placeStream, arcology: rules.arcology }).ok) return { instance: turned, ok: true, reason: '' };
+          if (looksForWall && facingProblem(world, turned)) continue;
+          if (allowed(world, turned, placeRules()).ok) return { instance: turned, ok: true, reason: '' };
         }
       }
       if (result.ok && blocksFacing([...standing(), { ...instance, id: -1 }], -1)) result = { ok: false, reason: BLOCKS_REASON };
@@ -404,7 +412,7 @@ export function createBuild(initial = [], { cap = MAX_MODULES, stream = null } =
         moved.siteMoved = 1;
       }
       const rest = modules.filter((instance) => instance.id !== id);
-      const result = allowed(worldFromModules(rest), { ...moved, id: 0 }, { ignoreCap: true, stream: placeStream, arcology: rules.arcology });
+      const result = allowed(worldFromModules(rest), { ...moved, id: 0 }, { ...placeRules(), ignoreCap: true });
       if (!result.ok) return { ok: false, reason: result.reason };
       const next = [...rest, moved];
       if (breaksOthers(next, id)) return { ok: false, reason: RESTS_REASON };
@@ -414,7 +422,7 @@ export function createBuild(initial = [], { cap = MAX_MODULES, stream = null } =
       return { ok: true, reason: '', id };
     },
     remove(chosen) {
-      const ids = withLeaners(modules, chosen);
+      const ids = withLeaners(modules, chosen, freeBuild());
       const next = modules.filter((instance) => !ids.includes(instance.id));
       if (next.length === modules.length) return { ok: false, reason: '' };
       if (lockedIn(ids)) return { ok: false, reason: LOCKED_REASON };
@@ -432,7 +440,7 @@ export function createBuild(initial = [], { cap = MAX_MODULES, stream = null } =
       if (isSite(id)) turned.siteMoved = 1;
       const rest = modules.filter((instance) => instance.id !== id);
       // Turning keeps the count, so the cap never refuses it
-      const result = allowed(worldFromModules(rest), { ...turned, id: 0 }, { ignoreCap: true, stream: placeStream });
+      const result = allowed(worldFromModules(rest), { ...turned, id: 0 }, { ignoreCap: true, stream: placeStream, freeBuild: freeBuild() });
       if (!result.ok) return { ok: false, reason: result.reason };
       const front = rules.arcology ? frontageReason(rest, turned) : '';
       if (front) return { ok: false, reason: front };
@@ -469,11 +477,11 @@ export function createBuild(initial = [], { cap = MAX_MODULES, stream = null } =
     isLocked: (id) => rules.locked.has(id),
     // Modules that would be left without support if these left
     restingOn(chosen) {
-      const ids = withLeaners(modules, chosen);
+      const ids = withLeaners(modules, chosen, freeBuild());
       return brokenBy(modules.filter((instance) => !ids.includes(instance.id)), 0);
     },
     // What a removal takes with it: struts and buttresses that lean on it
-    removalOf: (ids) => withLeaners(modules, ids),
+    removalOf: (ids) => withLeaners(modules, ids, freeBuild()),
     undo() {
       unlift();
       if (undoStack.length === 0) return false;

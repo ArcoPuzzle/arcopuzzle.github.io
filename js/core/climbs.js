@@ -1,5 +1,5 @@
 import { SIDES, instanceCells, moduleAt, cellInPlinth } from './grid.js';
-import { FAMILIES, BUTT_SIDES, ARCH_FAMILY, canSupport } from './catalog.js';
+import { FAMILIES, BUTT_SIDES, ARCH_FAMILY, carries, isProp } from './catalog.js';
 
 // Steps and ramps: foot on a walkable level, top on the next
 export const CLIMB_FAMILIES = ['steps', 'ramp'];
@@ -27,7 +27,7 @@ function otherAt(world, x, y, level, id) {
 }
 
 // True when a cell has a floor to walk on at this level
-export function walkableAt(world, x, y, level, id) {
+export function walkableAt(world, x, y, level, id, freeBuild = false) {
   if (!cellInPlinth(x, y)) return false;
   const found = otherAt(world, x, y, level, id);
   // An arch is open underneath, so it never blocks the way
@@ -35,7 +35,7 @@ export function walkableAt(world, x, y, level, id) {
   if (here) return LANDING_FAMILIES.includes(here.family) && here.z === level;
   if (level === 0) return true;
   const under = otherAt(world, x, y, level - 1, id);
-  return !!under && canSupport(under) && under.z + under.h === level;
+  return !!under && carries(under, freeBuild) && under.z + under.h === level;
 }
 
 // True when a cell holds a solid wall at this level
@@ -51,16 +51,17 @@ export function runMeets(world, instance, x, y, level, up) {
   return !!found && found.family === 'steps' && (found.rot & 3) === (instance.rot & 3) && (up ? found.z === level : found.z + found.h === level);
 }
 
-// Why a climb or lean piece faces the wrong way here, or ''
-export function facingProblem(world, instance) {
+// Why a climb or lean piece faces the wrong way here, or ''; freeBuild: a curved support may stand alone
+export function facingProblem(world, instance, freeBuild = false) {
   const family = instance.family;
+  if (freeBuild && isProp(instance)) return '';
   if (!CLIMB_FAMILIES.includes(family) && !LEAN_FAMILIES.includes(family)) return '';
   const toward = (BUTT_SIDES[family] + instance.rot) & 3;
   const top = instance.z + instance.h;
   const id = instance.id;
   if (CLIMB_FAMILIES.includes(family)) {
-    if (!beyond(instance, toward).every(([x, y]) => walkableAt(world, x, y, top, id) || runMeets(world, instance, x, y, top, true))) return CLIMB_REASON;
-    if (!beyond(instance, (toward + 2) & 3).every(([x, y]) => walkableAt(world, x, y, instance.z, id) || runMeets(world, instance, x, y, instance.z, false))) return FOOT_REASON;
+    if (!beyond(instance, toward).every(([x, y]) => walkableAt(world, x, y, top, id, freeBuild) || runMeets(world, instance, x, y, top, true))) return CLIMB_REASON;
+    if (!beyond(instance, (toward + 2) & 3).every(([x, y]) => walkableAt(world, x, y, instance.z, id, freeBuild) || runMeets(world, instance, x, y, instance.z, false))) return FOOT_REASON;
     return '';
   }
   const contact = beyond(instance, toward);

@@ -5,7 +5,7 @@ import { serviceCategory, functionValue } from '../core/modfunctions.js';
 import { needsOf } from '../core/piecefacts.js';
 import { festiveModule, isCleanFestive, warmthOf } from '../core/festive.js';
 import { COPY } from './copy.js';
-import { warmthText } from './cards.js';
+import { warmthText, pieceAbout } from './cards.js';
 import { traitSummary } from './traitsummary.js';
 import { pickCounts } from './plural.js';
 
@@ -25,6 +25,7 @@ export function roleLines(variant, fn = null) {
   if (own && COPY.exchangeNotes[variant.fv]) lines.push(fill(COPY.exchangeNotes[variant.fv], own));
   const kind = Object.keys(FESTIVE_FAVOURITES).find((id) => FESTIVE_FAVOURITES[id].includes(variant.fv));
   if (kind) lines.push(fill(COPY.roleFavourite, { kind: COPY.roleFavouriteKinds[kind], happy: FESTIVE_FAVOURITE_HAPPY }));
+  if (pieceAbout(variant)) lines.push(pieceAbout(variant));
   if (FARM_FAMILIES.includes(variant.family)) lines.push(COPY.roleFarm);
   if (INDUSTRY_FAMILIES.includes(variant.family) && !isCleanFestive(variant) && !SIGNATURE_CALM.includes(fn)) lines.push(COPY.roleIndustry);
   if (STRUCTURE_FAMILIES.includes(variant.family)) lines.push(COPY.roleStructure);

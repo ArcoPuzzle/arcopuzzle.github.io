@@ -22,7 +22,7 @@ export function runChecks(modules, options = {}) {
   const world = worldFromModules(modules);
   const bodies = modules.map(toBody);
   const stability = checkStability(bodies);
-  const problems = new Map(validateStructure(world, { freeSides: true, arcology: !!options.arcology }).map((problem) => [problem.id, problem.reason]));
+  const problems = new Map(validateStructure(world, { freeSides: true, arcology: !!options.arcology, freeBuild: !!options.freeBuild }).map((problem) => [problem.id, problem.reason]));
   const perModule = {};
   for (const body of bodies) {
     const entry = stability.modules.get(body.id);
