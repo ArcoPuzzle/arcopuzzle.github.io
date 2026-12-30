@@ -6,6 +6,7 @@ import { walkingNetwork } from '../js/core/walking.js';
 import { evaluateResidents } from '../js/core/residents.js';
 import { bridgeTopsOn } from '../js/core/puzzle.js';
 import { scoreRulesOn } from '../js/core/scorerules.js';
+import { createBuild } from '../js/core/build.js';
 import { DAILY_BRIDGE_TOPS_AFTER } from '../js/config.js';
 
 // Run S1: bridge cells resting on a tower count as part of it
@@ -63,4 +64,15 @@ test('Dailies up to the change and par searches keep the old count', () => {
   assert.equal(bridgeTopsOn({ effects: {}, parSearch: true }), false);
   assert.equal(scoreRulesOn('2026-12-31').name, 'bridge-tops');
   assert.equal(scoreRulesOn(DAILY_BRIDGE_TOPS_AFTER).name, 'near-rules');
+});
+
+test('a market a player can really place on a full bridge counts for the tower under it', () => {
+  const build = createBuild();
+  const pieces = [part(0, 'housing', '1x1', 0, 0, 0, 2), part(0, 'housing', '1x1', 2, 0, 0, 2), part(0, 'bridge', '2x3', 0, 0, 2), part(0, 'market', '1x1', 0, 0, 3)];
+  const ids = pieces.map((piece) => build.place(piece)).map((result) => {
+    assert.ok(result.ok, result.reason);
+    return result.id;
+  });
+  assert.equal(dreamMet(build.modules, { id: 'market' }, ids[0]), true);
+  assert.equal(dreamMet(build.modules, { id: 'market' }, ids[1]), false);
 });

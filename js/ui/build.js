@@ -88,8 +88,23 @@ export function setupBuild(app, canvas, moduleView, collectionPanel, hooks) {
     });
   }
 
+  // Pictures of the built in cards, made the first time the Sandbox tray shows
+  let pictured = false;
+  function pictureBuiltIns() {
+    if (pictured || tray || app.mode !== 'generate') return;
+    pictured = true;
+    moduleView.prepare(builtIns.map((entry) => entry.variant)).then(() => {
+      for (const entry of builtIns) {
+        const part = moduleView.partOf(meshKey(entry.variant));
+        if (part) entry.thumb = makeThumb(part, entry.variant);
+      }
+      refreshPalette();
+    }, () => {});
+  }
+
   let pickedKey = null; // last pick the picked hook heard of
   function refreshPalette() {
+    pictureBuiltIns();
     // Tell the page when the held card changes, for the owned piece preview
     const key = picked && !picked.moving ? picked.key : null;
     if (key !== pickedKey) {
@@ -481,14 +496,6 @@ export function setupBuild(app, canvas, moduleView, collectionPanel, hooks) {
     refreshPalette();
     refreshGhost();
   });
-
-  moduleView.prepare(builtIns.map((entry) => entry.variant)).then(() => {
-    for (const entry of builtIns) {
-      const part = moduleView.partOf(meshKey(entry.variant));
-      if (part) entry.thumb = makeThumb(part, entry.variant);
-    }
-    refreshPalette();
-  }, () => {});
 
   // Puzzle tray in place of the saved modules, or null for the sandbox; empty: text for an empty tab
   function setTray(next, { empty = '' } = {}) {
