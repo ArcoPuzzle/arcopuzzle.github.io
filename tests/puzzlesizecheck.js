@@ -52,7 +52,8 @@ export function checkPuzzles(count, first = FIRST_DAY) {
     }
     for (const id of families) if (FAMILIES[id].amenity) assert.ok(named.has(FAMILIES[id].amenity), `${name} unnamed amenity ${id}`);
     // Par scores as stated and meets every need
-    const par = scorePuzzleLayout(puzzle, puzzle.par.layout);
+    // Pars were set before bridge cells counted as their tower (Run S1), so par layouts score by that rule
+    const par = scorePuzzleLayout({ ...puzzle, parSearch: true }, puzzle.par.layout);
     assert.equal(par.score.points, puzzle.par.points, `${name} par`);
     for (const result of par.evaluations) assert.ok(result.home !== null && result.needs.every((need) => need.met), `${name} ${result.id} needs`);
   }

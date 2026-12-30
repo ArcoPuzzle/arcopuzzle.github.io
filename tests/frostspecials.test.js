@@ -152,7 +152,8 @@ test('a puzzle without a special scores exactly as before: no levels, no special
   for (const name of readdirSync(folder).filter((file) => file.endsWith('.json'))) {
     const puzzle = parsePuzzle(readFileSync(new URL(name, folder), 'utf8'));
     if (!puzzle || !puzzle.par) continue;
-    const scored = scorePuzzleLayout(puzzle, puzzle.par.layout);
+    // Pars were set before bridge cells counted as their tower (Run S1), so par layouts score by that rule
+    const scored = scorePuzzleLayout({ ...puzzle, parSearch: true }, puzzle.par.layout);
     assert.equal(scored.specials, undefined, name);
     assert.ok(!scored.score.contributions.some((row) => row.kind === 'special'), name);
     assert.equal(scored.score.points, puzzle.par.points, `${name} par`);

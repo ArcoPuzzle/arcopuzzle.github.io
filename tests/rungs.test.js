@@ -26,6 +26,9 @@ const withoutCard = (puzzle) => {
   return { ...rest, residents: rest.residents.map(withoutWeather) };
 };
 
+// Pars were set before bridge cells counted as their tower (Run S1), so par layouts score by that rule
+const byParRule = (puzzle) => ({ ...puzzle, parSearch: true });
+
 test('the pool: one rung per live day plus spares, each card the same number of times', () => {
   assert.equal(index.event, LADDER.event);
   assert.equal(index.rungs.length, rungCount() + specialRungCount());
@@ -54,13 +57,16 @@ test('every weather rung file is a puzzle under its card, with festive residents
 
 test('par is the rung\'s own score under its card, the same in the browser, the par search and the Worker', () => {
   for (const { entry, puzzle } of rungs) {
-    const solver = scorePuzzleLayout(puzzle, puzzle.par.layout);
+    const solver = scorePuzzleLayout(byParRule(puzzle), puzzle.par.layout);
     assert.ok(solver.valid, entry.id);
     assert.equal(solver.score.points, puzzle.par.best, `${entry.id} solver's best`);
     assert.equal(puzzle.par.points, Math.round(puzzle.par.best * RUNG_PAR_SHARE), `${entry.id} par is 90% of it`);
     assert.equal(entry.par, puzzle.par.points);
+    assert.equal(playScore(byParRule(puzzle), puzzle.par.layout).score.points, solver.score.points, `${entry.id} browser, par rule`);
+    // Players score by today's rule, which never takes points away
     const browser = playScore(puzzle, puzzle.par.layout);
-    assert.equal(browser.score.points, solver.score.points, `${entry.id} browser`);
+    assert.equal(browser.score.points, scorePuzzleLayout(puzzle, puzzle.par.layout).score.points, `${entry.id} browser`);
+    assert.ok(browser.score.points >= solver.score.points, `${entry.id} today's rule`);
     const worker = rescoreRung(puzzle, puzzle.par.layout, { points: browser.score.points, percent: browser.score.percent });
     assert.ok(worker.valid && !worker.differs, `${entry.id} Worker`);
   }
@@ -69,9 +75,9 @@ test('par is the rung\'s own score under its card, the same in the browser, the 
 test('on every weather rung the card changes the score of the best layout found without it', () => {
   for (const { entry, puzzle } of weatherRungs) {
     assert.ok(puzzle.plain && puzzle.plain.layout, `${entry.id} keeps its plain layout`);
-    const plain = scorePuzzleLayout(withoutCard(puzzle), puzzle.plain.layout).score.points;
+    const plain = scorePuzzleLayout(withoutCard(byParRule(puzzle)), puzzle.plain.layout).score.points;
     assert.equal(plain, puzzle.plain.points, `${entry.id} plain points`);
-    assert.notEqual(scorePuzzleLayout(puzzle, puzzle.plain.layout).score.points, plain, `${entry.id} card changes nothing`);
+    assert.notEqual(scorePuzzleLayout(byParRule(puzzle), puzzle.plain.layout).score.points, plain, `${entry.id} card changes nothing`);
   }
 });
 

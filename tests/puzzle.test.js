@@ -62,6 +62,9 @@ test('unused pieces add 2 each up to 10, the total never drops below 0, and perc
   assert.deepEqual([percentOf(100, 80), percentOf(1, 3), percentOf(5, 0)], [125, 33, 0]);
 });
 
+// Pars were set before bridge cells counted as their tower (Run S1), so par layouts score by that rule
+const byParRule = (puzzle) => ({ ...puzzle, parSearch: true });
+
 test('every daily file loads, its par layout is valid and scores its stated par', () => {
   assert.ok(files.length >= 30, `${files.length} daily files`);
   for (const name of files) {
@@ -69,7 +72,7 @@ test('every daily file loads, its par layout is valid and scores its stated par'
     assert.ok(puzzle, `${name} parses`);
     assert.equal(puzzle.id, dailyId(name.replace('.json', '')), name);
     assert.ok(puzzle.residents.length >= PUZZLE_RESIDENTS[0] && puzzle.residents.length <= PUZZLE_RESIDENTS[1], name);
-    const scored = scorePuzzleLayout(puzzle, puzzle.par.layout);
+    const scored = scorePuzzleLayout(byParRule(puzzle), puzzle.par.layout);
     if (name >= WATER_RULE_FROM) assert.deepEqual(scored.problems, [], name);
     if (name >= FLOOR_RULE_FROM) assert.equal(scored.score.points, puzzle.par.points, `${name} par points`);
     if (name >= FLOOR_RULE_FROM) assert.equal(scored.score.percent, 100, name);

@@ -12,6 +12,8 @@ const WATER_ENDS = ['water-in', 'water-out']; // a water line joins one outlet t
 const WATER_RULE_FROM = '2026-12-05';
 // First daily under the floor rule (Run M9); today's and past pars were set under the lowest floor rule, which only ever scored lower
 const FLOOR_RULE_FROM = '2026-12-25';
+// Pars were set before bridge cells counted as their tower (Run S1), so par layouts score by that rule
+const byParRule = (puzzle) => ({ ...puzzle, parSearch: true });
 
 test('every daily from the water source rule on: par lines join shown ports of the right kind, and par scores exactly', () => {
   const files = readdirSync(PUZZLES).filter((file) => file.endsWith('.json') && file.slice(0, 10) >= WATER_RULE_FROM).sort();
@@ -32,7 +34,7 @@ test('every daily from the water source rule on: par lines join shown ports of t
       }
       if (line.type === 'water') assert.deepEqual(ends.map((port) => port.type).sort(), WATER_ENDS, `${file}: water line joins an outlet and an inlet`);
     }
-    const scored = scorePuzzleLayout(puzzle, layout);
+    const scored = scorePuzzleLayout(byParRule(puzzle), layout);
     assert.equal(scored.valid, true, `${file} par is valid`);
     if (file >= FLOOR_RULE_FROM) assert.equal(scored.score.points, puzzle.par.points, `${file} par scores exactly`);
     else assert.ok(scored.score.points >= puzzle.par.points, `${file} par scores at least par`);
