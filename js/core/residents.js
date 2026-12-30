@@ -10,7 +10,7 @@ import {
 } from '../config.js';
 import { amenityTypeOf, festiveOf, isCleanFestive } from './festive.js';
 import { warmthPlan, isWarm } from './warmth.js';
-import { FAMILIES, residentCapacity } from './catalog.js';
+import { FAMILIES, ARCH_FAMILY, residentCapacity, isDocked } from './catalog.js';
 import { instanceCells } from './grid.js';
 import { EMITTER_FAMILIES } from './emitters.js';
 import { powerRole } from './power.js';
@@ -513,8 +513,45 @@ function massesOf(modules, analysis, byId) {
   return { massOf, masses };
 }
 
+const topKeys = (instance, cells) => cells.map(([cellX, cellY]) => `${cellX},${cellY},${instance.z + instance.h}`);
+
+// Run S1: a tower with the bridge cells resting on it and what stands on those cells
+function withBridgeTops(modules, { members }) {
+  const inside = new Set(members.map((instance) => instance.id));
+  const tops = new Set(members.flatMap((instance) => topKeys(instance, instanceCells(instance))));
+  const reached = { ids: [], members: [...members], floors: floorsOf(members) };
+  for (const instance of [...modules].sort((first, second) => first.z - second.z)) {
+    if (inside.has(instance.id) || instance.z === 0 || instance.family === ARCH_FAMILY || isDocked(instance)) continue;
+    const cells = instanceCells(instance);
+    const resting = cells.filter(([cellX, cellY]) => tops.has(`${cellX},${cellY},${instance.z}`));
+    if (resting.length === 0) continue;
+    const bridge = BRIDGE_FAMILIES.includes(instance.family);
+    // Cells of a bridge that span or hang free stay out
+    for (const key of topKeys(instance, bridge ? resting : cells)) tops.add(key);
+    reached.floors = Math.max(reached.floors, topFloorOf(instance));
+    if (bridge) continue;
+    reached.members.push(instance);
+    reached.ids.push(instance.id);
+  }
+  return reached;
+}
+
+// Buildings a home is in: its own mass, and each tower whose bridge cells carry it
+function buildingLookup(modules, massOf, masses, byId, bridgeTops) {
+  const plain = (id) => masses[massOf.get(id)] || { members: [byId.get(id)], floors: floorsOf([byId.get(id)]), bridged: false };
+  if (!bridgeTops || !modules.some((instance) => instance.z > 0 && BRIDGE_FAMILIES.includes(instance.family))) return plain;
+  let towers = null;
+  return (id) => {
+    towers = towers || masses.map((mass) => withBridgeTops(modules, mass));
+    const own = plain(id);
+    const joined = towers.filter((tower, index) => index === massOf.get(id) || tower.ids.includes(id));
+    if (joined.length === 0) return own;
+    return { members: [...new Set([...own.members, ...joined.flatMap((tower) => tower.members)])], floors: Math.max(own.floors, ...joined.map((tower) => tower.floors)), bridged: own.bridged };
+  };
+}
+
 // Shared lookups for one evaluation
-function evaluationContext(modules, { services, analysis, walking, lights }, assignments) {
+function evaluationContext(modules, { services, analysis, walking, lights }, assignments, bridgeTops = true) {
   const byId = new Map(modules.map((instance) => [instance.id, instance]));
   const byHome = new Map();
   for (const [resident, home] of Object.entries(assignments)) {
@@ -544,7 +581,7 @@ function evaluationContext(modules, { services, analysis, walking, lights }, ass
     },
     occupants: (home) => byHome.get(home) || [],
     homeOf: (resident) => (assignments[resident] === undefined ? null : assignments[resident]),
-    mass: (id) => masses[massOf.get(id)] || { members: [byId.get(id)], floors: floorsOf([byId.get(id)]), bridged: false },
+    mass: buildingLookup(modules, massOf, masses, byId, bridgeTops),
     waterIn: (home) => (waterReports[home.id] || { received: 0 }).received,
     powerIn: (home) => (powerReports[home.id] || { received: 0 }).received,
     powerBase: (home) => (powerRole(home) || { demand: 0 }).demand,
@@ -616,8 +653,8 @@ function ignoreHates(hates, count) {
 // results: {services, analysis, walking, lights} for the structure; assignments: {residentId: homeId or null}
 // effects: perks and amenity functions (Arcology and Infinite), or null for the Daily
 // needShare: basic needs leave extra wants out (the Arcology, Infinite and newer Dailies)
-export function evaluateResidents(modules, results, residents, assignments, effects = null, { needShare = !!effects, glareSight = true, cableClutter = true, cableCells = CABLE_CLUTTER_CELLS, glareLevel = true, floorRule: floorMode = FLOOR_RULES.covered } = {}) {
-  const ctx = evaluationContext(modules, results, assignments);
+export function evaluateResidents(modules, results, residents, assignments, effects = null, { needShare = !!effects, glareSight = true, cableClutter = true, cableCells = CABLE_CLUTTER_CELLS, glareLevel = true, floorRule: floorMode = FLOOR_RULES.covered, bridgeTops = true } = {}) {
+  const ctx = evaluationContext(modules, results, assignments, bridgeTops);
   ctx.floorMode = floorMode;
   ctx.glareSight = glareSight;
   ctx.cableClutter = cableClutter;

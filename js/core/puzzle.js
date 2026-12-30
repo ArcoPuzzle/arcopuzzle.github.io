@@ -7,7 +7,7 @@ import { middleOf } from './homelooks.js';
 import {
   PUZZLE_FORMAT_VERSION, PUZZLE_GENERATOR_VERSION, PUZZLE_MAX_PIECES, PUZZLE_ANSWER, PUZZLE_PRESET_RESIDENTS, PUZZLE_REMOVED,
   PUZZLE_SPLIT_TRIES, PUZZLE_SITE, PUZZLE_TRAY_PIECES, PUZZLE_DECOYS, PUZZLE_DECOY_TRIES, PUZZLE_AMENITY_TYPES, PUZZLE_CAPS, PUZZLE_WEEK, PUZZLE_TRAIT_SHARE, PUZZLE_TRAIT_TRIES, PUZZLE_REROLLS, PAR_STEPS, PAR_MAX_BUILDS, PAR_PIECE_SHARE, PAR_PLACE_TRIES, PAR_CLIMB_BUILDS, PAR_RESIDENT_ROUNDS, PAR_PRUNE_ROUNDS, PAR_REPLANS, PAR_NEAR_ROUNDS, PAR_NEAR_BUILDS,
-  PAR_POINTS, PAR_START_SHARE, PAR_SHARE, PAR_HATE_EASE, PAR_SHARE_FLOOR, RARITY_EXTRAS, COMMUNITY_PEOPLE_FROM, PIECE_ID_BASE, WATER_SOURCE_FAMILIES, DAILY_NEED_SHARE_AFTER, DAILY_POWER_FIX_AFTER, DAILY_POWER_SUM_AFTER, DAILY_GLARE_SIGHT_AFTER, DAILY_CABLE_CLUTTER_AFTER, DAILY_NEAR_RULES_AFTER, BRIDGE_REST_AFTER, PENTHOUSE_TOP_FAMILIES, CABLE_CLUTTER_CELLS, CABLE_CLUTTER_OLD_CELLS, BRIDGE_FAMILIES, FARM_FAMILIES, EXOTICS,
+  PAR_POINTS, PAR_START_SHARE, PAR_SHARE, PAR_HATE_EASE, PAR_SHARE_FLOOR, RARITY_EXTRAS, COMMUNITY_PEOPLE_FROM, PIECE_ID_BASE, WATER_SOURCE_FAMILIES, DAILY_NEED_SHARE_AFTER, DAILY_POWER_FIX_AFTER, DAILY_POWER_SUM_AFTER, DAILY_GLARE_SIGHT_AFTER, DAILY_CABLE_CLUTTER_AFTER, DAILY_NEAR_RULES_AFTER, DAILY_BRIDGE_TOPS_AFTER, BRIDGE_REST_AFTER, PENTHOUSE_TOP_FAMILIES, CABLE_CLUTTER_CELLS, CABLE_CLUTTER_OLD_CELLS, BRIDGE_FAMILIES, FARM_FAMILIES, EXOTICS,
 } from '../config.js';
 import { FAMILIES, FAMILY_IDS, hasPump, normalizeVariant, rollExtraPorts, rollPassThrough, residentCapacity, categoryOn, CATEGORIES, ARCH_FAMILY } from './catalog.js';
 import { archEnds } from './supports.js';
@@ -285,6 +285,8 @@ export const floorRuleOf = (puzzle) => (Object.values(FLOOR_RULES).includes(puzz
 export const cableClutterOn = (puzzle) => !!puzzle.effects || typeof puzzle.date !== 'string' || puzzle.date > DAILY_CABLE_CLUTTER_AFTER;
 // Run FL1 rules (Cable clutter within 1 cell, glare near level, penthouse tops): everywhere but Dailies up to the change
 export const nearRulesOn = (puzzle) => !!puzzle.effects || typeof puzzle.date !== 'string' || puzzle.date > DAILY_NEAR_RULES_AFTER;
+// Bridge cells resting on a tower count as part of it (Run S1); par searches keep the old count, so codes keep their par
+export const bridgeTopsOn = (puzzle) => !puzzle.parSearch && (!!puzzle.effects || typeof puzzle.date !== 'string' || puzzle.date > DAILY_BRIDGE_TOPS_AFTER);
 export const cableCellsOf = (puzzle) => (nearRulesOn(puzzle) ? CABLE_CLUTTER_CELLS : CABLE_CLUTTER_OLD_CELLS);
 export const oldPowerFor = (puzzle) => !puzzle.effects && oldPowerOn(puzzle.date);
 // Today's and past Dailies link one drawn wire per powered piece, so their scores never move
@@ -336,7 +338,7 @@ function scoreChecked(puzzle, given, effects, { cache, par }) {
     results = structureResults(modules, puzzle.seed, extra, { wiring: layout.wires || null, base, auto: autoFor(puzzle), decor: false, oldPower: oldPowerFor(puzzle), oneFeed: oneFeedFor(puzzle) });
     if (cache) cache.set(key, results);
   }
-  const judged = evaluateResidents(modules, results, scoringResidents(puzzle), assignments, effects, { needShare: sharesNeeds(puzzle), glareSight: glareSightOn(puzzle), cableClutter: cableClutterOn(puzzle), cableCells: cableCellsOf(puzzle), glareLevel: nearRulesOn(puzzle), floorRule: floorRuleOf(puzzle) });
+  const judged = evaluateResidents(modules, results, scoringResidents(puzzle), assignments, effects, { needShare: sharesNeeds(puzzle), glareSight: glareSightOn(puzzle), cableClutter: cableClutterOn(puzzle), cableCells: cableCellsOf(puzzle), glareLevel: nearRulesOn(puzzle), floorRule: floorRuleOf(puzzle), bridgeTops: bridgeTopsOn(puzzle) });
   // Milk or cookies: whether the full water or power came in, for the roll only, never the score
   const placedTreat = festivePlaced(puzzle, layout);
   const treat = placedTreat ? { piece: placedTreat, supplied: treatSupplied(placedTreat, modules, results.services) } : null;
@@ -896,7 +898,7 @@ function tryPuzzle(seed, week, rarityWeek = null, date = null, rests = false) {
   const answerLayout = { pieces, residents: Object.fromEntries(ids.map((id) => [id, layoutId(assignments[id])])), ...(wired.wires ? { wires: wired.wires } : {}) };
   // The site arrives with the lines between its own pieces
   const siteWires = keepPassing(serviceBase(split.site), { connections: wiringEmpty(wires) ? [] : wires.connections.filter((connection) => siteIds.has(connection.a.module) && siteIds.has(connection.b.module)), cuts: [] });
-  const base = { format: PUZZLE_FORMAT_VERSION, generator: PUZZLE_GENERATOR_VERSION, seed, site: split.site, stream: answer.stream, wires: siteWires, ...(date ? { date } : {}) };
+  const base = { format: PUZZLE_FORMAT_VERSION, generator: PUZZLE_GENERATOR_VERSION, seed, site: split.site, stream: answer.stream, wires: siteWires, parSearch: true, ...(date ? { date } : {}) };
   const exoticIds = ids.filter((id) => rarities[id] === 'exotic');
   const tail = (choices, decoyRng) => puzzleTail({ seed, week, ids, rarities, presets, answer, answerLayout, split, removed, base, cache, siteWires, count, choices, rng: decoyRng, rests });
   if (exoticIds.length === 0) return tail(null, rng);
@@ -976,12 +978,14 @@ function puzzleTail({ seed, week, ids, rarities, presets, answer, answerLayout, 
   // The healthy range reads the search's best; the empty tray stays under half of the stated par
   if (best.points < PAR_POINTS[0] || best.points > PAR_POINTS[1]) return { problems: ['par-range'] };
   if (startPoints > par.points * PAR_START_SHARE) return { problems: ['start-too-close'] };
-  return { puzzle: { ...puzzle, par: { layout: par.layout, points: par.points }, start: { points: startPoints }, decoys } };
+  const { parSearch, ...made } = puzzle;
+  return { puzzle: { ...made, par: { layout: par.layout, points: par.points }, start: { points: startPoints }, decoys } };
 }
 
 // Par searched again under a puzzle's own rules (a Ladder rung's weather), from a sound start layout
 // {par, start} or {problems}; shareRow: the size row whose share par states
-export function parUnder(puzzle, start, shareRow) {
+export function parUnder(given, start, shareRow) {
+  const puzzle = { ...given, parSearch: true };
   const cache = new Map();
   const searched = findPar(puzzle, start, cache);
   const par = statedPar(searched, searched.found, parShare(shareRow, puzzle.residents));

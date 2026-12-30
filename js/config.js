@@ -536,6 +536,7 @@ export const DAILY_NEED_SHARE_AFTER = '2026-12-15'; // Dailies dated after this 
 export const DAILY_POWER_FIX_AFTER = '2026-12-16'; // Dailies up to this date keep power passing along chains
 export const DAILY_POWER_SUM_AFTER = '2026-12-25'; // Dailies up to this date link one drawn wire per powered piece
 export const DAILY_CABLE_CLUTTER_AFTER = '2026-12-22'; // Dailies dated after this judge Cable clutter by wires nearby, not a wire on the home
+export const DAILY_BRIDGE_TOPS_AFTER = '2026-12-30'; // Dailies dated after this count bridge cells resting on a tower as part of it
 export const DAILY_NEAR_RULES_AFTER = '2026-12-27'; // Dailies dated after this use the Run FL1 rules: Cable clutter within 1 cell, glare only near level, nothing on a penthouse
 // Old floor rule (lowest floor) for the accounts in Worker setting OLD_FLOOR_ACCOUNTS
 export const OLD_FLOOR_SETTING = 'OLD_FLOOR_ACCOUNTS'; // Worker setting: player ids, comma separated

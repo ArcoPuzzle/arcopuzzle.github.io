@@ -71,7 +71,8 @@ const metOf = (scored, fv) => {
 const RANK_STEPS = { level: 1e6, met: 1e4, sound: 5e3 }; // seeding order: level, needs met, a sound layout, then points
 
 // A start for the par search: the special, then each companion, placed where the special does best
-export function specialStart(puzzle, start, fv, keys, { tries = SPECIAL_RUNG.tries, near = SPECIAL_RUNG.reach } = {}) {
+export function specialStart(given, start, fv, keys, { tries = SPECIAL_RUNG.tries, near = SPECIAL_RUNG.reach } = {}) {
+  const puzzle = { ...given, parSearch: true };
   const rng = makeRng(mixSeed(hashString(puzzle.seed), PLACE_SALT));
   const cache = new Map();
   const judge = (layout) => {

@@ -111,7 +111,10 @@ export function weatherTray(puzzle, card) {
 export const withoutCard = ({ weather, ...rest }) => ({ ...rest, residents: rest.residents.map(withoutWeather) });
 
 // Points of a layout under the card and without it
-export const cardBite = (puzzle, layout) => ({ under: scorePuzzleLayout(puzzle, layout).score.points, plain: scorePuzzleLayout(withoutCard(puzzle), layout).score.points });
+export const cardBite = (given, layout) => {
+  const puzzle = { ...given, parSearch: true };
+  return { under: scorePuzzleLayout(puzzle, layout).score.points, plain: scorePuzzleLayout(withoutCard(puzzle), layout).score.points };
+};
 
 // True when the card's rule acts on something the puzzle holds
 export const cardMatters = (puzzle, card) => !CARD_NEEDS[card] || puzzleParts(puzzle).some((part) => CARD_NEEDS[card].includes(part.family));
