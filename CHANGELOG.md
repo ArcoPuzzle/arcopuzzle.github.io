@@ -2,6 +2,15 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.5.13 (Dec 30, 2026)
+
+- Every tutorial step can be finished by touch. One finger turns the view, two fingers move or zoom it, a double tap frames a piece, and holding a finger down works like a right click. The last two work in the whole game.
+- The tutorial's words match what you use: taps and fingers on touch, mouse and keys otherwise. They change when you switch.
+- A step still open after 20 seconds offers Skip this step.
+- On a trackpad, hold Shift and drag to move the view up and down. It always worked, but the game never said so.
+- On narrow screens the tutorial slides in the panel a step needs. It used to stay hidden.
+- Starting lesson 1 from the first Daily no longer leaves the Daily's card over the lesson.
+
 ## 0.5.12 (Dec 29, 2026)
 
 - The module inspector is much shorter, so the resident box below it is in view. Floor, size and cost are one line, and rent, housing, power, water and light are small chips under it.
