@@ -164,9 +164,9 @@ export const WINDOW_WARM = [
 export const WINDOW_GLOW_STRENGTH = 1.6; // window emissive strength at night
 export const SIGN_GLOW_STRENGTH = 0.55; // amenity sign glow, share of its colour
 export const LAMP_GLOW_STRENGTH = 2.4; // lamp bulb emissive strength at night
-export const TRAIT_LAMP_SHARE = 0.55; // a trait lamp's bulb and pool, share of a lamp post's
-export const TRAIT_POINT_SHARE = 0.4; // real light of a trait lamp, share of a lamp post's
-export const BALCONY_POINT_SHARE = 0.2; // the same for a balcony's light, close over its deck
+export const TRAIT_LAMP_SHARE = 1; // a trait lamp's bulb and pool, share of a lamp post's
+export const TRAIT_POINT_SHARE = 0.65; // real light of a trait lamp, share of a lamp post's
+export const BALCONY_POINT_SHARE = { hang: 0.55, post: 0.75, down: 0.6 }; // the same for a balcony's light, by fixture
 export const LAMP_DAY_GLOW = 0.5; // lamp bulb glow share in daylight
 export const LAMP_WARM = [1, 0.74, 0.28]; // powered lamp and beacon glow colour, linear
 export const LAMP_OFF_SHADE = 0.32; // unpowered lamp head brightness, share of its colour
@@ -1426,11 +1426,13 @@ export const PIECE_TRAITS = {
   grandsquare: { tier: 'top', happy: 0.5, cells: 3 },
   everythingclose: { tier: 'top', serves: ['food', 'leisure', 'social'], cells: 3 },
   servicecore: { tier: 'top', less: 1, needs: ['water', 'power'], bends: 2, touch: true },
+  cookout: { tier: 'top', fits: 'grill', serves: ['food', 'social'], happy: 0.5, cells: 3, fromId: 15 },
   emberglow: { tier: 'festive', warmth: 1.5 },
   festivecheer: { tier: 'festive', happy: 0.25, cells: 3, festive: true },
   winterlet: { tier: 'festive', perResident: 1, cells: 3, upTo: 4, festive: true },
   snowproud: { tier: 'festive', happy: 0.25, cells: 2, snow: true },
 }; // draft: fits: what the family must have; touch: pieces sharing a face; upTo: residents paid for at most; festive: festive residents only; snow: only with snow near; fromId: first piece id that may roll it, for traits added later
+export const BARBECUE_CHANCE = 0.06; // draft: share of owned balconies with a barbecue and the Cookout trait
 export const TRAIT_LEAST_DEMAND = 0.25; // an amenity a trait eases still draws this much
 export const FESTIVE_FAVOURITES = { gingerbread: ['gingerbreadhouse', 'gingerbreadmansion'], elf: ['elfbunkhouse'], snowman: ['igloo'] }; // festive homes each kind loves, Arcology only
 export const FESTIVE_FAVOURITE_HAPPY = 0.5; // draft: happiness for living in one
@@ -1493,7 +1495,7 @@ export const SERVICE_NEEDS = {
 
 // Release
 export const ARCH_TRIES = { unit: [0, 0, 0], block: [2, 3, 4], mega: [1, 1, 2] }; // draft: arches the generator adds across gaps, by scale and density
-export const VERSION = "0.5.17"; // shown on the title stamp and the profile menu
+export const VERSION = "0.5.18"; // shown on the title stamp and the profile menu
 export const FEEDBACK_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSdRv6_DM6RO6fGZY2v8I9CXF0UzFmWZWSX6ucmEwkdcC7Fi_g/viewform?usp=pp_url&entry.1080053549=PLAYER&entry.431350980=VERSION'; // feedback form; PLAYER and VERSION are filled in (js/ui/feedback.js)
 export const SITE_URL = 'https://arcopuzzle.github.io/'; // public address; share tags in index.html follow it (tools/site-address.js)
 export const MOVED_NOTE_UNTIL = '2027-03-01'; // draft: the sign-in form mentions the new address before this day

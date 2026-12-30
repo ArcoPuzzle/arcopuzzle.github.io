@@ -2,6 +2,14 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.5.18 (Dec 30, 2026)
+
+- Balconies side by side join into one: the floor runs through, the railing between them goes, and corners close up. It works on walls and roofs, on screen and in the print files.
+- Balconies keep their furniture when you place them, join them or put a design on them. Before, it vanished until the plan was reloaded.
+- New balcony furniture: a round table or a wooden one with two chairs, or a bench, with pots, crates and other odds and ends left about. Chairs match on some and not on others. Nothing stretches with the balcony any more.
+- A few owned balconies have a portable barbecue. They always come with a new top trait, Cookout: food and company for residents nearby, who are also much happier.
+- Balcony lamps are bright enough to read as lamps again, and their light falls where the lamp hangs or stands. Other trait lamps are brighter too.
+
 ## 0.5.17 (Dec 30, 2026)
 
 - A balcony's light shines on its deck. It used to light up mostly the wall behind it.
