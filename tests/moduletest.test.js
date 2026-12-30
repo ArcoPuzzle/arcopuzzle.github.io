@@ -5,7 +5,7 @@ import { DELIVERY_FAMILIES, RESIDENT_RARITIES, MODULE_TEST_HASH, MODULE_TEST_SUP
 import { testPieces, sandboxFamilies, emptyTestPlan, testArcology, cutOffApi, memoryStore, testStream } from '../js/ui/moduletest.js';
 import { setPlinth, cellInPlinth } from '../js/core/grid.js';
 import { streamFrom, onStream } from '../js/core/stream.js';
-import { ownedGroups, cleanPlan, coreCellOf, coreInstance, basicPieces, arcologyPlinth } from '../js/core/arcology.js';
+import { ownedGroups, cleanPlan, coreCellOf, coreInstance, basicPieces, sandboxPieces, arcologyPlinth } from '../js/core/arcology.js';
 import { needsPorts } from '../js/core/portmigrate.js';
 import { CROP_IDS, knownCrops } from '../js/core/crops.js';
 import { FAMILIES } from '../js/core/catalog.js';
@@ -29,6 +29,15 @@ test('the palette has every Delivery family at each rarity and every Sandbox fam
   assert.equal(groups.length, DELIVERY_FAMILIES.length * RESIDENT_RARITIES.length + sandboxFamilies().length);
   assert.ok(sandboxFamilies().length > 0);
   for (const family of Object.keys(FAMILIES)) if (!FAMILIES[family].disabled) assert.ok(groups.some((group) => group.plain.family === family), family);
+});
+
+// The balcony on a wall (along it and pointing out), the curved support and the infill block (Run S1)
+test('balconies in both sizes, the curved support and the infill block are on the page and in the Sandbox tray', () => {
+  const balconies = testPieces().filter((piece) => piece.family === 'balcony').map((piece) => piece.fp);
+  assert.deepEqual([...new Set(balconies)].sort(), ['1x1', '1x2']);
+  for (const id of ['curve', 'infill']) assert.ok(basicPieces().some((entry) => entry.id === id && entry.tab === 'decor'), id);
+  assert.deepEqual(sandboxPieces().map(({ variant }) => `${variant.family} ${variant.fp}`), ['core 1x2', 'buttress 1x1', 'balcony 1x2']);
+  assert.equal(new Set(sandboxPieces().map((entry) => entry.key)).size, 3);
 });
 
 test('every basic, decor, plot and supply piece is in the Arcology tray the page uses', () => {

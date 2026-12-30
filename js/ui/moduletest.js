@@ -1,6 +1,6 @@
 import { COPY } from './copy.js';
 import { whatsNewCard } from './whatsnew.js';
-import { ARCOLOGY_CORE, ARCOLOGY_PLAN_PORTS, DELIVERY_FAMILIES, RESIDENT_RARITIES, MODULE_TEST_SEED, MODULE_TEST_STREAM, CELL_MM } from '../config.js';
+import { ARCOLOGY_CORE, ARCOLOGY_PLAN_PORTS, DELIVERY_FAMILIES, RESIDENT_RARITIES, MODULE_TEST_SEED, MODULE_TEST_SIZES, MODULE_TEST_STREAM, CELL_MM } from '../config.js';
 import { FAMILIES } from '../core/catalog.js';
 import { CROP_IDS, WINTER_CROP_IDS, isStarter } from '../core/crops.js';
 import { emptyWiring } from '../core/wiring.js';
@@ -31,10 +31,12 @@ export function memoryStore() {
 // Families only the Sandbox builds
 export const sandboxFamilies = () => Object.keys(FAMILIES).filter((id) => !DELIVERY_FAMILIES.includes(id) && !FAMILIES[id].disabled);
 
+const testSize = (family, step) => (MODULE_TEST_SIZES[family] ? MODULE_TEST_SIZES[family][Math.min(step, 1)] : FAMILIES[family].footprints[0]);
+
 // One owned piece per Delivery family at each rarity, then one per Sandbox family
 export function testPieces() {
   let id = 1;
-  const owned = DELIVERY_FAMILIES.flatMap((family, index) => RESIDENT_RARITIES.map((rarity, step) => ({ id: id++, family, fp: FAMILIES[family].footprints[0], seed: MODULE_TEST_SEED + index + step * RARITY_SEED_STEP, rarity })));
+  const owned = DELIVERY_FAMILIES.flatMap((family, index) => RESIDENT_RARITIES.map((rarity, step) => ({ id: id++, family, fp: testSize(family, step), seed: MODULE_TEST_SEED + index + step * RARITY_SEED_STEP, rarity })));
   const sandbox = sandboxFamilies().map((family, index) => ({ id: id++, family, fp: FAMILIES[family].footprints[0], seed: MODULE_TEST_SEED + index, rarity: 'common' }));
   return [...owned, ...sandbox];
 }

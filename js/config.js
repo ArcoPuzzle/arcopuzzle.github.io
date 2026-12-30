@@ -805,7 +805,8 @@ export const ARCOLOGY_TRAY_ORDER = [
   'block', 'infill', 'stair', 'slab', 'bridge1', 'bridge2', 'bridge3', 'arch1', 'arch2', 'arch3', 'steps', 'fins', 'curve', 'brise', 'panel', 'pilotis',
   'pergola', 'trellis', 'gardenstairs',
 ]; // Basic then Decor tab order by piece id (Ken): Studio before Home (Run M5), plots small to large, then supply small to large; Field Journal pieces last (Run G1)
-export const SANDBOX_BASIC = ['infill']; // basic pieces the Sandbox tray always offers
+export const SANDBOX_BASIC = ['infill', 'curve']; // basic pieces the Sandbox tray always offers
+export const SANDBOX_PLAIN = [{ family: 'balcony', fp: '1x2', h: 1, seed: 4142 }]; // other pieces it always offers
 export const ARCOLOGY_DECOR_BRICKS = 1; // draft: Bricks of any Decor piece
 
 // Farming plots (Run G1): every value is a draft; slots: per footprint cell, across and along
@@ -1523,5 +1524,6 @@ export const DEBUG_OFFLINE = ['owned', 'reward', 'pickReward', 'openDelivery']; 
 export const MODULE_TEST_HASH = '#debug-modules'; // the one route to the module test page, linked from nowhere
 export const MODULE_TEST_SUPPLY = 999; // units every source gives with unlimited supply on
 export const MODULE_TEST_INSTANT_MS = 864e6; // how far back a plant is set when grown instantly
+export const MODULE_TEST_SIZES = { balcony: ['1x1', '1x2'] }; // test pieces in more than one size: Common the first, rarer tiers the second
 export const MODULE_TEST_SEED = 4242; // Arcology seed of the test plinth
 export const MODULE_TEST_STREAM = { line: -4, from: 2, to: -6 }; // test stream: cell column x, first and rim cell y, flowing south

@@ -9,10 +9,10 @@ import { festiveFirst } from '../core/festive.js';
 import { variantKey, cellInPlinth, footprintSize, worldFromModules } from '../core/grid.js';
 import { spanHolds } from '../core/placement.js';
 import { WALL_SPAN_FAMILIES } from '../core/supports.js';
-import { basicById } from '../core/arcology.js';
+import { sandboxPieces } from '../core/arcology.js';
 import { meshKey } from '../core/amenityfit.js';
 import { makeThumb } from './collection.js';
-import { CELL_MM, STORY_MM, SANDBOX_BASIC } from '../config.js';
+import { CELL_MM, STORY_MM } from '../config.js';
 import { STATE_HIDDEN, STATE_NORMAL, STATE_SELECTED, STATE_HIGHLIGHT } from '../render/materials.js';
 
 const fill = (template, values) => template.replace(/\{(\w+)\}/g, (match, name) => String(values[name]));
@@ -47,7 +47,7 @@ export function setupBuild(app, canvas, moduleView, collectionPanel, hooks) {
   let pointerEvent = null;
   let entries = [];
   // Pieces the Sandbox always offers, until the same piece is saved
-  const builtIns = SANDBOX_BASIC.map((id) => ({ key: basicById(id).key, variant: basicById(id).variant, thumb: '', count: SANDBOX_COUNT, builtIn: true }));
+  const builtIns = sandboxPieces().map((entry) => ({ ...entry, thumb: '', count: SANDBOX_COUNT, builtIn: true }));
   let tray = null;
   let growing = false;
   const growListeners = [];
@@ -93,9 +93,11 @@ export function setupBuild(app, canvas, moduleView, collectionPanel, hooks) {
   function pictureBuiltIns() {
     if (pictured || tray || app.mode !== 'generate') return;
     pictured = true;
-    moduleView.prepare(builtIns.map((entry) => entry.variant)).then(() => {
+    // Shown with a look, as they stand once placed
+    const looked = (entry) => ({ ...entry.variant, lk: entry.variant.seed });
+    moduleView.prepare(builtIns.map(looked)).then(() => {
       for (const entry of builtIns) {
-        const part = moduleView.partOf(meshKey(entry.variant));
+        const part = moduleView.partOf(meshKey(looked(entry)));
         if (part) entry.thumb = makeThumb(part, entry.variant);
       }
       refreshPalette();
