@@ -15,6 +15,7 @@ import { basicPlotOf } from './plots.js';
 import { plotBed, bridgeBed } from './plotbeds.js';
 import { bridgeHydro } from './hydrolooks.js';
 import { gardenDecor } from './gardendecor.js';
+import { infill, isInfill } from './infill.js';
 import { newHome, newStudio, legacyStyleOf, hasMiddlePorts, portStrip, MIDDLE_SHAPE } from './homelooks.js';
 import { variedHome, variedStudio, VARIED_SHAPE } from './homevariety.js';
 import { slabSkinOf, slabBlock } from './slabskins.js';
@@ -703,6 +704,7 @@ const RECIPES = {
   core(kit) {
     // The Arcology Core has its own look
     if (kit.variant.hub) return coreLook(kit);
+    if (isInfill({ ...kit.variant, seed: kit.baseSeed }) && !kit.worn && kit.variant.sk === undefined) return infill(kit);
     mass(kit);
     styled(kit, ['slit', 'blank', 'oct'], 0, facadeTop(kit));
     if (kit.roof) roofGear(kit);

@@ -772,6 +772,7 @@ export const ARCOLOGY_BASIC = [
   { id: 'hydro', family: 'farm', fp: '1x1', h: 1, seed: 4115, plot: 'hydro' },
   { id: 'hydrofull', family: 'farm', fp: '1x1', h: 1, seed: 4116, plot: 'hydrofull' },
   { id: 'block', family: 'core', fp: '1x1', h: 1, seed: 4104, tab: 'decor' },
+  { id: 'infill', family: 'core', fp: '1x2', h: 1, seed: 4141, tab: 'decor' },
   { id: 'slab', family: 'deck', fp: '1x1', h: 1, seed: 4105, tab: 'decor' },
   { id: 'stair', family: 'stair', fp: '1x1', h: 2, seed: 4106, tab: 'decor' },
   { id: 'pump', family: 'smallpump', fp: '1x1', h: 1, seed: 4107 },
@@ -801,9 +802,10 @@ export const ARCOLOGY_BASIC = [
 ]; // draft: always available pieces, no extra ports; ports: sides that take facade ports, as a mask; scrappy: makeshift tier 1 source; mid: tier 2 source; tab: Decor tab pieces; garden and unlock: Field Journal pieces and the discoveries they wait for; later: locked until a later update
 export const ARCOLOGY_TRAY_ORDER = [
   'studio', 'home', 'farm', 'plot', 'hydro', 'hydrofull', 'scrapsolar', 'scrapwater', 'solararray', 'cistern', 'pump', 'relay', 'power', 'water', 'scraplamp',
-  'block', 'stair', 'slab', 'bridge1', 'bridge2', 'bridge3', 'arch1', 'arch2', 'arch3', 'steps', 'fins', 'curve', 'brise', 'panel', 'pilotis',
+  'block', 'infill', 'stair', 'slab', 'bridge1', 'bridge2', 'bridge3', 'arch1', 'arch2', 'arch3', 'steps', 'fins', 'curve', 'brise', 'panel', 'pilotis',
   'pergola', 'trellis', 'gardenstairs',
 ]; // Basic then Decor tab order by piece id (Ken): Studio before Home (Run M5), plots small to large, then supply small to large; Field Journal pieces last (Run G1)
+export const SANDBOX_BASIC = ['infill']; // basic pieces the Sandbox tray always offers
 export const ARCOLOGY_DECOR_BRICKS = 1; // draft: Bricks of any Decor piece
 
 // Farming plots (Run G1): every value is a draft; slots: per footprint cell, across and along

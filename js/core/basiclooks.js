@@ -4,6 +4,7 @@ import { makeRng, mixSeed, hashString } from './rng.js';
 import { LOOK_ERA, LOOK_SPAN, MIDDLE_PORTS_SHARE } from '../config.js';
 import { MAKEOVER_ERA, MIDDLE_SHAPE, madeOverMark, madeOverShown, hasMiddlePorts, isBasicHome } from './homelooks.js';
 import { VARIED_SHAPE } from './homevariety.js';
+import { isInfill } from './infill.js';
 
 const MIDDLE_SALT = 0x6d6964; // middle port rolls, apart from every other roll
 const LOOK_SALT = 0x6c6f6f6b; // basic piece look seeds, apart from every other roll
@@ -32,7 +33,9 @@ export function withLooks(modules) {
 }
 
 // What Save skin keeps from a placed piece: the look it shows, as the design's seed
+// An infill block stays itself, since another seed would be another piece
 export function savedLook(instance) {
+  if (isInfill(instance) && !Number.isInteger(instance.ws)) return instance;
   const [shown] = withLooks([instance]);
   return shown.lk !== undefined ? { ...instance, seed: shown.lk >>> 0, mask: shown.mask, ...(madeOverShown(shown) ? { mo: shownShape(shown) } : {}) } : instance;
 }

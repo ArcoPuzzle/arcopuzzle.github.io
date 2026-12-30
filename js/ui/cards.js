@@ -80,7 +80,7 @@ const basicIdOf = (variant) => (ARCOLOGY_BASIC.find((entry) => ['family', 'fp', 
 export const pieceName = (variant) => (variant.fv && COPY.festiveModuleNames[variant.fv]) || COPY.arcologyBasicNames[basicSourceId(variant) || basicIdOf(variant)] || FAMILIES[variant.family].label;
 
 // What a piece does by hand in the Arcology and the Sandbox; puzzles keep other rules, so they never show it
-export const pieceAbout = (variant) => (variant.fv ? '' : COPY.pieceAbout[variant.family] || '');
+export const pieceAbout = (variant) => (variant.fv ? '' : COPY.pieceAbout[basicIdOf(variant)] || COPY.pieceAbout[variant.family] || '');
 
 // Fixed module card: rarity tag, picture, name, one info row, cost and output line; empty parts keep their room
 const CARD_NAME_LONG = 13; // characters before a module card name steps down a size

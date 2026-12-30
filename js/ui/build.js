@@ -9,7 +9,10 @@ import { festiveFirst } from '../core/festive.js';
 import { variantKey, cellInPlinth, footprintSize, worldFromModules } from '../core/grid.js';
 import { spanHolds } from '../core/placement.js';
 import { WALL_SPAN_FAMILIES } from '../core/supports.js';
-import { CELL_MM, STORY_MM } from '../config.js';
+import { basicById } from '../core/arcology.js';
+import { meshKey } from '../core/amenityfit.js';
+import { makeThumb } from './collection.js';
+import { CELL_MM, STORY_MM, SANDBOX_BASIC } from '../config.js';
 import { STATE_HIDDEN, STATE_NORMAL, STATE_SELECTED, STATE_HIGHLIGHT } from '../render/materials.js';
 
 const fill = (template, values) => template.replace(/\{(\w+)\}/g, (match, name) => String(values[name]));
@@ -43,6 +46,8 @@ export function setupBuild(app, canvas, moduleView, collectionPanel, hooks) {
   let shiftColumn = '';
   let pointerEvent = null;
   let entries = [];
+  // Pieces the Sandbox always offers, until the same piece is saved
+  const builtIns = SANDBOX_BASIC.map((id) => ({ key: basicById(id).key, variant: basicById(id).variant, thumb: '', count: SANDBOX_COUNT, builtIn: true }));
   let tray = null;
   let growing = false;
   const growListeners = [];
@@ -93,7 +98,7 @@ export function setupBuild(app, canvas, moduleView, collectionPanel, hooks) {
     }
     const list = shown();
     const empty = query('#buildEmpty');
-    empty.hidden = (emptyText ? list : cards()).length > 0;
+    empty.hidden = (emptyText ? list : cards()).some((entry) => !entry.builtIn);
     empty.textContent = emptyText || COPY.buildEmpty;
     renderBuildCards(palette, list, { onPick: (entry) => allowed({ kind: 'pick', key: entry.key }) && pick(entry), onDrag: (entry) => allowed({ kind: 'pick', key: entry.key }) && pick(entry, true), onRefuse: (entry) => {
       refuse(entry.refused);
@@ -470,11 +475,20 @@ export function setupBuild(app, canvas, moduleView, collectionPanel, hooks) {
   collectionPanel.onChange((list) => {
     // Switched off families stay out of the palette
     entries = list.filter((entry) => !FAMILIES[entry.variant.family].disabled).map((entry) => ({ ...entry, count: SANDBOX_COUNT }));
+    entries.push(...builtIns.filter((entry) => !entries.some((saved) => saved.key === entry.key)));
     // A carried placed module is never a card, so it stays carried
     if (!tray && picked && !isCopy() && moving() === null && !entries.some((entry) => entry.key === picked.key)) picked = null;
     refreshPalette();
     refreshGhost();
   });
+
+  moduleView.prepare(builtIns.map((entry) => entry.variant)).then(() => {
+    for (const entry of builtIns) {
+      const part = moduleView.partOf(meshKey(entry.variant));
+      if (part) entry.thumb = makeThumb(part, entry.variant);
+    }
+    refreshPalette();
+  }, () => {});
 
   // Puzzle tray in place of the saved modules, or null for the sandbox; empty: text for an empty tab
   function setTray(next, { empty = '' } = {}) {

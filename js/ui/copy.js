@@ -880,7 +880,7 @@ export const COPY = {
   arcologyBricks: '{count} Bricks',
   // Frost Line festive module names (Run E1, draft)
   festiveModuleNames: { hearth: 'Hearth', stringlights: 'String lights', snowfence: 'Snow fence', cocoastand: 'Hot cocoa stand', chimneystack: 'Chimney stack', igloo: 'Igloo', gingerbreadhouse: 'Gingerbread house', elfbunkhouse: 'Elf bunkhouse', icerink: 'Ice rink', postoffice: 'Post office', boilerroom: 'Boiler room', reindeerstable: 'Reindeer stable', toyassembly: 'Toy assembly line', treeplaza: 'Christmas tree plaza', cookies: 'Mountain of Cookies', milk: 'Pool of Milk', toystore: 'Tinker & Tock Toys', snowglobe: 'Snow globe pavilion', candycane: 'Candy cane grove', humbugcave: "The Humbug's Cave", skilodge: 'Ski lodge', nutcracker: 'Nutcracker theatre', gingerbreadmansion: 'Gingerbread Mansion', icepalace: 'Ice Palace', toyfactory: 'Toy Factory', workshop: "Santa's Workshop", snowmachine: 'Snow machine' },
-  arcologyBasicNames: { home: 'Home', studio: 'Studio', farm: 'Planter', plot: 'Farm plot', hydro: 'Scrappy hydroponic', hydrofull: 'Hydroponic', block: 'Block', slab: 'Slab', stair: 'Stair', pump: 'Pump', relay: 'Relay', power: 'Generator room', water: 'Water main', scrapsolar: 'Scrappy solar panel', scrapwater: 'Scrappy water catcher', solararray: 'Solar array', cistern: 'Rain cistern', scraplamp: 'Scrappy lamp',
+  arcologyBasicNames: { home: 'Home', studio: 'Studio', farm: 'Planter', plot: 'Farm plot', hydro: 'Scrappy hydroponic', hydrofull: 'Hydroponic', block: 'Block', infill: 'Infill block', slab: 'Slab', stair: 'Stair', pump: 'Pump', relay: 'Relay', power: 'Generator room', water: 'Water main', scrapsolar: 'Scrappy solar panel', scrapwater: 'Scrappy water catcher', solararray: 'Solar array', cistern: 'Rain cistern', scraplamp: 'Scrappy lamp',
     bridge1: 'Bridge, 1 cell', bridge2: 'Bridge, 2 cells', bridge3: 'Bridge, 3 cells', arch1: 'Arch, 1 cell', arch2: 'Arch, 2 cells', arch3: 'Arch, 3 cells', steps: 'Stairs', fins: 'Concrete fins', curve: 'Curved support', brise: 'Brise-soleil', panel: 'Textured panel', pilotis: 'Pilotis',
     pergola: 'Pergola', trellis: 'Trellis fin', gardenstairs: 'Garden stairs' },
   arcologyFile: 'File plans',
@@ -2116,6 +2116,7 @@ export const COPY = {
   pieceAbout: {
     buttress: 'Carries bridges, balconies and full pieces on its flat top. It leans on a wall, or stands alone as a pillar.',
     balcony: 'Sits on a roof, or on the side of a full piece at any floor above the ground. Along the wall it needs nothing under it. Pointing out 2 cells, it needs a support under the cell next to the wall.',
+    infill: 'Plain concrete to fill a gap, blank or with a window or two or a door. It turns, stacks and carries pieces like a full cell.',
   },
   roleFarm: 'Counts as a farm for residents who want one.',
   roleIndustry: 'Counts as industry for homes near it.',
