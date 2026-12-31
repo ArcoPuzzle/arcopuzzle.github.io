@@ -1444,7 +1444,7 @@ export const COPY = {
     'want:nextto': '{resident} lives in a home touching this one, on any side, above or below. Sharing this home does not count.',
     'want:water': 'The home\'s pipes bring at least half a unit more water than it needs.',
     'want:power': 'The home\'s wires bring at least half a unit more power than it needs.',
-    'want:lit': 'A powered outdoor light reaches the centre of one of the home\'s cells, measured in a straight line from the lamp.',
+    'want:lit': 'A powered outdoor light reaches the centre of one of the home\'s cells, measured in a straight line from the lamp. In the Arcology, a piece with its own lamp lights from its edges.',
     'want:stay': 'They stay in the home they started in. In the Arcology: a home of the same kind as the one they had in their puzzle.',
     'want:move': 'They move to a different home from the one they started in. In the Arcology: a different kind of home from the one they had in their puzzle.',
     'want:warm': 'Part of the home is in the warmth of a heat source: a hearth, chimney stack, boiler room, generator room or bathhouse, or a neighbour with Warm hands.',
@@ -1457,7 +1457,7 @@ export const COPY = {
     'hate:ground': 'All of the home is on floor 1, the plinth level.',
     'hate:stairs': 'The only way from the home down to the plinth uses stairs.',
     'hate:walk': 'The walk from the home down to the plinth takes more than {steps} {steps|step|steps}.',
-    'hate:dark': 'No powered outdoor light reaches the centre of any of the home\'s cells, measured in a straight line from the lamp.',
+    'hate:dark': 'No powered outdoor light reaches the centre of any of the home\'s cells, measured in a straight line from the lamp. In the Arcology, a piece with its own lamp lights from its edges.',
     'hate:glare': 'A powered floodlight with a clear line of sight to the home, within {floodCells} {floodCells|cell|cells} and {glareLevels} {glareLevels|floor|floors} up or down, never straight above or below. A piece in between blocks it.',
     'hate:cables': 'Dislikes more than one cable nearby (within {cableCells} {cableCells|cell|cells}). Water pipes do not count.',
     'hate:crowding': 'More than {homes} {homes|home|homes} touch this one, on any side, above or below, lived in or not.',
@@ -2130,7 +2130,7 @@ export const COPY = {
     nightmarket: 'Earns {rent} {rent|Brick|Bricks} per resident served instead of 1. Residents within 1 cell hate the noise.',
     relaycore: 'Has a power relay port.',
     prefab: 'Pieces touching it cost {cut} {cut|Brick|Bricks} less (at least 1).',
-    lamp: 'Has a light that needs no power. Homes it reaches count as lit (within {radius} {radius|cell|cells}).', // draft: Run M3 number added
+    lamp: 'Has a light that needs no power. Homes it reaches count as lit (within {radius} {radius|cell|cells} of its edges).', // draft: Run M3 number added
     billboard: 'Earns {rent} more {rent|Brick|Bricks} of rent. Residents within {reach} {reach|cell|cells} who want an outward wall or a view hate it.',
     landmarkview: 'Counts as a lookout for residents within {reach} {reach|cell|cells}.',
     soupkitchen: 'Serves 1 more resident for each farm or planter within {cells} {cells|cell|cells}, up to {upTo} more.', // Run M2 signature traits: draft
@@ -2179,7 +2179,7 @@ export const COPY = {
   },
   traitLines: {
     smalllet: 'Earns {rent} {rent|Brick|Bricks} of rent on its own.',
-    porchlamp: 'Has a light that needs no power. Homes within {lamp} cells count as lit.',
+    porchlamp: 'Has a light that needs no power. Homes within {lamp} cells of its edges count as lit.',
     easybuild: 'Costs {cut} {cut|Brick|Bricks} less to place (at least 1).',
     pleasant: 'Residents within {cells} {cells|cell|cells} are a little happier (+{happy} happiness).',
     lowdraw: 'Needs {less} less water and {less} less power, where it uses them.',
@@ -2209,7 +2209,7 @@ export const COPY = {
     fairlet: 'Earns {rent} {rent|Brick|Bricks} of rent on its own.',
     quickbuild: 'Costs {cut} {cut|Brick|Bricks} less to place (at least 1).',
     leanbuild: 'Needs {less} less water and {less} less power, where it uses them.',
-    brightlamp: 'Has a strong light that needs no power. Homes within {lamp} cells count as lit.',
+    brightlamp: 'Has a strong light that needs no power. Homes within {lamp} cells of its edges count as lit.',
     frontsteps: 'Counts as company for residents within {cells} {cells|cell|cells}.',
     readingnook: 'Counts as a library or school for residents within {cells} {cells|cell|cells}.',
     primelet: 'Earns {rent} {rent|Brick|Bricks} of rent on its own.',

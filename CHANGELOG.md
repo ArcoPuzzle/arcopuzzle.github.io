@@ -2,6 +2,10 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.5.28 (Dec 31, 2026)
+
+- In the Arcology, the light of a piece with its own lamp, such as a Porch lamp, is now measured from the piece's edges instead of the middle of its roof. Long and tall pieces light every side equally, and no home that was lit goes dark. The range you see when you hover a resident's light want follows the same shape. Puzzles are unchanged.
+
 ## 0.5.27 (Dec 31, 2026)
 
 - In the Arcology, a water port's card shows the head its source really has, by tier and height. It always said 3, though pipes got the right amount.

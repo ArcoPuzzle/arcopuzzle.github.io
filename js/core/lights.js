@@ -76,6 +76,25 @@ export function lampPoints(instance) {
   };
 }
 
+// A piece's own cells as boxes in world mm: one for a rectangle, one per arm for an L
+export function pieceBoxes(instance) {
+  const cells = instanceCells(instance);
+  const boxOf = (part) => {
+    const [xs, ys] = [part.map(([x]) => x), part.map(([, y]) => y)];
+    return { min: [Math.min(...xs) * CELL_MM, Math.min(...ys) * CELL_MM, instance.z * STORY_MM], max: [(Math.max(...xs) + 1) * CELL_MM, (Math.max(...ys) + 1) * CELL_MM, (instance.z + instance.h) * STORY_MM] };
+  };
+  const whole = boxOf(cells);
+  if (((whole.max[0] - whole.min[0]) * (whole.max[1] - whole.min[1])) / CELL_MM ** 2 === cells.length) return [whole];
+  const arms = [0, 1].flatMap((axis) => [...new Set(cells.map((cell) => cell[axis]))].map((line) => cells.filter((cell) => cell[axis] === line)));
+  return arms.filter((arm) => arm.length > 1).map(boxOf);
+}
+
+// Distance to a light in mm: from its lamp, or from the nearest edge of a piece that lights all round
+function lightDistance(source, at) {
+  if (!source.boxes) return Math.hypot(...at.map((value, axis) => value - source.point[axis]));
+  return Math.min(...source.boxes.map(({ min, max }) => Math.hypot(...at.map((value, axis) => Math.max(min[axis] - value, 0, value - max[axis])))));
+}
+
 // Voxels whose centre is within a light's radius, inside the plinth
 export function litCells(sources, topLevel) {
   const keys = new Set();
@@ -83,15 +102,17 @@ export function litCells(sources, topLevel) {
   for (const source of sources) {
     if (!source.lit || !(source.radius > 0)) continue;
     const reach = source.radius * CELL_MM;
-    const [lowX, highX] = [Math.floor((source.point[0] - reach) / CELL_MM), Math.floor((source.point[0] + reach) / CELL_MM)];
-    const [lowY, highY] = [Math.floor((source.point[1] - reach) / CELL_MM), Math.floor((source.point[1] + reach) / CELL_MM)];
-    const [lowZ, highZ] = [Math.max(0, Math.floor((source.point[2] - reach) / STORY_MM)), Math.min(topLevel, Math.floor((source.point[2] + reach) / STORY_MM))];
+    const low = (axis) => (source.boxes ? Math.min(...source.boxes.map((box) => box.min[axis])) : source.point[axis]) - reach;
+    const high = (axis) => (source.boxes ? Math.max(...source.boxes.map((box) => box.max[axis])) : source.point[axis]) + reach;
+    const [lowX, highX] = [Math.floor(low(0) / CELL_MM), Math.floor(high(0) / CELL_MM)];
+    const [lowY, highY] = [Math.floor(low(1) / CELL_MM), Math.floor(high(1) / CELL_MM)];
+    const [lowZ, highZ] = [Math.max(0, Math.floor(low(2) / STORY_MM)), Math.min(topLevel, Math.floor(high(2) / STORY_MM))];
     for (let cellX = lowX; cellX <= highX; cellX++) {
       for (let cellY = lowY; cellY <= highY; cellY++) {
         if (!cellInPlinth(cellX, cellY)) continue;
         for (let level = lowZ; level <= highZ; level++) {
           const centre = [(cellX + 0.5) * CELL_MM, (cellY + 0.5) * CELL_MM, (level + 0.5) * STORY_MM];
-          if (Math.hypot(centre[0] - source.point[0], centre[1] - source.point[1], centre[2] - source.point[2]) > reach) continue;
+          if (lightDistance(source, centre) > reach) continue;
           const key = cellX + ',' + cellY + ',' + level;
           if (keys.has(key)) continue;
           keys.add(key);
@@ -121,9 +142,9 @@ export function lightPlan(modules, services) {
     const share = shares.get(instance.id);
     const radius = lightRadius(instance);
     perModule[instance.id] = { share, window: windowLight(share), radius: LIGHT_FAMILIES.includes(instance.family) ? radius : 0 };
-    // A Lamp module function: one light on the piece's top, no power needed (Arcology)
+    // A trait or function lamp (Arcology): no power needed, its reach counts from the piece's edges
     const lamp = fxOf(instance).lamp;
-    if (lamp > 0) sources.push({ module: instance.id, kind: 'lamp', point: lampTop(instance), base: instance.z * STORY_MM, radius: lamp, lit: true, fixture: fixtureOf(instance) });
+    if (lamp > 0) sources.push({ module: instance.id, kind: 'lamp', point: lampTop(instance), boxes: pieceBoxes(instance), base: instance.z * STORY_MM, radius: lamp, lit: true, fixture: fixtureOf(instance) });
     // Festive lights (Frost Line): string lights and floodlit festive pieces count as floodlights for glare; no power needed off a light family
     const festive = festiveModule(instance.fv);
     if (festive && festive.light && !LIGHT_FAMILIES.includes(instance.family)) sources.push({ module: instance.id, kind: festive.glare ? 'floodlight' : 'lamp', point: lampTop(instance), base: instance.z * STORY_MM, radius: festive.light, lit: true, ...(festive.halo ? { halo: festive.halo } : {}), glare: festive.light, festive: true });

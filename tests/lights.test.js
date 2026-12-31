@@ -6,7 +6,7 @@ import { generate } from '../js/core/generator.js';
 import { powerRole } from '../js/core/power.js';
 import { planServices, portUse } from '../js/core/services.js';
 import { structureMounts } from '../js/core/mounts.js';
-import { lightDemand, lightPlan, windowLight, litCells, lampFixture } from '../js/core/lights.js';
+import { lightDemand, lightPlan, windowLight, litCells, lampFixture, pieceBoxes } from '../js/core/lights.js';
 import { variantKey } from '../js/core/grid.js';
 
 const part = (id, family, fp, h, x, y, z, extra = {}) => ({ ...normalizeVariant({ family, fp, h, seed: 3, mask: 15, roof: false, ...extra }), id, x, y, z, rot: 0 });
@@ -128,4 +128,22 @@ test('a Lamp function piece gets a wall lamp on its open camera-facing side, a r
   const source = plan.sources.find((entry) => entry.kind === 'lamp');
   assert.deepEqual(source.point, [12.5, 12.5, 50]);
   assert.deepEqual(source.fixture.normal, [1, 0], 'the neighbour on the camera side pushes it round');
+});
+
+test('a lamp on a piece reaches the same distance from every edge', () => {
+  for (const [fp, h] of [['1x1', 1], ['1x3', 1], ['2x3', 2], ['L4', 3]]) {
+    for (const lamp of [1.5, 2.5]) {
+      const piece = { ...part(1, 'housing', '1x1', h, -1, -1, 1), fp, fx: { lamp } };
+      const plan = lightPlan([piece], null);
+      const lit = new Set(litCells(plan.sources, 9).map((cell) => cell.join(',')));
+      const [source] = plan.sources;
+      // Nothing the old measure lit goes dark
+      for (const cell of litCells([{ ...source, boxes: null }], 9)) assert.ok(lit.has(cell.join(',')), `${fp} ${lamp} ${cell}`);
+    }
+  }
+  const long = { ...part(1, 'housing', '1x1', 1, -1, 0, 1), fp: '1x3', fx: { lamp: 1.5 } };
+  const lit = new Set(litCells(lightPlan([long], null).sources, 9).map((cell) => cell.join(',')));
+  for (const cell of ['3,0,1', '-3,0,1', '0,2,1', '0,-2,1', '0,0,3']) assert.ok(lit.has(cell), `two cells out: ${cell}`);
+  for (const cell of ['4,0,1', '-4,0,1', '0,3,1', '0,-3,1', '0,0,4', '3,2,1']) assert.ok(!lit.has(cell), `too far: ${cell}`);
+  assert.equal(pieceBoxes({ ...part(1, 'housing', '1x1', 1, 0, 0, 0), fp: 'L4' }).length, 2, 'an L has two arms, not its empty corner');
 });

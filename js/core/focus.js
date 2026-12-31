@@ -22,8 +22,8 @@ const neighbours = (analysis, id) => {
   return entry ? [...new Set([...entry.side, ...entry.above, ...entry.below])] : [];
 };
 
-// Light sources as rings: centre and radius in mm
-const rings = (lights, kinds = null) => ((lights && lights.sources) || []).filter((source) => source.lit && (!kinds || kinds.includes(source.kind))).map((source) => ({ point: source.point, radius: source.radius * CELL_MM, module: source.module }));
+// Light sources as rings: centre and radius in mm, and the piece's boxes when the reach counts from its edges
+const rings = (lights, kinds = null) => ((lights && lights.sources) || []).filter((source) => source.lit && (!kinds || kinds.includes(source.kind))).map((source) => ({ point: source.point, radius: source.radius * CELL_MM, module: source.module, ...(source.boxes ? { boxes: source.boxes } : {}) }));
 
 // Power: blocked cable routes into the home, what blocks them, and the nearest relay
 function powerFocus(flows, home) {
@@ -104,7 +104,7 @@ function viewOf(box, cells) {
   const reach = cells * CELL_MM;
   return [slab([x0 - reach, y0, z0], [x0, y1, z1]), slab([x1, y0, z0], [x1 + reach, y1, z1]), slab([x0, y0 - reach, z0], [x1, y0, z1]), slab([x0, y1, z0], [x1, y1 + reach, z1])];
 }
-const lightSpheres = (rings) => rings.map((ring) => ({ type: 'sphere', core: { min: ring.point, max: ring.point }, radius: ring.radius }));
+const lightSpheres = (rings) => rings.flatMap((ring) => (ring.boxes || [{ min: ring.point, max: ring.point }]).map((core) => ({ type: 'sphere', core, radius: ring.radius })));
 
 // Range shapes in mm for a trait at its home
 function shapesOf(kind, trait, home, focus) {
