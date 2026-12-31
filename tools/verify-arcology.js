@@ -1,8 +1,7 @@
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { cleanPlan, arcologyPuzzle, planLayout, ownedGroups, residentKey, residentFacts, staysOn, effectsSpec, coreCellOf, servedBy, arcologyPlinth, planProblems, planServiceRent, workingAmenities, payerRent } from '../js/core/arcology.js';
-import { setPlinth, plinthSpec } from '../js/core/grid.js';
+import { cleanPlan, arcologyPuzzle, planLayout, ownedGroups, residentKey, residentFacts, staysOn, effectsSpec, coreCellOf, servedBy, arcologyPlinth, planProblems, planServiceRent, workingAmenities, payerRent, onArcologyPlinth } from '../js/core/arcology.js';
 import { livePlan, filingContext } from '../server/src/arcology.js';
 import { perksOfRow } from '../js/core/perks.js';
 import { scorePuzzleLayout } from '../js/core/puzzle.js';
@@ -32,17 +31,6 @@ const parsed = (text) => {
     return null;
   }
 };
-
-// Runs work on the Arcology plinth, then restores the old one
-export function onArcologyPlinth(work) {
-  const before = plinthSpec();
-  setPlinth(arcologyPlinth());
-  try {
-    return work();
-  } finally {
-    setPlinth(before);
-  }
-}
 
 // Saved designs by sync id, from collection rows
 export function designsFrom(rows) {
@@ -114,7 +102,7 @@ export function planReport({ seed, planText, factsText = null, residentRows, pie
   const working = new Set(workingAmenities(planServiceRent(plan, context.groups, keys, supplied), supplied));
   const served = new Set(scored.evaluations.filter(servedBy).map((evaluation) => evaluation.id));
   const dreamed = new Set(scored.evaluations.filter((evaluation) => evaluation.dream && evaluation.dream.met).map((evaluation) => evaluation.id));
-  const checked = planProblems(plan, { ...context, served, dreamed, working });
+  const checked = planProblems(plan, { ...context, served, dreamed, working, bonuses: scored.bonuses || null });
   const report = scored.evaluations.map((evaluation) => {
     const payer = { ...context.residents[evaluation.id], mods: (checked.effects.residents[evaluation.id] || {}).rent || null, dream: dreamed.has(evaluation.id) };
     return { key: evaluation.id, rarity: payer.rarity, home: evaluation.home, evaluation, meter: happiness(evaluation), payer, rent: served.has(evaluation.id) ? payerRent(payer) : 0 };

@@ -28,6 +28,7 @@ import { rollResident, evaluateResidents, structureResults, residentExtras, trai
 import { impossiblePairs } from './wantpairs.js';
 import { scoreLayout } from './scoring.js';
 import { specialLevels, withSpecialBonus } from './frostspecials.js';
+import { specialBonuses, withSpecialEffects } from './specialeffects.js';
 import { withSnowBonus, machinesOn } from './snow.js';
 import { parseWiring, wiringEmpty, wiringProblems, serviceBase, baseFrom, emptyWiring, mapWiring } from './wiring.js';
 import { prewire, keepPassing } from './prewire.js';
@@ -216,11 +217,11 @@ export function validateLayout(puzzle, layout, { baseOf = serviceBase, effectsOf
       continue;
     }
     if (!count.has(home)) count.set(home, []);
-    count.get(home).push(known.has(resident) ? known.get(resident).rarity : undefined);
+    count.get(home).push(known.get(resident) || {});
     if (!effects && count.get(home).length > residentCapacity(instance)) problems.push('home-full');
   }
   // With effects: wards and packed rooms add room, wards for Commons only
-  if (effects) for (const [home, rarities] of count) if (!homeFits(byId.get(home), rarities, effects.homes)) problems.push('home-full');
+  if (effects) for (const [home, people] of count) if (!homeFits(byId.get(home), people.map((person) => person.rarity), effects.homes, people.map((person) => person.festive))) problems.push('home-full');
   // Lines re-checked by the drawing rules, on a structure that is itself sound
   const unsound = problems.some((problem) => STRUCTURE_PROBLEMS.includes(problem));
   if (!unsound && !wiringEmpty(wiring)) {
@@ -236,7 +237,8 @@ export function validateLayout(puzzle, layout, { baseOf = serviceBase, effectsOf
 }
 
 // Perk and amenity effects of a layout; puzzle.effects: {arcology, residents: {id: {rarity, perks, notice}}, owned: {pieceKey: {rarity, seed, special}}, previous}
-export function layoutEffects(puzzle, layout, modules) {
+// calmed: industry a Full Santa's Workshop keeps quiet (Run B1)
+export function layoutEffects(puzzle, layout, modules, calmed = []) {
   const spec = puzzle.effects;
   const keyOfPiece = new Map(layout.pieces.map((piece, index) => [PIECE_ID_BASE + index, piece.key]));
   const owned = spec.owned || {};
@@ -249,7 +251,9 @@ export function layoutEffects(puzzle, layout, modules) {
     const home = layout.residents[resident.id];
     return { key: resident.id, home: home === undefined ? null : home, rarity: extra.rarity || resident.rarity, perks: extra.perks || null, notice: !!extra.notice, wants: resident.wants, hates: resident.hates || [], festive: resident.festive || null };
   });
-  const effects = computeEffects({ modules, residents, info, previous: spec.previous || {}, arcology: !!spec.arcology, unlimited: !!spec.unlimited, floorRule: floorRuleOf(puzzle), frost: !!spec.frost });
+  const effects = computeEffects({ modules, residents, info, previous: spec.previous || {}, arcology: !!spec.arcology, unlimited: !!spec.unlimited, floorRule: floorRuleOf(puzzle), frost: !!spec.frost, calmed });
+  // Crops growing in the Arcology's plots, by piece id
+  if (spec.arcology && layout.crops) effects.crops = layout.crops;
   // A Ladder rung's weather card scales its sources (Frost Line, Run E2)
   const card = weatherOf(puzzle);
   if (card) for (const [id, own] of Object.entries(weatherFx(card, modules, effects.warm))) effects.fx[id] = { ...(effects.fx[id] || {}), ...own };
@@ -339,16 +343,21 @@ function scoreChecked(puzzle, given, effects, { cache, par }) {
     results = structureResults(modules, puzzle.seed, extra, { wiring: layout.wires || null, base, auto: autoFor(puzzle), decor: false, oldPower: oldPowerFor(puzzle), oneFeed: oneFeedFor(puzzle) });
     if (cache) cache.set(key, results);
   }
-  const judged = evaluateResidents(modules, results, scoringResidents(puzzle), assignments, effects, { needShare: sharesNeeds(puzzle), glareSight: glareSightOn(puzzle), cableClutter: cableClutterOn(puzzle), cableCells: cableCellsOf(puzzle), glareLevel: nearRulesOn(puzzle), floorRule: floorRuleOf(puzzle), bridgeTops: bridgeTopsOn(puzzle) });
+  // Frost Line special modules: levels from the same results (Run E3); in the Arcology their own effects, in a puzzle one shared bonus
+  const specials = specialLevels({ modules, residents: puzzle.residents, assignments, services: results.services, lights: results.lights, warm: effects ? effects.warm : [], crops: effects ? effects.crops || null : null });
+  const machines = machinesOn(modules, results.services);
+  const bonuses = specials.length > 0 && effects && effects.arcology ? specialBonuses({ specials, modules, residents: puzzle.residents, assignments, crops: effects.crops || null, machines }) : null;
+  const quiet = bonuses && bonuses.calm.length > 0 ? layoutEffects(puzzle, layout, modules, bonuses.calm) : null;
+  const judging = quiet ? { ...effects, calm: quiet.calm, standIns: quiet.standIns } : effects;
+  const judged = evaluateResidents(modules, results, scoringResidents(puzzle), assignments, judging, { needShare: sharesNeeds(puzzle), glareSight: glareSightOn(puzzle), cableClutter: cableClutterOn(puzzle), cableCells: cableCellsOf(puzzle), glareLevel: nearRulesOn(puzzle), floorRule: floorRuleOf(puzzle), bridgeTops: bridgeTopsOn(puzzle) });
   // Milk or cookies: whether the full water or power came in, for the roll only, never the score
   const placedTreat = festivePlaced(puzzle, layout);
   const treat = placedTreat ? { piece: placedTreat, supplied: treatSupplied(placedTreat, modules, results.services) } : null;
-  // Frost Line special modules: levels from the same results, their bonuses on the residents (Run E3)
-  const specials = specialLevels({ modules, residents: puzzle.residents, assignments, services: results.services, lights: results.lights, warm: effects ? effects.warm : [], crops: effects ? effects.crops || null : null });
+  const lifted = bonuses ? withSpecialEffects(judged, bonuses) : specials.length > 0 ? withSpecialBonus(judged, specials, modules) : judged;
   // A snowy Arcology: igloo homes and snowmen do better (Run E4); no change without a powered Snow machine
-  const evaluations = withSnowBonus(specials.length > 0 ? withSpecialBonus(judged, specials, modules) : judged, modules, puzzle.residents, machinesOn(modules, results.services));
+  const evaluations = withSnowBonus(lifted, modules, puzzle.residents, machines);
   const score = scoreLayout(evaluations, { unused: unusedTrayPieces(puzzle, layout), par, demolished: demolishedCount(puzzle, layout), moved: movedSiteCount(puzzle, layout), festive: festiveCount(puzzle, layout), specials });
-  return { score, evaluations, ...(treat ? { treat } : {}), ...(thawed.frozen.length > 0 ? { frozen: thawed.frozen } : {}), ...(specials.length > 0 ? { specials } : {}) };
+  return { score, evaluations, ...(treat ? { treat } : {}), ...(thawed.frozen.length > 0 ? { frozen: thawed.frozen } : {}), ...(specials.length > 0 ? { specials } : {}), ...(bonuses ? { bonuses } : {}) };
 }
 
 // Every unit a festive piece asks for came in through its ports

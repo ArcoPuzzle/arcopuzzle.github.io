@@ -12,6 +12,7 @@ import { utilityBoost, supplyNeeds, functionValue, serviceDemand, assignServices
 import { cellDistance, floorRule, coversFloor, FIRST_FLOOR, FLOOR_RULES } from './residents.js';
 import { isPlot, plotTypeOf, PLANTER_BOX } from './plots.js';
 import { isSnowy, machinesOn, snowNear } from './snow.js';
+import { extraBunks } from './specialeffects.js';
 import { amenityTypeOf, festiveOf, festiveModule, frostTagLuck, isCleanFestive } from './festive.js';
 
 const PERCENT = 100; // perk shares are stored in percent
@@ -65,7 +66,7 @@ const PERK_REACH = {
   electrician: { pieces: isRelay }, eggnog: { pieces: isFood }, tinkerer: { touch: isRelay }, overclocker: { touch: isPump }, hydrologist: { touch: isWaterSource },
   neighbour: { residents: 'others' }, storyteller: { residents: 'commons' }, host: { residents: 'nearest' }, dogowner: { residents: 'others' }, mediator: { residents: 'self' },
   landlord: { residents: 'others' }, patron: { residents: 'self' }, nightshift: { residents: 'others' }, recluse: { residents: 'others' }, chatterbox: { residents: 'others' },
-  musician: { residents: 'others' }, ratking: { residents: 'others' }, nightmayor: { residents: 'others' }, mentor: { residents: 'others' }, celebrity: { residents: 'others', cells: CROWD_REACH },
+  musician: { residents: 'others' }, ratking: { residents: 'others' }, nightmayor: { residents: 'others' }, mentor: { residents: 'others' }, sleighbells: { residents: 'others' }, celebrity: { residents: 'others', cells: CROWD_REACH },
 };
 
 // A perk's reach from its resident's home: cells (null for touch only), the modules and resident keys it reaches; null for a perk without one
@@ -113,7 +114,7 @@ function preferred(resident, geo) {
 // residents: [{key, home, rarity, perks, notice, wants}]; info(moduleId): {owned, rarity, seed, special}
 // previous: facts by key from the last filing; arcology: use the Arcology base stats
 // frost: the Frost Line is live, so Frost Line tags add their bonus
-export function computeEffects({ modules, residents = [], info = () => ({}), previous = {}, arcology = false, unlimited = false, floorRule: floorMode = FLOOR_RULES.covered, frost = false, frostCrops = 0 }) {
+export function computeEffects({ modules, residents = [], info = () => ({}), previous = {}, arcology = false, unlimited = false, floorRule: floorMode = FLOOR_RULES.covered, frost = false, frostCrops = 0, calmed = [] }) {
   const byId = new Map(modules.map((instance) => [instance.id, instance]));
   const geo = geometry(modules);
   const deployed = residents.filter((resident) => resident.home !== null && resident.home !== undefined && byId.has(resident.home)).map((resident) => ({ ...resident, at: byId.get(resident.home) }));
@@ -204,7 +205,7 @@ export function computeEffects({ modules, residents = [], info = () => ({}), pre
   const placed = modules.filter((instance) => out.functions[instance.id]);
   const homesNow = deployed.map((resident) => ({ key: resident.key, at: resident.at }));
   const amenityList = modules.filter((instance) => (info(instance.id) || {}).fn !== undefined && serviceCategory(instance.family)).map((instance) => ({ instance, rarity: (info(instance.id) || {}).rarity, fn: out.functions[instance.id] || null, extra: (info(instance.id) || {}).extra || [], mod: (info(instance.id) || {}).mod || null }));
-  const calm = arcology ? calmIds(modules, (id) => out.functions[id]) : new Set();
+  const calm = new Set(arcology ? [...calmIds(modules, (id) => out.functions[id]), ...calmed] : []);
   const servedNow = arcology && amenityList.length > 0 ? assignServices({ amenities: amenityList, homes: homesNow, modules, supplied: () => true, calm, lights: lightIds(modules, (id) => out.functions[id], (id) => (info(id) || {}).traits || []) }) : null;
   const servedOf = (instance) => (servedNow && servedNow.amenities[instance.id] ? servedNow.amenities[instance.id].served : []);
   // Arcology: amenities working on geometry, with their category, range and supply needs, for named amenity wants
@@ -442,6 +443,12 @@ export function computeEffects({ modules, residents = [], info = () => ({}), pre
         if (festiveNear > 0) lift(resident.key, id, resident.key, Math.min(values.most, festiveNear * values.happy));
         break;
       }
+      case 'sleighbells':
+        for (const other of near(resident, reach)) {
+          entry(other.key).rent.flat += wholeOf(values.rent);
+          if (other.festive || isFestiveHolder(other)) lift(other.key, id, resident.key, values.happy);
+        }
+        break;
       case 'icesculptor': break;
       default: break;
     }
@@ -480,6 +487,8 @@ export function computeEffects({ modules, residents = [], info = () => ({}), pre
     }
   }
 
+  // A Workshop with its whole set keeps a bunk more for an elf (Run B1)
+  if (arcology) for (const [id, elves] of Object.entries(extraBunks(modules, deployed))) homeOf(id).elves = elves;
   // Festive modules: a Reindeer stable (twice with a whisperer) and the tree plaza lift residents in reach
   for (const instance of modules) {
     const own = festiveModule(instance.fv);
@@ -530,9 +539,10 @@ export function computeEffects({ modules, residents = [], info = () => ({}), pre
 }
 
 // True when the residents (by rarity) fit a home with its wards and packed rooms; wards are Commons only
-export function homeFits(instance, rarities, homes = {}) {
+// kinds: their festive kinds; a bunk more is for an elf (Run B1)
+export function homeFits(instance, rarities, homes = {}, kinds = []) {
   const extra = homes[instance.id] || { wards: 0, rooms: 0 };
-  const room = residentCapacity(instance) + (extra.rooms || 0);
+  const room = residentCapacity(instance) + (extra.rooms || 0) + (kinds.includes('elf') ? extra.elves || 0 : 0);
   const others = rarities.filter((rarity) => (rarity || DEFAULT_RESIDENT_RARITY) !== DEFAULT_RESIDENT_RARITY).length;
   return rarities.length <= room + (extra.wards || 0) && others <= room;
 }

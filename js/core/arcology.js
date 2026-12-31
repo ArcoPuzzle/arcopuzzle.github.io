@@ -12,7 +12,7 @@ import {
 } from '../config.js';
 import { FAMILIES, isHang, normalizeVariant, residentCapacity } from './catalog.js';
 import { isCoreSkin } from './promo.js';
-import { variantKey, FOOTPRINTS, cellInPlinth, worldFromModules } from './grid.js';
+import { variantKey, FOOTPRINTS, cellInPlinth, worldFromModules, plinthSpec, setPlinth } from './grid.js';
 import { checkPlacement } from './placement.js';
 import { pieceVariant, acceptingFaces, perkSize } from './owned.js';
 import { createBuild } from './build.js';
@@ -224,13 +224,14 @@ export function pieceInfo(plan, groups = []) {
 const serviceFlag = (family, extra = []) => supplyNeeds(family, extra).reduce((flag, need) => flag | (need === 'water' ? SV_WATER : SV_POWER), 0);
 
 // Service rent of a plan: owned amenities serve housed residents; supplied(id, need): a need came in through its ports
-export function planServiceRent(plan, groups, deployed, supplied = () => false) {
+// calmed: industry a Full Santa's Workshop keeps quiet
+export function planServiceRent(plan, groups, deployed, supplied = () => false, calmed = []) {
   const modules = planModules(plan, groups);
   const byId = new Map(modules.map((instance) => [instance.id, instance]));
   const info = pieceInfo(plan, groups);
   const homes = deployed.filter((key) => byId.has(plan.residents[key])).map((key) => ({ key, at: byId.get(plan.residents[key]) }));
   const amenities = modules.filter((instance) => info(instance.id).owned && serviceCategory(instance.family)).map((instance) => ({ instance, rarity: info(instance.id).rarity, fn: info(instance.id).fn || null, extra: info(instance.id).extra || [], mod: info(instance.id).mod || null }));
-  return assignServices({ amenities, homes, modules, supplied, calm: calmIds(modules, (id) => info(id).fn), lights: lightIds(modules, (id) => info(id).fn, (id) => info(id).traits || []) });
+  return assignServices({ amenities, homes, modules, supplied, calm: new Set([...calmIds(modules, (id) => info(id).fn), ...calmed]), lights: lightIds(modules, (id) => info(id).fn, (id) => info(id).traits || []) });
 }
 
 // Amenity ids with every supply need met through their ports, as File plans sends them
@@ -243,9 +244,14 @@ export function planEffects(plan, groups, residents, previous = {}, { unlimited 
   // Winter crops planted carry the Frost Line tag (Run E1)
   const frostCrops = frost ? plan.pieces.reduce((sum, piece) => sum + (Array.isArray(piece.plot) ? piece.plot.filter((slot) => slot && slot.q !== 1 && isWinterCrop(slot.c)).length : 0), 0) : 0;
   const effects = computeEffects({ modules, residents: list, info: pieceInfo(plan, groups), previous, arcology: true, unlimited, floorRule, frost, frostCrops });
-  // Crops growing in each plot, for special modules that need one (Run E3)
-  const crops = Object.fromEntries(plan.pieces.map((piece, index) => [PIECE_ID_BASE + index, Array.isArray(piece.plot) ? piece.plot.filter((slot) => slot && slot.q !== 1 && slot.c).map((slot) => slot.c) : []]).filter(([, list]) => list.length > 0));
-  return Object.keys(crops).length > 0 ? { ...effects, crops } : effects;
+  const crops = cropsGrowing(plan.pieces);
+  return crops ? { ...effects, crops } : effects;
+}
+
+// Crops growing in each plot by piece id, for special modules that need one (Run E3); null when none grow
+export function cropsGrowing(pieces) {
+  const list = pieces.map((piece, index) => [PIECE_ID_BASE + index, Array.isArray(piece.plot) ? piece.plot.filter((slot) => slot && slot.q !== 1 && slot.c).map((slot) => slot.c) : []]).filter(([, crops]) => crops.length > 0);
+  return list.length > 0 ? Object.fromEntries(list) : null;
 }
 
 // A worn design: the piece keeps its seed, so ports and function stay; sk is the look, the mask the accepting faces
@@ -482,7 +488,8 @@ export function cleanPlan(raw) {
 // served: keys whose water and power are met, the only ones paying rent; none given counts every resident
 // dreamed: keys whose dream is met, who pay the dream bonus too; tidied: keys clear of the Cable clutter they hate
 // working: piece ids whose water and power came in through their ports, for service rent
-export function planProblems(plan, { groups, residents, previous = {}, served = null, dreamed = null, tidied = null, working = null, floorRule }) {
+// bonuses: what the plan's special modules give, from its score (specialBonuses)
+export function planProblems(plan, { groups, residents, previous = {}, served = null, dreamed = null, tidied = null, working = null, bonuses = null, floorRule }) {
   const problems = [];
   const left = new Map(groups.map((group) => [group.key, group.copies]));
   const variants = new Map([...groups.map((group) => [group.key, group.variant]), ...basicPieces().map((entry) => [entry.key, entry.variant])]);
@@ -510,27 +517,30 @@ export function planProblems(plan, { groups, residents, previous = {}, served = 
       problems.push('not-a-home');
       continue;
     }
-    if (!room.has(home)) room.set(home, { variant, rarities: [] });
+    if (!room.has(home)) room.set(home, { variant, rarities: [], kinds: [] });
     room.get(home).rarities.push(owned.rarity);
+    room.get(home).kinds.push(owned.festive || null);
     deployed.push(key);
   }
   const effects = planEffects({ ...plan, residents: Object.fromEntries(deployed.map((key) => [key, plan.residents[key]])) }, groups, residents, previous, { floorRule });
   // Wards and packed rooms add room; wards take Commons only
-  for (const [home, { variant, rarities }] of room) if (!homeFits({ ...variant, id: home }, rarities, effects.homes)) problems.push('home-full');
+  for (const [home, { variant, rarities, kinds }] of room) if (!homeFits({ ...variant, id: home }, rarities, effects.homes, kinds)) problems.push('home-full');
   const bricks = bricksBreakdown(plan.pieces, groups, effects);
   const capacity = capacityOf(deployed.filter((key) => !served || served.has(key)).map((key) => ({ ...residents[key], mods: (effects.residents[key] || {}).rent || null, dream: !!dreamed && dreamed.has(key), tidy: !!tidied && tidied.has(key) })));
   // Service rent: amenities earn per resident they serve, counted like rent
-  const services = planServiceRent({ ...plan, residents: Object.fromEntries(deployed.map((key) => [key, plan.residents[key]])) }, groups, deployed, (id) => !!working && working.has(id));
+  const services = planServiceRent({ ...plan, residents: Object.fromEntries(deployed.map((key) => [key, plan.residents[key]])) }, groups, deployed, (id) => !!working && working.has(id), bonuses ? bonuses.calm : []);
   // Module rent (Billboards) joins the Services line
   const moduleRent = services.rent + (effects.moduleRent || 0);
   if (moduleRent > 0) Object.assign(capacity, { services: moduleRent, total: capacity.total + moduleRent });
+  // Special modules pay by their level, on a line of their own (Run B1)
+  if (bonuses && bonuses.rent > 0) Object.assign(capacity, { specials: bonuses.rent, total: capacity.total + bonuses.rent });
   if (effects.capacity > 0) Object.assign(capacity, { perks: effects.capacity, total: capacity.total + effects.capacity });
   if (bricks.used > capacity.total) problems.push('over-bricks');
   return { problems: [...new Set(problems)], used: bricks.used, capacity, deployed, effects, bricks, services };
 }
 
 // Plan layout for the shared puzzle scorer
-export const planLayout = (plan) => ({ pieces: plan.pieces, residents: { ...plan.residents }, ...(plan.wires && plan.wires.connections.length + plan.wires.cuts.length > 0 ? { wires: plan.wires } : {}) });
+export const planLayout = (plan) => ({ pieces: plan.pieces, residents: { ...plan.residents }, ...(cropsGrowing(plan.pieces) ? { crops: cropsGrowing(plan.pieces) } : {}), ...(plan.wires && plan.wires.connections.length + plan.wires.cuts.length > 0 ? { wires: plan.wires } : {}) });
 
 // Water and power both met at home: only then does a resident pay rent (Ken)
 export const servedBy = (evaluation) => !!evaluation && evaluation.needs.every((need) => need.met);
@@ -735,6 +745,17 @@ export function arcologyPlinth() {
   const clear = [];
   for (let cellY = fromY; cellY <= toY; cellY++) for (let cellX = fromX; cellX <= toX; cellX++) clear.push([cellX, cellY]);
   return { diameter: ARCOLOGY_PLINTH_CELLS, lip: ARCOLOGY_PLINTH_LIP_MM, clear };
+}
+
+// Runs work on the Arcology plinth, then restores the old one
+export function onArcologyPlinth(work) {
+  const before = plinthSpec();
+  setPlinth(arcologyPlinth());
+  try {
+    return work();
+  } finally {
+    setPlinth(before);
+  }
 }
 
 // Cells round the plinth centre, nearest ring first

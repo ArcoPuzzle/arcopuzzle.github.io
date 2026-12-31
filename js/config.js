@@ -1073,8 +1073,10 @@ export const FESTIVE_PERKS = {
   toymaker: { tier: 'festive', kind: 'social', up: { serves: [1, 1, 1] }, reach: 2 }, // play amenities in range serve more
   reindeerwhisperer: { tier: 'festive', kind: 'utility', up: { stable: [1, 1, 1] }, reach: 3 }, // Reindeer stables in range work twice as well
   eggnog: { tier: 'festive', kind: 'economy', up: { rent: [1, 1, 1] }, near: { food: 1, cocoa: 3 }, reach: 2 }, // Mall Santa only: extra rent, more for each food amenity or Hot cocoa stand in reach
+  sleighbells: { tier: 'festive', kind: 'unique', up: { happy: [1, 1, 1], rent: [1, 1, 1] }, reach: 3 }, // Santa only, always his: festive residents happier, every resident pays more, no limit
   heist: { tier: 'festive', kind: 'unique', up: { happy: [0.25, 0.25, 0.25], most: [1, 1, 1] }, reach: 2 }, // The Humbug only (Holiday heist): happier per festive thing near him
 }; // draft values, Common strength; festive perks never scale with rarity
+export const SIGNATURE_FESTIVE_PERK = { santa: 'sleighbells' }; // a kind's own festive perk, on top of its rolls
 export const FESTIVE_PERK_POOL = ['carols', 'warmhands', 'hotcocoa', 'chimneysweep', 'bellringer', 'snowangel', 'icesculptor', 'giftwrapper', 'toymaker', 'reindeerwhisperer']; // festive perks a festive resident may roll
 // Perk catalogue at Common strength: tier, kind, upside ranges [low, high, step], downsides, reach in cells
 export const PERKS = {
@@ -1202,12 +1204,12 @@ export const FESTIVE_NEVER = {
   snowman: ['want:amenity:bathhouse', 'want:amenity:teahouse'], // hot steam and hot tea
   gingerbread: ['want:alone', 'want:water', 'want:amenity:bathhouse', 'hate:crowding', 'perk:recluse'], // goes soggy, likes sweet neighbours
   caroler: ['want:alone', 'hate:noise', 'hate:crowding', 'perk:recluse'], // sings to an audience
-  skater: ['hate:glare', 'hate:ground'], // rinks are floodlit and on the ground
+  skater: ['hate:glare', 'hate:ground', 'hate:amenity:playground'], // rinks are floodlit and on the ground
   mallsanta: ['want:community', 'want:amenity:playground', 'perk:chatterbox'], // off duty, wants peace
-  elf: ['want:alone', 'want:calm', 'hate:industry', 'hate:noise', 'hate:crowding', 'perk:recluse', 'perk:celebrity'], // workshop and bunkhouse life
-  nutcracker: ['hate:noise', 'hate:glare'], // orchestra and stage lights
-  humbug: ['want:roommate', 'want:neighbour', 'want:community', 'want:lit', 'want:amenity:playground', 'want:amenity:arcade', 'perk:chatterbox', 'perk:musician'], // no lights, songs or visitors
-  santa: ['want:alone', 'want:calm', 'hate:noise', 'hate:industry', 'hate:crowding', 'hate:heights', 'hate:dark', 'hate:amenity:playground', 'hate:amenity:arcade', 'perk:recluse', 'perk:celebrity', 'perk:hermit'], // a workshop full of elves, rooftops at night
+  elf: ['want:alone', 'want:calm', 'hate:industry', 'hate:noise', 'hate:crowding', 'hate:cables', 'hate:amenity:gym', 'perk:recluse', 'perk:celebrity'], // workshop and bunkhouse life
+  nutcracker: ['hate:noise', 'hate:glare', 'hate:cables', 'hate:crowding'], // orchestra and stage lights
+  humbug: ['hate:ground', 'want:roommate', 'want:neighbour', 'want:community', 'want:lit', 'want:amenity:playground', 'want:amenity:arcade', 'perk:chatterbox', 'perk:musician'], // no lights, songs or visitors
+  santa: ['want:alone', 'want:calm', 'hate:noise', 'hate:industry', 'hate:crowding', 'hate:cables', 'hate:amenity:gym', 'hate:heights', 'hate:dark', 'hate:amenity:playground', 'hate:amenity:arcade', 'perk:recluse', 'perk:celebrity', 'perk:hermit'], // a workshop full of elves, rooftops at night
 }; // draft
 export const FESTIVE_RARITY_WEIGHTS = { common: 1, rare: 0.4, landmark: 0.15, exotic: 1 }; // draft: odds between the rarities a category allows
 export const FESTIVE_AMENITY_POOL = ['canteen', 'foodstall', 'teahouse', 'library', 'shrine', 'bathhouse', 'playground', 'arcade']; // amenities a festive resident's wants may name
@@ -1273,6 +1275,78 @@ export const SPECIAL_BONUS = {
   running: { reach: 2, happy: 0.25, serves: 2 },
   full: { reach: 3, happy: 0.5, serves: 4 },
 }; // draft: by level, residents within reach get happy as a boost and the nearest serves of them count it as their group's amenity; points in POINTS
+// Special modules in the Arcology (Run B1): what each gives at Running and at Full; puzzles keep SPECIAL_BONUS
+// rent: Bricks on its own; perResident: Bricks for every `per` residents within cells, upTo residents; happy: residents within cells, the largest row that fits a resident counts
+// serves: the nearest count residents within cells count it as these groups; shoppers: Bricks per resident it serves; audience: happiness of the residents it serves
+// calm: residents within cells ignore one hate; floors: Bricks per `per` floors up; snow and crops: Bricks per piece or plant near; quiet: Bricks less some for each resident near
+// post: Bricks per `per` residents near its Post office; companions and santaslist: Santa's Workshop only
+export const SPECIAL_EFFECTS = {
+  toystore: {
+    running: [{ id: 'serves', groups: ['leisure'], count: 2, cells: 3 }, { id: 'shoppers', value: 1 }],
+    full: [{ id: 'serves', groups: ['leisure'], count: 5, cells: 4 }, { id: 'shoppers', value: 1 }],
+  },
+  snowglobe: {
+    running: [{ id: 'serves', groups: ['lookout'], count: 2, cells: 2 }],
+    full: [{ id: 'serves', groups: ['lookout'], count: 4, cells: 4 }, { id: 'calm', cells: 2 }],
+  },
+  candycane: {
+    running: [{ id: 'serves', groups: ['park'], count: 2, cells: 2 }, { id: 'happy', value: 0.25, cells: 2, festive: true }],
+    full: [{ id: 'serves', groups: ['park', 'food'], count: 4, cells: 3 }, { id: 'happy', value: 0.75, cells: 3, festive: true }],
+  },
+  humbugcave: {
+    running: [{ id: 'quiet', value: 4, less: 1, cells: 3 }, { id: 'serves', groups: ['lookout'], count: 2, cells: 2 }],
+    full: [{ id: 'quiet', value: 14, less: 2, cells: 3 }, { id: 'serves', groups: ['lookout'], count: 4, cells: 3 }],
+  },
+  skilodge: {
+    running: [{ id: 'floors', value: 1, per: 2, upTo: 10 }, { id: 'serves', groups: ['social'], count: 2, cells: 2 }],
+    full: [{ id: 'floors', value: 1, per: 1, upTo: 10 }, { id: 'happy', value: 0.75, cells: 3, floor: 4 }, { id: 'serves', groups: ['social'], count: 4, cells: 3 }],
+  },
+  nutcracker: {
+    running: [{ id: 'serves', groups: ['leisure', 'culture'], count: 3, cells: 3 }, { id: 'audience', value: 0.25 }],
+    full: [{ id: 'serves', groups: ['leisure', 'culture'], count: 10, cells: 5 }, { id: 'audience', value: 1 }],
+  },
+  gingerbreadmansion: {
+    running: [{ id: 'crops', value: 1, upTo: 2, cells: 3 }, { id: 'happy', value: 0.5, cells: 3, kinds: ['gingerbread'] }, { id: 'serves', groups: ['social'], count: 2, cells: 2 }],
+    full: [{ id: 'crops', value: 1, upTo: 10, cells: 3 }, { id: 'happy', value: 1.5, cells: 3, kinds: ['gingerbread'] }, { id: 'serves', groups: ['social'], count: 4, cells: 3 }],
+  },
+  icepalace: {
+    running: [{ id: 'snow', value: 1, upTo: 2, cells: 3 }, { id: 'happy', value: 0.5, cells: 3, kinds: ['skater', 'snowman'] }, { id: 'serves', groups: ['leisure'], count: 2, cells: 2 }],
+    full: [{ id: 'snow', value: 2, upTo: 5, cells: 3 }, { id: 'happy', value: 1.5, cells: 4, kinds: ['skater', 'snowman'] }, { id: 'serves', groups: ['leisure'], count: 4, cells: 3 }],
+  },
+  toyfactory: {
+    running: [{ id: 'perResident', value: 1, per: 1, cells: 4, upTo: 2, kinds: ['elf'] }, { id: 'serves', groups: ['leisure'], count: 2, cells: 2 }],
+    full: [{ id: 'perResident', value: 2, per: 1, cells: 4, upTo: 4, kinds: ['elf'] }, { id: 'post', value: 1, per: 1, cells: 3, upTo: 5 }, { id: 'serves', groups: ['leisure'], count: 4, cells: 3 }],
+  },
+  workshop: {
+    running: [
+      { id: 'rent', value: 18 }, { id: 'perResident', value: 2, per: 3, cells: 4, upTo: 15 }, { id: 'happy', value: 0.5, cells: 3 }, { id: 'happy', value: 1, cells: 4, festive: true },
+      { id: 'serves', groups: ['social', 'leisure'], count: 4, cells: 3 },
+    ],
+    full: [
+      { id: 'rent', value: 54 }, { id: 'perResident', value: 2, per: 1, cells: 4, upTo: 15 }, { id: 'happy', value: 1, cells: 3 }, { id: 'happy', value: 2, cells: 4, festive: true },
+      { id: 'serves', groups: ['social', 'leisure'], count: 10, cells: 4 }, { id: 'companions' }, { id: 'santaslist' },
+    ],
+  },
+}; // draft: only the best copy of each special earns rent and happiness; the rest still serve
+// Amenity types a special's group stands in for
+export const SPECIAL_GROUPS = { ...PERK_AMENITY_GROUPS, food: ['foodstall', 'canteen', 'teahouse'], culture: ['library', 'school'] };
+// While Santa's Workshop is Full, the nearest one of each companion gets this; elves: extra elves housed; calm: no longer industry
+export const WORKSHOP_COMPANIONS = {
+  reindeerstable: { rent: 3, happy: 0.25, cells: 1 },
+  elfbunkhouse: { rent: 3, elves: 1 },
+  toyassembly: { rent: 3, calm: true },
+}; // draft
+// Residents a special needs: hates that would block it, never rolled, and set aside in the Arcology within cells of it (0: living in it)
+export const SPECIAL_RESIDENTS = {
+  santa: { fv: 'workshop', cells: 0, hates: ['cables', 'industry', 'noise', 'crowding', 'amenity:gym'] },
+  elf: { fv: 'workshop', cells: 2, hates: ['cables', 'industry', 'noise', 'crowding', 'amenity:gym'] },
+  nutcracker: { fv: 'nutcracker', cells: 1, hates: ['cables', 'noise', 'glare', 'crowding'] },
+  skater: { fv: 'icepalace', cells: 1, hates: ['glare', 'ground', 'amenity:playground'] },
+  humbug: { fv: 'humbugcave', cells: 1, hates: ['ground'] },
+  gingerbread: { fv: 'gingerbreadmansion', cells: 1, hates: ['crowding'] },
+}; // draft
+// Santa's list: rewards of a player whose filed Arcology has a Full Santa's Workshop; chances in shares, never a score
+export const SANTAS_LIST = { spirit: 0.1, offer: 0.05, delivery: 0.05 }; // draft: Holiday spirit on rungs in place of HOLIDAY_SPIRIT; added to regular Dailies' signing and Delivery chances
 export const SPECIAL_SIGN = { placed: 0, running: 0.05, full: 0.1 }; // draft: signing chance a special adds by its level, where a resident adds happiness
 // Frost Line Exchange (Run E4): every snowflake price in one table; the lines are listed in js/core/exchange.js
 export const EXCHANGE_PRICES = {

@@ -1,6 +1,6 @@
 import {
   PERKS, PERK_DRAW, PERK_SCALE, PERKS_PER_RESIDENT, PERK_CHANCE, PERK_LUCK_REPEAT, PERK_ROUND, PERK_CAPPED_STATS, MENTOR_LIMIT, PREFERENCE_CHANCE,
-  PREFERENCE_TYPES, DEFAULT_RESIDENT_RARITY, RESIDENT_RARITIES, EXOTICS, STEADY_RENT_LEAST, BENEFACTOR_LIMIT, MASON_PIECES, MASON_STEPS,
+  PREFERENCE_TYPES, DEFAULT_RESIDENT_RARITY, RESIDENT_RARITIES, EXOTICS, SIGNATURE_FESTIVE_PERK, STEADY_RENT_LEAST, BENEFACTOR_LIMIT, MASON_PIECES, MASON_STEPS,
 } from '../config.js';
 import { makeRng, mixSeed } from './rng.js';
 
@@ -103,10 +103,21 @@ export function cleanPerks(raw) {
 // Stored perks of a row; none until rolled (at acquisition, or by tools/roll-perks.js for older rows)
 export function perksOfRow(row) {
   try {
-    return row.perks ? cleanPerks(JSON.parse(row.perks)) : null;
+    return withSignaturePerk(row.perks ? cleanPerks(JSON.parse(row.perks)) : null, signatureKind(row.data));
   } catch {
     return null;
   }
+}
+
+// Kind of one with a perk of its own, read from a stored record
+const signatureKind = (data) => Object.keys(SIGNATURE_FESTIVE_PERK).find((kind) => typeof data === 'string' && data.includes(`"${kind}"`) && JSON.parse(data).festive === kind) || null;
+
+// Perks with a kind's own festive perk beside them; Santas from before Run B1 get theirs here
+export function withSignaturePerk(perks, festive) {
+  const id = SIGNATURE_FESTIVE_PERK[festive];
+  if (!id || (perks && perks.perks.some((perk) => perk.id === id))) return perks;
+  const values = Object.fromEntries(Object.keys(PERKS[id].up).map((stat) => [stat, perkRange(id, stat, DEFAULT_RESIDENT_RARITY)[1]]));
+  return { ...(perks || { v: PERKS_VERSION, prefers: null }), perks: [...(perks ? perks.perks : []), { id, values }] };
 }
 
 // Luck and the Mentor are never boosted; boosts touch upsides only
@@ -154,5 +165,6 @@ export function perkExtras(id, values = {}, rarity = DEFAULT_RESIDENT_RARITY) {
   if (id === 'benefactor') return { limit: wholeOf(BENEFACTOR_LIMIT * scale) };
   if (id === 'mason') return { pieces: MASON_PIECES, most: wholeOf(MASON_STEPS * (values.bricks || 0)) };
   if (id === 'eggnog') return { ...PERKS.eggnog.near };
+  if (id === 'sleighbells') return { reach: PERKS.sleighbells.reach };
   return {};
 }

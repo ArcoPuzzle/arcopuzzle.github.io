@@ -23,6 +23,7 @@ import { analyze } from './analysis.js';
 import { walkingNetwork } from './walking.js';
 import { lightPlan } from './lights.js';
 import { bridgeArchIds } from './archbridge.js';
+import { hateSetAside } from './specialeffects.js';
 
 const LOOKS_SALT = 0x10c5; // keeps the looks seed apart from the trait rolls
 const RARITY_TRAIT_SALT = 0x7a3f; // keeps rarity trait rolls apart from the base roll
@@ -699,6 +700,8 @@ export function evaluateResidents(modules, results, residents, assignments, effe
       wants: [...resident.wants.map((trait) => servedWant(ctx, home, own, judge('want', trait))), ...perkWants],
       hates: ignoreHates([...resident.hates.map((trait) => {
         const judged = judge('hate', trait);
+        // Arcology: a hate that would block their own special is set aside in it or beside it (Run B1)
+        if (ctx.arcology && judged.met && hateSetAside(modules, home, resident.festive, trait)) return { ...judged, met: false, triggered: false, ignored: true, reason: 'special-home' };
         return { ...judged, triggered: judged.met };
       }), ...perkHates], own ? own.ignore : 0),
       dream: resident.dream ? judge('dream', resident.dream) : null,

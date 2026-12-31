@@ -722,6 +722,50 @@ export const COPY = {
   festiveKindNamed: ['humbug', 'santa'], // kinds with a proper name
   // A line under a festive resident's ID card fields, for kinds that have one (Run FL1)
   festiveKindNotes: { humbug: 'Insists he has never stolen a holiday in his life. Keep an eye on your string lights.' }, // draft
+  // Special modules in the Arcology (Run B1, draft): each effect as a name and a line
+  effectsAt: 'At {level}',
+  effectsNow: 'Now',
+  effectEvery: 'every resident',
+  effectFestive: 'festive residents',
+  effectHigh: 'residents on floor {floor} or higher',
+  effectInstead: 'It replaces the +{value}, it does not add.',
+  effectGroups: { leisure: 'leisure', social: 'social', park: 'play', lookout: 'lookout', food: 'food', culture: 'culture' },
+  festiveKindPlurals: { elf: 'elves', gingerbread: 'gingerbread residents', skater: 'ice skaters', snowman: 'snowmen' },
+  effectNames: {
+    rent: 'Rent', perResident: 'Busy floor', shoppers: 'Shoppers', floors: 'Altitude', crops: 'Winter garden', snow: 'Snowed in', quiet: 'Solitude', post: 'Post round',
+    happy: 'Cheer', serves: 'Amenity', audience: 'Full house', calm: 'Soft focus', companions: 'Companions', santaslist: "Santa's list",
+  },
+  specialEffects: {
+    rent: '+{value} Bricks of rent.',
+    perResident: '+{value} {value|Brick|Bricks} for {who} within {cells} {cells|cell|cells}, up to {upTo}.',
+    perResidents: '+{value} Bricks for every {per} residents within {cells} {cells|cell|cells}, up to {upTo} residents.',
+    shoppers: '+{value} {value|Brick|Bricks} for each resident it serves.',
+    floors: '+{value} {value|Brick|Bricks} for each floor up it stands, up to {upTo} floors.',
+    floorsPer: '+{value} {value|Brick|Bricks} for every {per} floors up it stands, up to {upTo} floors.',
+    crops: '+{value} {value|Brick|Bricks} for each winter crop growing within {cells} {cells|cell|cells}, up to {upTo}.',
+    snow: '+{value} {value|Brick|Bricks} for each snowy piece within {cells} {cells|cell|cells}, up to {upTo}. A running Snow machine counts as all of them.',
+    quiet: '+{value} Bricks, less {less} for each other resident within {cells} {cells|cell|cells}.',
+    post: '+{value} {value|Brick|Bricks} for each resident within {cells} {cells|cell|cells} of its Post office, up to {upTo}.',
+    happy: '+{value} happiness for {who} within {cells} {cells|cell|cells}.',
+    serves: 'Counts as a {groups} amenity for the nearest {count} residents within {cells} {cells|cell|cells}.',
+    audience: '+{value} happiness for each resident it serves.',
+    calm: 'Residents within {cells} {cells|cell|cells} ignore one hate.',
+    companions: 'Its Reindeer stable, Elf bunkhouse and Toy assembly line within {near} cells each do more.',
+    santaslist: 'Once filed: +{offer}% signing and Delivery chances on Dailies, Holiday spirit +{spirit}% on the Ladder, and Frost Line tags stay awake all year.',
+  },
+  specialSpare: 'Another of these earns the rent and happiness. This one still counts as an amenity.',
+  companionTitle: 'Workshop companion',
+  companionLines: {
+    reindeerstable: "Within {near} cells of a Full Santa's Workshop: +{rent} Bricks, and residents within {cells} {cells|cell|cells} of it get +{happy} happiness.",
+    elfbunkhouse: "Within {near} cells of a Full Santa's Workshop: +{rent} Bricks. It houses {elves} more elf.",
+    toyassembly: "Within {near} cells of a Full Santa's Workshop: +{rent} Bricks, and it no longer counts as industry for its neighbours.",
+  },
+  bricksSpecials: 'Special modules', // draft: Bricks ledger line
+  frostTagListed: `Frost Line: +{bonus}% ${DELIVERY} chance all year on Santa's list (+{most}% at most).`, // draft
+  luckNames: { frostline: 'Frost Line tags' }, // draft: chance lines that are not a perk
+  applicationList: "Santa's list +{value}", // draft
+  santasListDaily: "Santa's list: +{offer}% on every signing chance and +{delivery}% on the Delivery.", // draft
+  santasListRung: "Santa's list: Holiday spirit is +{spirit}% instead of +{usual}%.", // draft
   specialMet: 'Met', // draft
   specialMissing: 'Missing', // draft
   boardTitle: "Today's board",
@@ -1463,6 +1507,7 @@ export const COPY = {
     'no-home': 'Not placed yet.',
     'perk-served': 'A neighbour stands in for it.',
     'special-served': 'A special module nearby stands in for it.', // draft (Run E3)
+    'special-home': 'Set aside at their own special module.', // draft (Run B1)
     'sun-terrace': 'A sun terrace next door.',
     'perk-met': 'Done.',
     'perk-unmet': 'Not done.',
@@ -1621,7 +1666,8 @@ export const COPY = {
   rewardTitle: 'Offers',
   rewardMaths: 'Base {base} + happiness {bonus}, times {multiplier}{spirit} = {chance}',
   rewardMathsSpirit: ', Holiday spirit +{value}',
-  rewardDeliveryMaths: `${DELIVERY}: {base}, times {multiplier} = {chance}`,
+  rewardMathsList: ", Santa's list +{value}", // draft
+  rewardDeliveryMaths: `${DELIVERY}: {base}, times {multiplier}{list} = {chance}`,
   rewardRoll: 'Rolled {roll}',
   rewardOffer: 'Offer',
   rewardNoOffer: 'No offer',
@@ -1954,7 +2000,7 @@ export const COPY = {
     preference: 'Housing preference',
     carols: 'Carols', warmhands: 'Warm hands', hotcocoa: 'Hot cocoa', chimneysweep: 'Chimney sweep', bellringer: 'Bell ringer', snowangel: 'Snow angel',
     icesculptor: 'Ice sculptor', giftwrapper: 'Gift wrapper', toymaker: 'Toymaker', reindeerwhisperer: 'Reindeer whisperer', eggnog: 'Smells of eggnog',
-    heist: 'Holiday heist',
+    heist: 'Holiday heist', sleighbells: 'Sleigh bells',
   },
   perkUp: {
     plumber: '+{head} head on pumps within 3 cells.', electrician: 'Relays within 2 cells reach +{reach} {reach|cell|cells} further.',
@@ -1986,7 +2032,7 @@ export const COPY = {
     bellringer: 'Their own rent +{perResident} {perResident|Brick|Bricks} for each resident next door.', snowangel: 'Happier (+{happy}) with nothing built above.',
     icesculptor: 'Structural pieces within 2 cells count twice for a Mason.', giftwrapper: '+{tags} gift {tags|tag|tags} (when gifts arrive).',
     toymaker: 'Counts as a play amenity for the nearest neighbour within 2 cells.', reindeerwhisperer: 'Reindeer stables within 3 cells lift residents twice as much.',
-    eggnog: 'Pays +{rent} {rent|Brick|Bricks} of rent, +{food} more for each food amenity within 2 cells and +{cocoa} for each Hot cocoa stand.', heist: 'Eyes up every festive piece and festive resident within 2 cells: +{happy} happiness for each, at most +{most}.',
+    eggnog: 'Pays +{rent} {rent|Brick|Bricks} of rent, +{food} more for each food amenity within 2 cells and +{cocoa} for each Hot cocoa stand.', sleighbells: 'Every festive resident within {reach} {reach|cell|cells} gets +{happy} happiness (no limit), and every resident within {reach} {reach|cell|cells} pays +{rent} {rent|Brick|Bricks} of rent (no limit).', heist: 'Eyes up every festive piece and festive resident within 2 cells: +{happy} happiness for each, at most +{most}.',
   },
   perkDown: {
     nightshift: 'Neighbours within 1 cell are less happy.', recluse: 'Hates any resident within 2 cells.', greenthumb: 'Their home needs +1 water.',

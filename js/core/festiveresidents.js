@@ -2,7 +2,7 @@ import { FESTIVE_RESIDENTS, FESTIVE_RARITY_WEIGHTS, FESTIVE_AMENITY_POOL, FESTIV
 import { makeRng, mixSeed } from './rng.js';
 import { rollResident, fitTraits, barred } from './residents.js';
 import { givenOf } from './names.js';
-import { rollValue } from './perks.js';
+import { rollValue, withSignaturePerk } from './perks.js';
 import { FESTIVE_IDS } from './festive.js';
 
 const CATEGORY_SALT = 0xf057; // keeps the category roll apart from the resident's own rolls
@@ -71,9 +71,9 @@ export function festivePerk(seed, festive, rarity) {
   return { id, values };
 }
 
-// Rolled perks with the festive one added; a normal perk stays beside it
+// Rolled perks with the festive one added, and Santa's own; a normal perk stays beside them
 export function withFestivePerk(rolled, record, seed) {
   if (!record || !FESTIVE_RESIDENTS[record.festive]) return rolled;
   const extra = festivePerk(seed, record.festive, record.rarity);
-  return { ...rolled, perks: [...rolled.perks.filter((perk) => perk.id !== extra.id), extra] };
+  return withSignaturePerk({ ...rolled, perks: [...rolled.perks.filter((perk) => perk.id !== extra.id), extra] }, record.festive);
 }
