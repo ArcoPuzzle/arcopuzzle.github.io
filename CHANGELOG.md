@@ -2,6 +2,10 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.5.27 (Dec 31, 2026)
+
+- In the Arcology, a water port's card shows the head its source really has, by tier and height. It always said 3, though pipes got the right amount.
+
 ## 0.5.26 (Dec 31, 2026)
 
 - Which building a piece belongs to now follows only from what holds it up. The part of a bridge over the gap, and anything standing on it, belongs to the buildings at both ends; the part resting on a building belongs to that one. The two towers are still two buildings.

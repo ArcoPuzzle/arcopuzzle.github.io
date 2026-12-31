@@ -621,5 +621,5 @@ export function planWater(modules, seedText, { ports = structureMounts(modules),
   // Pumps say whether they run
   const pumps = {};
   for (const node of nodes) if (node.row && PUMP_KINDS[byId.get(node.module).family]) pumps[node.module] = { runs: !node.pumpOff, row: node.row };
-  return { blocked, nodes: nodes.map(({ id, module, members, kind, level, supply, demand, head, throughput }) => ({ id, module, members, kind, level, supply, demand: demand || 0, head, throughput })), links, solved, consumers: report, pumps, dropped };
+  return { blocked, nodes: nodes.map(({ id, module, members, kind, level, supply, demand, head, throughput, still }) => ({ id, module, members, kind, level, supply, demand: demand || 0, head, throughput, ...(still === undefined ? {} : { still }) })), links, solved, consumers: report, pumps, dropped };
 }

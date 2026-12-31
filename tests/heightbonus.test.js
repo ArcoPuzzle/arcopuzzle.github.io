@@ -3,7 +3,11 @@ import assert from 'node:assert/strict';
 import { ARCOLOGY_WATER_SUPPLY, ARCOLOGY_POWER_SUPPLY, ARCOLOGY_SCRAPPY_SUPPLY, ARCOLOGY_MID_SUPPLY, ARCOLOGY_HIGH_SUPPLY, PIECE_ID_BASE, GRAVITY_HEAD, WATER_SOURCES, SOLAR_FLOOR_SUPPLY, TURBINE_FLOOR_SUPPLY } from '../js/config.js';
 import { basicById } from '../js/core/arcology.js';
 import { powerRole, floorSupply } from '../js/core/power.js';
-import { arcologyHeightShare, gravityHead } from '../js/core/fx.js';
+import { arcologyHeightShare, gravityHead, attachFx } from '../js/core/fx.js';
+import { serviceBase } from '../js/core/wiring.js';
+import { planServices } from '../js/core/services.js';
+import { computeEffects } from '../js/core/perkeffects.js';
+import { portCard } from '../js/core/portcard.js';
 import { rolesOf } from '../js/core/water.js';
 import { headAt } from '../js/core/drawn.js';
 import { statEntries } from '../js/ui/statchips.js';
@@ -68,4 +72,20 @@ test('puzzle rain catchers make the same water and head on every floor', () => {
     assert.equal(rainOf(at(owned('raincatcher'), z, false)).supply, WATER_SOURCES.rain[0]);
     assert.equal(gravityHead(at(owned('raincatcher'), z, false)), GRAVITY_HEAD);
   }
+});
+
+test('a floor 7 cistern in a full solve gives 4.5 water, and its port card says head 6', () => {
+  const place = (id, key, z) => ({ ...basicById(id).variant, id: key, x: 0, y: 0, z, rot: 0 });
+  const modules = [...Array.from({ length: 6 }, (unused, z) => place('block', PIECE_ID_BASE + z, z)), place('cistern', PIECE_ID_BASE + 9, 6)];
+  const base = serviceBase(modules);
+  const effects = computeEffects({ modules, residents: [], arcology: true });
+  attachFx(modules, effects);
+  attachFx(base.modules, effects);
+  const services = planServices(modules, 1, { base, wiring: { connections: [], cuts: [] }, auto: false });
+  const port = { module: PIECE_ID_BASE + 9, index: 0, type: 'water-out' };
+  const node = services.water.nodes.find((entry) => entry.module === port.module);
+  assert.deepEqual([node.supply, node.still], [4.5, 6]);
+  const card = JSON.stringify(portCard(port, { modules, services, arcology: true }));
+  assert.match(card, /"key":"head","value":6/);
+  assert.match(card, /"value":"\+50%"/);
 });
