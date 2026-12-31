@@ -1,8 +1,9 @@
+import { festiveModule } from './festive.js';
 import { isWinterCrop } from './crops.js';
 import { joinOf } from './mainjoin.js';
 import { forgivenOf } from './wantpairs.js';
 import {
-  ARCOLOGY_RENT, ARCOLOGY_DREAM_RENT, RENT_FULL_PERCENT, RENT_LEAST, HAPPY_SCORE_FILED_MAX, ARCOLOGY_RENT_PERK_STEP, ARCOLOGY_RENT_PERK_LIMIT, ARCOLOGY_BRICKS_PER_CELL, ARCOLOGY_UTILITY_FAMILIES,
+  ARCOLOGY_RENT, ARCOLOGY_DREAM_RENT, RENT_FULL_PERCENT, RENT_LEAST, CABLE_CLUTTER_RENT, HAPPY_SCORE_FILED_MAX, ARCOLOGY_RENT_PERK_STEP, ARCOLOGY_RENT_PERK_LIMIT, ARCOLOGY_BRICKS_PER_CELL, ARCOLOGY_UTILITY_FAMILIES,
   ARCOLOGY_UTILITY_PER_CELL, ARCOLOGY_SHELTER_PER_SLOT, ARCOLOGY_OWNED_PRICE, ARCOLOGY_STARTER_LIMIT, ARCOLOGY_BASE_BRICKS, ARCOLOGY_BASIC, SANDBOX_BASIC, SANDBOX_PLAIN, ARCOLOGY_BASIC_COUNT, ARCOLOGY_STARTER_MIX_SHARE,
   ARCOLOGY_STARTER_FILLERS, ARCOLOGY_STARTER_STAIR, ARCOLOGY_STARTER_TRIES, ARCOLOGY_HALF_SHARE, ARCOLOGY_PLAN_PIECES, COMMON_DEPART_SHARE,
   COMMON_DEPART_MIN, COMMON_TEMPERAMENT, DEFAULT_RESIDENT_RARITY, HAPPY_SEGMENTS, PIECE_ID_BASE, HAPPY_BOOST_MAX, PERK_SAVE_RARITIES,
@@ -103,7 +104,10 @@ export function amenityPrice(variant, rarity) {
 export function ownedBrickCost(variant, rarity) {
   if (serviceCategory(variant.family)) return amenityPrice(variant, rarity);
   const price = ARCOLOGY_OWNED_PRICE[rarity] || ARCOLOGY_OWNED_PRICE[DEFAULT_RESIDENT_RARITY];
-  return price.base + cellsOf(variant) * price.perCell + shelterCost(variant);
+  // A festive piece redrawn bigger keeps its price
+  const { was = null } = festiveModule(variant.fv) || {};
+  const cells = was ? Math.min(cellsOf(variant), cellsOf({ ...variant, ...was })) : cellsOf(variant);
+  return price.base + cells * price.perCell + shelterCost(variant);
 }
 
 let basicCache = null;
@@ -131,16 +135,19 @@ export function rentShift(perk) {
 // Extra rent while a resident's dream is met, by rarity
 export const dreamRentOf = (rarity) => ARCOLOGY_DREAM_RENT[rarity] ?? ARCOLOGY_DREAM_RENT[DEFAULT_RESIDENT_RARITY];
 
+// Has the Cable clutter hate and a home clear of it: pays a little more; a hate waved away does not count
+export const tidyHome = (evaluation) => !!evaluation && evaluation.home !== null && evaluation.home !== undefined && evaluation.hates.some((hate) => hate.id === 'cables' && !hate.triggered && !hate.ignored);
+
 // Rent percent a last filing's score sets; full before any filing
 export const paidPercent = (score) => (score === null || score === undefined ? RENT_FULL_PERCENT : rentPercent(score));
 
-// Rent: base at the score's percent, perk rent, kept share, dream; rounded once
+// Rent: base at the score's percent, perk rent, kept share, dream, clear of Cable clutter; rounded once
 // score: last filing's score or null; mods: perk rent {pct, flat, share, least}
-export function rentOf(rarity, { score = null, perk = null, mods = null, dream = false } = {}) {
+export function rentOf(rarity, { score = null, perk = null, mods = null, dream = false, tidy = false } = {}) {
   const base = ARCOLOGY_RENT[rarity] ?? ARCOLOGY_RENT[DEFAULT_RESIDENT_RARITY];
   const perkRent = Math.max(base * (rentShift(perk) + (mods ? mods.pct / PERCENT : 0)), mods && mods.least ? mods.least : 0) + (mods ? mods.flat : 0);
   const share = mods ? mods.share : 1;
-  const rent = Math.round(((base * paidPercent(score)) / PERCENT + perkRent) * share + (dream ? dreamRentOf(rarity) : 0));
+  const rent = Math.round(((base * paidPercent(score)) / PERCENT + perkRent) * share + (dream ? dreamRentOf(rarity) : 0) + (tidy ? CABLE_CLUTTER_RENT : 0));
   // At least 1, except a perk that keeps no share (Rat King)
   return share > 0 ? Math.max(RENT_LEAST, rent) : rent;
 }
@@ -148,7 +155,7 @@ export function rentOf(rarity, { score = null, perk = null, mods = null, dream =
 // Last filing's score per plan key, for residents it scored
 export const filedScores = (facts) => Object.fromEntries(Object.entries(facts && typeof facts === 'object' ? facts : {}).map(([key, entry]) => [key, filedScore(entry)]).filter(([, score]) => score !== null));
 
-// One payer's whole rent, dream bonus in: a rarity, or {rarity, score, perk, mods, dream}
+// One payer's whole rent, dream bonus in: a rarity, or {rarity, score, perk, mods, dream, tidy}
 export const payerRent = (payer) => (typeof payer === 'string' ? rentOf(payer) : rentOf(payer.rarity, payer));
 // Capacity: base allowance plus rent from each deployed resident (a rarity, or {rarity, score, perk, dream})
 export function capacityOf(payers) {
@@ -433,6 +440,15 @@ export const withoutCoreSkin = ({ coreSkin, ...plan }) => plan;
 const olderLook = (piece) => !Number.isInteger(piece.look) || Math.floor(piece.look / LOOK_SPAN) < MAKEOVER_ERA;
 export const newLooksKept = (plan) => ({ ...plan, pieces: plan.pieces.map((piece) => (homeLookPiece(piece) && piece.lg === undefined && olderLook(piece) ? { ...piece, lg: 0 } : piece)) });
 
+// A key saved before its festive piece changed size, at the new size
+export function liftedKey(key) {
+  const parts = String(key).split(':');
+  const own = festiveModule((parts.at(-1) || '').slice(1));
+  if (!own || !own.was || parts[0] !== own.family || parts[1] !== own.was.fp || parts[2] !== String(own.was.h)) return key;
+  [parts[1], parts[2]] = [own.fp, String(own.h)];
+  return parts.join(':');
+}
+
 export function cleanPlan(raw) {
   if (!raw || typeof raw !== 'object' || !Array.isArray(raw.pieces) || raw.pieces.length > ARCOLOGY_PLAN_PIECES || !raw.pieces.every(cellOk)) return null;
   const residents = raw.residents && typeof raw.residents === 'object' ? raw.residents : {};
@@ -448,10 +464,10 @@ export function cleanPlan(raw) {
   const gardens = raw.pieces.map(cleanPlotFields);
   if (gardens.includes(null) || !plotIdsUnique(raw.pieces)) return null;
   return {
-    pieces: raw.pieces.map((piece, index) => ({ key: piece.key, cell: [...piece.cell], rot: piece.rot & 3, ...(lookOk(piece.look) ? { look: piece.look } : {}), ...(typeof piece.skin === 'string' && piece.skin.length > 0 ? { skin: piece.skin } : {}), ...(legacyOk(piece.lg) ? { lg: piece.lg } : {}), ...eraOf(piece), ...joinOf(piece), ...(homeLookPiece(piece) ? middleOf(piece) : {}), ...gardens[index] })),
+    pieces: raw.pieces.map((piece, index) => ({ key: liftedKey(piece.key), cell: [...piece.cell], rot: piece.rot & 3, ...(lookOk(piece.look) ? { look: piece.look } : {}), ...(typeof piece.skin === 'string' && piece.skin.length > 0 ? { skin: piece.skin } : {}), ...(legacyOk(piece.lg) ? { lg: piece.lg } : {}), ...eraOf(piece), ...joinOf(piece), ...(homeLookPiece(piece) ? middleOf(piece) : {}), ...gardens[index] })),
     residents: Object.fromEntries(Object.entries(residents).filter(([, home]) => home !== null)),
     wires,
-    skins: { ...skins },
+    skins: Object.fromEntries(Object.entries(skins).map(([base, id]) => [liftedKey(base), id])),
     ...(core ? { core: [...core] } : {}),
     // The Core's skin, only while one is worn
     ...(isCoreSkin(raw.coreSkin) ? { coreSkin: raw.coreSkin } : {}),
@@ -464,9 +480,9 @@ export function cleanPlan(raw) {
 // Plan checks the server makes on every filing; ctx: groups, residents by key {rarity, status, score, perk, perks}, previous facts
 // Returns the problems, Bricks used and capacity, with the perk effects and the Bricks breakdown
 // served: keys whose water and power are met, the only ones paying rent; none given counts every resident
-// dreamed: keys whose dream is met, who pay the dream bonus too
+// dreamed: keys whose dream is met, who pay the dream bonus too; tidied: keys clear of the Cable clutter they hate
 // working: piece ids whose water and power came in through their ports, for service rent
-export function planProblems(plan, { groups, residents, previous = {}, served = null, dreamed = null, working = null, floorRule }) {
+export function planProblems(plan, { groups, residents, previous = {}, served = null, dreamed = null, tidied = null, working = null, floorRule }) {
   const problems = [];
   const left = new Map(groups.map((group) => [group.key, group.copies]));
   const variants = new Map([...groups.map((group) => [group.key, group.variant]), ...basicPieces().map((entry) => [entry.key, entry.variant])]);
@@ -502,7 +518,7 @@ export function planProblems(plan, { groups, residents, previous = {}, served = 
   // Wards and packed rooms add room; wards take Commons only
   for (const [home, { variant, rarities }] of room) if (!homeFits({ ...variant, id: home }, rarities, effects.homes)) problems.push('home-full');
   const bricks = bricksBreakdown(plan.pieces, groups, effects);
-  const capacity = capacityOf(deployed.filter((key) => !served || served.has(key)).map((key) => ({ ...residents[key], mods: (effects.residents[key] || {}).rent || null, dream: !!dreamed && dreamed.has(key) })));
+  const capacity = capacityOf(deployed.filter((key) => !served || served.has(key)).map((key) => ({ ...residents[key], mods: (effects.residents[key] || {}).rent || null, dream: !!dreamed && dreamed.has(key), tidy: !!tidied && tidied.has(key) })));
   // Service rent: amenities earn per resident they serve, counted like rent
   const services = planServiceRent({ ...plan, residents: Object.fromEntries(deployed.map((key) => [key, plan.residents[key]])) }, groups, deployed, (id) => !!working && working.has(id));
   // Module rent (Billboards) joins the Services line
@@ -529,7 +545,7 @@ export function residentFacts(evaluation, segments) {
   const met = evaluation.needs.filter((need) => need.met).length + evaluation.wants.filter((want) => want.met).length + spare.wants;
   const calm = !evaluation.happy && evaluation.home !== null && evaluation.home !== undefined && unmet === 0 && triggered - spare.hates === 0 && (!evaluation.dream || evaluation.dream.met || spare.dream);
   const graded = happinessScore(evaluation);
-  const facts = { asked, met, hates: triggered - spare.hates, happy: !!evaluation.happy, segments: Math.max(0, Math.min(HAPPY_SEGMENTS, segments | 0)), ...(evaluation.dream ? { dream: !!evaluation.dream.met } : {}), ...(calm ? { calm: true } : {}), ...(graded ? { score: Math.min(HAPPY_SCORE_FILED_MAX, graded.score) } : {}) };
+  const facts = { asked, met, hates: triggered - spare.hates, happy: !!evaluation.happy, segments: Math.max(0, Math.min(HAPPY_SEGMENTS, segments | 0)), ...(evaluation.dream ? { dream: !!evaluation.dream.met } : {}), ...(calm ? { calm: true } : {}), ...(tidyHome(evaluation) ? { tidy: true } : {}), ...(graded ? { score: Math.min(HAPPY_SCORE_FILED_MAX, graded.score) } : {}) };
   // With effects: the boost and whether every want was met (Landlord)
   if (evaluation.boost === undefined) return facts;
   return { ...facts, boost: Math.max(-HAPPY_BOOST_MAX, Math.min(HAPPY_BOOST_MAX, evaluation.boost)), wants: evaluation.wants.every((want) => want.met) };
@@ -549,6 +565,9 @@ export function cleanFacts(raw) {
   // calm: happy but for the impossible half of a pair (Weirdo); only ever true
   if (raw.calm !== undefined && raw.calm !== true) return null;
   if (raw.calm === true) needs.calm = true;
+  // tidy: clear of the Cable clutter they hate, for its rent; only ever true
+  if (raw.tidy !== undefined && raw.tidy !== true) return null;
+  if (raw.tidy === true) needs.tidy = true;
   // score: the graded happiness score (Run M6); older filings leave it out
   if (raw.score !== undefined && !(Number.isFinite(raw.score) && raw.score >= 0 && raw.score <= HAPPY_SCORE_FILED_MAX)) return null;
   if (raw.score !== undefined) needs.score = raw.score;

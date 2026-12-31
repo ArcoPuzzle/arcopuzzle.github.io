@@ -90,3 +90,22 @@ test('the infill block wears the slab looks too, keeps its own as the default, a
     assert.equal(checkPrintability(built.solid, { pieces: built.parts }).status, 'pass', `skin ${lg} prints`);
   }
 });
+
+test('the stair tower wears Solid and Panelled, a panel to each story, keeps its own as the default, and prints in each', async () => {
+  const { getSolids } = await import('./helpers.js');
+  const { checkPrintability } = await import('../js/core/printability.js');
+  const { STAIR_SKINS } = await import('../js/core/slabskins.js');
+  const solids = await getSolids();
+  const stair = (extra = {}) => ({ ...basicById('stair').variant, lk: 77, le: 2, ...extra });
+  assert.deepEqual(STAIR_SKINS, ['solid', 'panelled']);
+  assert.equal(hash(opsOf(stair({ lg: 0 }))), hash(opsOf(stair())));
+  assert.equal(opsOf(stair({ lg: 1 })).length, 1, 'one plain block');
+  assert.equal(opsOf(stair({ lg: 2 })).filter((op) => op.cut).length, 8, 'four sides, two stories');
+  for (const lg of [1, 2]) {
+    const built = solids.buildVariant(stair({ lg }), { connectors: true });
+    assert.equal(built.parts, 1);
+    assert.equal(checkPrintability(built.solid, { pieces: built.parts }).status, 'pass', `skin ${lg} prints`);
+  }
+  const plan = cleanPlan({ pieces: [{ key: basicById('stair').key, cell: [2, 0, 0], rot: 0, lg: 2 }], residents: {}, wires: null });
+  assert.equal(withoutLegacy(plan).pieces[0].lg, 2, 'kept in plans');
+});

@@ -5,6 +5,7 @@ import { buildRecipe } from './recipes.js';
 import { festiveModule } from './festive.js';
 import { isHang } from './catalog.js';
 import { balconyFixture } from './balconylamp.js';
+import { festiveFixture } from './festivelamp.js';
 
 // Families that are outdoor lights in their own right
 export const LIGHT_FAMILIES = ['lamppost', 'floodlight'];
@@ -113,7 +114,9 @@ export function lightPlan(modules, services) {
   const taken = new Set();
   for (const instance of modules) for (const [x, y] of instanceCells(instance)) for (let level = instance.z; level < instance.z + instance.h; level++) taken.add(`${x},${y},${level}`);
   let world = null;
-  const fixtureOf = (instance) => (isHang(instance) ? balconyFixture((world ||= worldFromModules(modules)), instance) : lampFixture(instance, taken));
+  // A festive piece lit already needs no lamp of its own drawn
+  const festiveLamp = (instance) => (festiveModule(instance.fv).light ? null : festiveFixture(instance, taken) || lampFixture(instance, taken));
+  const fixtureOf = (instance) => (isHang(instance) ? balconyFixture((world ||= worldFromModules(modules)), instance) : festiveModule(instance.fv) ? festiveLamp(instance) : lampFixture(instance, taken));
   for (const instance of modules) {
     const share = shares.get(instance.id);
     const radius = lightRadius(instance);
@@ -123,7 +126,7 @@ export function lightPlan(modules, services) {
     if (lamp > 0) sources.push({ module: instance.id, kind: 'lamp', point: lampTop(instance), base: instance.z * STORY_MM, radius: lamp, lit: true, fixture: fixtureOf(instance) });
     // Festive lights (Frost Line): string lights and floodlit festive pieces count as floodlights for glare; no power needed off a light family
     const festive = festiveModule(instance.fv);
-    if (festive && festive.light && !LIGHT_FAMILIES.includes(instance.family)) sources.push({ module: instance.id, kind: festive.glare ? 'floodlight' : 'lamp', point: lampTop(instance), base: instance.z * STORY_MM, radius: festive.light, lit: true, glare: festive.light, festive: true });
+    if (festive && festive.light && !LIGHT_FAMILIES.includes(instance.family)) sources.push({ module: instance.id, kind: festive.glare ? 'floodlight' : 'lamp', point: lampTop(instance), base: instance.z * STORY_MM, radius: festive.light, lit: true, ...(festive.halo ? { halo: festive.halo } : {}), glare: festive.light, festive: true });
     if (!LIGHT_FAMILIES.includes(instance.family) && !instance.bc) continue;
     const points = lampPoints(instance);
     const fx = fxOf(instance);

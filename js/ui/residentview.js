@@ -1,7 +1,7 @@
 import { COPY } from './copy.js';
 import { dressEventCard } from './eventcard.js';
 import { happyHelp } from './happyhelp.js';
-import { HAPPY_SEGMENTS, HAPPY_SCORE_START, HAPPY_BONUS_PIPS, PERKS, EXOTIC_DREAM_RULES, OUTWARD_REACH_CELLS, AMENITY_NEAR_CELLS, LIGHT_RADIUS_CELLS, CABLE_CLUTTER_CELLS, GLARE_LEVELS, SERVICE_CATEGORIES } from '../config.js';
+import { HAPPY_SEGMENTS, HAPPY_SCORE_START, HAPPY_BONUS_PIPS, PERKS, EXOTIC_DREAM_RULES, OUTWARD_REACH_CELLS, AMENITY_NEAR_CELLS, LIGHT_RADIUS_CELLS, CABLE_CLUTTER_CELLS, CABLE_CLUTTER_RENT, GLARE_LEVELS, SERVICE_CATEGORIES } from '../config.js';
 import { COMMUNITY_NEIGHBOURS, unitsText } from '../core/residents.js';
 import { happiness } from '../core/roster.js';
 import { FAMILIES } from '../core/catalog.js';
@@ -89,7 +89,9 @@ export function traitText(kind, trait, nameOf = (id) => id) {
 export function traitDetail(kind, trait, nameOf = (id) => id) {
   if (trait.perk) return '';
   const template = floorWords('traitDetails')[traitKey(kind, trait)];
-  return template ? fillTrait(template, trait, nameOf, COPY.standInDetail) : '';
+  const text = template ? fillTrait(template, trait, nameOf, COPY.standInDetail) : '';
+  // Only the Arcology pays for a home clear of clutter
+  return text && categoryStandIn && kind === 'hate' && trait.id === 'cables' ? `${text} ${fill(COPY.clutterRentDetail, { rent: CABLE_CLUTTER_RENT })}` : text;
 }
 
 export const reasonText = (code) => COPY.reasons[code] || code;

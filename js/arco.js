@@ -15,6 +15,7 @@ import { createModuleView } from './render/modules.js';
 import { createDrawing } from './render/drawing.js';
 import { createSection } from './render/section.js';
 import { createDecor } from './render/decor.js';
+import { createSnowCover } from './render/snowcover.js';
 import { createCoreSite, POND_VIEW_AZIMUTH_DEG } from './render/coresite.js';
 import { createStrings } from './render/strings.js';
 import { createPicker } from './render/picking.js';
@@ -1203,7 +1204,7 @@ function cutFromInspector(group) {
 // Layer shaders compile while the first build animation plays
 let layersWarm = null;
 function warmLayers() {
-  if (!layersWarm) layersWarm = warmUp(view, rig.camera, [...strings.warm, ...waterworks.warm, ...particles.warm, ...nightLights.warm, ...decor.warm, ...residentMarks.warm]);
+  if (!layersWarm) layersWarm = warmUp(view, rig.camera, [...strings.warm, ...waterworks.warm, ...particles.warm, ...nightLights.warm, ...decor.warm, ...residentMarks.warm, ...snowCover.warm]);
   return layersWarm;
 }
 app.structureListeners.push((result, phase) => {
@@ -1213,6 +1214,7 @@ query('#physicsToggle').addEventListener('change', refreshParticles);
 toggles.watch('effects', refreshParticles);
 view.onFrame(() => particles.moving());
 // Ladder weather particles: the rung's card, its own setting, never in Drawing or with reduced motion (Run E2)
+const snowCover = createSnowCover(view, { modules, lines: strings.group, water: waterworks.group, site: coreSite.group, worker: createWorkerClient(new URL('./workers/snow.worker.js', import.meta.url)) });
 let snowShown = false; // last snow state, kept while the flows are worked out again
 const weather = createWeather(view, toggles.light, query('#weatherShade'));
 const weatherLook = createWeatherLook(view);
@@ -1224,7 +1226,8 @@ function refreshWeather() {
   if (app.structure && services) snowShown = snowyLayout(app.structure.modules, machinesOn(app.structure.modules, services));
   else if (!app.structure) snowShown = false;
   const snowy = app.mode !== 'drawing' && snowShown;
-  sharedUniforms.uSnow.value = snowy ? 1 : 0;
+  snowCover.set(snowy ? app.structure ? app.structure.modules : [] : null);
+  snowCover.setShown(snowy && !query('#physicsToggle').checked);
   const rung = app.world === LADDER_WORLD && app.puzzle ? app.puzzle.weather || null : null;
   const card = rung || (snowy ? SNOW_MACHINE.fv : null);
   const placed = app.structure ? app.structure.modules : [];
@@ -1240,7 +1243,12 @@ function refreshWeather() {
 }
 app.modeListeners.push(refreshWeather);
 app.structureListeners.push(() => refreshWeather());
-app.analysisListeners.push(() => refreshWeather());
+app.analysisListeners.push(() => {
+  refreshWeather();
+  snowCover.refresh();
+});
+query('#physicsToggle').addEventListener('change', refreshWeather);
+toggles.watch('flows', () => snowCover.refresh());
 view.onFrame(() => weather.moving());
 
 // Home resets the view, like a double click on empty space
@@ -1986,8 +1994,9 @@ function redeemCode() {
       arcology.ownedChanged();
     },
     pictureOf: ({ piece, skin }) => ({ piece: piece ? ownedArchive.piecePicture(piece) : null, skin: skin ? ownedArchive.coreSkinThumb(skin) : null }),
-    goCollection: () => setMode('collection'),
-    goArcology: () => setMode('arcology'),
+    // From the main menu the title has to go first
+    goCollection: () => (titleScreen.isOpen() ? goTo('collection') : setMode('collection')),
+    goArcology: () => (titleScreen.isOpen() ? goTo('arcology') : setMode('arcology')),
     reducedMotion: () => reducedMotion,
   });
 }
@@ -2112,6 +2121,7 @@ const titleScreen = setupTitleScreen(api, {
     arcology: () => goTo('arcology'),
     howToPlay: () => goTo('howto'),
     frost: (from) => frostShelf.open({ from }),
+    redeem: () => redeemCode(),
     moved: () => returningVisitor(deviceStore),
     announce: (id) => announceOnce(deviceStore, id),
     collection: () => goTo('collection'),

@@ -74,6 +74,12 @@ export function arcologyLuck(row, residentRows, pieceRows, designs, now, floorRu
   return luck.offer + luck.school + luck.delivery + luck.odds > 0 ? luckShares(luck) : null;
 }
 
+// Residents whose filing claims a home clear of clutter, and who do hate Cable clutter
+export function tidiedOf(claims, residentRows) {
+  const haters = residentRows.filter((row) => ((parsed(row.data) || {}).hates || []).some((hate) => hate.id === 'cables')).map((row) => residentKey(row.id));
+  return new Set(haters.filter((key) => claims[key] && claims[key].tidy === true));
+}
+
 // Ids of the residents in a key list, as whole numbers for SQL
 export const idsOf = (keys) => keys.map(ownedIdOf).filter(Number.isInteger);
 

@@ -6,7 +6,7 @@
   --title-art-shape: 0.47; /* drawn title height over its width */
   --title-room: clamp(10px, 4vh, 48px); /* least paper above the title */
   --title-foot: clamp(6px, 2.5vh, 32px); /* least paper under the last link */
-  --title-rest: 380px; /* height of everything under the drawn title */
+  --title-rest: 402px; /* height of everything under the drawn title */
   --title-news-room: 0px; /* height the What's new card takes in the column */
   --title-form-room: 0px; /* height the open sign in form takes */
   --title-button-width: 340px; /* menu column width */
@@ -240,6 +240,7 @@ body.has-title .toast { z-index: calc(var(--title-z) + 2); }
 /* About and feedback: a small text link under the menu */
 .title-about { margin-top: 14px; padding: 4px 6px; border: 0; background: none; color: var(--ink-soft); font: 400 12px/1.2 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .title-about:hover, .title-about:focus-visible { color: var(--ink); }
+.title-redeem { margin-top: 0; }
 /* What's new: a paper note in the empty top right corner, in the flow where there is no corner */
 .whats-new { display: grid; gap: 6px; box-sizing: border-box; width: min(var(--title-button-width), 100%); margin: 0 0 16px; padding: 14px 16px; border: 1.5px solid #24435e; border-top: 8px solid #3d6f99; background: var(--sheet-paper); color: var(--ink); font: 14px/1.4 var(--font-ui); box-shadow: 0 6px 16px var(--sheet-shadow); }
 .whats-new :is(p, h2) { margin: 0; }
@@ -262,7 +263,7 @@ body.has-title .toast { z-index: calc(var(--title-z) + 2); }
 @media (max-height: 560px) and (min-width: 761px) { .title-screen:has(.title-signin-form:not([hidden])) :is(.title-howto, .title-help, .title-arcology) { display: none; } }
 /* Short windows: tighter rows, so every button stays in view */
 @media (max-height: 640px) and (min-width: 761px) {
-  :root { --title-button-height: 46px; --title-rest: 314px; --title-side-width: 150px; }
+  :root { --title-button-height: 46px; --title-rest: 336px; --title-side-width: 150px; }
   .title-tagline { margin: 2px 0 14px; font-size: 15px; }
   .title-menu { gap: 8px; }
   .title-button { padding: 5px 14px; }
@@ -270,17 +271,17 @@ body.has-title .toast { z-index: calc(var(--title-z) + 2); }
   .title-button-label { font-size: 20px; }
   .title-account { margin-top: 2px; }
   .title-avatar { width: 34px; height: 34px; }
-  .title-about { margin-top: 8px; }
+  .title-about:not(.title-redeem) { margin-top: 8px; }
 }
 @media (max-height: 520px) and (min-width: 761px) {
-  :root { --title-button-height: 40px; --title-rest: 276px; --title-side-width: 128px; }
+  :root { --title-button-height: 40px; --title-rest: 298px; --title-side-width: 128px; }
   .title-tagline { margin: 0 0 8px; font-size: 14px; }
   .title-menu { gap: 6px; }
   .title-button { padding: 3px 12px; }
   .title-button.is-primary { min-height: 48px; }
   .title-button-label { font-size: 18px; }
   .title-avatar { width: 28px; height: 28px; }
-  .title-about { margin-top: 5px; }
+  .title-about:not(.title-redeem) { margin-top: 5px; }
 }
 /* Milk or cookies in a Daily: the same tip beside its card, a point toward it */
 .festive-tip { bottom: auto; z-index: 20; width: min(270px, calc(100vw - 32px)); padding: 12px 14px; transform: none; }

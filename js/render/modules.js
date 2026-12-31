@@ -23,8 +23,9 @@ const CUT_ORDER = 1; // stencil pass draws before the fill
 const MM_PER_CELL = CELL_MM; // physics poses arrive in cells
 const LIGHT_SIZE = 2; // floats per instance: lit share, flicker
 const GOLDEN = 0.618034; // spreads window ids over 0 to 1
-// Glow marks per vertex: sign, lamp, beacon; windows get 0 to 1
-const GLOW_MARKS = new Map([[GROUPS.signSocial[0], -1], [GROUPS.glow[0], -1], [GROUPS.leisureNeon[0], -1], [GROUPS.lamp[0], -2], [GROUPS.beacon[0], -3]]);
+const FESTIVE_LIT = ['starLit', 'litRed', 'litYellow', 'litGreen', 'litBlue', 'litPink']; // lights that need no power
+// Glow marks per vertex: sign, lamp, beacon, festive light; windows get 0 to 1
+const GLOW_MARKS = new Map([[GROUPS.signSocial[0], -1], [GROUPS.glow[0], -1], [GROUPS.leisureNeon[0], -1], [GROUPS.lamp[0], -2], [GROUPS.beacon[0], -3], ...FESTIVE_LIT.map((name) => [GROUPS[name][0], -4])]);
 
 // One id per glass pane, signs, lamps and beacons marked below zero
 function glowMarks(render) {

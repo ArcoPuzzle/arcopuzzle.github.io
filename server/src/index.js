@@ -16,7 +16,7 @@ import { newSalt, newToken, hashPassword, checkPassword, tokenKey, passwordTicke
 import { normalizeRecovery, groupRecovery } from '../../js/core/recovery.js';
 import { cleanPlan, cleanFacts, planProblems, filingOutcome, capacityOf, basicPieces, skinsOk, pieceSkinsOk, planSkinIds, ownedGroups, withoutCoreSkin, makeoverPlaced, withoutLegacy, newLooksKept } from '../../js/core/arcology.js';
 import { oldPorts } from '../../js/core/portmigrate.js';
-import { ARCOLOGY_SQL, NEW_ARCOLOGY_SQL, LEAVING_SQL, LIVE_RESIDENTS_SQL, DESIGNS_SQL, parsed, newArcology, arcologyView, designsOf, filingContext, idsOf, arcologyLuck, skinIdsOf, coreKept } from './arcology.js';
+import { ARCOLOGY_SQL, NEW_ARCOLOGY_SQL, LEAVING_SQL, LIVE_RESIDENTS_SQL, DESIGNS_SQL, parsed, newArcology, arcologyView, designsOf, filingContext, tidiedOf, idsOf, arcologyLuck, skinIdsOf, coreKept } from './arcology.js';
 import { DISCOVERIES_SQL, FOUND_SQL, MISSED_SQL, cropsView, gardenCheck, storedPlan, claimOutcome, lockSeedlings } from './farming.js';
 import { stampGardens } from '../../js/core/garden.js';
 import { allowAttempt, pruneLimits } from './ratelimit.js';
@@ -1339,9 +1339,10 @@ async function filePlans(request, env) {
   const served = new Set(Object.entries(claims).filter(([, fact]) => fact && fact.needs !== false).map(([key]) => key));
   // Dream rent only for residents whose dream the browser found met
   const dreamed = new Set(Object.entries(claims).filter(([, fact]) => fact && fact.dream === true).map(([key]) => key));
+  const tidied = tidiedOf(claims, residentRows.results);
   // Service rent only from amenities the browser found supplied through their ports; the rest is checked here
   const working = new Set((Array.isArray(body.working) ? body.working : []).filter(Number.isInteger));
-  const checked = planProblems(plan, { ...context, served, dreamed, working, floorRule: arcologyFloorRule(env, user.id) });
+  const checked = planProblems(plan, { ...context, served, dreamed, tidied, working, floorRule: arcologyFloorRule(env, user.id) });
   if (checked.problems.length > 0) throw new Refusal(400, checked.problems[0]);
   const facts = Object.fromEntries(checked.deployed.map((key) => [key, cleanFacts(claims[key])]));
   if (Object.values(facts).some((entry) => !entry)) throw new Refusal(400, 'bad-facts');

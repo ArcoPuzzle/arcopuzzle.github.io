@@ -1,4 +1,4 @@
-import { CELL_MM } from '../config.js';
+import { CELL_MM, STORY_MM } from '../config.js';
 import { box } from './kit.js';
 import { hookNiche, CUT_PAST_MM } from './homelooks.js';
 
@@ -24,13 +24,19 @@ export const slabSkinOf = (worn) => (isSlabPiece(worn) && Number.isInteger(worn.
 export const INFILL_SKINS = ['solid', 'panelled', 'gallery']; // skin names in lg order from 1
 export const infillSkinOf = (lg) => (Number.isInteger(lg) && lg >= 1 && lg <= INFILL_SKINS.length ? INFILL_SKINS[lg - 1] : null);
 
-// One recessed panel to each cell of a wall
-export function infillBlock(kit, skin) {
+// Built-in skins of the basic stair tower; none keeps its seeded windows
+export const STAIR_SKINS = ['solid', 'panelled']; // skin names in lg order from 1
+export const stairSkinOf = (lg) => (Number.isInteger(lg) && lg >= 1 && lg <= STAIR_SKINS.length ? STAIR_SKINS[lg - 1] : null);
+
+// A plain block, with one recessed panel to each cell and story of a wall when asked
+export function plainBlock(kit, skin) {
   kit.slab('concrete', kit.inset, 0, kit.H);
   if (skin !== 'panelled') return;
   for (const run of kit.walls) {
     const wide = run.length / run.cells;
-    for (let cell = 0; cell < run.cells; cell++) kit.cut(run.box(cell * wide + PANEL_MARGIN_MM, (cell + 1) * wide - PANEL_MARGIN_MM, PANEL_MARGIN_MM, kit.H - PANEL_MARGIN_MM, -CUT_PAST_MM, PANEL_DEPTH_MM));
+    for (let story = 0; story < kit.stories; story++) {
+      for (let cell = 0; cell < run.cells; cell++) kit.cut(run.box(cell * wide + PANEL_MARGIN_MM, (cell + 1) * wide - PANEL_MARGIN_MM, story * STORY_MM + PANEL_MARGIN_MM, (story + 1) * STORY_MM - PANEL_MARGIN_MM, -CUT_PAST_MM, PANEL_DEPTH_MM));
+    }
   }
 }
 

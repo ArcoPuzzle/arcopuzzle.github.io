@@ -109,6 +109,13 @@ export const GROUPS = {
   candyBlue: [0x3b84b8, KIND_DETAIL, false],
   candyYellow: [0xf0c23c, KIND_DETAIL, false],
   candyPurple: [0x8a58a4, KIND_DETAIL, false],
+  // Lights of the plaza's tree, glowing without power
+  starLit: [0xffd257, KIND_DETAIL, false],
+  litRed: [0xf0564a, KIND_DETAIL, false],
+  litYellow: [0xffcf4a, KIND_DETAIL, false],
+  litGreen: [0x5fcf7a, KIND_DETAIL, false],
+  litBlue: [0x58abea, KIND_DETAIL, false],
+  litPink: [0xf791b4, KIND_DETAIL, false],
   peach: [0xecd0ae, KIND_DETAIL, false], // toy faces
   ember: [0xe4662a, KIND_DETAIL, false], // fire
   flame: [0xf6b542, KIND_DETAIL, false],

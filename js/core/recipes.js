@@ -17,7 +17,7 @@ import { gardenDecor } from './gardendecor.js';
 import { infill, isInfill } from './infill.js';
 import { newHome, newStudio, legacyStyleOf, hasMiddlePorts, portStrip, MIDDLE_SHAPE } from './homelooks.js';
 import { variedHome, variedStudio, VARIED_SHAPE } from './homevariety.js';
-import { slabSkinOf, slabBlock, infillSkinOf, infillBlock } from './slabskins.js';
+import { slabSkinOf, slabBlock, infillSkinOf, stairSkinOf, plainBlock } from './slabskins.js';
 import { balconyPlan, BALCONY_TOP_MM, DECK_MM } from './balconyplan.js';
 import { cardLamp, dressBalcony } from './balconydecor.js';
 import { LAMP_RECIPES, addBeacon } from './lamps.js';
@@ -706,7 +706,7 @@ const RECIPES = {
     if (isInfill({ ...kit.variant, seed: kit.baseSeed }) && !kit.worn && kit.variant.sk === undefined) {
       const skin = kit.basicLook ? infillSkinOf(kit.variant.lg) : null;
       if (skin === 'gallery') return RECIPES.deck(kit);
-      return skin ? infillBlock(kit, skin) : infill(kit);
+      return skin ? plainBlock(kit, skin) : infill(kit);
     }
     mass(kit);
     styled(kit, ['slit', 'blank', 'oct'], 0, facadeTop(kit));
@@ -925,6 +925,9 @@ const RECIPES = {
   },
 
   stair(kit) {
+    // The basic tower's built-in skins (0.5.21)
+    const skin = kit.basicLook && !kit.worn && kit.variant.sk === undefined ? stairSkinOf(kit.variant.lg) : null;
+    if (skin) return plainBlock(kit, skin);
     mass(kit);
     // Basic and skinned towers take a seeded window pattern; others keep the classic slits
     const pattern = kit.looked || kit.worn ? kit.rng.pick(STAIR_LOOKS) : 'slits';

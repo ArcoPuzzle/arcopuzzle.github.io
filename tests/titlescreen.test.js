@@ -129,6 +129,17 @@ test('signed out: date on the Daily, Collection locked, sign in and sign up side
 });
 
 // Ken, Run D1: the form opens inline under the pair, not in the top right panel
+test('Redeem a code sits under About and feedback and opens the code sheet', () => {
+  const calls = [];
+  const { screen, title } = screenWith(fakeApi(), { redeem: () => calls.push('redeem') });
+  title.show();
+  const links = screen.querySelectorAll('.title-about');
+  assert.deepEqual([...links].map((link) => link.textContent), [COPY.titleAbout, COPY.titleRedeem]);
+  links[1].click();
+  assert.deepEqual(calls, ['redeem']);
+  title.hide();
+});
+
 test('signed out: Sign in and Sign up open the form inline under their pair; the same button folds it away', () => {
   const { screen, title, calls } = screenWith(fakeApi());
   title.show();

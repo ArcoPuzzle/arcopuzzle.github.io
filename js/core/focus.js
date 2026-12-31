@@ -1,5 +1,5 @@
 import { centreOf } from './warmth.js';
-import { CELL_MM, STORY_MM, BRIDGE_FAMILIES, FARM_FAMILIES, AMENITY_NEAR_CELLS, OUTWARD_REACH_CELLS, EXOTIC_DREAM_RULES } from '../config.js';
+import { CELL_MM, STORY_MM, BRIDGE_FAMILIES, FARM_FAMILIES, AMENITY_NEAR_CELLS, CABLE_CLUTTER_CELLS, OUTWARD_REACH_CELLS, EXOTIC_DREAM_RULES } from '../config.js';
 import { FAMILIES, residentCapacity } from './catalog.js';
 import { EMITTER_FAMILIES } from './emitters.js';
 import { INDUSTRY_FAMILIES, cellGap, FIRST_FLOOR, EXOTIC_DREAM_FAMILIES } from './residents.js';
@@ -48,7 +48,7 @@ export const TRAIT_VISUALS = {
   'want:stepfree': ['route'], 'want:alone': [], 'want:roommate': [], 'want:neighbour': ['touch'], 'want:community': ['touch'], 'want:nextto': ['touch'],
   'want:water': [], 'want:power': [], 'want:lit': ['light'], 'want:stay': [], 'want:move': [],
   'hate:industry': ['box'], 'hate:noise': ['touch'], 'hate:disposal': ['box'], 'hate:heights': ['plane'], 'hate:ground': ['plane'], 'hate:stairs': ['route'],
-  'hate:walk': ['route'], 'hate:dark': ['light'], 'hate:glare': ['light'], 'hate:cables': [], 'hate:crowding': ['touch'], 'hate:view': ['view'],
+  'hate:walk': ['route'], 'hate:dark': ['light'], 'hate:glare': ['light'], 'hate:cables': ['box'], 'hate:crowding': ['touch'], 'hate:view': ['view'],
   'hate:amenity': ['sphere'], 'hate:feud': ['touch'],
   'dream:tall': ['plane'], 'dream:bridge': [], 'dream:garden': [], 'dream:market': [],
   'dream:mentorlibrary': ['sphere'], 'dream:mentorschool': ['sphere'], 'dream:collectorrarities': ['sphere'], 'dream:collectorfamilies': ['sphere'],
@@ -152,6 +152,7 @@ export function rangeFocus(instance, cells) {
 }
 
 // What a trait highlights
+// cableCells: Cable clutter's reach, when the puzzle has its own
 // ctx: {modules, home (instance), homeOf(residentId), analysis ({modules, flows, walking, lights}), start (home id)}
 export function traitFocus(kind, trait, ctx) {
   const focus = { modules: [], residents: [], level: null, rings: [], lines: [], shapes: [], tone: kind === 'need' ? trait.id : kind };
@@ -191,7 +192,8 @@ export function traitFocus(kind, trait, ctx) {
   else if (kind === 'dream' && EXOTIC_DREAM_FAMILIES[trait.id]) focus.modules = byFamily(EXOTIC_DREAM_FAMILIES[trait.id].flat());
   else if (tagText === 'want:power' || tagText === 'need:power') Object.assign(focus, powerFocus(analysis.flows, home));
   else if ((tagText === 'want:stay' || tagText === 'want:move') && ctx.start !== null && ctx.start !== undefined) focus.modules = [ctx.start];
-  focus.shapes = shapesOf(kind, trait, home, focus);
+  // Cable clutter's reach is the puzzle's, not the trait's
+  focus.shapes = shapesOf(kind, tagText === 'hate:cables' ? { ...trait, cells: ctx.cableCells ?? CABLE_CLUTTER_CELLS } : trait, home, focus);
   if (focus.modules.length === 0 && focus.lines.length === 0 && focus.rings.length === 0 && focus.level === null) focus.modules = [home.id];
   focus.modules = [...new Set(focus.modules)];
   return focus;

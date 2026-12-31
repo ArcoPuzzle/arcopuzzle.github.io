@@ -1,7 +1,7 @@
 import { isWinterCrop } from '../core/crops.js';
 import { frostLive } from '../core/frostline.js';
 import { frostState } from './frostevent.js';
-import { PIECE_ID_BASE, RENT_FULL_PERCENT, RESIDENT_RARITIES, ARCOLOGY_CORE, ARCOLOGY_PLAN_PORTS, ARCOLOGY_SLOT_DEMAND, ARCOLOGY_TRAY_ORDER, PLOT_TYPES, ARCOLOGY_BASIC, GARDEN_TICK_MS, ARCOLOGY_BASIC_COUNT, DELIVERY_FAMILIES, SERVICE_CATEGORIES } from '../config.js';
+import { CABLE_CLUTTER_RENT, PIECE_ID_BASE, RENT_FULL_PERCENT, RESIDENT_RARITIES, ARCOLOGY_CORE, ARCOLOGY_PLAN_PORTS, ARCOLOGY_SLOT_DEMAND, ARCOLOGY_TRAY_ORDER, PLOT_TYPES, ARCOLOGY_BASIC, GARDEN_TICK_MS, ARCOLOGY_BASIC_COUNT, DELIVERY_FAMILIES, SERVICE_CATEGORIES } from '../config.js';
 import { residentCapacity, FAMILIES } from '../core/catalog.js';
 import { unitsText, floorRuleOn } from '../core/residents.js';
 import { easternDate } from '../core/daily.js';
@@ -14,7 +14,7 @@ import { openArcologyHelp, bricksText, ownedPriceText } from './arcologyhelp.js'
 import { makeThumb } from './collection.js';
 import {
   arcologyPuzzle, ownedGroups, basicPieces, basicByKey, bricksOfKey, capacityOf, rentOf, planProblems, planServiceRent, planLayout, residentFacts, residentKey, cleanPlan, servedBy,
-  coreDressed, coreVariant, isCore, planEffects, bricksBreakdown, effectsSpec, dreamRentOf, payerRent, coreCellOf, knownPart, skinTargetsOf, liftBasicSkins, skinRole, arcologyPlinth, sceneProblem, workingAmenities, paidPercent,
+  coreDressed, coreVariant, isCore, planEffects, bricksBreakdown, effectsSpec, dreamRentOf, tidyHome, payerRent, coreCellOf, knownPart, skinTargetsOf, liftBasicSkins, skinRole, arcologyPlinth, sceneProblem, workingAmenities, paidPercent,
 } from '../core/arcology.js';
 import { liveWants } from '../core/nextto.js';
 import { homeFits } from '../core/perkeffects.js';
@@ -32,7 +32,7 @@ import { stampLook, stampMiddle, withLooks } from '../core/basiclooks.js';
 import { meshKey } from '../core/amenityfit.js';
 import { trayLook, HOME_LOOK_FAMILIES, MAKEOVER_ERA, LEGACY_STYLES, legacyIndexOf, middleOf } from '../core/homelooks.js';
 import { legacyCards, toggleMark, drawerOffer } from './skincards.js';
-import { SLAB_SKINS, INFILL_SKINS, RELAY_SKINS, relayLookOf } from '../core/slabskins.js';
+import { SLAB_SKINS, INFILL_SKINS, STAIR_SKINS, RELAY_SKINS, relayLookOf } from '../core/slabskins.js';
 import { showBadgeEarned } from './badgepopup.js';
 import { skinShows, skinProblem, wornMask, wornShape } from '../core/skinfit.js';
 import { skinBlockedFace } from '../core/frontage.js';
@@ -178,8 +178,10 @@ export function setupArcology(app, hooks) {
   };
   // A dream met now that the last filing did not count; it takes effect at the next filing
   const dreamPending = (record) => dreamMet(record) && !!data && !(data.arcology.dreamsMet || []).includes(record.id);
+  // A housed resident who hates Cable clutter, clear of it now
+  const tidyNow = (record) => record.home !== null && tidyHome(hooks.residents.evaluation(record.id));
   // Rent terms: rarity, the last filing's score, perk rent from the effects, the dream bonus
-  const payerOf = (record, effects = null) => ({ rarity: rarityOf(record), score: data ? (data.arcology.scores || {})[record.id] ?? null : null, perk: (residentByKey(record.id) || {}).perk || null, mods: effects && effects.residents[record.id] ? effects.residents[record.id].rent : null, dream: dreamMet(record) });
+  const payerOf = (record, effects = null) => ({ rarity: rarityOf(record), score: data ? (data.arcology.scores || {})[record.id] ?? null : null, perk: (residentByKey(record.id) || {}).perk || null, mods: effects && effects.residents[record.id] ? effects.residents[record.id].rent : null, dream: dreamMet(record), tidy: tidyNow(record) });
   // Service rent of the plan on show, by plan id; supplied reads the live flows through the id maps
   function servicesFor(records = hooks.residents.list()) {
     const { plan, fromLayout, toLayout } = effectsFor(records);
@@ -207,7 +209,7 @@ export function setupArcology(app, hooks) {
   const rentText = (record, effects, { withDream = false, marked = true } = {}) => {
     if (!served(record)) return COPY.arcologyNoRentYet;
     const payer = payerOf(record, effects);
-    const text = `+${bricksText(withDream ? payerRent(payer) : rentOf(payer.rarity, { ...payer, dream: false }))}`;
+    const text = `+${bricksText(withDream ? payerRent(payer) : rentOf(payer.rarity, { ...payer, dream: false, tidy: false }))}`;
     const percent = Math.round(paidPercent(payer.score));
     return marked && percent !== RENT_FULL_PERCENT ? fill(COPY.arcologyRentPercent, { rent: text, percent }) : text;
   };
@@ -299,6 +301,12 @@ export function setupArcology(app, hooks) {
     return bricksBreakdown(plan.pieces, groups, effects);
   };
   const usedOf = () => bricksNow().used;
+  // Capacity for the tray: the last scored one while a new score is worked out, so no card reads as too dear for a moment
+  let steadyTotal = null;
+  const trayTotal = () => {
+    if (!hooks.residents.settled || hooks.residents.settled()) steadyTotal = { owner: dataOwner, total: capacity().total };
+    return steadyTotal && steadyTotal.owner === dataOwner ? steadyTotal.total : Infinity;
+  };
 
   // Residents as records with plan keys; homes from the plan
   function recordsFor(plan) {
@@ -345,7 +353,7 @@ export function setupArcology(app, hooks) {
   // Tray: owned pieces with their copies and Bricks, basic pieces with their Bricks; a piece that will not fit says so
   function trayEntries(modules) {
     if (!puzzle) return [];
-    const spare = bricksLeft(usedOf(), capacity().total);
+    const spare = bricksLeft(usedOf(), trayTotal());
     // Rent each owned design earns from its placed amenity copies
     const { services, toLayout } = servicesFor();
     const outputOf = (key) => modules.filter((instance) => variantKey(instance) === key).reduce((sum, instance) => {
@@ -382,14 +390,14 @@ export function setupArcology(app, hooks) {
       else if (Number.isInteger(piece.lg)) looked.lg = piece.lg;
     }
     // The basic slab's built-in skin (Run M8)
-    if ((slabBasic(instance) || infillBasic(instance) || relayBasic(instance)) && Number.isInteger(piece.lg)) looked.lg = piece.lg;
+    if ((slabBasic(instance) || infillBasic(instance) || stairBasic(instance) || relayBasic(instance)) && Number.isInteger(piece.lg)) looked.lg = piece.lg;
     return piece.skin && !designGone(piece.skin) ? dressed(looked, piece.skin) : looked;
   });
   const legacyHeld = () => !!(data && data.legacy);
 
 
   // Default on a basic Studio or Home is its made-over look; a design leaves the look pick as it was
-  const withDefaultLook = (instance, designKey) => (!designKey && (HOME_LOOK_FAMILIES.includes(instance.family) || slabBasic(instance) || infillBasic(instance)) && skinRole(instance, groups) === 'basic' ? { ...instance, lg: 0 } : instance);
+  const withDefaultLook = (instance, designKey) => (!designKey && (HOME_LOOK_FAMILIES.includes(instance.family) || slabBasic(instance) || infillBasic(instance) || stairBasic(instance)) && skinRole(instance, groups) === 'basic' ? { ...instance, lg: 0 } : instance);
 
   // Core skins the account keeps; the Core wears one only while it is owned (Run FL3)
   const coreSkinsHeld = () => ((data && data.coreSkins) || []).map((entry) => entry.skin).filter((skin) => COPY.coreSkinNames[skin]);
@@ -399,6 +407,8 @@ export function setupArcology(app, hooks) {
   const slabBasic = (instance) => skinRole(instance, groups) === 'basic' && (basicByKey(variantKey(instance)) || {}).id === 'slab';
   // The infill block wears the slab's looks beside its own (0.5.19)
   const infillBasic = (instance) => skinRole(instance, groups) === 'basic' && (basicByKey(variantKey(instance)) || {}).id === 'infill';
+  // The stair tower wears the slab's two looks beside its own (0.5.21)
+  const stairBasic = (instance) => skinRole(instance, groups) === 'basic' && (basicByKey(variantKey(instance)) || {}).id === 'stair';
   // The Arcology's basic relay, the piece with a plain and a tower skin (Run M13)
   const relayBasic = (instance) => skinRole(instance, groups) === 'basic' && (basicByKey(variantKey(instance)) || {}).id === 'relay';
 
@@ -640,6 +650,7 @@ export function setupArcology(app, hooks) {
       row(fill(COPY.arcologyRentLine, { name: record.name }), rentText(record, effects));
       rows.lastChild.title = COPY.arcologyRentNote;
       if (served(record) && dreamMet(record)) row(fill(COPY.arcologyDreamRentLine, { name: record.name }), `+${bricksText(dreamRentOf(rarityOf(record)))}`);
+      if (served(record) && tidyNow(record)) row(fill(COPY.arcologyTidyRentLine, { name: record.name }), `+${bricksText(CABLE_CLUTTER_RENT)}`);
     }
     row(COPY.bricksServices, `+${bricksText(cap.services || 0)}`);
     if (cap.perks > 0) row(COPY.bricksPerks, `+${bricksText(cap.perks)}`);
@@ -838,8 +849,9 @@ export function setupArcology(app, hooks) {
       return [key, { ...payerOf({ ...entry.record, rarity: entry.rarity, id: key }), ...spec[key] }];
     }));
     const dreamed = new Set(report.evaluations.filter((evaluation) => evaluation.dream && evaluation.dream.met).map((evaluation) => evaluation.id));
+    const tidied = new Set(report.evaluations.filter(tidyHome).map((evaluation) => evaluation.id));
     const { working } = servicesFor();
-    const local = planProblems(plan, { groups, residents: people, previous: previousFacts(), served: new Set(report.evaluations.filter(servedBy).map((evaluation) => evaluation.id)), dreamed, working: new Set(working), floorRule: floorNow() });
+    const local = planProblems(plan, { groups, residents: people, previous: previousFacts(), served: new Set(report.evaluations.filter(servedBy).map((evaluation) => evaluation.id)), dreamed, tidied, working: new Set(working), floorRule: floorNow() });
     if (local.problems.length > 0) {
       say(COPY.arcologyErrors[local.problems[0]] || local.problems[0]);
       return;
@@ -930,7 +942,7 @@ export function setupArcology(app, hooks) {
       return;
     }
     // A piece with no skins says only that (Run M8); the slab has its built-in skins
-    const blockSkins = slabBasic(selected) ? SLAB_SKINS : infillBasic(selected) ? INFILL_SKINS : [];
+    const blockSkins = slabBasic(selected) ? SLAB_SKINS : infillBasic(selected) ? INFILL_SKINS : stairBasic(selected) ? STAIR_SKINS : [];
     const slabLook = blockSkins.length > 0;
     const designsFit = skinShows(selected);
     const relayLook = relayBasic(selected);
@@ -947,7 +959,7 @@ export function setupArcology(app, hooks) {
     const lookOf = (lg) => ({ ...group.plain, lk: shown.lk, le: MAKEOVER_ERA, lg, ...middleOf(selected) });
     const slabPick = slabLook && Number.isInteger(selected.lg) && selected.lg >= 1 && selected.lg <= blockSkins.length ? selected.lg : 0;
     const worn = !selected.skin && homeLook ? legacyIndexOf(shown) : slabPick;
-    const defaultThumb = homeLook ? lookThumb(lookOf(0)) : infillBasic(selected) ? lookThumb({ ...group.plain, lk: shown.lk, le: shown.le }) : plainPart ? makeThumb(plainPart, group.plain) : '';
+    const defaultThumb = homeLook ? lookThumb(lookOf(0)) : infillBasic(selected) || stairBasic(selected) ? lookThumb({ ...group.plain, lk: shown.lk, le: shown.le }) : plainPart ? makeThumb(plainPart, group.plain) : '';
     // Only the selected piece changes; others of its kind keep their own look
     const items = relayLook ? [] : [card(COPY.arcologySkinDefault, defaultThumb, !selected.skin && worn === 0, () => wear(selected.id, null), defaultThumb ? '' : 'card-default')];
     // The relay's two built-in skins, free for everyone; no pick wears the tower it always had

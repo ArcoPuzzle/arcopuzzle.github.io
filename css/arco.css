@@ -1332,7 +1332,7 @@ body[data-mode='arcology'] :is(#buildReturn, #duplicateModule, #saveModule) { di
 .account-menu { display: grid; }
 .account-menu-link { display: block; padding: 8px 4px; border-bottom: 1px dashed var(--hairline); color: var(--ink); font-size: 13px; text-decoration: none; }
 .account-menu button.account-menu-link { width: 100%; min-height: 0; border-width: 0 0 1px; background: none; font-family: inherit; text-align: left; cursor: pointer; }
-.account-menu-link:hover, .account-menu-link:focus-visible { background: var(--paper-deep); }
+.account-menu :is(a, button).account-menu-link:is(:hover, :focus-visible) { background: var(--paper-deep); }
 .account-signout { margin-top: 10px; }
 .account-link { justify-self: start; padding: 2px 0; border: 0; background: none; color: var(--ink-soft); font-size: 12px; text-decoration: underline; text-underline-offset: 2px; }
 .account-link:hover { color: var(--ink); }

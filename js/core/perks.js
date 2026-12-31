@@ -153,5 +153,6 @@ export function perkExtras(id, values = {}, rarity = DEFAULT_RESIDENT_RARITY) {
   if (id === 'steady') return { least: wholeOf(STEADY_RENT_LEAST * scale) };
   if (id === 'benefactor') return { limit: wholeOf(BENEFACTOR_LIMIT * scale) };
   if (id === 'mason') return { pieces: MASON_PIECES, most: wholeOf(MASON_STEPS * (values.bricks || 0)) };
+  if (id === 'eggnog') return { ...PERKS.eggnog.near };
   return {};
 }

@@ -113,6 +113,6 @@ test('the closed Traits line adds up what counts for the piece and names the res
   const { traitSummary } = await import('../js/ui/traitsummary.js');
   const row = (id) => ({ id, name: COPY.traitNames[id] || COPY.moduleFunctionNames[id] || COPY.rangeModifierNames[id] });
   assert.equal(traitSummary({ rows: ['community', 'lowdraw', 'close'].map(row), fn: 'community', mod: 'close', needs: ['water', 'power'] }), 'serves +0 · \u22121 range · \u22120.25 water and power needed · free to place');
-  assert.equal(traitSummary({ rows: ['billboard', 'courtyard', 'smalllet', 'pleasant', 'thickwalls'].map(row), fn: 'billboard', rarity: 'landmark' }), '+5 rent · +0.35 happiness nearby · Billboard · Thick walls');
+  assert.equal(traitSummary({ rows: ['billboard', 'courtyard', 'smalllet', 'pleasant', 'thickwalls'].map(row), fn: 'billboard', rarity: 'landmark' }), '+5 rent · +0.45 happiness nearby · Billboard · Thick walls');
   assert.equal(traitSummary({ rows: [{ id: 'boost', name: 'High output' }, row('easybuild')], boost: { share: 0.5, stat: 'power' } }), '+50% power · \u22121 Brick to place');
 });

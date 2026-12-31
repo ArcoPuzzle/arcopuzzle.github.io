@@ -167,6 +167,8 @@ export const LAMP_GLOW_STRENGTH = 2.4; // lamp bulb emissive strength at night
 export const TRAIT_LAMP_SHARE = 1; // a trait lamp's bulb and pool, share of a lamp post's
 export const TRAIT_POINT_SHARE = 0.65; // real light of a trait lamp, share of a lamp post's
 export const BALCONY_POINT_SHARE = { hang: 0.55, post: 0.75, down: 0.6 }; // the same for a balcony's light, by fixture
+export const FESTIVE_DAY_GLOW = 0.4; // the plaza tree's lights in daylight, share of night
+export const FESTIVE_GLOW_STRENGTH = 1.5; // their emissive strength at night
 export const LAMP_DAY_GLOW = 0.5; // lamp bulb glow share in daylight
 export const LAMP_WARM = [1, 0.74, 0.28]; // powered lamp and beacon glow colour, linear
 export const LAMP_OFF_SHADE = 0.32; // unpowered lamp head brightness, share of its colour
@@ -587,12 +589,14 @@ export const CABLE_CLUTTER_CELLS = 1; // draft: Cable clutter counts wires withi
 export const PENTHOUSE_TOP_FAMILIES = ['raincatcher', 'solar']; // the only families that may sit on a penthouse, every tier (Run FL1)
 export const GLARE_LEVELS = 1; // draft: glare reaches homes this many floors above or below the light, never its own column (Run FL1)
 export const CABLE_CLUTTER_OLD_CELLS = 2; // Cable clutter reach of Dailies up to DAILY_NEAR_RULES_AFTER
+export const CABLE_CLUTTER_WEIGHT = 0.5; // draft: roll weight of the Cable clutter hate; other hates weigh 1
+export const CABLE_CLUTTER_RENT = 2; // draft: extra Bricks of rent while a housed resident's Cable clutter hate stays clear (Arcology only)
 export const CABLE_CLUTTER_MIN = 2; // Cable clutter triggers at this many wires nearby
 export const FESTIVE_SUPPLY_FROM = '2026-12-31'; // first Daily whose milk or cookies must be fully supplied for their roll (Run P1)
 export const DAILY_GLARE_SIGHT_AFTER = '2026-12-20'; // Dailies dated after this let a solid piece screen a floodlight's glare
 export const DAILY_WHOLE_UNITS_AFTER = '2026-12-16'; // Dailies after this date show water and power in whole units
 export const PUZZLE_UNIT_SCALE = { water: 4, power: 2 }; // shown puzzle units per solver unit: a housing unit needs 1 of each
-export const PUZZLE_GENERATOR_VERSION = 11; // puzzle generator rules; 6 adds Daily rarity, 7 the farm want and named Exotics, 8 the water source rule, 9 par as a weekday share of the best, 10 relays never feed their host, 11 floors judged on every floor a home covers
+export const PUZZLE_GENERATOR_VERSION = 12; // puzzle generator rules; 6 adds Daily rarity, 7 the farm want and named Exotics, 8 the water source rule, 9 par as a weekday share of the best, 10 relays never feed their host, 11 floors judged on every floor a home covers, 12 Cable clutter rolled half as often
 export const DAILY_RUNWAY_LEAST = 21; // draft: fewer generated days ahead than this warns on the admin page (Run FL2)
 export const DAILY_RUNWAY_PROBE = 14; // day files the admin page asks for at once
 export const DAILY_RUNWAY_MAX = 400; // most days ahead the admin page looks
@@ -1068,14 +1072,14 @@ export const FESTIVE_PERKS = {
   giftwrapper: { tier: 'festive', kind: 'luck', up: { tags: [1, 1, 1] } }, // +1 gift tag (gifts arrive in a later run)
   toymaker: { tier: 'festive', kind: 'social', up: { serves: [1, 1, 1] }, reach: 2 }, // play amenities in range serve more
   reindeerwhisperer: { tier: 'festive', kind: 'utility', up: { stable: [1, 1, 1] }, reach: 3 }, // Reindeer stables in range work twice as well
-  eggnog: { tier: 'festive', kind: 'economy', up: { rent: [1, 1, 1] } }, // Mall Santa only: pays a little extra rent
+  eggnog: { tier: 'festive', kind: 'economy', up: { rent: [1, 1, 1] }, near: { food: 1, cocoa: 3 }, reach: 2 }, // Mall Santa only: extra rent, more for each food amenity or Hot cocoa stand in reach
   heist: { tier: 'festive', kind: 'unique', up: { happy: [0.25, 0.25, 0.25], most: [1, 1, 1] }, reach: 2 }, // The Humbug only (Holiday heist): happier per festive thing near him
 }; // draft values, Common strength; festive perks never scale with rarity
 export const FESTIVE_PERK_POOL = ['carols', 'warmhands', 'hotcocoa', 'chimneysweep', 'bellringer', 'snowangel', 'icesculptor', 'giftwrapper', 'toymaker', 'reindeerwhisperer']; // festive perks a festive resident may roll
 // Perk catalogue at Common strength: tier, kind, upside ranges [low, high, step], downsides, reach in cells
 export const PERKS = {
   plumber: { tier: 'general', kind: 'utility', up: { head: [0.5, 1, 0.5] }, reach: 3 },
-  electrician: { tier: 'general', kind: 'utility', up: { reach: [1, 1.5, 1] } },
+  electrician: { tier: 'general', kind: 'utility', up: { reach: [1, 1.5, 1] }, reach: 2 },
   pipefitter: { tier: 'general', kind: 'utility', up: { bends: [1, 1.5, 1] } },
   lineworker: { tier: 'general', kind: 'utility', up: { bends: [1, 1.5, 1] } },
   frugal: { tier: 'general', kind: 'utility', up: { power: [0.5, 0.75, 0.25] } },
@@ -1213,7 +1217,7 @@ export const FROST_EDITION_LABEL = 'Winter 26'; // first-edition stamp on this y
 export const EVENT_WARM_CELLS = 2; // Mall Santa's cocoa want and the Humbug's hates reach, in cells
 export const HUMBUG_PLAZA_CELLS = 3; // the Humbug hates a Christmas tree plaza within this many cells
 // Festive modules (Run E1): a base family's ports and role plus a festive id (fv), its own look and these extras
-// warmth: heat radius in cells; light: outdoor light radius; glare: counts as a floodlight; power and water: own demand; amenity: the type it serves (null serves none)
+// was: size before a redraw, which saved plans may name; its price follows the smaller of the two; halo: soft glow this far under the top, mm; warmth: heat radius in cells; light: outdoor light radius; glare: counts as a floodlight; power and water: own demand; amenity: the type it serves (null serves none)
 // low: drawn lower than a full story, so nothing may be placed on top (Run FL1)
 export const FESTIVE_MODULES = {
   hearth: { family: 'core', fp: '1x1', h: 1, rarity: 'common', role: 'heat', warmth: 2 },
@@ -1229,7 +1233,7 @@ export const FESTIVE_MODULES = {
   boilerroom: { family: 'cooling', fp: '1x1', h: 2, rarity: 'rare', role: 'heat', warmth: 4 },
   reindeerstable: { family: 'gym', fp: '2x2', h: 1, rarity: 'landmark', role: 'visit', happy: 0.25, reach: 3, low: true },
   toyassembly: { family: 'tankfarm', fp: '1x2', h: 1, rarity: 'landmark', role: 'industry' },
-  treeplaza: { family: 'terrace', fp: '2x2', h: 1, rarity: 'landmark', role: 'plaza', happy: 0.5, reach: 3, light: 2.5, glare: true },
+  treeplaza: { family: 'terrace', fp: '2x2', h: 2, was: { fp: '2x2', h: 1 }, halo: 3.2, rarity: 'landmark', role: 'plaza', happy: 0.5, reach: 3, light: 2.5, glare: true },
   cookies: { family: 'barber', fp: '1x1', h: 1, rarity: 'common', role: 'daily', power: 0.5, amenity: null, daily: true, low: true },
   milk: { family: 'foodstall', fp: '1x1', h: 1, rarity: 'common', role: 'daily', water: 0.5, amenity: null, daily: true, low: true },
   // Special modules (Run E3): signed like residents, never in a Delivery roll; levels in FROST_SPECIALS
@@ -1244,7 +1248,7 @@ export const FESTIVE_MODULES = {
   toyfactory: { family: 'tankfarm', fp: '2x2', h: 1, rarity: 'landmark', role: 'special', special: true, power: 0.5 },
   workshop: { family: 'housing', fp: '2x2', h: 2, rarity: 'exotic', role: 'special', special: true, power: 0.5 },
   // The Snow machine (Run E4): only from the Exchange, never in a Delivery, Daily or rung
-  snowmachine: { family: 'tankfarm', fp: '2x2', h: 2, rarity: 'exotic', role: 'snow', exchange: true, power: 0.5, ownDemand: true, clean: true },
+  snowmachine: { family: 'tankfarm', fp: '1x1', h: 1, was: { fp: '2x2', h: 2 }, rarity: 'exotic', role: 'snow', exchange: true, power: 0.5, ownDemand: true, clean: true },
 }; // draft: milk and cookies are the only festive pieces a normal Daily ever offers
 // Special module levels (Run E3): Running needs, then Full needs on top; a starter kit comes with a signing
 // Needs: power, water, lit (a light reaches it), warm, cold (no warmth), snow, edge (on the plinth edge), nolights (no festive light near),
@@ -1411,7 +1415,7 @@ export const PIECE_TRAITS = {
   smalllet: { tier: 'common', rent: 1 },
   porchlamp: { tier: 'common', fits: 'dark', lamp: 1.5 },
   easybuild: { tier: 'common', fits: 'priced', cut: 1 },
-  pleasant: { tier: 'common', happy: 0.1, cells: 1 },
+  pleasant: { tier: 'common', happy: 0.2, cells: 1 },
   lowdraw: { tier: 'common', fits: 'draws', less: 0.25 },
   neatlines: { tier: 'common', fits: 'lines', bends: 1 },
   goodaddress: { tier: 'strong', perResident: 1, cells: 2, upTo: 4 },
@@ -1432,6 +1436,16 @@ export const PIECE_TRAITS = {
   winterlet: { tier: 'festive', perResident: 1, cells: 3, upTo: 4, festive: true },
   snowproud: { tier: 'festive', happy: 0.25, cells: 2, snow: true },
 }; // draft: fits: what the family must have; touch: pieces sharing a face; upTo: residents paid for at most; festive: festive residents only; snow: only with snow near; fromId: first piece id that may roll it, for traits added later
+export const FESTIVE_TRAIT_CLASHES = {
+  // Cold things never give off warmth
+  igloo: ['emberglow'], icepalace: ['emberglow'], snowglobe: ['emberglow'], snowmachine: ['emberglow'], snowfence: ['emberglow'], icerink: ['emberglow', 'porchlamp'],
+  // Heat sources already warm further, and nothing about them loves snow
+  hearth: ['emberglow', 'snowproud'], chimneystack: ['emberglow', 'snowproud'], boilerroom: ['emberglow', 'snowproud'],
+  // The Humbug wants no cheer, no company and no lights
+  humbugcave: ['festivecheer', 'winterlet', 'porchlamp'],
+  // Lit already
+  treeplaza: ['porchlamp'],
+}; // draft: traits a festive piece never carries
 export const BARBECUE_CHANCE = 0.06; // draft: share of owned balconies with a barbecue and the Cookout trait
 export const TRAIT_LEAST_DEMAND = 0.25; // an amenity a trait eases still draws this much
 export const FESTIVE_FAVOURITES = { gingerbread: ['gingerbreadhouse', 'gingerbreadmansion'], elf: ['elfbunkhouse'], snowman: ['igloo'] }; // festive homes each kind loves, Arcology only
@@ -1495,7 +1509,7 @@ export const SERVICE_NEEDS = {
 
 // Release
 export const ARCH_TRIES = { unit: [0, 0, 0], block: [2, 3, 4], mega: [1, 1, 2] }; // draft: arches the generator adds across gaps, by scale and density
-export const VERSION = "0.5.20"; // shown on the title stamp and the profile menu
+export const VERSION = "0.5.21"; // shown on the title stamp and the profile menu
 export const FEEDBACK_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSdRv6_DM6RO6fGZY2v8I9CXF0UzFmWZWSX6ucmEwkdcC7Fi_g/viewform?usp=pp_url&entry.1080053549=PLAYER&entry.431350980=VERSION'; // feedback form; PLAYER and VERSION are filled in (js/ui/feedback.js)
 export const SITE_URL = 'https://arcopuzzle.github.io/'; // public address; share tags in index.html follow it (tools/site-address.js)
 export const MOVED_NOTE_UNTIL = '2027-03-01'; // draft: the sign-in form mentions the new address before this day

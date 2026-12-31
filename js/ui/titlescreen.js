@@ -84,7 +84,7 @@ export function openAbout(opener = null, feedbackUrl = feedbackLink(null)) {
 }
 
 // Title screen: drawn ARCO, the tagline and the main menu
-// hooks: today(), dailyDone(), daily(), arcology(), collection(), profile(), afterSignIn(then), accountDailies(), frost(opener), moved(), announce(eventId): true the first time an open event is seen here
+// hooks: today(), dailyDone(), daily(), arcology(), collection(), profile(), afterSignIn(then), accountDailies(), frost(opener), redeem(), moved(), announce(eventId): true the first time an open event is seen here
 export function setupTitleScreen(api, { screen, reducedMotion, hooks }) {
   let shown = false;
   let played = false;
@@ -113,9 +113,13 @@ export function setupTitleScreen(api, { screen, reducedMotion, hooks }) {
   const about = node('button', 'title-about', COPY.titleAbout);
   about.type = 'button';
   about.addEventListener('click', () => openAbout(about, feedbackLink(api.user())));
+  // Under it: the promotional code sheet
+  const redeem = node('button', 'title-about title-redeem', COPY.titleRedeem);
+  redeem.type = 'button';
+  redeem.addEventListener('click', () => hooks.redeem());
   // The column between its two side icons (Run FL2)
   const row = node('div', 'title-row');
-  screen.replaceChildren(art, tagline, moved, row, about);
+  screen.replaceChildren(art, tagline, moved, row, about, ...(hooks.redeem ? [redeem] : []));
 
   const button = (className, label) => {
     const element = node('button', `title-button ${className}`);

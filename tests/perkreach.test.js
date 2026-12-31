@@ -19,9 +19,12 @@ test('a perk reach lights what its effect counts: pieces in a cell box, touching
   const fx = computeEffects({ modules: LAYOUT, residents: [resident('a', 1, 'plumber')], arcology: true }).fx;
   assert.deepEqual(plumber.modules, LAYOUT.filter((instance) => fx[instance.id] && fx[instance.id].head > 0).map((instance) => instance.id));
   assert.equal(plumber.cells, PERKS.plumber.reach);
-  // Electrician: relays touching the home, no cell box
+  // Tinkerer: relays touching the home, no cell box
+  const tinkerer = reachOf('tinkerer', [resident('a', 1, 'tinkerer')]);
+  assert.deepEqual([tinkerer.cells, tinkerer.touch, tinkerer.modules], [null, true, [5]]);
+  // Electrician: relays within 2 cells, touching or not (0.5.21)
   const electrician = reachOf('electrician', [resident('a', 1, 'electrician')]);
-  assert.deepEqual([electrician.cells, electrician.touch, electrician.modules], [null, true, [5]]);
+  assert.deepEqual([electrician.cells, electrician.touch, electrician.modules], [2, false, [5]]);
   // Storyteller: Commons within reach only
   const list = [resident('a', 1, 'storyteller'), resident('b', 2), resident('c', 11, null, 'rare'), resident('d', 3)];
   const story = reachOf('storyteller', list);
@@ -38,7 +41,7 @@ test('the focus draws a cell box round the home for a range, the touching faces 
   assert.equal(box.shapes.length, 1);
   assert.equal(box.shapes[0].type, 'box');
   assert.equal(box.tone, 'want');
-  const touch = perkFocus([{ reach: reachOf('electrician', [resident('a', 1, 'electrician')]), home }]);
+  const touch = perkFocus([{ reach: reachOf('tinkerer', [resident('a', 1, 'tinkerer')]), home }]);
   assert.ok(touch.shapes.length > 0 && touch.shapes.every((shape) => shape.type !== 'box' || shape.max[0] - shape.min[0] < 50));
   assert.deepEqual(touch.modules, [5]);
 });
@@ -56,4 +59,11 @@ test('Mason: every piece in the Decor tab counts as structural, and the line say
   assert.ok(decor.length > 10);
   for (const entry of decor) assert.equal(isStructural({ family: entry.family, fp: entry.fp, h: entry.h, seed: entry.seed }), true, `${entry.id} counts`);
   assert.match(COPY.perkUp.mason, /decor pieces within 2 cells/);
+});
+
+test('Electrician: a relay 2 cells off reaches further, one 3 cells off does not', () => {
+  const modules = [at(1, 'housing', 0, 0), at(2, 'powerroom', 2, 0), at(3, 'powerroom', -3, 0)];
+  const { fx } = computeEffects({ modules, residents: [resident('a', 1, 'electrician')], arcology: true });
+  assert.equal(fx[2].budget, baseValues('electrician').reach);
+  assert.equal(fx[3], undefined);
 });

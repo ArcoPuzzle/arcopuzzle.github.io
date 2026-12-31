@@ -18,6 +18,7 @@ const POINT_LIFT_MM = 4; // point light sits above its lamps
 const BALCONY_LIFT_MM = { hang: 0, post: 3, down: -2 }; // balcony light source over its bulb, by fixture
 const WALL_CLEAR_MM = 6; // wall lamp's light source this far out from the wall
 const HALO_MM = 11; // soft glow round a balcony bulb
+const STAR_HALO_MM = 22; // soft glow round the plaza tree's star
 const POINT_DECAY = 2; // physical falloff
 const FIXTURE_COLOR = 0x3b3a37; // lamp bracket and post steel
 const PLATE_MM = [0.6, 2.2, 3]; // wall plate depth, width, height
@@ -30,6 +31,16 @@ const CORD_MM = 0.15; // hanging lamp cord radius
 const SHADE_MM = [1.4, 0.4, 1.1]; // lamp shade radius low and high, height
 const DOWN_PLATE_MM = [0.5, 1.4, 2]; // balcony wall plate depth, width, height
 const DOWN_LIFT_MM = 1.2; // plate middle over the bulb
+const FESTIVE_COLORS = { red: 0xb8302c, white: 0xf3efe6, green: 0x2f5d3a, gold: 0xc9a24a }; // festive lamp paints
+const WREATH_MM = [1.5, 0.5]; // wreath ring and thickness
+const BERRIES = [[0, -1], [0.87, 0.5], [-0.87, 0.5]]; // berries round the wreath, as shares of its ring
+const BERRY_MM = 0.36; // berry radius
+const LANTERN_MM = [0.95, 0.95]; // lantern half width and half height
+const LANTERN_CAP_MM = 0.7; // lantern cap height
+const LANTERN_RING_MM = 0.32; // ring the lantern hangs by
+const CANE_MM = 0.36; // candy cane rod radius
+const CANE_STRIPE_MM = 0.8; // stripe length
+const ARM_LIFT_MM = 0; // cane arm over the wreath's middle
 
 function poolTexture() {
   const size = POOL_TEXTURE_PX;
@@ -94,6 +105,7 @@ export function createNightLights(view, light) {
   const fixtureMaterial = new THREE.MeshStandardMaterial({ color: FIXTURE_COLOR, roughness: 0.7, metalness: 0.2, clippingPlanes: sectionPlanes });
   const fixtureBulb = new THREE.SphereGeometry(FIXTURE_BULB_MM, 10, 8);
   const balconyBulb = new THREE.SphereGeometry(BALCONY_BULB_MM, 10, 8);
+  const festiveMaterials = Object.fromEntries(Object.entries(FESTIVE_COLORS).map(([name, color]) => [name, new THREE.MeshStandardMaterial({ color, roughness: 0.7, clippingPlanes: sectionPlanes })]));
   const points = [];
   let parts = [];
   let time = 'day';
@@ -111,6 +123,57 @@ export function createNightLights(view, light) {
   function add(part) {
     group.add(part);
     parts.push(part);
+  }
+
+  // A lantern round a warm light: red cap and foot, a gold ring on top
+  function addLantern([x, y, z]) {
+    const [half, high] = LANTERN_MM;
+    const put = (geometry, material, at) => {
+      const part = new THREE.Mesh(geometry, material);
+      part.rotation.x = Math.PI / 2;
+      part.position.set(x, y, at);
+      add(part);
+    };
+    put(new THREE.CylinderGeometry(half * 0.8, half * 0.8, high * 2, 6), traitBulb, z);
+    put(new THREE.CylinderGeometry(half * 0.35, half * 1.3, LANTERN_CAP_MM, 6), festiveMaterials.red, z + high + LANTERN_CAP_MM / 2);
+    put(new THREE.CylinderGeometry(half * 1.1, half * 1.1, LANTERN_CAP_MM / 2, 6), festiveMaterials.red, z - high - LANTERN_CAP_MM / 4);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(LANTERN_RING_MM, 0.12, 5, 10), festiveMaterials.gold);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.set(x, y, z + high + LANTERN_CAP_MM + LANTERN_RING_MM * 0.7);
+    add(ring);
+  }
+
+  // Red and white striped rod between two points
+  function addCane(from, to) {
+    const [start, end] = [new THREE.Vector3(...from), new THREE.Vector3(...to)];
+    const length = start.distanceTo(end);
+    const stripes = Math.max(3, Math.round(length / CANE_STRIPE_MM));
+    const turn = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), end.clone().sub(start).normalize());
+    for (let stripe = 0; stripe < stripes; stripe++) {
+      const part = new THREE.Mesh(new THREE.CylinderGeometry(CANE_MM, CANE_MM, length / stripes, 8), stripe % 2 ? festiveMaterials.white : festiveMaterials.red);
+      part.quaternion.copy(turn);
+      part.position.copy(start).lerp(end, (stripe + 0.5) / stripes);
+      add(part);
+    }
+  }
+
+  // A festive piece's light: a wreath on the wall with a cane arm and a lantern, or a lantern on a cane post
+  function addFestiveLight(fixture) {
+    addLantern(fixture.bulb);
+    const [x, y, z] = fixture.bulb;
+    if (fixture.kind === 'post') return addCane(fixture.base, [x, y, z - LANTERN_MM[1] - LANTERN_CAP_MM / 2]);
+    const [dx, dy] = fixture.normal;
+    const [wallX, wallY, wallZ] = fixture.wall;
+    const wreath = new THREE.Mesh(new THREE.TorusGeometry(WREATH_MM[0], WREATH_MM[1], 7, 16), festiveMaterials.green);
+    wreath.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(dx, dy, 0));
+    wreath.position.set(wallX + dx * WREATH_MM[1] * 0.5, wallY + dy * WREATH_MM[1] * 0.5, wallZ);
+    add(wreath);
+    for (const [side, up] of BERRIES) {
+      const berry = new THREE.Mesh(new THREE.SphereGeometry(BERRY_MM, 6, 5), festiveMaterials.red);
+      berry.position.set(wallX + dx * WREATH_MM[1] * 1.3 - dy * side * WREATH_MM[0], wallY + dy * WREATH_MM[1] * 1.3 + dx * side * WREATH_MM[0], wallZ + up * WREATH_MM[0]);
+      add(berry);
+    }
+    addCane([wallX - dx * CANE_MM, wallY - dy * CANE_MM, wallZ + ARM_LIFT_MM], [x + dx * CANE_MM, y + dy * CANE_MM, wallZ + ARM_LIFT_MM]);
   }
 
   // Upright round part of a fixture
@@ -135,10 +198,10 @@ export function createNightLights(view, light) {
     add(pool);
   }
 
-  function addHalo([x, y, z]) {
+  function addHalo([x, y, z], size = HALO_MM) {
     const halo = new THREE.Sprite(haloMaterial);
     halo.position.set(x, y, z);
-    halo.scale.setScalar(HALO_MM);
+    halo.scale.setScalar(size);
     halo.renderOrder = 2;
     add(halo);
   }
@@ -166,6 +229,7 @@ export function createNightLights(view, light) {
   // A Lamp function's own light: wall plate, arm and bulb, or a short post on the roof
   function addFixture(fixture) {
     if (fixture.pool) return addBalconyLight(fixture);
+    if (fixture.festive) return addFestiveLight(fixture);
     const bulb = new THREE.Mesh(fixtureBulb, traitBulb);
     bulb.position.set(...fixture.bulb);
     add(bulb);
@@ -217,7 +281,7 @@ export function createNightLights(view, light) {
 
   return {
     group,
-    warm: [{ material: poolMaterial, kind: 'mesh' }, { material: traitPool, kind: 'mesh' }, { material: haloMaterial, kind: 'sprite' }, { material: bulbOn, kind: 'instanced' }, { material: traitBulb, kind: 'mesh' }, { material: bulbOff, kind: 'instanced' }, { material: cordMaterial, kind: 'lines' }, { material: fixtureMaterial, kind: 'mesh' }],
+    warm: [{ material: poolMaterial, kind: 'mesh' }, { material: traitPool, kind: 'mesh' }, { material: haloMaterial, kind: 'sprite' }, { material: bulbOn, kind: 'instanced' }, { material: traitBulb, kind: 'mesh' }, { material: bulbOff, kind: 'instanced' }, { material: cordMaterial, kind: 'lines' }, { material: fixtureMaterial, kind: 'mesh' }, ...Object.values(festiveMaterials).map((material) => ({ material, kind: 'mesh' }))],
     // plan from lightPlan in core/lights.js
     set(plan) {
       clear();
@@ -241,6 +305,8 @@ export function createNightLights(view, light) {
             addHalo(glow);
             continue;
           }
+          // The plaza tree's star glows softly
+          if (source.halo) addHalo([glow[0], glow[1], glow[2] - source.halo], STAR_HALO_MM);
           const pool = new THREE.Mesh(poolGeometry, fixture ? traitPool : poolMaterial);
           pool.position.set(glow[0], glow[1], (fixture && fixture.kind === 'post' ? fixture.base[2] : source.base) + POOL_LIFT_MM);
           pool.renderOrder = 1;

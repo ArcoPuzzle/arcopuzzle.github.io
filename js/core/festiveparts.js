@@ -15,6 +15,7 @@ const PORT_ZONE_MM = [3, 3.4]; // decoration keeps this far round and in front o
 const BULB_GAP_MM = 2.7; // spacing of bulbs along a run
 const BULB_MM = 0.62; // bulb radius
 export const BULBS = ['festiveRed', 'candyYellow', 'leafGreen', 'candyBlue', 'candyPink']; // bulb and bauble colours in turn
+export const LIT_BULBS = ['litRed', 'litYellow', 'litGreen', 'litBlue', 'litPink']; // the same bulbs, glowing without power
 export const GIFTS = [['festiveRed', 'gold'], ['leafGreen', 'festiveRed'], ['candyBlue', 'trim'], ['candyPink', 'trim'], ['candyYellow', 'festiveRed'], ['candyPurple', 'gold']]; // wrapping and ribbon
 
 // The body inside the side clear
@@ -220,13 +221,13 @@ export function wallLights(kit, wall, a0, a1, z, gap = BULB_GAP_MM) {
 }
 
 // Coloured bulbs on a sagging wire between two points
-export function sagLights(kit, from, to, sag = 1.2, gap = BULB_GAP_MM) {
+export function sagLights(kit, from, to, sag = 1.2, gap = BULB_GAP_MM, bulbs = BULBS) {
   const length = Math.hypot(...from.map((value, axis) => to[axis] - value));
   const count = Math.max(3, Math.round(length / gap));
   const spot = (share) => from.map((value, axis) => value + (to[axis] - value) * share - (axis === 2 ? Math.sin(share * Math.PI) * sag : 0));
   for (let step = 0; step < count; step++) {
     const mid = spot((step + 0.5) / count);
-    deco(kit, [['darkStub', strut(spot(step / count), spot((step + 1) / count), 0.17, 4)], [BULBS[step % BULBS.length], cyl(mid[0], mid[1], mid[2] - BULB_MM * 1.5, mid[2] + 0.1, BULB_MM, BULB_MM * 0.6, 8)]]);
+    deco(kit, [['darkStub', strut(spot(step / count), spot((step + 1) / count), 0.17, 4)], [bulbs[step % bulbs.length], cyl(mid[0], mid[1], mid[2] - BULB_MM * 1.5, mid[2] + 0.1, BULB_MM, BULB_MM * 0.6, 8)]]);
   }
 }
 

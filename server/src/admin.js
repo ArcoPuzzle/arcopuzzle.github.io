@@ -123,7 +123,7 @@ export function arcologySummary(row, liveRows) {
   const scores = filedScores(facts);
   const byKey = Object.fromEntries(liveRows.map((entry) => [residentKey(entry.id), entry]));
   const housed = Object.keys(plan.residents);
-  const payers = housed.filter((key) => !facts[key] || facts[key].needs !== false).map((key) => ({ rarity: byKey[key].rarity, score: scores[key] ?? null, perk: parsed(byKey[key].perk), dream: !!facts[key] && facts[key].dream === true }));
+  const payers = housed.filter((key) => !facts[key] || facts[key].needs !== false).map((key) => ({ rarity: byKey[key].rarity, score: scores[key] ?? null, perk: parsed(byKey[key].perk), dream: !!facts[key] && facts[key].dream === true, tidy: !!facts[key] && facts[key].tidy === true }));
   const capacity = capacityOf(payers);
   return { filed: true, pieces: plan.pieces.length, housed: housed.length, rent: capacity.rent, capacity: capacity.total, filedAt: row.filed_at ?? null, draftSaved: row.draft_saved ?? null };
 }

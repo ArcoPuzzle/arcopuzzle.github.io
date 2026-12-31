@@ -562,7 +562,7 @@ function withService(rules, flag) {
 }
 // Port rules of a variant: the Core's own, an Arcology source's or plot's, else its family's; plus Arcology service ports
 // Festive modules that need a service the base family never had (Run E1)
-const SNOW_MACHINE_PORT_MM = [34, 47, 6.2]; // Snow machine power port on its plant room's north wall
+const SNOW_MACHINE_PORT_MM = [17, 22, 3.6]; // Snow machine power port on its plant room's north wall
 const FESTIVE_PORTS = {
   cookies: MACHINE(4, 10),
   snowmachine: [{ type: 'power', sides: 'any', each: 'module', spots: [[1, SNOW_MACHINE_PORT_MM]] }],

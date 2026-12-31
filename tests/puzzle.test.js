@@ -16,7 +16,7 @@ const PUZZLES = new URL('../puzzles/', import.meta.url);
 const files = readdirSync(PUZZLES).filter((name) => name.endsWith('.json')).sort();
 const readPuzzle = (name) => parsePuzzle(readFileSync(new URL(name, PUZZLES), 'utf8'));
 // Run E4: Dec 18 needed a reroll after the climb rules, so the fast day moved to Dec 31
-const FAST_DAY = '2026-12-31'; // a daily that needed no reroll
+const FAST_DAY = '2027-02-08'; // a daily that needed no reroll
 // First daily under the water source rule (Run F4L); earlier pars may draw water from gutters, tanks or pumps, so their scores are exempt
 const WATER_RULE_FROM = '2026-12-05';
 // First daily under the floor rule (Run M9); today's and past pars were set under the lowest floor rule, which only ever scored lower
@@ -233,8 +233,8 @@ test('Daily test mode is gone: no switch, Infinite plays a chosen or seed-picked
 });
 
 test('the loader reads today\'s file by the New York date, and reports a missing file instead of making one', async () => {
-  // 03:00 UTC on Jan 1 is still Dec 31 in New York
-  const now = new Date('2027-01-01T03:00:00Z');
+  // 03:00 UTC on Feb 9 is still Feb 8 in New York
+  const now = new Date('2027-02-09T03:00:00Z');
   assert.equal(easternDate(now), FAST_DAY);
   assert.deepEqual(datesFrom('2026-12-31', 2), ['2026-12-31', '2027-01-01']);
   const fromFile = await loadDaily(async (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8'), now);

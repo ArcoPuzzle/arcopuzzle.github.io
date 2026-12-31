@@ -188,3 +188,27 @@ test('every building amenity shows dress on at least two faces, render only, hid
     }
   }
 });
+
+// Ken, 0.5.21: an arch above and beside a canteen took its awning and tables away
+test('something above and beside an amenity leaves its details; only a roof feature that reaches there gives way', async () => {
+  const { TALL_FORMS } = await import('../js/core/amenityfit.js');
+  const { shapeBounds } = await import('../js/core/amenityentry.js');
+  const canteen = placed('canteen', 0, 0, 0, 0, 1);
+  const over = placed('housing', 2, 0, canteen.h, 0, 2);
+  assert.equal(fitAmenity(worldFromModules([canteen, over]), canteen).trim, 0);
+  assert.equal(fitAmenity(worldFromModules([canteen, { ...over, z: 0 }]), canteen).trim, 1, 'right in front');
+  const school = placed('school', 0, 0, 0, 0, 1);
+  const besideSchool = { ...over, z: school.h };
+  assert.equal(fitAmenity(worldFromModules([school, besideSchool]), school).trim, 1, 'its tower reaches there');
+  assert.equal(fitAmenity(worldFromModules([school, besideSchool, placed('housing', 0, 0, school.h, 0, 3)]), school).trim, 0, 'built on, no tower');
+  // The list holds every amenity that rises past its roof outside its own cells
+  for (const kind of AMENITY_KINDS) for (let seed = 1; seed <= 6; seed++) for (const crown of [0, 1]) {
+    const { kit } = buildRecipe({ ...normalizeVariant({ family: kind, fp: FAMILIES[kind].footprints[0], h: FAMILIES[kind].minStories, seed, mask: 15 }), trim: 0, crown }, CONNECTOR_CLEARANCE_MM, { forms: true, dress: true, display: true, ports: [] });
+    const past = kit.ops.some((op) => {
+      if (op.cut) return false;
+      const { min, max } = shapeBounds(op.shape);
+      return max[2] > kit.H + 0.05 && (min[0] < -0.05 || min[1] < -0.05 || max[0] > kit.W + 0.05 || max[1] > kit.D + 0.05);
+    });
+    if (past) assert.ok(crown === 1 && TALL_FORMS.includes(kind), `${kind} crown ${crown} seed ${seed}`);
+  }
+});

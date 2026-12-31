@@ -1,7 +1,7 @@
 import {
   PERKS, PUMP_KINDS, POWER_RELAYS, SOURCE_FAMILIES, ARCOLOGY_WIRE_BUDGET, ARCOLOGY_PUMP_HEAD, AMENITY_FUNCTIONS, PERK_AMENITY_GROUPS, PERK_QUIET_WANTS,
   DOG_TERRACE_FAMILIES, STRUCTURE_FAMILIES, FARM_FAMILIES, PERK_SAVE_RARITIES, PREFERENCE_FAMILIES, PREFERENCE_HAPPY, PREFERENCE_BOOST, DEFAULT_RESIDENT_RARITY,
-  PIECE_TRAITS, TRAIT_LEAST_DEMAND, FESTIVE_FAVOURITES, FESTIVE_FAVOURITE_HAPPY, SPECIAL_MODULES, ARCOLOGY_RENT, BENEFACTOR_LEAST, MASON_PIECES, MASON_STEPS, ARCOLOGY_SLOT_DEMAND, ARCOLOGY_WATER_SUPPLY, ARCOLOGY_POWER_SUPPLY, MODULE_FUNCTIONS, MODULE_PREMIUM_BRICKS, SIGNATURE_HUSHED, SIGNATURE_SOURCES,
+  PIECE_TRAITS, TRAIT_LEAST_DEMAND, FESTIVE_FAVOURITES, FESTIVE_FAVOURITE_HAPPY, SPECIAL_MODULES, ARCOLOGY_RENT, BENEFACTOR_LEAST, MASON_PIECES, MASON_STEPS, ARCOLOGY_SLOT_DEMAND, ARCOLOGY_WATER_SUPPLY, ARCOLOGY_POWER_SUPPLY, MODULE_FUNCTIONS, MODULE_PREMIUM_BRICKS, SIGNATURE_HUSHED, SIGNATURE_SOURCES, SERVICE_CATEGORIES,
 } from '../config.js';
 import { FAMILIES, hasPump, residentCapacity } from './catalog.js';
 import { instanceCells } from './grid.js';
@@ -12,7 +12,7 @@ import { utilityBoost, supplyNeeds, functionValue, serviceDemand, assignServices
 import { cellDistance, floorRule, coversFloor, FIRST_FLOOR, FLOOR_RULES } from './residents.js';
 import { isPlot, plotTypeOf, PLANTER_BOX } from './plots.js';
 import { isSnowy, machinesOn, snowNear } from './snow.js';
-import { festiveOf, festiveModule, frostTagLuck, isCleanFestive } from './festive.js';
+import { amenityTypeOf, festiveOf, festiveModule, frostTagLuck, isCleanFestive } from './festive.js';
 
 const PERCENT = 100; // perk shares are stored in percent
 const CROWD_REACH = 2; // cells a crowd hate or company want counts residents in
@@ -53,13 +53,16 @@ const isWaterSource = (instance) => !!SOURCE_FAMILIES[instance.family] || !!inst
 const isIndustry = (instance) => !!FAMILIES[instance.family] && FAMILIES[instance.family].categories.includes('industrial') && !isCleanFestive(instance);
 // Structural: houses, serves and supplies nothing; the Core supplies, so never
 export const isStructural = (instance) => !!instance && !instance.hub && STRUCTURE_FAMILIES.includes(instance.family);
+const isCocoa = (instance) => festiveOf(instance) === 'cocoastand';
+// Food amenities and Hot cocoa stands; one that serves nothing (the Pool of Milk) is none
+const isFood = (instance) => !!FAMILIES[instance.family] && SERVICE_CATEGORIES.food.includes(amenityTypeOf(instance, FAMILIES[instance.family].amenity));
 const isFarm = (instance) => FARM_FAMILIES.includes(instance.family);
 
 // What a perk with a range reaches, by the same tests and distances its effect uses (Run M13)
 // pieces: modules counted within reach; touch: modules sharing a face; residents: others (self: the resident too, commons: Commons only)
 const PERK_REACH = {
   plumber: { pieces: isPump }, mason: { pieces: isStructural }, gardener: { pieces: isFarm }, greenthumb: { pieces: isFarm }, siphon: { pieces: isIndustry }, alchemist: { pieces: isFarm, touch: isWaterSource },
-  electrician: { touch: isRelay }, tinkerer: { touch: isRelay }, overclocker: { touch: isPump }, hydrologist: { touch: isWaterSource },
+  electrician: { pieces: isRelay }, eggnog: { pieces: isFood }, tinkerer: { touch: isRelay }, overclocker: { touch: isPump }, hydrologist: { touch: isWaterSource },
   neighbour: { residents: 'others' }, storyteller: { residents: 'commons' }, host: { residents: 'nearest' }, dogowner: { residents: 'others' }, mediator: { residents: 'self' },
   landlord: { residents: 'others' }, patron: { residents: 'self' }, nightshift: { residents: 'others' }, recluse: { residents: 'others' }, chatterbox: { residents: 'others' },
   musician: { residents: 'others' }, ratking: { residents: 'others' }, nightmayor: { residents: 'others' }, mentor: { residents: 'others' }, celebrity: { residents: 'others', cells: CROWD_REACH },
@@ -360,7 +363,7 @@ export function computeEffects({ modules, residents = [], info = () => ({}), pre
     const reach = PERKS[id].reach;
     switch (id) {
       case 'plumber': for (const pump of within(resident, reach, isPump)) fxOf(pump.id).head += values.head; break;
-      case 'electrician': for (const relay of touchingOf(resident, isRelay)) fxOf(relay.id).budget += wholeOf(values.reach); break;
+      case 'electrician': for (const relay of within(resident, reach, isRelay)) fxOf(relay.id).budget += wholeOf(values.reach); break;
       case 'pipefitter': fxOf(home.id).bends.water += wholeOf(values.bends); break;
       case 'lineworker': fxOf(home.id).bends.power += wholeOf(values.bends); break;
       case 'frugal': add('power', home.id, -values.power); break;
@@ -433,7 +436,7 @@ export function computeEffects({ modules, residents = [], info = () => ({}), pre
       case 'snowangel': lift(resident.key, id, resident.key, values.happy); break;
       case 'giftwrapper': out.giftTags += wholeOf(values.tags); break;
       case 'reindeerwhisperer': for (const stable of within(resident, reach, (other) => festiveOf(other) === 'reindeerstable')) whispered.add(stable.id); break;
-      case 'eggnog': own.rent.flat += wholeOf(values.rent); break;
+      case 'eggnog': own.rent.flat += wholeOf(values.rent) + within(resident, reach, isFood).reduce((sum, other) => sum + (isCocoa(other) ? PERKS.eggnog.near.cocoa : PERKS.eggnog.near.food), 0); break;
       case 'heist': {
         const festiveNear = within(resident, reach, (other) => !!festiveOf(other)).length + near(resident, reach).filter(isFestiveHolder).length;
         if (festiveNear > 0) lift(resident.key, id, resident.key, Math.min(values.most, festiveNear * values.happy));

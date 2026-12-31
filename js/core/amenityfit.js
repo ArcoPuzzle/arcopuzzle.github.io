@@ -8,6 +8,8 @@ import { HOME_LOOK_FAMILIES } from './homelooks.js';
 
 // Amenities fitted to where they stand: trimmed sides and roof feature
 const FIT_FAMILIES = AMENITY_IDS;
+// With nothing on top, these rise past their roof and out over a side (a test checks the rest)
+export const TALL_FORMS = ['school', 'bathhouse', 'workshop'];
 // Climbs fitted so their railing keeps off a wall
 const RAIL_FAMILIES = ['steps', 'ramp'];
 
@@ -269,15 +271,17 @@ export function fitAmenity(world, instance, bridges = null) {
     return trim === (instance.trim || 0) ? instance : { ...instance, trim };
   }
   if (!FIT_FAMILIES.includes(instance.family)) return instance;
-  // The story above counts too: a roof feature may reach it
   const cells = instanceCells(instance);
-  const trim = trimOf(world, instance, instance.z + instance.h);
+  const covered = cells.some(([x, y]) => otherAt(world, x, y, instance.z + instance.h, instance.id));
+  // The story above counts only where a roof feature reaches it
+  const tall = TALL_FORMS.includes(instance.family) && !covered;
+  const trim = trimOf(world, instance, instance.z + instance.h - (tall ? 0 : 1));
   const fitted = { ...instance, trim };
   // Sides with nothing to stand on in front: floor props there are left out
   const floating = floatingOf(world, instance);
   if (floating) fitted.fl = floating;
   else delete fitted.fl;
-  if (CROWN_FAMILIES.includes(instance.family)) fitted.crown = cells.some(([x, y]) => otherAt(world, x, y, instance.z + instance.h, instance.id)) ? 0 : 1;
+  if (CROWN_FAMILIES.includes(instance.family)) fitted.crown = covered ? 0 : 1;
   return fitted;
 }
 

@@ -4,6 +4,7 @@ import { occupantsOf, roomIn } from '../core/roster.js';
 import { figureKey } from '../core/figure.js';
 import { isHome } from '../core/residents.js';
 import { traitFocus } from '../core/focus.js';
+import { cableClutterOn, cableCellsOf } from '../core/puzzle.js';
 import { STATE_NORMAL, STATE_SELECTED, STATE_ROOM, STATE_FULL } from '../render/materials.js';
 import { COPY } from './copy.js';
 import { FAMILIES } from '../core/catalog.js';
@@ -375,6 +376,8 @@ export function setupResidentPanel(app, residents, hooks) {
       if (!(line.dataset.perk && hooks.perkFocus && hooks.perkFocus(line.dataset.perk, record.id))) hooks.focus(null);
       return;
     }
+    // The oldest Dailies judge only wires on the home itself
+    const cableCellsNow = () => (!app.puzzle ? undefined : cableClutterOn(app.puzzle) ? cableCellsOf(app.puzzle) : 0);
     const home = residents.homeOf(record.id);
     const homeOf = (id) => {
       const other = recordOf(id);
@@ -383,7 +386,7 @@ export function setupResidentPanel(app, residents, hooks) {
     // A hated line lights what triggers it: source pieces and source residents' homes
     const hated = line.dataset.byModules !== undefined;
     const trait = kind === 'effect' ? null : kind === 'need' ? { id: line.dataset.need } : kind === 'dream' ? record.dream : record[kind === 'want' ? 'wants' : 'hates'][Number(line.dataset.index)];
-    const focus = trait && !hated ? traitFocus(kind, trait, { modules: modulesNow(), home, homeOf, analysis: app.analysis || {}, start: record.start }) : { modules: [], residents: [], level: null, rings: [], lines: [], shapes: [], tone: 'hate' };
+    const focus = trait && !hated ? traitFocus(kind, trait, { modules: modulesNow(), home, homeOf, analysis: app.analysis || {}, start: record.start, cableCells: cableCellsNow() }) : { modules: [], residents: [], level: null, rings: [], lines: [], shapes: [], tone: 'hate' };
     if (hated) {
       const ids = (text) => (text ? text.split(',') : []);
       const people = ids(line.dataset.byResidents);

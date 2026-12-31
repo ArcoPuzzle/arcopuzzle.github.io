@@ -11,6 +11,7 @@ export const COPY = {
   titleMenu: 'Main menu',
   movedLine: 'Arco has moved to a new address, so please sign in again. Forgot your password? Your recovery code still works.', // draft (Run L1A): once per browser, signed out, after an old link
   titleAbout: 'About and feedback', // draft
+  titleRedeem: 'Redeem a code', // draft: small link under About and feedback
   aboutTitle: 'About Arco', // draft
   aboutLine1: 'Arco is a small building game made by Ken. Stack brutalist concrete modules on a round plinth, run water and power to the people who live there, and see whether it all stands.', // draft
   aboutLine2: 'There is a new Daily puzzle each day, an Arcology to grow over time, and a Sandbox where anything you build can be exported as interlocking STL files for a 3D printer.', // draft
@@ -1149,6 +1150,8 @@ export const COPY = {
   arcologyBase: 'Base allowance',
   arcologyRentLine: 'Rent, {name}',
   arcologyDreamRentLine: 'Dream bonus, {name}', // draft
+  arcologyTidyRentLine: 'Clear of cable clutter, {name}', // draft
+  clutterRentDetail: 'While their home stays clear of it they pay {rent} Bricks more rent.', // draft: Arcology only
   arcologyCapacity: 'Capacity',
   arcologyUsed: 'Used',
   arcologyCostsTitle: 'Basic pieces',
@@ -1167,7 +1170,7 @@ export const COPY = {
   perksSheetClose: 'Close', // draft
   badgeEarnedClose: 'Close', // draft
   arcologySkinNoneHere: 'There are currently no skins for this piece.', // draft: Skin drawer, a piece with no skins at all (Run M8)
-  arcologySlabSkins: { solid: 'Solid', panelled: 'Panelled', gallery: 'Gallery' }, // draft: built-in skins of the basic slab and the infill block
+  arcologySlabSkins: { solid: 'Solid', panelled: 'Panelled', gallery: 'Gallery' }, // draft: built-in skins of the basic slab, infill block and stair tower
   arcologyRelaySkins: { relay: 'Relay', tower: 'Relay with tower' }, // draft: the basic relay's built-in skins (Run M13)
   arcologySkinRefused: { 'no-fit': 'That design is for another kind or size of piece.', fixed: 'Skins do not change how this piece looks.' }, // draft: a skin that can't go on the piece
   arcologySkinBlocked: 'Something is built against its {face}, where this design has a balcony or inset.', // draft: a skin refused by a neighbour
@@ -1954,7 +1957,7 @@ export const COPY = {
     heist: 'Holiday heist',
   },
   perkUp: {
-    plumber: '+{head} head on pumps within 3 cells.', electrician: 'Relays touching their home reach +{reach} {reach|cell|cells} further.',
+    plumber: '+{head} head on pumps within 3 cells.', electrician: 'Relays within 2 cells reach +{reach} {reach|cell|cells} further.',
     pipefitter: 'Pipes ending at their home allow +{bends} {bends|bend|bends}.', lineworker: 'Wires ending at their home allow +{bends} {bends|bend|bends}.',
     frugal: 'Their home needs {power} less power.', watersaver: 'Their home needs {water} less water.', tinkerer: 'Relays touching their home carry +{lines} {lines|line|lines}.',
     steady: '+{rent}% rent, at least +{least} {least|Brick|Bricks}.', mason: '+{bricks} {bricks|Brick|Bricks} of capacity for every {pieces} decor pieces within 2 cells (at most +{most}).',
@@ -1983,7 +1986,7 @@ export const COPY = {
     bellringer: 'Their own rent +{perResident} {perResident|Brick|Bricks} for each resident next door.', snowangel: 'Happier (+{happy}) with nothing built above.',
     icesculptor: 'Structural pieces within 2 cells count twice for a Mason.', giftwrapper: '+{tags} gift {tags|tag|tags} (when gifts arrive).',
     toymaker: 'Counts as a play amenity for the nearest neighbour within 2 cells.', reindeerwhisperer: 'Reindeer stables within 3 cells lift residents twice as much.',
-    eggnog: 'Pays +{rent} {rent|Brick|Bricks} of rent.', heist: 'Eyes up every festive piece and festive resident within 2 cells: +{happy} happiness for each, at most +{most}.',
+    eggnog: 'Pays +{rent} {rent|Brick|Bricks} of rent, +{food} more for each food amenity within 2 cells and +{cocoa} for each Hot cocoa stand.', heist: 'Eyes up every festive piece and festive resident within 2 cells: +{happy} happiness for each, at most +{most}.',
   },
   perkDown: {
     nightshift: 'Neighbours within 1 cell are less happy.', recluse: 'Hates any resident within 2 cells.', greenthumb: 'Their home needs +1 water.',
@@ -2129,7 +2132,7 @@ export const COPY = {
   // What a piece does in the Arcology and the Sandbox, by family (Run S1, draft)
   pieceAbout: {
     buttress: 'Carries bridges, balconies and full pieces on its flat top. It leans on a wall, or stands alone as a pillar.',
-    balcony: 'Sits on a roof, or on the side of a full piece at any floor above the ground. Along the wall it needs nothing under it. Pointing out 2 cells, it needs a support under the cell next to the wall.',
+    balcony: 'Sits on a roof, or on the side of a full piece at any floor above the ground.',
     infill: 'Plain concrete to fill a gap, blank or with a window or two or a door. It turns, stacks and carries pieces like a full cell.',
   },
   roleFarm: 'Counts as a farm for residents who want one.',

@@ -23,10 +23,10 @@ const PUZZLES = new URL('../puzzles/', import.meta.url);
 // Power results with the given pieces fully powered or short
 const powerFor = (statuses) => ({ power: { consumers: Object.fromEntries(Object.entries(statuses).map(([id, status]) => [id, { status }])) } });
 
-test('the Snow machine is an Exotic, Landmark-sized piece only the Exchange sells', () => {
+test('the Snow machine is an Exotic, one-cell piece only the Exchange sells', () => {
   const own = FESTIVE_MODULES[SNOW_MACHINE.fv];
   assert.equal(own.rarity, 'exotic');
-  assert.equal(own.fp, '2x2');
+  assert.deepEqual([own.fp, own.h], ['1x1', 1]);
   assert.deepEqual(EXCHANGE_ONLY_IDS, [SNOW_MACHINE.fv]);
   assert.ok(!TRAY_FESTIVE_IDS.includes(SNOW_MACHINE.fv) && !DAILY_FESTIVE_IDS.includes(SNOW_MACHINE.fv));
   const rng = makeRng(77);
@@ -112,7 +112,7 @@ test('the Snow machine needs 0.5 power and no water, through a power port on its
   assert.deepEqual(ports.map((port) => port.type), ['power']);
   const [x, y, z] = ports[0].position;
   assert.equal(ports[0].side, 1);
-  assert.ok(x > 3 && x < 47 && y === 47 && z > 1.2 && z < 15, 'on the plant room wall, under its roof');
+  assert.ok(x > 3 && x < 22 && y === 22 && z > 1.2 && z < 7, 'on the plant room wall, under its roof');
   assert.deepEqual(variantMounts(place(SNOW_MACHINE.fv, 2, 0, 0)).map((port) => port.position), [ports[0].position], 'the same spot on every machine');
 });
 

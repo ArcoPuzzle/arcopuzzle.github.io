@@ -26,7 +26,9 @@ export function pieceVariant(piece) {
   // A browser piece names its festive id fv, a stored row festive
   const fv = piece.fv ?? piece.festive;
   const festive = festiveModule(fv);
-  const plain = normalizeVariant({ family: piece.family, fp: piece.fp, h: festive && festive.family === piece.family ? festive.h : family.minStories, seed: piece.seed || 0, mask: 0, roof: false, ...(festive ? { fv } : {}) });
+  // A festive piece takes its size of today, whatever size it was stored at
+  const sized = festive && festive.family === piece.family;
+  const plain = normalizeVariant({ family: piece.family, fp: sized ? festive.fp : piece.fp, h: sized ? festive.h : family.minStories, seed: piece.seed || 0, mask: 0, roof: false, ...(festive ? { fv } : {}) });
   return DETAILED.includes(piece.family) ? { ...plain, df: 1, ...(hasBarbecue(piece) ? { gr: 1 } : {}) } : plain;
 }
 

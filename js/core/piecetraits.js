@@ -1,4 +1,4 @@
-import { BARBECUE_CHANCE, PIECE_TRAITS, PIECE_TRAIT_COUNTS, LIGHT_RADIUS_CELLS, MODULE_UTILITY_FAMILIES, SERVICE_CATEGORIES, SERVICE_NEEDS, DEFAULT_RESIDENT_RARITY } from '../config.js';
+import { BARBECUE_CHANCE, FESTIVE_TRAIT_CLASHES, PIECE_TRAITS, PIECE_TRAIT_COUNTS, LIGHT_RADIUS_CELLS, MODULE_UTILITY_FAMILIES, SERVICE_CATEGORIES, SERVICE_NEEDS, DEFAULT_RESIDENT_RARITY } from '../config.js';
 import { HOUSING_FAMILIES } from './catalog.js';
 import { makeRng, mixSeed } from './rng.js';
 import { festiveModule } from './festive.js';
@@ -47,6 +47,9 @@ export function traitCounts(rarity, id, has = false) {
   return counts;
 }
 
+// A trait that goes against what a festive piece is, or adds nothing to it
+export const clashes = (fv, trait) => (FESTIVE_TRAIT_CLASHES[fv] || []).includes(trait);
+
 // An owned piece's extra traits, best first; has: it already carries a function or a special
 export function rollTraits({ family, rarity = DEFAULT_RESIDENT_RARITY, id, has = false, fv = null }) {
   if (!Number.isInteger(id)) return [];
@@ -57,7 +60,11 @@ export function rollTraits({ family, rarity = DEFAULT_RESIDENT_RARITY, id, has =
     const rng = streamOf(id, TIER_SALTS[tier]);
     const left = traitPool(tier, family, id).filter((trait) => PIECE_TRAITS[trait].fits !== 'grill');
     const picked = [];
-    while (picked.length < counts[tier] && left.length > 0) picked.push(left.splice(rng.int(0, left.length - 1), 1)[0]);
+    // A clashing pick is passed over for the next, so every other pick stays as it was
+    while (picked.length < counts[tier] && left.length > 0) {
+      const [trait] = left.splice(rng.int(0, left.length - 1), 1);
+      if (!clashes(fv, trait)) picked.push(trait);
+    }
     return picked;
   }));
 }

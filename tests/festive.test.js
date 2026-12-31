@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { rollFestiveResident, rollCategory, festivePerk, withFestivePerk, fitFestive, neverPerks } from '../js/core/festiveresidents.js';
 import { rollPerks } from '../js/core/perks.js';
 import { rollResident } from '../js/core/residents.js';
-import { computeEffects } from '../js/core/perkeffects.js';
+import { computeEffects, perkReach } from '../js/core/perkeffects.js';
 import { residentRecord, parseResident } from '../js/core/roster.js';
 import { makeResidentFigure, figureKey } from '../js/core/figure.js';
 import { frostTagLuck, isFestiveResident } from '../js/core/festive.js';
@@ -101,6 +101,11 @@ test('festive perks act through the usual effects: carols, bell ringer, eggnog, 
   assert.equal(bell.residents.a.rent.flat, 1);
   const nog = computeEffects({ modules, residents: [holder('a', 1, 'eggnog')], arcology: true });
   assert.equal(nog.residents.a.rent.flat, 1);
+  // 1 for each food amenity and 3 for each cocoa stand within 2 cells; the Pool of Milk serves nothing
+  const food = [at(5, 'canteen', 0, 2), at(6, 'foodstall', 2, 1, 0, { fv: 'cocoastand' }), at(7, 'foodstall', 1, 2, 0, { fv: 'milk' }), at(8, 'teahouse', 0, 3), at(9, 'library', 0, 1)];
+  const fed = computeEffects({ modules: [...modules, ...food], residents: [holder('a', 1, 'eggnog')], arcology: true });
+  assert.equal(fed.residents.a.rent.flat, 1 + PERKS.eggnog.near.food + PERKS.eggnog.near.cocoa);
+  assert.deepEqual(perkReach('eggnog', { rent: 1 }, { key: 'a', at: modules[0] }, [], [...modules, ...food]).modules, [5, 6]);
   const hands = computeEffects({ modules, residents: [holder('a', 1, 'warmhands')], arcology: true });
   assert.deepEqual(hands.warm, [{ home: 1, radius: 1 }]);
   const covered = computeEffects({ modules: [...modules, at(4, 'housing', 0, 0, 1)], residents: [holder('a', 1, 'snowangel')], arcology: true });

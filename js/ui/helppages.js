@@ -3,7 +3,7 @@ import {
   HAPPY_SCORE_START, HAPPY_SCORE_WANT, HAPPY_SCORE_HATE, RENT_DROP_PER_POINT, RENT_FLOOR_PERCENT, RENT_BONUS_PERCENT, RENT_SOFT_STEPS, PERK_CHANCE,
   OFFER_BASE, DELIVERY_CHANCE, OWNED_CAPS, SYNC_CAPS, SERVICE_RANGE, AMENITY_NEAR_CELLS, PLOT_TYPES, CROP_PITY_TRIES, CROP_CHANCE,
   RESIDENT_LIKE_BOOST, FAVOURITE_AMENITY_BOOST, ARCOLOGY_SLOT_DEMAND, ARCOLOGY_SOURCE_BRICKS, ARCOLOGY_WATER_SUPPLY,
-  WEATHER_RULES, FESTIVE_MODULES, SPECIAL_BONUS, SPECIAL_RUNG, SNOW_MACHINE, CABLE_CLUTTER_CELLS, GLARE_LEVELS,
+  WEATHER_RULES, FESTIVE_MODULES, SPECIAL_BONUS, SPECIAL_RUNG, SNOW_MACHINE, CABLE_CLUTTER_CELLS, CABLE_CLUTTER_RENT, GLARE_LEVELS,
   GIFT_TAGS, EXCHANGE_PRICES, FROST_LINE, PUZZLE_UNIT_SCALE,
 } from '../config.js';
 import { flakeMarks } from '../core/ladder.js';
@@ -45,7 +45,7 @@ export const helpValues = () => ({
   blizzardFloor: WEATHER_RULES.blizzard.above, shelterCells: WEATHER_RULES.blizzard.shelter, floodFloor: WEATHER_RULES.thaw.floor, thawRain: WEATHER_RULES.thaw.rain,
   hearthWarmth: FESTIVE_MODULES.hearth.warmth, flakeOne: flakeMarks()[0][0], flakeTwo: flakeMarks()[1][0], flakeThree: flakeMarks()[2][0],
   specialNeeds: SPECIAL_RUNG.needs, specialRunning: POINTS.specialRunning, specialFull: POINTS.specialFull, runningReach: SPECIAL_BONUS.running.reach, runningServes: SPECIAL_BONUS.running.serves, fullReach: SPECIAL_BONUS.full.reach, fullServes: SPECIAL_BONUS.full.serves,
-  cableCells: CABLE_CLUTTER_CELLS, glareLevels: GLARE_LEVELS,
+  cableCells: CABLE_CLUTTER_CELLS, clutterRent: CABLE_CLUTTER_RENT, glareLevels: GLARE_LEVELS,
   treatCost: Math.abs(POINTS.festivePiece), treatWater: FESTIVE_MODULES.milk.water * PUZZLE_UNIT_SCALE.water, treatPower: FESTIVE_MODULES.cookies.power * PUZZLE_UNIT_SCALE.power, giftTags: GIFT_TAGS.base, priceLow: EXCHANGE_PRICES.festive.common, priceMachine: EXCHANGE_PRICES.snowmachine, priceWorkshop: EXCHANGE_PRICES.workshop, priceTag: EXCHANGE_PRICES.tag,
   snowPower: FESTIVE_MODULES[SNOW_MACHINE.fv].power, snowIgloo: SNOW_MACHINE.igloo, snowSnowman: SNOW_MACHINE.snowman,
 });
@@ -100,7 +100,7 @@ export const HELP_PAGES = [
         'Needs come first: water and power reaching their home along the lines you draw. A home that gets less than it needs counts as having none.',
         'Wants are things they would like nearby, such as an amenity, light or company. Hates are things they do not want nearby. Hover a line on a resident card for exactly what counts and how it is measured.',
         'An Exotic resident also has a dream, often a tall building or a special view. Rarer residents bring more wants and hates.',
-        'Two hates reach only so far. Cable clutter counts wires within {cableCells} cell of the home. Floodlight glare reaches homes on the light\'s floor or {glareLevels} floor above or below it, never straight above or below the light.',
+        'Two hates reach only so far. Cable clutter counts wires within {cableCells} cell of the home. Floodlight glare reaches homes on the light\'s floor or {glareLevels} floor above or below it, never straight above or below the light. In the [[arcology|Arcology]], a resident who dislikes cable clutter pays {clutterRent} Bricks more rent while their home is clear of it.',
       ] },
       { id: 'amenities', heading: 'Named amenities', text: [
         'A want can name one amenity, such as an arcade. In the [[arcology|Arcology]] any working amenity of the same kind in reach meets it, and the line says so. The named amenity itself is their favourite and adds +{favouriteBoost} happiness.',
@@ -260,7 +260,7 @@ export const HELP_PAGES = [
         'Play a Daily or finish a rung while the Frost Line runs, then press Claim on the desk to get the Frost Line badge. It is yours to keep.',
       ] },
       { id: 'code', heading: 'The code FROSTLINE26', text: [
-        'Open the account menu, choose Redeem promotional code and enter FROSTLINE26. It gives a festive module, a festive resident and the Frost Line skin for your Core, once per account, while the Frost Line runs.',
+        'You can redeem a code from two places: Redeem a code at the bottom of the main menu, or Redeem promotional code in the account menu, at the top right of any puzzle, the Sandbox, your Collection or your Arcology. Enter FROSTLINE26 there while signed in. It gives a festive module, a festive resident and the Frost Line skin for your Core, once per account, while the Frost Line runs.',
       ] },
       { id: 'warmth', heading: 'Warmth', text: [
         'Warmth spreads from heat sources: a hearth warms cells within {hearthWarmth} cells, a chimney stack and a boiler room further, and the generator room and bathhouse a little. A piece is warm when warmth reaches any of its cells.',
