@@ -133,15 +133,21 @@ export function createSeedTin(hooks) {
       chip.style.left = `${moveEvent.clientX - DRAG_CHIP_PX / 2}px`;
       chip.style.top = `${moveEvent.clientY - DRAG_CHIP_PX / 2}px`;
     };
-    const up = (upEvent) => {
+    const stop = () => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', stop);
       chip.hidden = true;
+    };
+    const up = (upEvent) => {
+      stop();
       if (start.moved) hooks.drop(id, upEvent);
       else hooks.pick(id);
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
+    // A finger that scrolls the packets picks nothing
+    window.addEventListener('pointercancel', stop);
   }
 
   function packet(id) {

@@ -25,6 +25,7 @@ const MAX_POLAR = 1.6; // lowest camera angle
 const VIEW_TWEEN_S = 0.45; // view change time
 const FRAME_FILL = 0.42; // module share of view when framed
 const MIN_FRAME_SIZE_MM = 20; // smallest size used for framing
+const MIN_RAISE_LEAN = 0.3; // least sideways lean a raised view divides by
 const FACE_MIN_OFFSET_MM = 8; // homes this near the middle need no turn
 const FACE_KEEP_DOT = 0.5; // already facing within about 60 degrees
 const TARGET_HEIGHT_SHARE = 0.5; // target height along the model
@@ -296,11 +297,15 @@ export function createCameraRig(canvas, reducedMotion) {
       following = false;
       moveTo(new THREE.Vector3(plan.x * across, plan.y * across, direction.z), currentZoom(), controls.target.clone(), false);
     },
-    frame(box, seconds = VIEW_TWEEN_S, direction = null) {
+    // raise: how far above the middle the box sits, share of the view's height
+    frame(box, seconds = VIEW_TWEEN_S, direction = null, raise = 0) {
       const center = box.getCenter(new THREE.Vector3());
       const size = Math.max(MIN_FRAME_SIZE_MM, box.getSize(new THREE.Vector3()).length());
       following = false;
-      moveTo(direction ? new THREE.Vector3(...direction) : currentDirection(), clampZoom(Math.max(1, (span * FRAME_FILL) / size)), center, false, seconds);
+      const from = direction ? new THREE.Vector3(...direction) : currentDirection();
+      const zoom = clampZoom(Math.max(1, (span * FRAME_FILL) / size));
+      if (raise > 0) center.z -= (raise * span) / zoom / Math.max(MIN_RAISE_LEAN, Math.hypot(from.x, from.y));
+      moveTo(from, zoom, center, false, seconds);
     },
     // Where the camera looks from, or is gliding to: direction, zoom and target
     pose() {

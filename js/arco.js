@@ -1617,13 +1617,14 @@ garden = setupGarden(app, {
   picker,
   plants,
   button: gardenButton,
+  notebook: farmCorner.notebook,
   states: { normal: STATE_NORMAL, selected: STATE_SELECTED, focus: STATE_GARDEN_FOCUS, plot: STATE_GARDEN_PLOT, rest: STATE_GARDEN_REST },
   farm: () => arcology.farm,
   changed: () => arcology.gardenChanged(),
   claim: (instance, index) => arcology.claim && arcology.claim(instance, index),
   likedBy: (crop) => arcology.likedBy(crop),
   select: (id) => select(id, false),
-  touchControls: () => controlsSetting.on(),
+  touchControls: () => controlsSetting.on() || inputMode.touch(),
   busy: () => builder.holding() || builder.carrying() || residentPanel.placing() !== null || lineTool.drawing(),
   // Normal drawers slide off while tending
   drawers: ['#leftColumn', '#rightColumn', '.legend', '#leftTab', '#rightTab'].map(query).filter(Boolean),
@@ -1661,6 +1662,7 @@ gardenButton.addEventListener('click', () => {
 // Field Journal: a panel in the Arcology and a section in the Collection
 setupJournal(app, {
   button: farmCorner.notebook,
+  instead: () => garden.toggleBook(),
   section: query('#fieldJournal'),
   crops: () => (api.user() && arcology.state() ? arcology.farm.crops() : null),
   load: () => (api.user() ? arcology.load({ show: false }) : Promise.resolve()),

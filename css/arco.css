@@ -2204,6 +2204,45 @@ body.is-garden .farm-corner { right: calc(var(--gap) + var(--book-drawer-width) 
   .score-tab { top: calc(100% + 6px); left: var(--gap); right: var(--gap); transform: none; width: auto; padding: 18px 38px 21px 12px; }
   .tabs .tab-lock { display: none; } /* locked tabs keep their struck-through name */
   .score-help { right: 6px; width: 26px; height: 26px; margin-top: -13px; }
+  /* The Bricks box hangs there too, as one row */
+  :root { --status-room: 48px; }
+  .arcology-status { top: calc(100% + 6px); left: var(--gap); right: var(--gap); transform: none; }
+  .arcology-status-button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 42px 7px 12px; }
+  .arcology-bricks { font-size: 22px; }
+  .arcology-bar { flex: 1; width: auto; margin: 0; }
+  .arcology-help-mark { left: auto; right: 6px; width: 26px; height: 26px; }
+  .arcology-breakdown { width: auto; left: 0; right: 0; transform: none; }
+}
+
+/* Phones, tending: the farm keeps the middle, the book waits behind the notebook */
+@media (max-width: 760px), (pointer: coarse) and (max-height: 599px) {
+  .farm-corner, body.is-garden .farm-corner { top: calc(var(--bar-height) + var(--status-room, 0px) + var(--gap)); right: var(--gap); z-index: 6; }
+  .garden-drawer { --tend-low: var(--gap); zoom: 1; } /* full size: the window scale makes phone text too small */
+  body.has-screen-controls .garden-drawer { --tend-low: calc(2 * var(--gap) + var(--screen-controls-height, 38px)); }
+  .garden-book-drawer { --fb-height: 100%; z-index: 6; bottom: var(--tend-low); right: auto; left: calc(50% - var(--fb-width) / 2 - 10px); width: var(--fb-width); }
+  .garden-book-drawer .field-book { max-height: 430px; margin: auto 0 0; }
+  body:not(.is-book-open) .garden-book-drawer { translate: 100vw 0; visibility: hidden; }
+  .seed-tin { bottom: var(--tend-low); }
+  .tin-packets { touch-action: pan-y; }
+}
+/* Narrow phones: the tin lies along the foot, its packets in one row to swipe */
+@media (max-width: 760px) {
+  .seed-tin { top: auto; right: var(--gap); width: auto; height: var(--tin-low-height); translate: 0 calc(100% + 80px); }
+  :root { --tin-low-height: 196px; } /* seed tin along the foot */
+  .garden-book-drawer { top: calc(var(--bar-height) + var(--status-room, 0px) + var(--gap) + 130px); bottom: calc(var(--tend-low) + var(--tin-low-height) + var(--gap)); }
+  .tin-body { padding: 12px 10px 6px; }
+  .tin-tape { grid-template-columns: 1fr 1fr 1fr; padding: 6px 8px; }
+  .tin-search { grid-column: auto; min-width: 0; }
+  .tin-packets { flex-direction: row; gap: 6px; overflow: auto hidden; padding: 14px 4px 6px; touch-action: pan-x; }
+  .seed-packet { flex: none; flex-direction: column; justify-content: center; gap: 4px; width: 92px; min-height: 0; height: 100%; margin: 0; padding: 9px 5px 5px; }
+  .packet-words { justify-items: center; }
+  .packet-name { height: 13px; width: calc(13px * var(--letters-aspect)); max-width: 80px; }
+  .tin-help { margin-top: 3px; }
+  .tin-note:not(:empty) + .tin-help { display: none; }
+}
+/* Short phones: the open book lies over the tin */
+@media (max-width: 760px) and (max-height: 760px) {
+  .garden-book-drawer { bottom: var(--tend-low); }
 }
 .special-effects { display: grid; gap: 8px; margin-top: 4px; font-size: 12px; }
 .special-step { padding: 2px 4px 2px 8px; border-left: 2px solid var(--hairline); }

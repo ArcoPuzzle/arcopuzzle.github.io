@@ -21,6 +21,8 @@ const PRESS_TYPES = ['radio', 'checkbox', 'button']; // inputs that never take t
 const typing = (target) => TYPING_TAGS.includes(target.tagName) && !(target.tagName === 'INPUT' && PRESS_TYPES.includes(target.type));
 const MINUTE_MS = 60000;
 const HOUR_MIN = 60;
+const TIN_BELOW = '(max-width: 760px)'; // the tin lies along the foot, as in arco.css
+const BOOK_AWAY = '(max-width: 760px), (pointer: coarse) and (max-height: 599px)'; // the book waits behind the notebook, as in arco.css
 
 const fill = (template, values) => withArticles(pickCounts(template, (name) => values[name]).replace(/\{(\w+)\}/g, (match, name) => String(values[name])));
 function node(tag, className, text) {
@@ -75,7 +77,7 @@ export function cropIcon(id, size = 22) {
   return svg;
 }
 
-// hooks: canvas, rig, moduleView, picker, plants, button, states, farm(), changed(), claim(), likedBy(), select(id), busy(), dim(on, box, restore, reach), drawers [elements], reducedMotion(), touchControls() true with on-screen controls on
+// hooks: canvas, rig, moduleView, picker, plants, button, notebook, states, farm(), changed(), claim(), likedBy(), select(id), busy(), dim(on, box, restore, reach), drawers [elements], reducedMotion(), touchControls() true with on-screen controls on or a finger in use
 export function setupGarden(app, hooks) {
   let focus = null;
   let seed = null;
@@ -158,6 +160,12 @@ export function setupGarden(app, hooks) {
     for (const instance of modules()) hooks.moduleView.setState(instance.id, inBed(instance.id) ? hooks.states.focus : isPlot(instance) ? hooks.states.plot : hooks.states.rest);
   }
 
+  // Share of the view the bed is raised by, to clear a tin along the foot
+  function raiseShare() {
+    if (!globalThis.matchMedia?.(TIN_BELOW).matches) return 0;
+    return Math.max(0, window.innerHeight - tin.element.offsetTop) / 2 / window.innerHeight;
+  }
+
   function setFocus(id, turn = false) {
     focus = id;
     hovered = null;
@@ -165,7 +173,7 @@ export function setupGarden(app, hooks) {
     hooks.select(id);
     paintStates();
     const box = bedBox();
-    if (box) hooks.rig.frame(box);
+    if (box) hooks.rig.frame(box, undefined, null, raiseShare());
     hooks.dim(true, box, null, box ? Math.hypot(box.max.x - box.min.x, box.max.y - box.min.y) / 2 : 0);
     showRing();
     renderTin();
@@ -194,9 +202,21 @@ export function setupGarden(app, hooks) {
     return true;
   }
 
+  // Phones: the notebook brings the book over the farm and puts it away; false where the book always shows
+  function showBook(on) {
+    document.body.classList.toggle('is-book-open', on);
+    if (hooks.notebook) hooks.notebook.setAttribute('aria-pressed', String(on));
+  }
+  function toggleBook() {
+    if (!active() || !globalThis.matchMedia?.(BOOK_AWAY).matches) return false;
+    showBook(!document.body.classList.contains('is-book-open'));
+    return true;
+  }
+
   function leave() {
     if (!active()) return;
     closePlantBubble();
+    showBook(false);
     app.tool = null;
     document.body.classList.remove('is-garden');
     showDrawers(false);
@@ -245,7 +265,7 @@ export function setupGarden(app, hooks) {
     if (plot && index >= 0 && farm().clear(plot, index)) hooks.changed();
   }
 
-  // On-screen controls: a tap, never a mouse click, offers to remove the plant
+  // Touch: a tap, never a mouse click, offers to remove the plant
   function offerRemove(plot, index, event) {
     const slot = farm().slotAt(plot.pid, index);
     if (!slot || !event || event.pointerType === 'mouse' || !hooks.touchControls || !hooks.touchControls()) return;
@@ -455,6 +475,7 @@ export function setupGarden(app, hooks) {
     active,
     enter,
     leave,
+    toggleBook,
     click,
     rightClick,
     focus: () => focus,

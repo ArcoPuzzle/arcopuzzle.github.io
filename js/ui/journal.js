@@ -78,7 +78,10 @@ export function setupJournal(app, hooks) {
     else book.close();
   }
 
-  hooks.button.addEventListener('click', () => toggle());
+  // While tending on a phone the notebook shows the garden's own book
+  hooks.button.addEventListener('click', () => {
+    if (!(hooks.instead && hooks.instead())) toggle();
+  });
   app.modeListeners.push((mode) => {
     if (mode !== 'arcology') book.close();
     if (mode === 'collection') {
