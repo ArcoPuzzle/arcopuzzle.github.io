@@ -1,3 +1,5 @@
+import { HOLIDAY_SPIRIT, SANTAS_LIST } from '../config.js';
+import { isLadderKey } from '../core/ladderrewards.js';
 import { COPY } from './copy.js';
 import { causeText, parWords } from './scoretab.js';
 import { shareText, shortShareText, dailyNumber } from '../core/puzzleplay.js';
@@ -7,6 +9,7 @@ import { rungRewards } from './rungrewards.js';
 import { makeEnvelope, setWaiting, swoopEnvelope } from './envelope.js';
 import { festiveWaiting, markFestiveOpened } from './festivearrival.js';
 
+const percentOf = (share) => Math.round(share * 100);
 const fill = (template, values) => template.replace(/\{(\w+)\}/g, (match, name) => String(values[name]));
 
 function node(tag, className, text) {
@@ -137,7 +140,9 @@ export function setupResults(app, hooks) {
   // Milk or cookies placed: what the extra roll brought (Frost Line)
   const frostNote = node('p', 'results-frost', '');
   frostNote.hidden = true;
-  query('#resultsApplication').append(frostNote);
+  const listNote = node('p', 'results-frost', '');
+  listNote.hidden = true;
+  query('#resultsApplication').append(listNote, frostNote);
   function showReward(reward, game) {
     if (!shown || shown.game !== game) return;
     shown.reward = reward;
@@ -146,6 +151,10 @@ export function setupResults(app, hooks) {
     const frost = reward && reward.frost;
     const dry = reward && reward.dry;
     frostNote.hidden = !frost && !dry;
+    // Santa's list raised these chances (Run B1)
+    const listed = !!reward && !!reward.santasList;
+    listNote.hidden = !listed;
+    if (listed) listNote.textContent = fill(isLadderKey(reward.date) ? COPY.santasListRung : COPY.santasListDaily, { offer: percentOf(SANTAS_LIST.offer), delivery: percentOf(SANTAS_LIST.delivery), spirit: percentOf(SANTAS_LIST.spirit), usual: percentOf(HOLIDAY_SPIRIT) });
     // Milk or cookies stood without their supply
     if (dry) frostNote.textContent = COPY.festiveDry[dry];
     renderFestive(reward);

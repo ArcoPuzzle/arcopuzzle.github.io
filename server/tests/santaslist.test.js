@@ -1,0 +1,106 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import worker from '../src/index.js';
+import { createD1 } from './d1shim.js';
+import { parsePuzzle } from '../../js/core/daily.js';
+import { parsePlayerId } from '../../js/core/playerid.js';
+import { residentKey } from '../../js/core/arcology.js';
+import { FROST_LINE_SETTING, FROST_TAG, SANTAS_LIST, HOLIDAY_SPIRIT } from '../../js/config.js';
+import { ladderOrder, rungPath, indexPath } from '../../js/core/ladder.js';
+import { scorePuzzleLayout } from '../../js/core/puzzle.js';
+import { percentOf } from '../../js/core/scoring.js';
+import { santaPlan, SEED } from '../../tests/santaplan.js';
+
+const PUZZLES = new URL('../../puzzles/', import.meta.url); // daily files the Worker fetches
+const BASE = 'http://127.0.0.1:1/'; // stands in for the site's puzzles folder
+const DATE = '2026-11-30'; // a past daily, before the event
+const EVENT_DAY = '2026-12-31'; // the Frost Line is live
+const REWARD_SEED = '4242'; // stored reward seed for these tests
+const puzzle = parsePuzzle(readFileSync(new URL(`${DATE}.json`, PUZZLES), 'utf8'));
+
+let count = 0;
+async function call(env, method, path, { body, token } = {}) {
+  const headers = { 'Content-Type': 'application/json', 'CF-Connecting-IP': `10.9.0.${++count % 250}`, ...(token ? { Authorization: `Bearer ${token}` } : {}) };
+  const real = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    try {
+      return new Response(readFileSync(new URL(String(url).slice(BASE.length), PUZZLES), 'utf8'), { status: 200 });
+    } catch {
+      return new Response('', { status: 404 });
+    }
+  };
+  try {
+    const response = await worker.fetch(new Request(`http://worker${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }), env);
+    return { status: response.status, body: await response.json() };
+  } finally {
+    globalThis.fetch = real;
+  }
+}
+
+// A player who owns the plan's pieces and residents
+async function owner(made, extra = {}) {
+  const env = { DB: createD1(), PASSWORD_PEPPER: 'local test pepper', TEST_DATE: DATE, TEST_RELEASE_UNTIL: '2026-01-01', PUZZLE_BASE: BASE, RESCORE_SUBMITS: 'off', TEST_REWARD_SEED: REWARD_SEED, ...extra };
+  const { token, user } = (await call(env, 'POST', '/signup', { body: { username: `claus${++count}`, password: 'concrete slab 9' } })).body;
+  const id = parsePlayerId(user.playerId);
+  for (const row of made.pieces) env.DB.db.prepare('INSERT INTO owned_pieces (id, user_id, family, fp, rarity, seed, acquired, festive) VALUES (?, ?, ?, ?, ?, ?, 1, ?)').run(row.id, id, row.family, row.fp, row.rarity, row.seed, row.festive);
+  for (const row of made.residents) env.DB.db.prepare("INSERT INTO owned_residents (id, user_id, data, seed, rarity, source, temperament, status, acquired, origin) VALUES (?, ?, ?, ?, ?, 'daily', 'threshold', 'collection', 1, ?)").run(row.id, id, row.data, row.seed, row.rarity, `test:${row.id}`);
+  await call(env, 'GET', '/arcology', { token });
+  env.DB.db.prepare('UPDATE arcologies SET seed = ? WHERE user_id = ?').run(SEED, id);
+  return { env, token, id };
+}
+const richly = (made) => {
+  for (const row of made.residents) row.rarity = 'exotic';
+  return made;
+};
+const claimsOf = (made) => Object.fromEntries(made.residents.map((row) => [residentKey(row.id), { asked: 2, met: 2, hates: 0, happy: true, segments: 5, needs: true }]));
+const file = ({ env, token }, made) => call(env, 'POST', '/arcology/file', { token, body: { plan: made.plan, facts: claimsOf(made), working: [] } });
+const submit = ({ env, token }) => call(env, 'POST', '/submit', { token, body: { puzzleId: puzzle.id, layout: puzzle.par.layout, points: puzzle.par.points, percent: 100, happiness: Object.fromEntries(puzzle.residents.map((resident) => [resident.id, 5])) } });
+const near = (first, second) => assert.ok(Math.abs(first - second) < 1e-9, `${first} is not ${second}`);
+
+test("a filed Full Santa's Workshop pays its rent and puts the player on Santa's list; a claim alone does not", async () => {
+  const made = richly(santaPlan({ count: 12 }));
+  const player = await owner(made);
+  assert.equal((await call(player.env, 'GET', '/arcology', { token: player.token })).body.arcology.santasList, undefined);
+  const filed = await file(player, made);
+  assert.equal(filed.status, 200, JSON.stringify(filed.body));
+  assert.equal(filed.body.santasList, true);
+  assert.equal(filed.body.capacity.specials, 54 + 24 + 9);
+  assert.equal((await call(player.env, 'GET', '/arcology', { token: player.token })).body.arcology.santasList, true);
+  const helped = (await submit(player)).body.reward;
+  assert.equal(helped.santasList, true);
+  // The same filing without Santa in the Workshop, whatever the browser says
+  const lone = richly(santaPlan({ count: 12, leave: ['santa'] }));
+  const other = await owner(lone);
+  const sent = await call(other.env, 'POST', '/arcology/file', { token: other.token, body: { plan: { ...lone.plan, santasList: true }, facts: claimsOf(lone), working: [], santasList: true, bonuses: { rent: 500, santasList: true } } });
+  assert.equal(sent.status, 200, JSON.stringify(sent.body));
+  assert.ok(!sent.body.santasList && sent.body.capacity.specials < 54, 'Running at most');
+  const plain = (await submit(other)).body.reward;
+  assert.equal(plain.santasList, undefined);
+  // Out of the event: the list adds its share, and the tags of the festive pieces stay awake
+  const tags = Math.min(FROST_TAG.most, made.plan.pieces.filter((piece) => made.groups.some((group) => group.key === piece.key)).length * FROST_TAG.moduleDelivery) / 100;
+  near(helped.delivery.chance - plain.delivery.chance, SANTAS_LIST.delivery + tags);
+  // Santa's own festive perk carries a tag too
+  helped.residents.forEach((row, index) => near(row.chance - plain.residents[index].chance, SANTAS_LIST.offer + FROST_TAG.residentOffer / 100));
+});
+
+test("on a rung Santa's list doubles Holiday spirit and leaves the score alone", async () => {
+  const live = { TEST_DATE: EVENT_DAY, [FROST_LINE_SETTING]: 'on' };
+  const rewards = [];
+  for (const leave of [[], ['santa']]) {
+    const made = richly(santaPlan({ count: 12, leave }));
+    const player = await owner(made, live);
+    assert.equal((await file(player, made)).status, 200);
+    const ids = JSON.parse(readFileSync(new URL(indexPath(), PUZZLES), 'utf8')).rungs.map((rung) => rung.id);
+    const rung = ids.map((id) => [id, parsePuzzle(readFileSync(new URL(rungPath(id), PUZZLES), 'utf8'))]).find(([id]) => id === ladderOrder(player.id, ids)[0]);
+    const own = scorePuzzleLayout(rung[1], rung[1].par.layout);
+    const sent = await call(player.env, 'POST', '/ladder/submit', { token: player.token, body: { rung: rung[0], layout: rung[1].par.layout, points: own.score.points, percent: percentOf(own.score.points, rung[1].par.points), happiness: Object.fromEntries(rung[1].residents.map((resident) => [resident.id, 5])) } });
+    assert.equal(sent.status, 201, JSON.stringify(sent.body));
+    assert.equal(sent.body.points, own.score.points);
+    rewards.push(sent.body.reward);
+  }
+  const [helped, plain] = rewards;
+  assert.equal(helped.santasList, true);
+  assert.equal(helped.residents[0].spirit, SANTAS_LIST.spirit);
+  assert.equal(plain.residents[0].spirit, HOLIDAY_SPIRIT);
+});

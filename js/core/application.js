@@ -16,6 +16,7 @@ export function residentTerms(row) {
     ...perkTerms(row),
     { kind: 'times', value: row.multiplier },
     ...(row.spirit > 0 ? [{ kind: 'spirit', value: row.spirit }] : []),
+    ...listTerm(row),
     { kind: 'equals', value: row.chance },
   ];
 }
@@ -23,11 +24,15 @@ export function residentTerms(row) {
 // Perk luck: one term per perk; older rewards stored one total
 const perkTerms = (row) => (row.perks && row.perks.length > 0 ? row.perks.map((part) => ({ kind: 'perk', id: part.id, value: part.share })) : row.luck > 0 ? [{ kind: 'perk', value: row.luck }] : []);
 
+// Santa's list, a term of its own on a Daily (Run B1)
+const listTerm = (row) => (row.list > 0 ? [{ kind: 'list', value: row.list }] : []);
+
 // Permit Delivery: base, any perk luck (older rewards folded it into the base), multiplier
 export const deliveryTerms = (delivery) => [
   { kind: 'base', value: delivery.base },
   ...perkTerms(delivery),
   { kind: 'times', value: delivery.multiplier },
+  ...listTerm(delivery),
   { kind: 'equals', value: delivery.chance },
 ];
 

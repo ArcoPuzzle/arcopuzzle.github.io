@@ -16,7 +16,7 @@ import { newSalt, newToken, hashPassword, checkPassword, tokenKey, passwordTicke
 import { normalizeRecovery, groupRecovery } from '../../js/core/recovery.js';
 import { cleanPlan, cleanFacts, planProblems, filingOutcome, capacityOf, basicPieces, skinsOk, pieceSkinsOk, planSkinIds, ownedGroups, withoutCoreSkin, makeoverPlaced, withoutLegacy, newLooksKept } from '../../js/core/arcology.js';
 import { oldPorts } from '../../js/core/portmigrate.js';
-import { ARCOLOGY_SQL, NEW_ARCOLOGY_SQL, LEAVING_SQL, LIVE_RESIDENTS_SQL, DESIGNS_SQL, parsed, newArcology, arcologyView, designsOf, filingContext, tidiedOf, idsOf, arcologyLuck, skinIdsOf, coreKept } from './arcology.js';
+import { ARCOLOGY_SQL, NEW_ARCOLOGY_SQL, LEAVING_SQL, LIVE_RESIDENTS_SQL, DESIGNS_SQL, parsed, newArcology, arcologyView, designsOf, filingContext, tidiedOf, idsOf, arcologyLuck, planBonuses, onSantasList, skinIdsOf, coreKept } from './arcology.js';
 import { DISCOVERIES_SQL, FOUND_SQL, MISSED_SQL, cropsView, gardenCheck, storedPlan, claimOutcome, lockSeedlings } from './farming.js';
 import { stampGardens } from '../../js/core/garden.js';
 import { allowAttempt, pruneLimits } from './ratelimit.js';
@@ -25,7 +25,7 @@ import { planSync, itemView, SYNCED_ROW_SQL } from './sync.js';
 import { ADD_RESULT_SQL, rebuildStatsSql, STATS_SQL, RECENT_SQL, BADGES_SQL, badgesJsonSql, boardStatements, BOARD_TOP, statsView, orderBadges, firstBadge, showcaseBadges, avatarOf, badgeStyle, boardView, releaseOpen, GRANT_BADGE_SQL, badgeAllowed } from './stats.js';
 import { formatPlayerId, parsePlayerId } from '../../js/core/playerid.js';
 import { isAdmin, seenDue, SEEN_SQL, ACTIVE_DAY_SQL, overview, players, player } from './admin.js';
-import { PUZZLE_BASE_HEADER, OLD_FLOOR_SETTING, FROST_LINE_SETTING, FROST_PREVIEW_SETTING, FROST_LINE_ON, FROST_LINE_AUTO, FROST_LINE, LADDER, SNOW_MACHINE, DESK_ITEMS, deskSetting } from '../../js/config.js';
+import { PUZZLE_BASE_HEADER, OLD_FLOOR_SETTING, FROST_LINE_SETTING, FROST_PREVIEW_SETTING, FROST_LINE_ON, FROST_LINE_AUTO, FROST_LINE, LADDER, SNOW_MACHINE, DESK_ITEMS, SANTAS_LIST, deskSetting } from '../../js/config.js';
 import { ladderRolls, ladderKey, LADDER_KEY, isSpecialChoice } from '../../js/core/ladderrewards.js';
 import { withoutWeather, rungFlakes, coverLocked } from '../../js/core/ladder.js';
 import { LADDER_DONE_SQL, LADDER_ROW_SQL, LADDER_FIRST_SQL, LADDER_BEST_SQL, SNOWFLAKES_ADD_SQL, SNOWFLAKES_SQL, poolIds, parseRung, accountLadder, rungOpen, rescoreRung, indexPath, rungPath, RUNG_ID_TEXT, rungSpecials } from './ladder.js';
@@ -459,8 +459,11 @@ async function submit(request, env) {
   ]);
   const skinIds = skinIdsOf(arcologyRow.results[0]);
   const designRows = skinIds.length > 0 ? (await env.DB.prepare(DESIGNS_SQL).bind(user.id, JSON.stringify(skinIds)).all()).results : [];
-  const luck = arcologyLuck(arcologyRow.results[0], arcologyResidents.results, arcologyPieces.results, designsOf(designRows), now.getTime(), arcologyFloorRule(env, user.id), frostLiveToday(env));
-  const rolls = rollRewards({ residents: puzzle.residents, happiness: cleanHappy, percent: kept.percent, seed, luck });
+  const filed = [arcologyRow.results[0], arcologyResidents.results, arcologyPieces.results, designsOf(designRows), now.getTime(), arcologyFloorRule(env, user.id)];
+  // Santa's list keeps the festive tags awake all year and raises the chances (Run B1)
+  const listed = onSantasList(...filed);
+  const luck = arcologyLuck(...filed, frostLiveToday(env) || listed);
+  const rolls = rollRewards({ residents: puzzle.residents, happiness: cleanHappy, percent: kept.percent, seed, luck, list: listed ? SANTAS_LIST : null });
   // Milk or cookies placed: one extra festive roll on top, from the same stored seed
   const festive = frostOn(env) ? festivePlaced(puzzle, layout) : null;
   // From Run P1's date only a fully supplied piece rolls, by the Worker's own look at the layout
@@ -605,9 +608,11 @@ async function submitRung(request, env) {
   ]);
   const skinIds = skinIdsOf(arcologyRow.results[0]);
   const designRows = skinIds.length > 0 ? (await env.DB.prepare(DESIGNS_SQL).bind(user.id, JSON.stringify(skinIds)).all()).results : [];
-  const luck = arcologyLuck(arcologyRow.results[0], arcologyResidents.results, arcologyPieces.results, designsOf(designRows), now.getTime(), arcologyFloorRule(env, user.id), frostLiveToday(env));
+  const filed = [arcologyRow.results[0], arcologyResidents.results, arcologyPieces.results, designsOf(designRows), now.getTime(), arcologyFloorRule(env, user.id)];
+  const listed = onSantasList(...filed);
+  const luck = arcologyLuck(...filed, frostLiveToday(env) || listed);
   // Special modules placed roll by their level, from the rung's own scoring (Run E3)
-  const rolls = ladderRolls({ residents: puzzle.residents, happiness: cleanHappy, percent: kept.percent, seed, luck, specials: rungSpecials(puzzle, layout), flakes: rungFlakes(puzzle, kept.points) });
+  const rolls = ladderRolls({ residents: puzzle.residents, happiness: cleanHappy, percent: kept.percent, seed, luck, specials: rungSpecials(puzzle, layout), flakes: rungFlakes(puzzle, kept.points), santasList: listed });
   // A signed resident leaves the weather's traits on the rung
   const offers = offerRecords({ ...puzzle, residents: puzzle.residents.map(withoutWeather) }, rolls, layout);
   const key = ladderKey(LADDER.event, rung);
@@ -1206,7 +1211,11 @@ async function readArcology(request, env) {
     env.DB.prepare(DISCOVERIES_SQL).bind(user.id),
     env.DB.prepare(MAKEOVER_HELD_SQL).bind(user.id, MAKEOVER_BADGE),
   ]);
-  return { status: 200, body: { arcology: arcologyView(found.results[0], residents.results), residents: residents.results.map(ownedResidentView), pieces: pieces.results.map(pieceView), rules: arcologyRules(), crops: cropsView(crops.results), now: now.getTime(), legacy: held.results.length > 0, coreSkins: await skins } };
+  // Santa's list from the filed plan; designs are read only for a player who owns the Workshop
+  const skinIds = pieces.results.some((piece) => piece.festive === 'workshop') ? skinIdsOf(found.results[0]) : [];
+  const designRows = skinIds.length > 0 ? (await env.DB.prepare(DESIGNS_SQL).bind(user.id, JSON.stringify(skinIds)).all()).results : [];
+  const listed = onSantasList(found.results[0], residents.results, pieces.results, designsOf(designRows), now.getTime(), arcologyFloorRule(env, user.id));
+  return { status: 200, body: { arcology: arcologyView(found.results[0], residents.results, listed), residents: residents.results.map(ownedResidentView), pieces: pieces.results.map(pieceView), rules: arcologyRules(), crops: cropsView(crops.results), now: now.getTime(), legacy: held.results.length > 0, coreSkins: await skins } };
 }
 
 // Home Makeover (Run M7): held, or earned now by a placed made-over Studio or Home while grants are open
@@ -1342,7 +1351,10 @@ async function filePlans(request, env) {
   const tidied = tidiedOf(claims, residentRows.results);
   // Service rent only from amenities the browser found supplied through their ports; the rest is checked here
   const working = new Set((Array.isArray(body.working) ? body.working : []).filter(Number.isInteger));
-  const checked = planProblems(plan, { ...context, served, dreamed, tidied, working, floorRule: arcologyFloorRule(env, user.id) });
+  // Special modules pay and serve by the Worker's own score, never by a claim
+  const floorRule = arcologyFloorRule(env, user.id);
+  const bonuses = planBonuses(plan, context, residentRows.results, found.results[0].seed, floorRule);
+  const checked = planProblems(plan, { ...context, served, dreamed, tidied, working, bonuses, floorRule });
   if (checked.problems.length > 0) throw new Refusal(400, checked.problems[0]);
   const facts = Object.fromEntries(checked.deployed.map((key) => [key, cleanFacts(claims[key])]));
   if (Object.values(facts).some((entry) => !entry)) throw new Refusal(400, 'bad-facts');
@@ -1366,7 +1378,7 @@ async function filePlans(request, env) {
   }
   if (noticed.length > 0) statements.push(env.DB.prepare(`UPDATE owned_residents SET notice_at = ?2, leaves_at = ?3 WHERE user_id = ?1 AND notice_at IS NULL AND id IN (${idsOf(noticed).join(',')})`).bind(user.id, now, leaves));
   await env.DB.batch(statements);
-  return { status: 200, body: { filedAt: now, used: checked.used, capacity: checked.capacity, bricks: checked.bricks, notices: noticed.map((key) => ({ key, leaves })), graced: outcome.graced, warned: outcome.warned, legacy: makeover.legacy, ...(makeover.earned ? { badge: makeover.earned } : {}) } };
+  return { status: 200, body: { filedAt: now, used: checked.used, capacity: checked.capacity, bricks: checked.bricks, notices: noticed.map((key) => ({ key, leaves })), graced: outcome.graced, warned: outcome.warned, legacy: makeover.legacy, ...(bonuses && bonuses.santasList ? { santasList: true } : {}), ...(makeover.earned ? { badge: makeover.earned } : {}) } };
 }
 
 // How the Arcology works was shown on this account

@@ -1,4 +1,7 @@
-import { cleanPlan, ownedGroups, residentKey, ownedIdOf, starterSeed, filedScores, planEffects, coreCellOf, planSkinIds } from '../../js/core/arcology.js';
+import { cleanPlan, ownedGroups, residentKey, ownedIdOf, starterSeed, filedScores, planEffects, planModules, planLayout, arcologyPuzzle, effectsSpec, onArcologyPlinth, coreCellOf, planSkinIds } from '../../js/core/arcology.js';
+import { scoreArcologyLoose } from '../../js/core/puzzle.js';
+import { extraBunks } from '../../js/core/specialeffects.js';
+import { festiveOf, isSpecial } from '../../js/core/festive.js';
 import { perksOfRow } from '../../js/core/perks.js';
 import { luckShares } from '../../js/core/rewards.js';
 import { designOf } from '../../js/core/owned.js';
@@ -31,7 +34,8 @@ export function livePlan(text, liveKeys) {
 }
 
 // The Arcology as the browser sees it; facts and verification stay on the server
-export function arcologyView(row, residentRows) {
+// santasList: the filed plan has a Full Santa's Workshop
+export function arcologyView(row, residentRows, santasList = false) {
   const live = new Set(residentRows.map((entry) => residentKey(entry.id)));
   const facts = parsed(row.facts) || {};
   // Each live resident's happiness score at the last filing, which sets their rent
@@ -40,7 +44,7 @@ export function arcologyView(row, residentRows) {
   const wantsMet = Object.entries(facts).filter(([key, entry]) => live.has(key) && entry && entry.wants === true).map(([key]) => key);
   // Dreams the last filing counted, so the browser can mark a newer one pending
   const dreamsMet = Object.entries(facts).filter(([key, entry]) => live.has(key) && entry && entry.dream === true).map(([key]) => key);
-  return { seed: row.seed, started: row.started, draft: livePlan(row.draft, live), filed: livePlan(row.filed, live), draftSaved: row.draft_saved ?? null, filedAt: row.filed_at ?? null, scores, wantsMet, dreamsMet, helpSeen: !!row.help_seen };
+  return { seed: row.seed, started: row.started, draft: livePlan(row.draft, live), filed: livePlan(row.filed, live), draftSaved: row.draft_saved ?? null, filedAt: row.filed_at ?? null, scores, wantsMet, dreamsMet, helpSeen: !!row.help_seen, ...(santasList ? { santasList: true } : {}) };
 }
 
 // Saved designs a plan's skins name, as {id: design}
@@ -60,14 +64,46 @@ export function filingContext(plan, pieceRows, residentRows, designs, factsText 
   const scores = filedScores(previous);
   const residents = Object.fromEntries(residentRows.map((row) => [residentKey(row.id), {
     rarity: row.rarity, status: row.status, temperament: row.temperament, notice: !!row.notice_at, score: scores[residentKey(row.id)] ?? null, perk: parsed(row.perk),
-    perks: perksOfRow(row), graceUsed: !!row.grace_used, warned: !!row.warned,
+    perks: perksOfRow(row), graceUsed: !!row.grace_used, warned: !!row.warned, festive: (parsed(row.data) || {}).festive || null,
   }]));
   return { groups, residents, previous };
 }
 
+// What a plan's special modules give (Run B1), from the Worker's own score of its pieces, residents and lines; null without one
+// A drawn line that breaks a rule carries nothing, so no claim from the browser is needed
+export function planBonuses(plan, { groups, residents, previous }, residentRows, seed, floorRule) {
+  if (!groups.some((group) => isSpecial(festiveOf(group.variant)) && plan.pieces.some((piece) => piece.key === group.key))) return null;
+  const records = residentRows.filter((row) => plan.residents[residentKey(row.id)] !== undefined).map((row) => ({ ...parsed(row.data), rarity: row.rarity, id: residentKey(row.id) }));
+  const wantsMet = Object.keys(previous).filter((key) => previous[key] && previous[key].wants === true);
+  const puzzle = arcologyPuzzle({ seed, groups, residents: records, effects: effectsSpec(groups, residents, wantsMet), floorRule, ...(coreCellOf(plan) ? { core: plan.core } : {}) });
+  try {
+    return onArcologyPlinth(() => scoreArcologyLoose(puzzle, planLayout(plan))).bonuses || null;
+  } catch (error) {
+    // A plan that cannot be scored pays no special rent and never stops a submit
+    console.error(JSON.stringify({ event: 'special-score', error: String(error && error.message) }));
+    return null;
+  }
+}
+
+// The filed plan with the residents still living in it
+const filedPlan = (row, residentRows, now) => (row ? livePlan(row.filed, new Set(residentRows.filter((entry) => entry.status === 'arcology' && (!entry.leaves_at || entry.leaves_at > now)).map((entry) => residentKey(entry.id)))) : null);
+
+// Santa's list: the filed Arcology has a Full Santa's Workshop; its set is looked for first, so only a player who has it pays for a score
+export function onSantasList(row, residentRows, pieceRows, designs, now, floorRule) {
+  const plan = filedPlan(row, residentRows, now);
+  if (!plan || !pieceRows.some((piece) => piece.festive === 'workshop')) return false;
+  const context = filingContext(plan, pieceRows, residentRows, designs, row.facts);
+  const modules = planModules(plan, context.groups);
+  const byId = new Map(modules.map((instance) => [instance.id, instance]));
+  const people = Object.entries(plan.residents).filter(([key, home]) => context.residents[key] && byId.has(home)).map(([key, home]) => ({ at: byId.get(home), festive: context.residents[key].festive }));
+  if (Object.keys(extraBunks(modules, people)).length === 0) return false;
+  const bonuses = planBonuses(plan, context, residentRows, row.seed, floorRule);
+  return !!bonuses && bonuses.santasList;
+}
+
 // Arcology luck for the Daily offers: deployed residents under the filed plans, not yet gone
 export function arcologyLuck(row, residentRows, pieceRows, designs, now, floorRule, frost = false) {
-  const plan = row ? livePlan(row.filed, new Set(residentRows.filter((entry) => entry.status === 'arcology' && (!entry.leaves_at || entry.leaves_at > now)).map((entry) => residentKey(entry.id)))) : null;
+  const plan = filedPlan(row, residentRows, now);
   if (!plan || Object.keys(plan.residents).length === 0) return null;
   const context = filingContext(plan, pieceRows, residentRows, designs, row.facts);
   const luck = planEffects(plan, context.groups, context.residents, context.previous, { floorRule, frost }).luck;
