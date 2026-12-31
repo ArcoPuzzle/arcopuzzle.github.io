@@ -2,6 +2,13 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.5.24 (Dec 31, 2026)
+
+- Two accounts that play on the same device each get their own Festive Delivery envelope to open. Opening one no longer counts as opened for the other.
+- Tending on a phone: the seed tin lies along the bottom with its packets in a row to swipe, the bed stays in view above it, and the notebook brings up the Field Journal and puts it away. Tapping a plant offers to remove it, with on-screen controls on or off.
+- The Frost Line desk on a phone: everything has its own place, the Exchange reads as one column, and the order card and the buttons stay on screen.
+- The Bricks box in the Arcology hangs below the top bar on phones, like the puzzle score bar.
+
 ## 0.5.23 (Dec 31, 2026)
 
 - Sleigh bells, Santa's own perk, now adds 2 Bricks of rent for each resident within 3 cells instead of 1.
