@@ -46,6 +46,14 @@ test('a festive envelope waits until opened: a Delivery by the server, a residen
   assert.equal(festiveWaiting({ date: '2026-12-30' }), false, 'nothing granted, no envelope');
 });
 
+test('two accounts on one device each open their own festive envelope', () => {
+  const mine = { date: '2026-12-31', festive: { resident: 41 } };
+  const theirs = { date: '2026-12-31', festive: { resident: 42 } };
+  markFestiveOpened(mine);
+  assert.equal(festiveWaiting({ date: '2026-12-31', festive: { resident: 41 } }), false);
+  assert.equal(festiveWaiting(theirs), true, 'the same day on another account still waits');
+});
+
 test('the player signature is one or two strokes, the same each time for one player', () => {
   const named = playerSignature('kenc', 'p-123');
   assert.deepEqual(playerSignature('kenc', 'p-123'), named);

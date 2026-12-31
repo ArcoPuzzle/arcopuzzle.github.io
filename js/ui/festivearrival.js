@@ -12,24 +12,25 @@ const SNOW_COUNT = 34; // flakes in the air
 const SNOW_PX = [8, 20]; // flake size range
 const SNOW_FALL_MS = [7000, 13000]; // fall time range
 const SNOW_DRIFT_VW = 7; // sideways drift either way
-const OPENED_KEY = 'arco.festiveOpened'; // dates of residents' envelopes opened on this device
-const OPENED_KEPT = 40; // newest dates kept
+const OPENED_KEY = 'arco.festiveOpened'; // residents whose envelopes were opened on this device
+const OPENED_KEPT = 40; // newest residents kept
 
 let openedHere = new Set(); // this visit's, when storage is off
 
-function openedDates() {
+// Owned resident ids, never shared by two accounts; dates stored before 0.5.24 are dropped
+function openedResidents() {
   try {
     const stored = JSON.parse(localStorage.getItem(OPENED_KEY) || '[]');
-    return new Set([...(Array.isArray(stored) ? stored : []), ...openedHere]);
+    return new Set([...(Array.isArray(stored) ? stored.filter(Number.isInteger) : []), ...openedHere]);
   } catch {
     return openedHere;
   }
 }
 
-function markOpened(date) {
-  openedHere = new Set([...openedHere, date]);
+function markOpened(resident) {
+  openedHere = new Set([...openedHere, resident]);
   try {
-    localStorage.setItem(OPENED_KEY, JSON.stringify([...openedDates()].slice(-OPENED_KEPT)));
+    localStorage.setItem(OPENED_KEY, JSON.stringify([...openedResidents()].slice(-OPENED_KEPT)));
   } catch {
     // storage off: kept for this visit
   }
@@ -39,13 +40,13 @@ function markOpened(date) {
 export function festiveWaiting(reward) {
   const own = reward && reward.festive;
   if (!own || own.opened) return false;
-  return own.delivery !== undefined || reward.test || !openedDates().has(reward.date);
+  return own.delivery !== undefined || reward.test || !openedResidents().has(own.resident);
 }
 
 export function markFestiveOpened(reward) {
   if (!reward.festive) return;
   reward.festive = { ...reward.festive, opened: true };
-  if (!reward.test && reward.festive.resident !== undefined) markOpened(reward.date);
+  if (!reward.test && reward.festive.resident !== undefined) markOpened(reward.festive.resident);
 }
 
 // Light snow over a reveal
