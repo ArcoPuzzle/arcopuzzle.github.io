@@ -11,6 +11,7 @@ One entry per version. The last number goes up for a run of fixes, the middle on
 - An amenity that needs a light now accepts any light that reaches it. A rare Night clinic, for example, lights 3 cells or more, but only counted within 2.
 - In the Arcology, rain cisterns, scrappy water catchers and delivered rain catchers now gain from height as solar panels do: 10% more water and head per floor above the plinth, up to 50%. The inspector and the port card show the bonus. Puzzles are unchanged.
 - A clinic's teal band runs on round its rounded corners instead of leaving a gap.
+- On a Tenancy form, small red dots no longer show where VOID is about to be written, so a result stays hidden until its line is worked out.
 - Needs sits right under a piece's title, before Service and Traits.
 
 ## 0.5.25 (Dec 31, 2026)

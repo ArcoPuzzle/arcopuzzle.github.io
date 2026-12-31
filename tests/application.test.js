@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { installFakeDom, settle } from './fakedom.js';
 import { residentTerms, deliveryTerms, applicationRows, applicationTimeline, pickState, applicationWaiting, formNumber, TERM_GAP_MS } from '../js/core/application.js';
 import { rollRewards, rewardView, DELIVERY_CHOICE } from '../js/core/rewards.js';
@@ -156,4 +157,10 @@ test('the move-in burst is a spiky outline and names the new resident', async ()
   assert.ok(radii.filter((radius, index) => index % 2 === 0).every((radius) => radius > 80), 'tips stick out');
   assert.ok(radii.filter((radius, index) => index % 2 === 1).every((radius) => radius < 80), 'roots sit in');
   assert.equal(movedInText('Ada Vance'), 'Ada Vance moved in!');
+});
+
+test('nothing of an undrawn pen stroke shows before its time', () => {
+  const css = readFileSync(new URL('../css/profile.css', import.meta.url), 'utf8');
+  for (const mark of ['app-void', 'app-signature']) assert.match(css, new RegExp(`\\.${mark} path \\{ visibility: hidden;`), mark);
+  assert.match(css, /@keyframes app-draw \{ from \{ visibility: visible; \} to \{ visibility: visible; stroke-dashoffset: 0; \} \}/);
 });
