@@ -542,6 +542,7 @@ export const DAILY_POWER_FIX_AFTER = '2026-12-16'; // Dailies up to this date ke
 export const DAILY_POWER_SUM_AFTER = '2026-12-25'; // Dailies up to this date link one drawn wire per powered piece
 export const DAILY_CABLE_CLUTTER_AFTER = '2026-12-22'; // Dailies dated after this judge Cable clutter by wires nearby, not a wire on the home
 export const DAILY_BRIDGE_TOPS_AFTER = '2026-12-30'; // Dailies dated after this count bridge cells resting on a tower as part of it
+export const DAILY_TOWERS_AFTER = '2026-12-31'; // Dailies dated after this count a piece in every tower that holds it up
 export const DAILY_NEAR_RULES_AFTER = '2026-12-27'; // Dailies dated after this use the Run FL1 rules: Cable clutter within 1 cell, glare only near level, nothing on a penthouse
 // Old floor rule (lowest floor) for the accounts in Worker setting OLD_FLOOR_ACCOUNTS
 export const OLD_FLOOR_SETTING = 'OLD_FLOOR_ACCOUNTS'; // Worker setting: player ids, comma separated
@@ -1031,9 +1032,9 @@ export const ARCOLOGY_SCRAPPY_SUPPLY = 1; // draft: units a scrappy solar panel 
 export const ARCOLOGY_SCRAPPY_BRICKS = 3; // draft: Bricks of a scrappy source
 export const SCRAP_LAMP = { bricks: 2, power: 0.5, radius: 1.25 }; // draft: Scrappy lamp Bricks, power it draws, light reach in cells from the bulb (the 4 modules beside it, no diagonals)
 export const ARCOLOGY_MID_SUPPLY = 3; // draft: units a solar array or rain cistern supplies
-export const ARCOLOGY_HEIGHT_PER_FLOOR = 0.1; // draft: Arcology solar and wind output gained per floor above the plinth, share of its own
-export const ARCOLOGY_HEIGHT_MAX = 0.5; // draft: most an Arcology solar or wind source gains from height, share of its own
-export const ARCOLOGY_HEIGHT_ROUND = 0.25; // raised Arcology output rounded down to this, units
+export const ARCOLOGY_HEIGHT_PER_FLOOR = 0.1; // draft: Arcology solar, wind and rain output gained per floor above the plinth, share of its own; rain gains as much head
+export const ARCOLOGY_HEIGHT_MAX = 0.5; // draft: most an Arcology solar, wind or rain source gains from height, share of its own
+export const ARCOLOGY_HEIGHT_ROUND = 0.25; // raised Arcology output and head rounded down to this
 export const ARCOLOGY_MID_BRICKS = 7; // draft: Bricks of a mid tier source
 export const ARCOLOGY_HIGH_SUPPLY = 8; // draft: units the generator room or water main supplies
 export const ARCOLOGY_MAIN_LIFT = 2; // draft: floors the water main's built-in pump lifts its water, head is spent only across
@@ -1619,7 +1620,7 @@ export const SERVICE_NEEDS = {
 
 // Release
 export const ARCH_TRIES = { unit: [0, 0, 0], block: [2, 3, 4], mega: [1, 1, 2] }; // draft: arches the generator adds across gaps, by scale and density
-export const VERSION = "0.5.25"; // shown on the title stamp and the profile menu
+export const VERSION = "0.5.26"; // shown on the title stamp and the profile menu
 export const FEEDBACK_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSdRv6_DM6RO6fGZY2v8I9CXF0UzFmWZWSX6ucmEwkdcC7Fi_g/viewform?usp=pp_url&entry.1080053549=PLAYER&entry.431350980=VERSION'; // feedback form; PLAYER and VERSION are filled in (js/ui/feedback.js)
 export const SITE_URL = 'https://arcopuzzle.github.io/'; // public address; share tags in index.html follow it (tools/site-address.js)
 export const MOVED_NOTE_UNTIL = '2027-03-01'; // draft: the sign-in form mentions the new address before this day

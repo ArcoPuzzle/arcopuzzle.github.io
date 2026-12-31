@@ -2,6 +2,17 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.5.26 (Dec 31, 2026)
+
+- Which building a piece belongs to now follows only from what holds it up. The part of a bridge over the gap, and anything standing on it, belongs to the buildings at both ends; the part resting on a building belongs to that one. The two towers are still two buildings.
+- Moving a small piece, such as a rain catcher on a bridge, no longer changes whether a resident's dream of a market, a roof garden or a tall building is met. Small pieces that carry nothing, such as catchers, wells and farms, still belong to the buildings they touch, but no longer join two together. A bridge to a single building with a piece on top no longer counts as a bridge to another building.
+- This counts in the Ladder, Infinite and the Arcology now, and in Dailies from January 1, 2027. Results already sent, pars and earlier Dailies stay as they are.
+- Company has its own Social tag, in violet, where it used to show the Food tag.
+- An amenity that needs a light now accepts any light that reaches it. A rare Night clinic, for example, lights 3 cells or more, but only counted within 2.
+- In the Arcology, rain cisterns, scrappy water catchers and delivered rain catchers now gain from height as solar panels do: 10% more water and head per floor above the plinth, up to 50%. The inspector and the port card show the bonus. Puzzles are unchanged.
+- A clinic's teal band runs on round its rounded corners instead of leaving a gap.
+- Needs sits right under a piece's title, before Service and Traits.
+
 ## 0.5.25 (Dec 31, 2026)
 
 - Sleigh bells, Santa's own perk, adds 1 Brick of rent for each resident within 3 cells again, down from 2. There is still no limit.

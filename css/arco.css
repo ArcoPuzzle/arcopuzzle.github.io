@@ -1778,6 +1778,7 @@ body.has-reveal > :not(.reveal-page):not(.toast):not(.debug-page):not(.reveal-co
 :is(.served-chip, .serve-bar, .card-cat)[data-category='services'] { --chip-colour: #e8b923; }
 .served-chip[data-category='services']:not(.is-empty) { color: var(--ink); }
 :is(.served-chip, .serve-bar, .card-cat)[data-category='spirit'] { --chip-colour: #d8432a; }
+.card-cat[data-category='social'] { --chip-colour: #6b4a8e; } /* company, a tag only */
 .skin-cards { --card-min: 74px; grid-template-columns: repeat(3, var(--card-min)); justify-content: space-between; column-gap: 0; } /* three a row at the cards' own size (Run M7) */
 .skin-cards .legacy-mark { color: var(--warn); font-weight: 700; }
 .frost-mark { color: var(--frost-ink); font-weight: 700; } /* Frost Line names, the event's icy blue (Run FL3) */

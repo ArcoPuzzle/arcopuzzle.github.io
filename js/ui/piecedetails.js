@@ -1,4 +1,4 @@
-import { PIECE_TRAITS, SIGNATURE_CALM, FROST_TAG, FESTIVE_MODULES, FESTIVE_FAVOURITES, FESTIVE_FAVOURITE_HAPPY, FARM_FAMILIES, STRUCTURE_FAMILIES, SERVICE_NEEDS, WORKSHOP_COMPANIONS, FROST_SPECIALS, SPECIAL_NEAR_CELLS } from '../config.js';
+import { PERK_AMENITY_GROUPS, PIECE_TRAITS, SIGNATURE_CALM, FROST_TAG, FESTIVE_MODULES, FESTIVE_FAVOURITES, FESTIVE_FAVOURITE_HAPPY, FARM_FAMILIES, STRUCTURE_FAMILIES, SERVICE_NEEDS, WORKSHOP_COMPANIONS, FROST_SPECIALS, SPECIAL_NEAR_CELLS } from '../config.js';
 import { INDUSTRY_FAMILIES } from '../core/residents.js';
 import { residentCapacity } from '../core/catalog.js';
 import { serviceCategory, functionValue } from '../core/modfunctions.js';
@@ -43,13 +43,15 @@ export function rentLine(variant, traits = [], fn = null) {
 // listed: Santa's list keeps it awake all year
 export const frostTagLine = (live, listed = false) => (listed ? fill(COPY.frostTagListed, { bonus: FROST_TAG.moduleDelivery, most: FROST_TAG.most }) : live ? fill(COPY.frostTagModule, { bonus: FROST_TAG.moduleDelivery, most: FROST_TAG.most }) : COPY.frostTagDormant);
 
-const SERVES_CATEGORY = { food: 'food', social: 'food', leisure: 'leisure', park: 'leisure', lookout: 'leisure', culture: 'learning' }; // tag shown for what a trait stands in for; company covers every food place
+const SERVES_CATEGORY = { food: 'food', social: 'social', leisure: 'leisure', park: 'leisure', lookout: 'leisure', culture: 'learning' }; // tag shown for what a trait stands in for; company has its own
 // Category tags for amenities its traits stand in for, each once, never its own category; the tooltip names the traits
 export function servesTags(variant, traits = [], fn = null) {
   const rows = [...(fn === 'landmarkview' ? [{ groups: ['lookout'], name: COPY.moduleFunctionNames[fn] }] : []), ...traits.map((id) => ({ groups: PIECE_TRAITS[id].serves || [], name: traitInfo(id).name }))];
   const found = new Map();
   for (const { groups, name } of rows) for (const group of groups) {
     const category = SERVES_CATEGORY[group];
+    // A food place is company already
+    if (group === 'social' && PERK_AMENITY_GROUPS.social.includes(variant.family)) continue;
     if (category && category !== serviceCategory(variant.family)) found.set(category, new Set([...(found.get(category) || []), name]));
   }
   return [...found].map(([category, names]) => ({ category, text: COPY.serviceCategoryNames[category], title: [...names].join(', ') }));
@@ -63,7 +65,7 @@ const listLine = (text) => ({ text });
 // A Workshop companion's row: what a Full Santa's Workshop adds to it (Run B1)
 export const companionRow = (fv) => (WORKSHOP_COMPANIONS[fv] ? { id: 'companion', name: COPY.companionTitle, effect: fill(COPY.companionLines[fv], { ...WORKSHOP_COMPANIONS[fv], near: SPECIAL_NEAR_CELLS }), tier: 'festive' } : null);
 
-// Panel parts of a piece, in order: head, an amenity's own block, traits, needs
+// Panel parts of a piece, in order: head, needs, an amenity's own block, traits
 // own: its function, boost, special and range rows; boost: {share, stat}; placed: the inspector shows its facts and needs live
 export function detailLines({ variant, traits = [], own = [], fn = null, rarity = 'common', mod = null, boost = null, live = false, listed = false, level = null, size = '', cost = '', from = '', amenity = null, placed = false }) {
   const festive = festiveModule(variant.fv);
@@ -88,11 +90,11 @@ export function detailLines({ variant, traits = [], own = [], fn = null, rarity 
   };
   return [
     { head },
+    ...(!placed ? [{ needs: (amenity && amenity.needs) || (needs.length > 0 ? fill(COPY.pieceNeeds, { list: needs.join(COPY.needsAnd) }) : COPY.needsNothing) }] : []),
     // A special's effects by level; once placed its own block shows them
     ...(!placed && FROST_SPECIALS[variant.fv] ? [{ special: { fv: variant.fv, level } }] : []),
-    // Its function and range rows sit with the traits, its needs come last
+    // Its function and range rows sit with the traits
     ...(amenity ? [{ amenity: { ...amenity, fn: null, mod: null, needs: '' } }] : []),
     ...(rows.length > 0 ? [{ traits: { rows, summary: traitSummary({ rows, fn, rarity, mod, boost, needs: draws }), note: rent === COPY.rentTraits ? rent : '' } }] : []),
-    ...(!placed ? [{ needs: (amenity && amenity.needs) || (needs.length > 0 ? fill(COPY.pieceNeeds, { list: needs.join(COPY.needsAnd) }) : COPY.needsNothing) }] : []),
   ];
 }

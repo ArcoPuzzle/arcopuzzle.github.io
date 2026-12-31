@@ -339,7 +339,7 @@ function printLines(list, print) {
 // prefix keeps drawer states apart per place
 export function createInspector(body, prefix = 'arco.inspector', { fresh = () => false } = {}) {
   const held = new Map();
-  // An owned piece's parts after its header: an amenity's block, Traits, Needs before placing
+  // An owned piece's parts after its header: Needs before placing, an amenity's block, Traits
   function pieceSections(lines, { hover, rangeHover } = {}) {
     for (const line of lines || []) {
       if (line.special) section(COPY.specialTitle).append(effectsBlock(line.special.fv, line.special.level));
@@ -667,7 +667,7 @@ export function createInspector(body, prefix = 'arco.inspector', { fresh = () =>
     return list;
   }
 
-  // Play modes, a module selected: name and facts, Output, Traits, Needs, Residents, then Advanced
+  // Play modes, a module selected: name and facts, Needs, Service, Traits, Residents, then Advanced
   function playModuleView(state, variant) {
     const family = FAMILIES[variant.family];
     const top = node('div', 'inspector-head');
@@ -694,21 +694,21 @@ export function createInspector(body, prefix = 'arco.inspector', { fresh = () =>
     if (bridge) top.append(bridge);
     if (tidy && !state.pieceLines && isStructural(variant)) top.append(node('p', 'output-note structural-note', COPY.countsStructural));
     body.append(top);
+    const { flows } = state;
+    // Needs: supplied over needed, or one line when it needs nothing
+    const amenity = ((state.pieceLines || []).find((line) => line.amenity) || {}).amenity;
+    const needs = needRows(flows, variant.id, state.wanted, amenity ? amenity.conditions : [], amenity ? amenity.missing : []);
+    if (needs) section(COPY.needs).append(needs);
+    else body.append(needsBlock(flows ? COPY.needsNothing : COPY.checking));
     // A Frost Line special module: its level, needs and bonuses, each need lit on hover (Run E3)
     const special = state.specialOf ? state.specialOf(variant) : null;
     if (special) section(COPY.specialTitle).append(specialBlock(special, { hover: state.specialHover || null, arcology: tidy }));
-    const { flows } = state;
     pieceSections(state.pieceLines, { hover: state.serveHover, rangeHover: state.rangeHover });
     const plot = state.plotBlock ? state.plotBlock(variant) : null;
     if (plot) body.append(plot);
     // A Snow machine without full power stands placed, with its snow off
     if (isSnowMachine(variant) && flows && flows.services && !machinesOn([variant], flows.services).has(variant.id)) top.append(node('p', 'output-note snow-off', fillIn(COPY.snowMachineOff, { power: festiveDemand(variant, 'power') })));
     const capacity = residentCapacity(variant);
-    // Needs: supplied over needed, or one line when it needs nothing
-    const amenity = ((state.pieceLines || []).find((line) => line.amenity) || {}).amenity;
-    const needs = needRows(flows, variant.id, state.wanted, amenity ? amenity.conditions : [], amenity ? amenity.missing : []);
-    if (needs) section(COPY.needs).append(needs);
-    else body.append(needsBlock(flows ? COPY.needsNothing : COPY.checking));
     // Residents living here
     const occupants = state.occupantsOf && (!tidy || capacity > 0) ? state.occupantsOf(variant.id) : [];
     if (occupants.length > 0) {

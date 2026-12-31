@@ -1,7 +1,7 @@
-import { ARCOLOGY_MAIN_LIFT, HEAD_PER_STORY_UP, PUMP_KINDS, ARCOLOGY_HIGH_SUPPLY, ARCOLOGY_SOURCE_LINES, JOINED_MAIN_BENDS } from '../config.js';
+import { FIRST_FLOOR, ARCOLOGY_MAIN_LIFT, HEAD_PER_STORY_UP, PUMP_KINDS, ARCOLOGY_HIGH_SUPPLY, ARCOLOGY_SOURCE_LINES, JOINED_MAIN_BENDS } from '../config.js';
 import { residentCapacity } from '../core/catalog.js';
 import { serviceOutput } from '../core/output.js';
-import { tierLines, arcologyHeightShare, isBasicTank, isBasicPump, pumpHead } from '../core/fx.js';
+import { tierLines, tierHead, rainRises, arcologyHeightShare, isBasicTank, isBasicPump, pumpHead } from '../core/fx.js';
 import { joinedLift } from '../core/mainjoin.js';
 import { COPY } from './copy.js';
 
@@ -40,8 +40,10 @@ export function statEntries(variant, { flows = null, arcology = false, units, re
   if (water) {
     if (water.supply > 0) add(fill(words.water, { value: units(water.supply, 'water') }));
     inUse('water');
+    // A rain catcher's bonus raises its water and its head
+    if (arcology && variant.id !== undefined && rainRises(variant)) add(fill(words.height, { floor: variant.z + FIRST_FLOOR, value: `+${Math.round(arcologyHeightShare(variant) * PERCENT)}%` }), words.heightTitle);
     if (water.head !== null) add(fill(words.head, { value: water.head }));
-    if (tier) add(fill(COPY.outputPipeReach, { head: tier.head, bends: tier.pipeBends }));
+    if (tier) add(fill(COPY.outputPipeReach, { head: tierHead(variant), bends: tier.pipeBends }));
     if (arcology && isBasicTank(variant)) add(fill(words.lift, { floors: ARCOLOGY_MAIN_LIFT }), fill(COPY.outputBuiltInLift, { floors: ARCOLOGY_MAIN_LIFT }));
     // A pump joined to a Water main lifts with both (Run M13)
     if (arcology && isBasicPump(variant) && Array.isArray(variant.mj)) {

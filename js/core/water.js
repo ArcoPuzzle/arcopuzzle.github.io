@@ -9,7 +9,7 @@ import { hashString, mixSeed, makeRng } from './rng.js';
 import { structureMounts } from './mounts.js';
 import { serviceBeds } from './plots.js';
 import { mainJoins } from './mainjoin.js';
-import { fxOf, arcOf, isBasicTank, pumpHead, demandWith, boostedUnits, sourceUnits, slotDemand, plotDemand, coreUnits, gravityHead, sourceLines, builtInLift, weatherUnits } from './fx.js';
+import { fxOf, arcOf, isBasicTank, pumpHead, demandWith, boostedUnits, sourceUnits, slotDemand, plotDemand, coreUnits, gravityHead, sourceLines, builtInLift, weatherUnits, rainRises } from './fx.js';
 import { stringContext, pathBlocked, pathLength } from './strings.js';
 import { pipeGraph, pipeSearch, pipePath, pathHead, graphParts } from './pipes.js';
 
@@ -258,7 +258,7 @@ export function rolesOf(instance, powered, extra = {}) {
   const fx = fxOf(instance);
   const pump = hasPump(instance) ? PUMP_KINDS[instance.family] : null;
   const live = !powered || powered.has(instance.id);
-  const units = (row) => boostedUnits(sourceUnits(instance, 'water', row, WATER_SOURCES[row][0]), fx.boost);
+  const units = (row) => boostedUnits(sourceUnits(instance, 'water', row, WATER_SOURCES[row][0], rainRises(instance)), fx.boost);
   if (instance.hub) {
     // The Arcology Core pushes its fixed share at its own head, no power needed
     roles.push({ kind: 'source', supply: coreUnits(instance, 'water') + fx.supply, head: ARCOLOGY_CORE_SUPPLY.head + fx.head, row: 'core' });

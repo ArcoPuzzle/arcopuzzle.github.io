@@ -200,8 +200,8 @@ export function workingReason(instance, rarity, ctx, extra = [], mod = null, fn 
 // Any module of these families within cells
 const near = (instance, modules, families, cells) => modules.some((other) => other.id !== instance.id && families.includes(other.family) && cellDistance(instance, other) <= cells);
 
-// A light family, or a piece whose function or trait counts as a light (ctx.lights), within cells
-const lightNear = (instance, ctx, cells) => ctx.modules.some((other) => other.id !== instance.id && (LIGHT_FAMILIES.includes(other.family) || (!!ctx.lights && ctx.lights.has(other.id))) && cellDistance(instance, other) <= cells);
+// A light family, or a piece whose function or trait counts as a light (ctx.lights), within cells or that light's own reach
+const lightNear = (instance, ctx, cells) => ctx.modules.some((other) => other.id !== instance.id && (LIGHT_FAMILIES.includes(other.family) || (!!ctx.lights && ctx.lights.has(other.id))) && cellDistance(instance, other) <= Math.max(cells, (ctx.lights instanceof Map && ctx.lights.get(other.id)) || 0));
 
 // Every requirement an amenity misses, its family's first, then its extras
 export function missingNeeds(instance, rarity, ctx, extra = [], mod = null, fn = null) {
@@ -303,4 +303,9 @@ export function signatureCapacity(instance, fn, rarity, modules, amenities = [])
 // Functions and traits that give a light: the Lamp and every trait with a lit reach
 export const LIGHT_FUNCTIONS = Object.keys(MODULE_FUNCTIONS).filter((fn) => fn === 'lamp' || MODULE_FUNCTIONS[fn].lit !== undefined);
 export const lightIds = (modules, fnOf, traitsOf = () => []) => new Set(modules.filter((instance) => LIGHT_FUNCTIONS.includes(fnOf(instance.id)) || traitsOf(instance.id).some((trait) => PIECE_TRAITS[trait].lamp)).map((instance) => instance.id));
+// The same pieces with the cells each lights, by id
+export const lightReaches = (modules, fnOf, traitsOf, rarityOf) => new Map([...lightIds(modules, fnOf, traitsOf)].map((id) => {
+  const fn = fnOf(id);
+  return [id, Math.max(functionValue(fn, 'lit', rarityOf(id)), functionValue(fn, 'radius', rarityOf(id)), ...traitsOf(id).map((trait) => PIECE_TRAITS[trait].lamp || 0))];
+}));
 export const calmIds = (modules, fnOf) => new Set(modules.filter((instance) => SIGNATURE_CALM.includes(fnOf(instance.id))).map((instance) => instance.id));

@@ -4,10 +4,11 @@ import { withBridgeRest, needsBridge } from './bridgerest.js';
 import { weatherOf, weatherFx, thawedWiring } from './weather.js';
 import { joinOf } from './mainjoin.js';
 import { middleOf } from './homelooks.js';
+import { BUILDING_RULES } from './buildings.js';
 import {
   PUZZLE_FORMAT_VERSION, PUZZLE_GENERATOR_VERSION, PUZZLE_MAX_PIECES, PUZZLE_ANSWER, PUZZLE_PRESET_RESIDENTS, PUZZLE_REMOVED,
   PUZZLE_SPLIT_TRIES, PUZZLE_SITE, PUZZLE_TRAY_PIECES, PUZZLE_DECOYS, PUZZLE_DECOY_TRIES, PUZZLE_AMENITY_TYPES, PUZZLE_CAPS, PUZZLE_WEEK, PUZZLE_TRAIT_SHARE, PUZZLE_TRAIT_TRIES, PUZZLE_REROLLS, PAR_STEPS, PAR_MAX_BUILDS, PAR_PIECE_SHARE, PAR_PLACE_TRIES, PAR_CLIMB_BUILDS, PAR_RESIDENT_ROUNDS, PAR_PRUNE_ROUNDS, PAR_REPLANS, PAR_NEAR_ROUNDS, PAR_NEAR_BUILDS,
-  PAR_POINTS, PAR_START_SHARE, PAR_SHARE, PAR_HATE_EASE, PAR_SHARE_FLOOR, RARITY_EXTRAS, COMMUNITY_PEOPLE_FROM, PIECE_ID_BASE, WATER_SOURCE_FAMILIES, DAILY_NEED_SHARE_AFTER, DAILY_POWER_FIX_AFTER, DAILY_POWER_SUM_AFTER, DAILY_GLARE_SIGHT_AFTER, DAILY_CABLE_CLUTTER_AFTER, DAILY_NEAR_RULES_AFTER, DAILY_BRIDGE_TOPS_AFTER, BRIDGE_REST_AFTER, PENTHOUSE_TOP_FAMILIES, CABLE_CLUTTER_CELLS, CABLE_CLUTTER_OLD_CELLS, BRIDGE_FAMILIES, FARM_FAMILIES, EXOTICS,
+  PAR_POINTS, PAR_START_SHARE, PAR_SHARE, PAR_HATE_EASE, PAR_SHARE_FLOOR, RARITY_EXTRAS, COMMUNITY_PEOPLE_FROM, PIECE_ID_BASE, WATER_SOURCE_FAMILIES, DAILY_NEED_SHARE_AFTER, DAILY_POWER_FIX_AFTER, DAILY_POWER_SUM_AFTER, DAILY_GLARE_SIGHT_AFTER, DAILY_CABLE_CLUTTER_AFTER, DAILY_NEAR_RULES_AFTER, DAILY_BRIDGE_TOPS_AFTER, DAILY_TOWERS_AFTER, BRIDGE_REST_AFTER, PENTHOUSE_TOP_FAMILIES, CABLE_CLUTTER_CELLS, CABLE_CLUTTER_OLD_CELLS, BRIDGE_FAMILIES, FARM_FAMILIES, EXOTICS,
 } from '../config.js';
 import { FAMILIES, FAMILY_IDS, hasPump, normalizeVariant, rollExtraPorts, rollPassThrough, residentCapacity, categoryOn, CATEGORIES, ARCH_FAMILY } from './catalog.js';
 import { archEnds } from './supports.js';
@@ -290,8 +291,12 @@ export const floorRuleOf = (puzzle) => (Object.values(FLOOR_RULES).includes(puzz
 export const cableClutterOn = (puzzle) => !!puzzle.effects || typeof puzzle.date !== 'string' || puzzle.date > DAILY_CABLE_CLUTTER_AFTER;
 // Run FL1 rules (Cable clutter within 1 cell, glare near level, penthouse tops): everywhere but Dailies up to the change
 export const nearRulesOn = (puzzle) => !!puzzle.effects || typeof puzzle.date !== 'string' || puzzle.date > DAILY_NEAR_RULES_AFTER;
-// Bridge cells resting on a tower count as part of it (Run S1); par searches keep the old count, so codes keep their par
-export const bridgeTopsOn = (puzzle) => !puzzle.parSearch && (!!puzzle.effects || typeof puzzle.date !== 'string' || puzzle.date > DAILY_BRIDGE_TOPS_AFTER);
+// How buildings are counted: every tower that holds a piece up; Dailies up to each change keep their rule, and par searches the oldest, so codes keep their par
+export function buildingRuleOf(puzzle) {
+  if (puzzle.parSearch) return BUILDING_RULES.mass;
+  if (puzzle.effects || typeof puzzle.date !== 'string' || puzzle.date > DAILY_TOWERS_AFTER) return BUILDING_RULES.towers;
+  return puzzle.date > DAILY_BRIDGE_TOPS_AFTER ? BUILDING_RULES.tops : BUILDING_RULES.mass;
+}
 export const cableCellsOf = (puzzle) => (nearRulesOn(puzzle) ? CABLE_CLUTTER_CELLS : CABLE_CLUTTER_OLD_CELLS);
 export const oldPowerFor = (puzzle) => !puzzle.effects && oldPowerOn(puzzle.date);
 // Today's and past Dailies link one drawn wire per powered piece, so their scores never move
@@ -349,7 +354,7 @@ function scoreChecked(puzzle, given, effects, { cache, par }) {
   const bonuses = specials.length > 0 && effects && effects.arcology ? specialBonuses({ specials, modules, residents: puzzle.residents, assignments, crops: effects.crops || null, machines }) : null;
   const quiet = bonuses && bonuses.calm.length > 0 ? layoutEffects(puzzle, layout, modules, bonuses.calm) : null;
   const judging = quiet ? { ...effects, calm: quiet.calm, standIns: quiet.standIns } : effects;
-  const judged = evaluateResidents(modules, results, scoringResidents(puzzle), assignments, judging, { needShare: sharesNeeds(puzzle), glareSight: glareSightOn(puzzle), cableClutter: cableClutterOn(puzzle), cableCells: cableCellsOf(puzzle), glareLevel: nearRulesOn(puzzle), floorRule: floorRuleOf(puzzle), bridgeTops: bridgeTopsOn(puzzle) });
+  const judged = evaluateResidents(modules, results, scoringResidents(puzzle), assignments, judging, { needShare: sharesNeeds(puzzle), glareSight: glareSightOn(puzzle), cableClutter: cableClutterOn(puzzle), cableCells: cableCellsOf(puzzle), glareLevel: nearRulesOn(puzzle), floorRule: floorRuleOf(puzzle), buildingRule: buildingRuleOf(puzzle) });
   // Milk or cookies: whether the full water or power came in, for the roll only, never the score
   const placedTreat = festivePlaced(puzzle, layout);
   const treat = placedTreat ? { piece: placedTreat, supplied: treatSupplied(placedTreat, modules, results.services) } : null;

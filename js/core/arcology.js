@@ -24,7 +24,7 @@ import { computeEffects, homeFits } from './perkeffects.js';
 import { attachFx, isScrappy, isMidSource, basicSourceId, isScrapLamp } from './fx.js';
 import { specialOf } from './specials.js';
 import { rollTraits } from './piecetraits.js';
-import { groupFunction, supplyNeeds, serviceCategory, assignServices, serviceCapacity, rollEntrance, rollModifier, rollExtraNeeds, isSignature, calmIds, lightIds } from './modfunctions.js';
+import { groupFunction, supplyNeeds, serviceCategory, assignServices, serviceCapacity, rollEntrance, rollModifier, rollExtraNeeds, isSignature, calmIds, lightReaches } from './modfunctions.js';
 import { SV_WATER, SV_POWER, SV_RELAY, SV_SOURCE, variantMounts } from './mounts.js';
 import { cleanPlotFields, plotIdsUnique } from './garden.js';
 import { cleanConditions } from './gardenbook.js';
@@ -231,7 +231,7 @@ export function planServiceRent(plan, groups, deployed, supplied = () => false, 
   const info = pieceInfo(plan, groups);
   const homes = deployed.filter((key) => byId.has(plan.residents[key])).map((key) => ({ key, at: byId.get(plan.residents[key]) }));
   const amenities = modules.filter((instance) => info(instance.id).owned && serviceCategory(instance.family)).map((instance) => ({ instance, rarity: info(instance.id).rarity, fn: info(instance.id).fn || null, extra: info(instance.id).extra || [], mod: info(instance.id).mod || null }));
-  return assignServices({ amenities, homes, modules, supplied, calm: new Set([...calmIds(modules, (id) => info(id).fn), ...calmed]), lights: lightIds(modules, (id) => info(id).fn, (id) => info(id).traits || []) });
+  return assignServices({ amenities, homes, modules, supplied, calm: new Set([...calmIds(modules, (id) => info(id).fn), ...calmed]), lights: lightReaches(modules, (id) => info(id).fn, (id) => info(id).traits || [], (id) => info(id).rarity) });
 }
 
 // Amenity ids with every supply need met through their ports, as File plans sends them

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { PIECE_ID_BASE } from '../js/config.js';
 import { normalizeVariant } from '../js/core/catalog.js';
 import { variantKey } from '../js/core/grid.js';
-import { assignServices, lightIds, LIGHT_FUNCTIONS } from '../js/core/modfunctions.js';
+import { assignServices, lightIds, LIGHT_FUNCTIONS, functionValue } from '../js/core/modfunctions.js';
 import { planServiceRent } from '../js/core/arcology.js';
 import { computeEffects } from '../js/core/perkeffects.js';
 import { attachFx } from '../js/core/fx.js';
@@ -28,8 +28,8 @@ function planOf(entries) {
 const withKeys = (groups) => groups.map((item) => ({ ...item, variant: item.plain }));
 
 // The canteen's missing requirements, filing check path (shared with the Worker)
-function filingMissing(light, distance) {
-  const { plan, groups } = planOf([[CANTEEN, 0], [light, distance]]);
+function filingMissing(light, distance, more = {}) {
+  const { plan, groups } = planOf([[CANTEEN, 0], [{ ...light, ...more }, distance]]);
   return planServiceRent(plan, withKeys(groups), [], () => true).amenities[PIECE_ID_BASE].missing;
 }
 
@@ -37,6 +37,22 @@ test("Ken's Night clinic counts as a light for his Canteen 5, in the filing chec
   assert.deepEqual(filingMissing(group('clinic', 'nightclinic'), 2), [], 'within 2 cells');
   assert.ok(filingMissing(group('clinic', 'nightclinic'), 4).includes('lit'), 'too far away');
   assert.ok(filingMissing(group('clinic', null), 2).includes('lit'), 'a plain clinic is no light');
+});
+
+test('a stronger Night clinic lights a canteen as far as it says it does', () => {
+  const clinic = group('clinic', 'nightclinic');
+  for (const rarity of ['common', 'rare', 'landmark', 'exotic']) {
+    const reach = functionValue('nightclinic', 'lit', rarity);
+    assert.deepEqual(filingMissing(clinic, reach, { rarity }), [], `${rarity} at ${reach} cells`);
+    assert.ok(filingMissing(clinic, reach + 1, { rarity }).includes('lit'), `${rarity} past ${reach} cells`);
+  }
+});
+
+test('a Porch lamp counts as a light within 2 cells', () => {
+  const home = group('housing', null);
+  assert.deepEqual(filingMissing(home, 2, { traits: ['porchlamp'] }), []);
+  assert.ok(filingMissing(home, 3, { traits: ['porchlamp'] }).includes('lit'));
+  assert.ok(filingMissing(home, 2).includes('lit'), 'a plain home is no light');
 });
 
 test('a Warm light floodlight and a Solar lamp floodlight count as lights', () => {

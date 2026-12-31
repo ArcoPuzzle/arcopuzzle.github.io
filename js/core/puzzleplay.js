@@ -3,7 +3,7 @@ import { middleOf } from './homelooks.js';
 import { PIECE_ID_BASE, SUBMIT_CHECK_PERCENT } from '../config.js';
 import { variantKey } from './grid.js';
 import { residentRecord, happiness } from './roster.js';
-import { scorePuzzleLayout, scoreArcologyLoose, bridgeTopsOn, layoutModules, unusedTrayPieces, demolishedCount, movedSiteCount, layoutKey, structureKey, autoFor, scoringResidents, sharesNeeds, glareSightOn, cableClutterOn, cableCellsOf, nearRulesOn, oldPowerFor, oneFeedFor, floorRuleOf } from './puzzle.js';
+import { scorePuzzleLayout, scoreArcologyLoose, buildingRuleOf, layoutModules, unusedTrayPieces, demolishedCount, movedSiteCount, layoutKey, structureKey, autoFor, scoringResidents, sharesNeeds, glareSightOn, cableClutterOn, cableCellsOf, nearRulesOn, oldPowerFor, oneFeedFor, floorRuleOf } from './puzzle.js';
 import { mapWiring, wiringEmpty, baseFrom, emptyWiring } from './wiring.js';
 import { residentExtras, structureResults, evaluateResidents } from './residents.js';
 import { scoreLayout } from './scoring.js';
@@ -155,7 +155,7 @@ function looseScore(puzzle, layout, cache) {
     results = structureResults(modules, puzzle.seed, extra, { wiring: layout.wires || null, base: layout.wires ? baseFrom(cache, structureKey(layout), modules) : null, auto: autoFor(puzzle), decor: false, oldPower: oldPowerFor(puzzle), oneFeed: oneFeedFor(puzzle) });
     cache.set(key, results);
   }
-  const judged = evaluateResidents(modules, results, scoringResidents(puzzle), assignments, null, { needShare: sharesNeeds(puzzle), glareSight: glareSightOn(puzzle), cableClutter: cableClutterOn(puzzle), cableCells: cableCellsOf(puzzle), glareLevel: nearRulesOn(puzzle), floorRule: floorRuleOf(puzzle), bridgeTops: bridgeTopsOn(puzzle) });
+  const judged = evaluateResidents(modules, results, scoringResidents(puzzle), assignments, null, { needShare: sharesNeeds(puzzle), glareSight: glareSightOn(puzzle), cableClutter: cableClutterOn(puzzle), cableCells: cableCellsOf(puzzle), glareLevel: nearRulesOn(puzzle), floorRule: floorRuleOf(puzzle), buildingRule: buildingRuleOf(puzzle) });
   const specials = specialLevels({ modules, residents: puzzle.residents, assignments, services: results.services, lights: results.lights });
   const evaluations = specials.length > 0 ? withSpecialBonus(judged, specials, modules) : judged;
   return { score: scoreLayout(evaluations, { unused: unusedTrayPieces(puzzle, layout), par: puzzle.par ? puzzle.par.points : 0, demolished: demolishedCount(puzzle, layout), moved: movedSiteCount(puzzle, layout), specials }), evaluations, ...(specials.length > 0 ? { specials } : {}) };

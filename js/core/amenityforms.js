@@ -1,6 +1,6 @@
 import { STORY_MM, AMENITY_REACH_MM, RAIL_DEPTH_MM } from '../config.js';
 import { SIDES } from './grid.js';
-import { box, prismX, prismY, cyl, pyramid, octagon } from './kit.js';
+import { box, prismX, prismY, prismZ, cyl, pyramid, octagon } from './kit.js';
 
 const SINK_MM = 0.25; // parts sunk into what holds them
 const PORT_CLEAR_MM = 3.5; // forms keep this far from a port
@@ -113,6 +113,26 @@ const depthBehind = (kit, run) => (run.side === 0 || run.side === 2 ? kit.W : ki
 
 // Story base of the top story
 const topStory = (kit) => kit.H - STORY_MM;
+
+// Middle of a rounded corner's curve, between a side and the next
+function roundCenter(kit, side) {
+  const next = (side + 1) % 4;
+  const at = (out, size) => (out > 0 ? size - kit.inset - ROUND_MM : kit.inset + ROUND_MM);
+  return [at(SIDES[side][0] + SIDES[next][0], kit.W), at(SIDES[side][1] + SIDES[next][1], kit.D)];
+}
+
+// Band piece round a corner, facet for facet with the wall's curve
+function roundBand(kit, side, low, high, out, group) {
+  const [x, y] = roundCenter(kit, side);
+  const step = 360 / ROUND_SIDES;
+  const start = side * 90;
+  const turns = [[start, 1], ...Array.from({ length: ROUND_SIDES / 4 }, (unused, index) => [start + step * (index + 0.5), Math.cos(Math.PI / ROUND_SIDES)]), [start + 90, 1]];
+  const arc = (radius) => turns.map(([degrees, share]) => {
+    const angle = (degrees * Math.PI) / 180;
+    return [x + (radius / share) * Math.cos(angle), y + (radius / share) * Math.sin(angle)];
+  });
+  kit.add(group, prismZ([...arc(ROUND_MM + out), ...arc(ROUND_MM - SINK_MM).reverse()], low, high));
+}
 
 // Printed signature forms per kind, roof forms when crowned
 const FORMS = {
@@ -429,13 +449,14 @@ const LIFE = {
   clinic(kit) {
     const faces = openFaces(kit);
     const radius = ROUND_MM;
-    // Teal fascia band, stopping where the corners round
+    // Teal fascia band, on round the corners
     const [tall, out] = BAND_MM;
     for (const run of faces) {
       const roundStart = (kit.rounded || []).includes((run.side + 3) % 4);
       const roundEnd = (kit.rounded || []).includes(run.side);
       kit.add('careTeal', run.box(roundStart ? radius : 0, roundEnd ? run.length - radius : run.length, kit.H - 3.5, kit.H - 3.5 + tall, -out, SINK_MM));
     }
+    for (const side of kit.rounded || []) roundBand(kit, side, kit.H - 3.5, kit.H - 3.5 + tall, out, 'careTeal');
     // White cross on a teal panel, front and back
     for (const run of faceOrder(kit).slice(0, 2)) {
       const level = topStory(kit) + 13;

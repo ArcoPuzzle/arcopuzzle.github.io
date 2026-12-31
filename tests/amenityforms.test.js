@@ -212,3 +212,30 @@ test('something above and beside an amenity leaves its details; only a roof feat
     if (past) assert.ok(crown === 1 && TALL_FORMS.includes(kind), `${kind} crown ${crown} seed ${seed}`);
   }
 });
+
+test('a clinic\'s teal band runs on round every rounded corner', async () => {
+  const solids = await getSolids();
+  for (const fp of FAMILIES.clinic.footprints) {
+    const variant = { ...normalizeVariant({ family: 'clinic', fp, h: 1, seed: 3, mask: 15, roof: false }), crown: 0, trim: 0 };
+    const dressed = buildRecipe(variant, CONNECTOR_CLEARANCE_MM, { forms: true, dress: true });
+    const plain = buildRecipe(variant, CONNECTOR_CLEARANCE_MM, { forms: true });
+    const [width, depth] = footprintSize(fp).map((cells) => cells * CELL_MM);
+    const inset = CONNECTOR_CLEARANCE_MM / 2;
+    const level = STORY_MM - 2;
+    const radius = 7;
+    let rounded = 0;
+    for (const [signX, signY] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+      const middle = [signX > 0 ? width - inset - radius : inset + radius, signY > 0 ? depth - inset - radius : inset + radius];
+      const corner = [signX > 0 ? width - inset - 0.5 : inset + 0.5, signY > 0 ? depth - inset - 0.5 : inset + 0.5, level];
+      if (groupAt(plain.ops, corner)) continue;
+      rounded += 1;
+      for (let degrees = 1; degrees < 90; degrees += 4) {
+        const angle = (degrees * Math.PI) / 180;
+        const point = [middle[0] + signX * (radius + 0.25) * Math.cos(angle), middle[1] + signY * (radius + 0.25) * Math.sin(angle), level];
+        assert.equal(groupAt(dressed.ops, point), 'careTeal', `${fp} corner ${signX},${signY} at ${degrees} degrees`);
+      }
+    }
+    if (fp === '1x1') assert.ok(rounded > 0, 'a corner is rounded');
+    assert.ok(solids.buildVariant(variant, { connectors: true }).render.index.length > 0);
+  }
+});

@@ -23,6 +23,7 @@ import { analyze } from './analysis.js';
 import { walkingNetwork } from './walking.js';
 import { lightPlan } from './lights.js';
 import { bridgeArchIds } from './archbridge.js';
+import { BUILDING_RULES, towerLookup } from './buildings.js';
 import { hateSetAside } from './specialeffects.js';
 
 const LOOKS_SALT = 0x10c5; // keeps the looks seed apart from the trait rolls
@@ -552,7 +553,7 @@ function buildingLookup(modules, massOf, masses, byId, bridgeTops) {
 }
 
 // Shared lookups for one evaluation
-function evaluationContext(modules, { services, analysis, walking, lights }, assignments, bridgeTops = true) {
+function evaluationContext(modules, { services, analysis, walking, lights }, assignments, buildingRule = BUILDING_RULES.towers) {
   const byId = new Map(modules.map((instance) => [instance.id, instance]));
   const byHome = new Map();
   for (const [resident, home] of Object.entries(assignments)) {
@@ -560,7 +561,8 @@ function evaluationContext(modules, { services, analysis, walking, lights }, ass
     if (!byHome.has(home)) byHome.set(home, []);
     byHome.get(home).push(resident);
   }
-  const { massOf, masses } = massesOf(modules, analysis, byId);
+  const towers = buildingRule === BUILDING_RULES.towers;
+  const { massOf, masses } = towers ? {} : massesOf(modules, analysis, byId);
   const wired = new Set();
   for (const wire of (services && services.wires) || []) for (const end of [wire.from, wire.to]) if (end) wired.add(end.module);
   const waterReports = (services && services.water && services.water.consumers) || {};
@@ -582,7 +584,7 @@ function evaluationContext(modules, { services, analysis, walking, lights }, ass
     },
     occupants: (home) => byHome.get(home) || [],
     homeOf: (resident) => (assignments[resident] === undefined ? null : assignments[resident]),
-    mass: buildingLookup(modules, massOf, masses, byId, bridgeTops),
+    mass: towers ? towerLookup(modules, analysis) : buildingLookup(modules, massOf, masses, byId, buildingRule === BUILDING_RULES.tops),
     waterIn: (home) => (waterReports[home.id] || { received: 0 }).received,
     powerIn: (home) => (powerReports[home.id] || { received: 0 }).received,
     powerBase: (home) => (powerRole(home) || { demand: 0 }).demand,
@@ -655,8 +657,8 @@ function ignoreHates(hates, count) {
 // results: {services, analysis, walking, lights} for the structure; assignments: {residentId: homeId or null}
 // effects: perks and amenity functions (Arcology and Infinite), or null for the Daily
 // needShare: basic needs leave extra wants out (the Arcology, Infinite and newer Dailies)
-export function evaluateResidents(modules, results, residents, assignments, effects = null, { needShare = !!effects, glareSight = true, cableClutter = true, cableCells = CABLE_CLUTTER_CELLS, glareLevel = true, floorRule: floorMode = FLOOR_RULES.covered, bridgeTops = true } = {}) {
-  const ctx = evaluationContext(modules, results, assignments, bridgeTops);
+export function evaluateResidents(modules, results, residents, assignments, effects = null, { needShare = !!effects, glareSight = true, cableClutter = true, cableCells = CABLE_CLUTTER_CELLS, glareLevel = true, floorRule: floorMode = FLOOR_RULES.covered, buildingRule = BUILDING_RULES.towers } = {}) {
+  const ctx = evaluationContext(modules, results, assignments, buildingRule);
   ctx.floorMode = floorMode;
   ctx.glareSight = glareSight;
   ctx.cableClutter = cableClutter;

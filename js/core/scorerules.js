@@ -1,4 +1,4 @@
-import { COMMUNITY_PEOPLE_FROM, DAILY_NEED_SHARE_AFTER, DAILY_POWER_FIX_AFTER, DAILY_GLARE_SIGHT_AFTER, DAILY_CABLE_CLUTTER_AFTER, DAILY_POWER_SUM_AFTER, DAILY_NEAR_RULES_AFTER, DAILY_BRIDGE_TOPS_AFTER, OLD_FLOOR_UNTIL } from '../config.js';
+import { COMMUNITY_PEOPLE_FROM, DAILY_NEED_SHARE_AFTER, DAILY_POWER_FIX_AFTER, DAILY_GLARE_SIGHT_AFTER, DAILY_CABLE_CLUTTER_AFTER, DAILY_POWER_SUM_AFTER, DAILY_NEAR_RULES_AFTER, DAILY_BRIDGE_TOPS_AFTER, DAILY_TOWERS_AFTER, OLD_FLOOR_UNTIL } from '../config.js';
 import { FLOOR_RULES, floorRuleOn } from './residents.js';
 
 export const FLOOR_LIVE_FROM = '2026-12-24'; // floor rule went live mid Daily (push 11:12 Eastern)
@@ -20,6 +20,7 @@ export const SCORE_RULES = [
   { from: dayAfter(DAILY_POWER_SUM_AFTER), name: 'power-sum', floorRule: FLOOR_RULES.covered, note: 'Run M11B: every drawn wire into a powered piece adds its supply (dated in the scorer)' },
   { from: dayAfter(DAILY_NEAR_RULES_AFTER), name: 'near-rules', floorRule: FLOOR_RULES.covered, note: 'Run FL1: Cable clutter within 1 cell, glare only near level, nothing on a penthouse but rain catchers and solar (dated in the scorer)' },
   { from: dayAfter(DAILY_BRIDGE_TOPS_AFTER), name: 'bridge-tops', floorRule: FLOOR_RULES.covered, note: 'Run S1: bridge cells resting on a tower, and what stands on them, count as that building (dated in the scorer)' },
+  { from: dayAfter(DAILY_TOWERS_AFTER), name: 'towers', floorRule: FLOOR_RULES.covered, note: 'a piece belongs to every tower that holds it up, a bridge span to both (dated in the scorer)' },
 ];
 
 // Rule version a Daily of this date was scored under

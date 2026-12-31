@@ -2,7 +2,8 @@ import { stillHead } from './water.js';
 import { FAMILIES } from './catalog.js';
 import { portSkin } from './portview.js';
 import { heightBonus } from './power.js';
-import { arcologyHeightShare } from './fx.js';
+import { arcologyHeightShare, rainRises } from './fx.js';
+import { FIRST_FLOOR } from '../config.js';
 import { isJoinedPump, joinedMainOf } from './mainjoin.js';
 import { NO_SCALE, shownUnits, exactUnits } from './units.js';
 
@@ -45,7 +46,9 @@ function facts(skin, port, services, instance, arcology = false, modules = null)
     // A joined pump gives the main's water
     const main = modules && isJoinedPump(instance) ? joinedMainOf(modules, instance) : null;
     const mainNode = main ? (water.nodes || []).find((entry) => entry.module === main.id && entry.kind === 'source') : null;
-    return [{ key: 'units', value: round((mainNode || node).supply), unit: 'units' }, { key: 'head', value: head, gravity: node.head === null || node.head === undefined }];
+    // A rain catcher's height bonus, in the Arcology only
+    const bonus = arcology && instance && rainRises(instance) ? [{ key: 'heightBonus', value: `+${Math.round(arcologyHeightShare(instance) * 100)}%`, unit: '' }, { key: 'floor', value: instance.z + FIRST_FLOOR }] : [];
+    return [{ key: 'units', value: round((mainNode || node).supply), unit: 'units' }, ...bonus, { key: 'head', value: head, gravity: node.head === null || node.head === undefined }];
   }
   if (skin === 'water-in') {
     const report = (water.consumers || {})[port.module];

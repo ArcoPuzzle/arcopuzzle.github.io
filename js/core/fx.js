@@ -1,6 +1,6 @@
 import { isCleanFestive } from './festive.js';
 import { NOISY_FAMILIES, WATER_SOURCES, WIRE_BUDGET_CELLS, WIRE_BENDS, PIPE_BENDS, GRAVITY_HEAD, ARCOLOGY_SOURCE_LINES, HOME_DEMAND_FLOOR, ARCOLOGY_BASIC, ARCOLOGY_SCRAPPY_SUPPLY, ARCOLOGY_MID_SUPPLY, ARCOLOGY_HIGH_SUPPLY, PLOT_TYPES, ARCOLOGY_CORE_SUPPLY, MODULE_TEST_SUPPLY,
-  ARCOLOGY_HEIGHT_PER_FLOOR, ARCOLOGY_HEIGHT_MAX, ARCOLOGY_MAIN_LIFT, ARCOLOGY_HEIGHT_ROUND, MODULE_UTILITY_STEP, POWER_RELAYS, WEATHER_ROUND } from '../config.js';
+  ARCOLOGY_HEIGHT_PER_FLOOR, ARCOLOGY_HEIGHT_MAX, ARCOLOGY_MAIN_LIFT, ARCOLOGY_HEIGHT_ROUND, MODULE_UTILITY_STEP, POWER_RELAYS, WEATHER_ROUND, SOURCE_FAMILIES } from '../config.js';
 import { basicPlotOf } from './plots.js';
 
 // Module effects from perks, amenities and specials, set on scoring copies only (never stored)
@@ -90,8 +90,17 @@ export function tierLines(instance) {
   return ARCOLOGY_SOURCE_LINES[OWNED_TIERS[(instance || {}).family]] || null;
 }
 
+// Rain catchers gain water and head with height in the Arcology
+export const rainRises = (instance) => !!SOURCE_FAMILIES[(instance || {}).family];
+
+// Head of a source's tier, a rain catcher's raised by its floor (Arcology screens only)
+export function tierHead(instance) {
+  const { head } = tierLines(instance);
+  return rainRises(instance) ? raisedUnits(head, instance) : head;
+}
+
 // Head of a gravity source's water: its tier's in the Arcology, else the world's
-export const gravityHead = (instance) => (sourceLines(instance) || { head: GRAVITY_HEAD }).head;
+export const gravityHead = (instance) => (sourceLines(instance) ? tierHead(instance) : GRAVITY_HEAD);
 
 // Floors the water main's built-in pump lifts its water (Arcology only)
 export const builtInLift = (instance) => (arcOf(instance) && isBasicTank(instance) && !fxOf(instance).lift ? ARCOLOGY_MAIN_LIFT : 0);
@@ -105,7 +114,7 @@ export function tierBends(instance, type) {
 
 // Units a source supplies: the Arcology's fixed number when it sets one, else the world's own
 // rise: the solar height bonus, which a mid tier solar array keeps
-// height: a solar or wind source, which gains a share of its own output per floor above the plinth in the Arcology
+// height: a solar, wind or rain source, which gains a share of its own output per floor above the plinth in the Arcology
 export function sourceUnits(instance, table, row, fallback, height = false) {
   const arc = arcOf(instance);
   if (arc && arc.unlimited) return MODULE_TEST_SUPPLY;

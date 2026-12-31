@@ -1470,10 +1470,10 @@ export const COPY = {
     'hate:stringlights': 'String lights stand within 2 cells.',
     'hate:plaza': 'A Christmas tree plaza stands within 3 cells.',
     'hate:flood': 'Thaw: the lowest floor of the home is floor {floor}, where the meltwater collects.',
-    'dream:tall': 'The home\'s building reaches floor {floors} or higher. A building is every piece joined by touching faces; bridges do not join two, but their cells on top of a building count as part of it.',
+    'dream:tall': 'The home\'s building reaches floor {floors} or higher. A building is every piece joined by touching faces, from the plinth up. Bridges do not join two buildings: the part of a bridge over a gap, and anything on it, counts for the buildings at both ends.',
     'dream:bridge': 'A walkway, bridge or conveyor gantry touches both this home\'s building and a different building.',
     'dream:garden': 'A garden sits in this home\'s building above floor 1. In the Arcology and Infinite a planter, farm plot or hydroponic counts too.',
-    'dream:market': 'A market is part of this home\'s building, touching the home directly or through other pieces. A market on the end of a bridge counts for the building that end rests on.',
+    'dream:market': 'A market is part of this home\'s building, joined to the home by touching pieces. On a bridge, a market over a building counts for that building, and one over the gap counts for the buildings at both ends.',
     'dream:mentorlibrary': 'A powered library within {library} {library|cell|cells}, and {residents} or more other residents housed within {residentCells} {residentCells|cell|cells}, measured in a straight line from the nearest part of the home.',
     'dream:mentorschool': 'A school within {school} {school|cell|cells} and a lookout within {lookout} {lookout|cell|cells}, measured in a straight line from the nearest part of the home.',
     'dream:collectorrarities': 'Special pieces of {rarities} different {rarities|rarity|rarities} within {cells} {cells|cell|cells}, measured in a straight line from the nearest part of the home.',
@@ -2251,10 +2251,10 @@ export const COPY = {
   gantryPlinth: 'plinth', // draft
   serviceUnmet: {
     water: 'Needs water', power: 'Needs power', staff: 'Needs {count} {count|resident|residents} nearby', ground: 'Needs a ground floor or terrace', open: 'Needs nothing built above it',
-    quiet: 'Too close to industry', farm: 'Needs a farm or planter within {cells} {cells|cell|cells}', lit: 'Needs a light within {cells} {cells|cell|cells}', high: 'Needs to be on floor {floor} or higher',
+    quiet: 'Too close to industry', farm: 'Needs a farm or planter within {cells} {cells|cell|cells}', lit: 'Needs a light within {cells} {cells|cell|cells}, or a stronger one that reaches it', high: 'Needs to be on floor {floor} or higher',
     walk: 'Needs a way down: the plinth, steps, a ramp, a bridge or a terrace', nextto: 'Needs a working {category} amenity within {cells} {cells|cell|cells}',
   }, // draft: amenity Output when a requirement is missing (Run F4 extras)
-  serviceCategoryNames: { care: 'Care', food: 'Food', learning: 'Learning', leisure: 'Leisure', services: 'Services', spirit: 'Spirit' },
+  serviceCategoryNames: { care: 'Care', food: 'Food', learning: 'Learning', leisure: 'Leisure', services: 'Services', spirit: 'Spirit', social: 'Social' }, // social: draft, tag only
   amenityLine: '{category} · serves residents within {range} {range|cell|cells}, {rent} each, up to {capacity}',
   amenityShort: '{category} · {range} {range|cell|cells} · up to {capacity}',
   amenityRange: 'Range {range} {range|cell|cells}', // draft: amenity inspector, Service section
@@ -2268,7 +2268,7 @@ export const COPY = {
   needsAnd: ' and ',
   needsWords: {
     water: 'water', power: 'power', staff: '{count} {count|resident|residents} nearby', ground: 'a ground floor or terrace', open: 'nothing built above it',
-    quiet: 'no industry within {cells} {cells|cell|cells}', farm: 'a farm or planter within {cells} {cells|cell|cells}', lit: 'a light within {cells} {cells|cell|cells}', high: 'floor {floor} or higher',
+    quiet: 'no industry within {cells} {cells|cell|cells}', farm: 'a farm or planter within {cells} {cells|cell|cells}', lit: 'a light within {cells} {cells|cell|cells} or a stronger one that reaches it', high: 'floor {floor} or higher',
     walk: 'a way down to the plinth', nextto: 'a working {category} amenity within {cells} {cells|cell|cells}',
   }, // draft: Needs line (Run F4 extras)
   standInType: '(any {category} amenity counts)', // draft: Arcology amenity wants and hates, after the line
