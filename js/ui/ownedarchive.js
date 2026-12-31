@@ -80,14 +80,15 @@ export function pieceCard(piece, onPress, thumb = '') {
 }
 
 // Info panel lines of an owned piece: an amenity's sections, else its function or boost and needs
-export function pieceInfo(piece, { live = false } = {}) {
+// listed: Santa's list is on; level: a special's level where it stands now
+export function pieceInfo(piece, { live = false, listed = false, level = null } = {}) {
   const rarity = pieceRarity(piece);
   const fn = pieceFunction(piece);
   const variant = pieceVariant(piece);
   const rolls = pieceRolls(piece);
   const bricks = traitBricks(pieceTraits(piece), functionBricks(fn, ownedBrickCost(variant, rarity)));
   return detailLines({
-    variant, traits: pieceTraits(piece), ...ownDetails(fn, piece.family, rarity, pieceExtras(piece).special, rolls.mod), live, size: footprintText(variant),
+    variant, traits: pieceTraits(piece), ...ownDetails(fn, piece.family, rarity, pieceExtras(piece).special, rolls.mod), live: live || listed, listed, level, size: footprintText(variant),
     cost: fill(bricks === 1 ? COPY.arcologyBrick : COPY.arcologyBricks, { count: bricks }), from: piece.from ? fill(COPY.fromLine, { source: COPY.sourceNames[piece.from] }) : '',
     amenity: amenityInfo(fn, piece.family, rarity, piece.fp, null, rolls),
   });
@@ -210,7 +211,7 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
     hooks.leaveResident();
     shownPiece = piece.id;
     render();
-    return archive.showPiece(cardVariant(piece), pieceInfo(piece, { live: !!hooks.frostLive && hooks.frostLive() }));
+    return archive.showPiece(cardVariant(piece), pieceInfo(piece, { live: !!hooks.frostLive && hooks.frostLive(), ...(hooks.specialNow ? hooks.specialNow(piece.fv) : {}) }));
   }
 
   // The reveal over the app; See in Collection leaves the piece on the plinth, Close goes back, or on to the Arcology

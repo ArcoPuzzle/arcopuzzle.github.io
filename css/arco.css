@@ -2205,3 +2205,8 @@ body.is-garden .farm-corner { right: calc(var(--gap) + var(--book-drawer-width) 
   .tabs .tab-lock { display: none; } /* locked tabs keep their struck-through name */
   .score-help { right: 6px; width: 26px; height: 26px; margin-top: -13px; }
 }
+.special-effects { display: grid; gap: 8px; margin-top: 4px; font-size: 12px; }
+.special-step { padding-left: 8px; border-left: 2px solid var(--hairline); }
+.special-step.is-now { border-left-color: #3d6f99; background: #f3f8fc; }
+.special-now { margin-left: 6px; padding: 0 5px; border-radius: 3px; background: #3d6f99; color: #fff; }
+.special-step .piece-trait { padding: 3px 0; }

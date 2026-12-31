@@ -6,7 +6,8 @@ import { FESTIVE_MODULES, FESTIVE_RESIDENTS, FROST_SPECIALS } from '../config.js
 import { cropIcon, cropName } from './garden.js';
 import { node, pressButton, fill } from './svgkit.js';
 import { snowflakeIcon } from './snowflake.js';
-import { needText } from './specialview.js';
+import { needText, effectsBlock } from './specialview.js';
+import { companionRow } from './piecedetails.js';
 import { needsLine } from './functiontext.js';
 import { turnPage } from './pageturn.js';
 import { exchangeCoverArt, snowyCornerArt, streetArt, burstArt } from './catalogueart.js';
@@ -341,6 +342,10 @@ export function mountExchange(container, view, { order, head = () => [], picture
       for (const need of needs) list.append(node('li', '', need));
       words.append(node('p', 'cat-order-label', COPY.needs), list);
     }
+    // What a special gives at each level, or a companion beside a Full Workshop (Run B1)
+    if (festiveModule(line.fv) && festiveModule(line.fv).special) words.append(effectsBlock(line.fv));
+    const beside = companionRow(line.fv);
+    if (beside) words.append(node('p', 'cat-note', beside.effect));
     if (line.serves) words.append(node('p', 'cat-note', fill(COPY.exchangeServes, { specials: line.serves.map((fv) => COPY.festiveModuleNames[fv] || fv).join(', ') })));
     const sums = node('div', 'cat-order-sums');
     const mine = node('p', 'cat-order-mine');

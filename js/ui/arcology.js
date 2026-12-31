@@ -182,6 +182,8 @@ export function setupArcology(app, hooks) {
   const tidyNow = (record) => record.home !== null && tidyHome(hooks.residents.evaluation(record.id));
   // Rent terms: rarity, the last filing's score, perk rent from the effects, the dream bonus
   const payerOf = (record, effects = null) => ({ rarity: rarityOf(record), score: data ? (data.arcology.scores || {})[record.id] ?? null : null, perk: (residentByKey(record.id) || {}).perk || null, mods: effects && effects.residents[record.id] ? effects.residents[record.id].rent : null, dream: dreamMet(record), tidy: tidyNow(record) });
+  // What the special modules give, from the last score, by plan id
+  const bonusesNow = () => (hooks.residents.report() || {}).bonuses || null;
   // Service rent of the plan on show, by plan id; supplied reads the live flows through the id maps
   function servicesFor(records = hooks.residents.list()) {
     const { plan, fromLayout, toLayout } = effectsFor(records);
@@ -191,7 +193,7 @@ export function setupArcology(app, hooks) {
       const report = table ? table[fromLayout.get(id) ?? id] : null;
       return !!report && report.status === 'full';
     };
-    const services = planServiceRent(plan, groups, Object.keys(plan.residents), supplied);
+    const services = planServiceRent(plan, groups, Object.keys(plan.residents), supplied, (bonusesNow() || { calm: [] }).calm);
     // Amenities with every supply need met, as the server takes them on File plans
     const working = workingAmenities(services, supplied);
     return { services, working, fromLayout, toLayout };
@@ -200,7 +202,8 @@ export function setupArcology(app, hooks) {
     const { effects } = effectsFor(records);
     const base = capacityOf(housed(records).filter(served).map((record) => payerOf(record, effects)));
     const rent = servicesFor(records).services.rent + (effectsFor(records).effects.moduleRent || 0);
-    const withRent = rent > 0 ? { ...base, services: rent, total: base.total + rent } : base;
+    const special = (bonusesNow() || { rent: 0 }).rent;
+    const withRent = { ...base, ...(rent > 0 ? { services: rent } : {}), ...(special > 0 ? { specials: special } : {}), total: base.total + rent + special };
     const perks = effectsFor(records).effects.capacity || 0;
     return perks > 0 ? { ...withRent, perks, total: withRent.total + perks } : withRent;
   };
@@ -653,6 +656,7 @@ export function setupArcology(app, hooks) {
       if (served(record) && tidyNow(record)) row(fill(COPY.arcologyTidyRentLine, { name: record.name }), `+${bricksText(CABLE_CLUTTER_RENT)}`);
     }
     row(COPY.bricksServices, `+${bricksText(cap.services || 0)}`);
+    if (cap.specials > 0) row(COPY.bricksSpecials, `+${bricksText(cap.specials)}`);
     if (cap.perks > 0) row(COPY.bricksPerks, `+${bricksText(cap.perks)}`);
     row(COPY.arcologyCapacity, bricksText(cap.total), true);
     // Perk discounts per piece, extra Bricks, then the Foreman's share off the basic total
@@ -851,7 +855,7 @@ export function setupArcology(app, hooks) {
     const dreamed = new Set(report.evaluations.filter((evaluation) => evaluation.dream && evaluation.dream.met).map((evaluation) => evaluation.id));
     const tidied = new Set(report.evaluations.filter(tidyHome).map((evaluation) => evaluation.id));
     const { working } = servicesFor();
-    const local = planProblems(plan, { groups, residents: people, previous: previousFacts(), served: new Set(report.evaluations.filter(servedBy).map((evaluation) => evaluation.id)), dreamed, tidied, working: new Set(working), floorRule: floorNow() });
+    const local = planProblems(plan, { groups, residents: people, previous: previousFacts(), served: new Set(report.evaluations.filter(servedBy).map((evaluation) => evaluation.id)), dreamed, tidied, working: new Set(working), bonuses: report.bonuses || null, floorRule: floorNow() });
     if (local.problems.length > 0) {
       say(COPY.arcologyErrors[local.problems[0]] || local.problems[0]);
       return;
@@ -1172,7 +1176,7 @@ export function setupArcology(app, hooks) {
   // Bricks a placed piece uses, for the inspector; null outside the Arcology
   const bricksOf = (variant) => (here() && variant ? costOf(variant) : null);
   // Everything an owned group does beside its function (Run P1)
-  const detailsOf = (group, more) => detailLines({ variant: group.plain, traits: group.traits || [], ...ownDetails(group.fn, group.plain.family, group.rarity, group.special, group.mod || null), live: frostLive(frostState()), size: footprintText(group.plain), ...more });
+  const detailsOf = (group, more) => detailLines({ variant: group.plain, traits: group.traits || [], ...ownDetails(group.fn, group.plain.family, group.rarity, group.special, group.mod || null), live: frostLive(frostState()) || !!data.arcology.santasList, listed: !!data.arcology.santasList, size: footprintText(group.plain), ...more });
   // Preview of a tray piece: name, rarity, cost, what it does, its function and what it needs; note: why it cannot go now
   function previewOf(variant, note = '') {
     if (!here() || !variant) return null;
@@ -1219,7 +1223,7 @@ export function setupArcology(app, hooks) {
     const moved = hooks.residents.list().map((record) => (ids.has(record.id) ? { ...record, home: instance.id } : record));
     const { effects, toLayout } = effectsFor(moved);
     const layoutId = toLayout.get(instance.id) ?? instance.id;
-    return homeFits({ ...instance, id: layoutId }, occupants.map((record) => rarityOf(record)), effects.homes);
+    return homeFits({ ...instance, id: layoutId }, occupants.map((record) => rarityOf(record)), effects.homes, occupants.map((record) => record.festive || null));
   }
 
   // Resident keys housed in the Arcology's draft (or filed plan); a first call loads quietly, then calls back
@@ -1264,6 +1268,11 @@ export function setupArcology(app, hooks) {
     const evaluations = withLikeBoosts(report.evaluations, (key) => likeOf((residentByKey(key) || {}).likes), modules, farm.plantsOf(modules));
     return { ...report, evaluations };
   }
+  // Crops growing by plan id, or by scene id without a map; null when none grow
+  const cropsOf = (modules, toLayout = null) => {
+    const list = modules.map((instance) => [toLayout ? toLayout.get(instance.id) : instance.id, (farm.pieceFields(instance).plot || []).filter((slot) => slot && slot.q !== 1 && slot.c).map((slot) => slot.c)]).filter(([id, crops]) => id !== undefined && crops.length > 0);
+    return list.length > 0 ? Object.fromEntries(list) : null;
+  };
   // Liked crops grown now, as text, so a change is cheap to spot
   const likesRipe = (modules) => {
     const liked = new Set(liveResidents().map((entry) => likeOf(entry.likes)).filter(Boolean));
@@ -1320,7 +1329,7 @@ export function setupArcology(app, hooks) {
 
   return {
     testReset, testChanged,
-    clearResidents, traitsOf, load, ownedChanged, bricksOf, rentAt, pieceLines, previewOf, buildEffects, fits, cardInfo, perksAt, skinTargets, skinFromCollection, designRemoved, housedKeys, farm, here, growTick, claim, withLikes, likesRipe, likedBy,
+    clearResidents, traitsOf, load, ownedChanged, bricksOf, rentAt, pieceLines, previewOf, buildEffects, fits, cardInfo, perksAt, skinTargets, skinFromCollection, designRemoved, housedKeys, farm, here, growTick, claim, withLikes, cropsOf, onSantasList: () => !!data && !!data.arcology.santasList, likesRipe, likedBy,
     gardenChanged: () => queueSave(),
     refreshSupply: () => {
       if (!here()) return;

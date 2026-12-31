@@ -20,7 +20,7 @@ import { statEntries, statRow } from './statchips.js';
 import { NO_SCALE, shownUnits, exactUnits } from '../core/units.js';
 import { wantedSupply } from '../core/residents.js';
 import { amenityBlock, roleList, traitsBlock, needsBlock } from './servebar.js';
-import { specialBlock } from './specialview.js';
+import { specialBlock, effectsBlock } from './specialview.js';
 import { isSnowMachine, machinesOn } from '../core/snow.js';
 import { festiveDemand, warmthOf } from '../core/festive.js';
 
@@ -342,6 +342,7 @@ export function createInspector(body, prefix = 'arco.inspector', { fresh = () =>
   // An owned piece's parts after its header: an amenity's block, Traits, Needs before placing
   function pieceSections(lines, { hover, rangeHover } = {}) {
     for (const line of lines || []) {
+      if (line.special) section(COPY.specialTitle).append(effectsBlock(line.special.fv, line.special.level));
       if (line.amenity) body.append(amenityBlock(line.amenity, hover, rangeHover));
       if (line.traits) body.append(traitsBlock(line.traits));
       if (line.needs) body.append(needsBlock(line.needs));
@@ -364,7 +365,7 @@ export function createInspector(body, prefix = 'arco.inspector', { fresh = () =>
     const arcology = !!state.arcology || Number.isInteger(state.bricks) || !!variant.hub;
     const homes = placed && state.arcology && residentCapacity(variant) > 0;
     const living = homes && state.occupantsOf ? state.occupantsOf(variant.id).length : null;
-    const flat = head ? head.rent : 0;
+    const flat = (head ? head.rent : 0) + (placed && state.specialRentOf ? state.specialRentOf(variant.id) : 0);
     const earned = (amenity && amenity.rent) || 0;
     const homeRent = living && state.rentAt ? state.rentAt(variant.id) : 0;
     const own = placed && state.lights && state.lights.modules[variant.id];
@@ -694,7 +695,7 @@ export function createInspector(body, prefix = 'arco.inspector', { fresh = () =>
     body.append(top);
     // A Frost Line special module: its level, needs and bonuses, each need lit on hover (Run E3)
     const special = state.specialOf ? state.specialOf(variant) : null;
-    if (special) section(COPY.specialTitle).append(specialBlock(special, { hover: state.specialHover || null }));
+    if (special) section(COPY.specialTitle).append(specialBlock(special, { hover: state.specialHover || null, arcology: tidy }));
     const { flows } = state;
     pieceSections(state.pieceLines, { hover: state.serveHover, rangeHover: state.rangeHover });
     const plot = state.plotBlock ? state.plotBlock(variant) : null;

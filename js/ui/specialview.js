@@ -1,4 +1,4 @@
-import { FROST_SPECIALS, SPECIAL_NEAR_CELLS, SPECIAL_KIND_CELLS, SPECIAL_CROWD, SPECIAL_BONUS, EVENT_WARM_CELLS, WINTER_CROSS_CELLS, FESTIVE_RESIDENTS } from '../config.js';
+import { FROST_SPECIALS, SPECIAL_NEAR_CELLS, SPECIAL_KIND_CELLS, SPECIAL_CROWD, SPECIAL_BONUS, SPECIAL_EFFECTS, SANTAS_LIST, EVENT_WARM_CELLS, WINTER_CROSS_CELLS, FESTIVE_RESIDENTS } from '../config.js';
 import { COPY } from './copy.js';
 import { pickCounts, withArticles } from './plural.js';
 import { traitIcon } from './residentview.js';
@@ -14,6 +14,8 @@ function node(tag, className, text) {
 
 // Filled copy with count words and a or an
 const fill = (template, values) => withArticles(pickCounts(template, (name) => values[name]).replace(/\{(\w+)\}/g, (match, name) => String(values[name])));
+
+const percentOf = (share) => Math.round(share * 100);
 
 // Cells each need reads, for its line
 const NEED_CELLS = { snow: WINTER_CROSS_CELLS, nolights: EVENT_WARM_CELLS, near: SPECIAL_NEAR_CELLS, crowd: SPECIAL_CROWD.cells, kind: SPECIAL_KIND_CELLS, planted: SPECIAL_NEAR_CELLS };
@@ -34,6 +36,35 @@ export function bonusText(fv, level) {
   const bonus = SPECIAL_BONUS[level];
   if (!bonus) return '';
   return fill(COPY.specialBonus, { level: COPY.specialLevels[level], reach: bonus.reach, happy: bonus.happy, serves: bonus.serves, group: COPY.specialGroups[FROST_SPECIALS[fv].serves] || FROST_SPECIALS[fv].serves });
+}
+
+// One effect row as words; rows: the level's rows, so the festive one can say it replaces the general one
+export function effectText(row, rows = [row]) {
+  const all = row.id === 'happy' && (row.festive || row.kinds || row.floor) ? rows.find((other) => other.id === 'happy' && other !== row && !other.festive && !other.kinds && !other.floor) : null;
+  const who = row.kinds ? row.kinds.map((kind) => COPY.festiveKindPlurals[kind] || kind).join(COPY.needsAnd) : row.festive ? COPY.effectFestive : row.floor ? fill(COPY.effectHigh, { floor: row.floor }) : COPY.effectEvery;
+  const template = COPY.specialEffects[row.id === 'perResident' && row.per > 1 ? 'perResidents' : row.id === 'floors' && row.per > 1 ? 'floorsPer' : row.id] || row.id;
+  const text = fill(template, { ...row, who, most: row.upTo * row.value, groups: (row.groups || []).map((group) => COPY.effectGroups[group] || group).join(COPY.needsAnd), near: SPECIAL_NEAR_CELLS, offer: percentOf(SANTAS_LIST.offer), spirit: percentOf(SANTAS_LIST.spirit) });
+  return all ? `${text} ${fill(COPY.effectInstead, { value: all.value })}` : text;
+}
+
+// What a special gives in the Arcology at Running and at Full, the level now marked (Run B1)
+export function effectsBlock(fv, level = null) {
+  const box = node('div', 'special-effects');
+  for (const step of ['running', 'full']) {
+    const rows = SPECIAL_EFFECTS[fv][step];
+    const part = node('div', `special-step${level === step ? ' is-now' : ''}`);
+    const head = node('p', 'special-needs-title', fill(COPY.effectsAt, { level: COPY.specialLevels[step] }));
+    if (level === step) head.append(node('span', 'special-now', COPY.effectsNow));
+    const list = node('ul', 'piece-traits');
+    for (const row of rows) {
+      const item = node('li', 'piece-trait');
+      item.append(node('strong', 'piece-trait-name', COPY.effectNames[row.id] || row.id), node('p', 'piece-trait-effect', effectText(row, rows)));
+      list.append(item);
+    }
+    part.append(head, list);
+    box.append(part);
+  }
+  return box;
 }
 
 // The pieces and residents a need's hover lights: what meets it, or what stands in its way; the special itself when nothing else
@@ -87,7 +118,8 @@ export function trayNeeds(special, { placed = false, hover = null } = {}) {
 }
 
 // The level and both need lists; special: a judged special, or {fv} for one not placed
-export function specialBlock(special, { hover = null } = {}) {
+// arcology: its own effects as rows; a puzzle keeps the shared bonus lines
+export function specialBlock(special, { hover = null, arcology = false } = {}) {
   const rule = FROST_SPECIALS[special.fv];
   const box = node('div', 'special-block');
   const placed = special.level !== undefined;
@@ -102,6 +134,8 @@ export function specialBlock(special, { hover = null } = {}) {
     for (const need of list) lines.append(needLine(need, special.id, hover));
     box.append(lines);
   }
-  for (const step of ['running', 'full']) box.append(node('p', `special-bonus${placed && special.level === step ? ' is-now' : ''}`, bonusText(special.fv, step)));
+  if (arcology) box.append(effectsBlock(special.fv, special.level));
+  else for (const step of ['running', 'full']) box.append(node('p', `special-bonus${placed && special.level === step ? ' is-now' : ''}`, bonusText(special.fv, step)));
+  if (arcology && special.counted === false) box.append(node('p', 'special-bonus', COPY.specialSpare));
   return box;
 }

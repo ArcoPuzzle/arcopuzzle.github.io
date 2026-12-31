@@ -389,7 +389,7 @@ function showInspector() {
   const serveHover = (id) => { for (const instance of app.structure ? app.structure.modules : []) modules.setState(instance.id, instance.id === id ? STATE_HIGHLIGHT : app.selection.includes(instance.id) ? STATE_SELECTED : STATE_NORMAL); };
   // Range N cells while hovered: the range shape round the selected amenity, like a resident's ranges
   const rangeHover = (cells) => traitHighlight.set(cells && selected ? rangeFocus(selected, cells) : null);
-  inspector.render({ specialOf: specialStateOf, specialHover: (focus) => showFocus(focus), units: unitsNow(), wanted: wantedNow(), anchored: !!selected && app.mode === 'puzzle' && builder.isLocked(selected.id), site: !!selected && app.mode === 'puzzle' && !!app.puzzle && app.puzzle.site.some((instance) => instance.id === selected.id), structure: app.structure, checks: app.checks, flows: app.analysis && app.analysis.flows, walking: app.analysis && app.analysis.walking, lights: app.analysis && app.analysis.lights, printOf, socketsOf, fit: app.fit, wire: app.mode === 'generate' || app.mode === 'puzzle' ? wireHooks : null, bricks: arcology ? arcology.bricksOf(selected) : null, pieceLines: arcology ? arcology.pieceLines(selected) : null, serveHover, rangeHover, preview, plotBlock: garden && arcology && arcology.here() ? garden.block : null, play: playing(), freeBuild: app.mode !== 'puzzle', arcology: app.mode === 'arcology', isPlot: (id) => !!app.structure && app.structure.modules.some((instance) => instance.id === id && isPlot(instance)), occupantsOf, rentAt: arcology && app.mode === 'arcology' ? arcology.rentAt : null, hatedBy, counts: arcology && app.mode === 'arcology' ? arcology.counts() : null, printDrawer: query('#printDrawer') }, selected);
+  inspector.render({ specialOf: specialStateOf, specialRentOf: (id) => (app.mode === 'arcology' && app.specialRent && app.specialRent[id]) || 0, specialHover: (focus) => showFocus(focus), units: unitsNow(), wanted: wantedNow(), anchored: !!selected && app.mode === 'puzzle' && builder.isLocked(selected.id), site: !!selected && app.mode === 'puzzle' && !!app.puzzle && app.puzzle.site.some((instance) => instance.id === selected.id), structure: app.structure, checks: app.checks, flows: app.analysis && app.analysis.flows, walking: app.analysis && app.analysis.walking, lights: app.analysis && app.analysis.lights, printOf, socketsOf, fit: app.fit, wire: app.mode === 'generate' || app.mode === 'puzzle' ? wireHooks : null, bricks: arcology ? arcology.bricksOf(selected) : null, pieceLines: arcology ? arcology.pieceLines(selected) : null, serveHover, rangeHover, preview, plotBlock: garden && arcology && arcology.here() ? garden.block : null, play: playing(), freeBuild: app.mode !== 'puzzle', arcology: app.mode === 'arcology', isPlot: (id) => !!app.structure && app.structure.modules.some((instance) => instance.id === id && isPlot(instance)), occupantsOf, rentAt: arcology && app.mode === 'arcology' ? arcology.rentAt : null, hatedBy, counts: arcology && app.mode === 'arcology' ? arcology.counts() : null, printDrawer: query('#printDrawer') }, selected);
   query('#saveModule').disabled = !selected || !!selected.hub;
   // Arcology: Save skin and Place another are for basic pieces only
   const ownedHere = app.mode === 'arcology' && !!selected && !selected.hub && !isBasicPiece(selected);
@@ -873,22 +873,36 @@ const floorRuled = (message) => {
 };
 // Every score request carries the account's floor rule
 const scorer = { ...scoreWorker, call: (message, onPart) => scoreWorker.call(floorRuled(message), onPart) };
+const LEVELS_UP = ['placed', 'running', 'full']; // special levels, weakest first
+// Bricks each special module and Workshop companion earns now, by scene id
+const specialRents = (bonuses, back) => (bonuses ? Object.fromEntries([...Object.entries(bonuses.byId), ...Object.entries(bonuses.companions)].map(([id, own]) => [back(Number(id)), own.rent])) : {});
 // In a puzzle the shared puzzle rules score the layout, ids mapped both ways
 async function scoreResidents(payload) {
   const puzzle = app.puzzle;
   if (!puzzle) return scorer.call({ kind: 'residents', ...payload });
   const { layout, toLayout, fromLayout } = layoutOf(payload.modules, payload.assignments, puzzle.site, payload.wiring);
+  // Crops growing now, for the special modules that need one
+  const crops = arcology && app.mode === 'arcology' ? arcology.cropsOf(payload.modules, toLayout) : null;
+  if (crops) layout.crops = crops;
   const preview = payload.preview ? { resident: payload.preview.resident, homes: payload.preview.homes.map((home) => toLayout.get(home) || home) } : null;
   const report = await scorer.call({ kind: 'puzzle', puzzle, layout, preview });
   const back = (home) => (home === null ? null : fromLayout.get(home) || home);
   const previews = Object.fromEntries(Object.entries(report.previews).map(([home, value]) => [back(Number(home)), value]));
   // An effect hate's source pieces map back too, for the card's trigger line
   const hatesBack = (hates) => hates.map((hate) => (hate.modules ? { ...hate, modules: hate.modules.map(back) } : hate));
-  const evaluations = report.evaluations.map((entry) => ({ ...entry, home: back(entry.home), hates: entry.hates ? hatesBack(entry.hates) : entry.hates }));
+  // A boost from a piece names it by id, one from a resident by key
+  const boostsBack = (boosts) => boosts.map((boost) => (typeof boost.by === 'number' ? { ...boost, by: back(boost.by) } : boost));
+  const evaluations = report.evaluations.map((entry) => ({ ...entry, home: back(entry.home), ...(entry.boosts ? { boosts: boostsBack(entry.boosts) } : {}), hates: entry.hates ? hatesBack(entry.hates) : entry.hates }));
   const details = Object.fromEntries(Object.entries(report.details || {}).map(([problem, detail]) => [problem, detail.module !== undefined ? { ...detail, module: back(detail.module) } : detail]));
   // Special module levels and the frozen lines, in scene ids (Run E3)
   const needBack = (need) => ({ ...need, modules: (need.modules || []).map(back) });
-  const specials = (report.specials || []).map((special) => ({ ...special, id: back(special.id), running: special.running.map(needBack), full: special.full.map(needBack) }));
+  const { bonuses = null } = report;
+  const specials = (report.specials || []).map((special) => ({ ...special, ...(bonuses && bonuses.byId[special.id] ? { counted: bonuses.byId[special.id].counted } : {}), id: back(special.id), running: special.running.map(needBack), full: special.full.map(needBack) }));
+  if (app.mode === 'arcology') {
+    app.specialRent = specialRents(bonuses, back);
+    // Each special's best level, for the Collection
+    app.arcologyLevels = Object.fromEntries([...specials].sort((first, second) => LEVELS_UP.indexOf(first.level) - LEVELS_UP.indexOf(second.level)).map((special) => [special.fv, special.level]));
+  }
   showSpecials(specials, report.frozen || []);
   return { ...report, details, puzzle, layout, evaluations, previews, specials, points: report.score ? report.score.points : 0, raw: report.score ? report.score.raw : 0 };
 }
@@ -1544,7 +1558,7 @@ const board = setupBoard(api, { section: query('#resultsBoard'), openProfile: (t
   results.showReward(reward, game);
   firstDailyAsk = true;
 }, submission: (puzzle, layout) => scorer.call({ kind: 'submission', puzzle, layout }) });
-ownedArchive = setupOwnedArchive(app, { api, archive, showroom, moduleView: modules, hooks: { frostLive: () => frostLive(frostState()), leaveResident: () => residentArchive.leave(), changed: () => residentArchive.refresh(), openApplication: (reward) => openTenancy(reward), openFestive: (reward) => openFestiveCard(reward), reducedMotion: () => reducedMotion, goArcology: () => setMode('arcology'), received: () => arcology.ownedChanged(), gifts: { waiting: () => (frostOpen(frostState()) || frostState().test ? gifts.waiting() : []), open: (gift) => openGift(gift).finally(() => noteGifts(true)) } } });
+ownedArchive = setupOwnedArchive(app, { api, archive, showroom, moduleView: modules, hooks: { frostLive: () => frostLive(frostState()), specialNow: (fv) => ({ listed: !!arcology && arcology.onSantasList(), level: (app.arcologyLevels || {})[fv] || null }), leaveResident: () => residentArchive.leave(), changed: () => residentArchive.refresh(), openApplication: (reward) => openTenancy(reward), openFestive: (reward) => openFestiveCard(reward), reducedMotion: () => reducedMotion, goArcology: () => setMode('arcology'), received: () => arcology.ownedChanged(), gifts: { waiting: () => (frostOpen(frostState()) || frostState().test ? gifts.waiting() : []), open: (gift) => openGift(gift).finally(() => noteGifts(true)) } } });
 // Arcology tab: its own world in the puzzle machinery; the starter is laid out in the puzzle worker
 arcology = setupArcology(app, {
   flagLine,
@@ -1667,8 +1681,18 @@ function refreshPlants() {
   garden.refresh();
   view.requestRender();
 }
+// A crop a special module needs, planted or picked, scores residents again
+let shownCrops = '';
+function cropsChanged() {
+  if (!(app.mode === 'arcology' && arcology.here() && app.structure)) return;
+  const text = app.structure.modules.some((instance) => isSpecial(instance.fv)) ? JSON.stringify(arcology.cropsOf(app.structure.modules)) : '';
+  if (text === shownCrops) return;
+  shownCrops = text;
+  residents.setRecords(residents.list());
+}
 arcology.farm.onChange(() => {
   refreshPlants();
+  setTimeout(cropsChanged, 0);
   if (!garden.active()) showInspector();
 });
 app.structureListeners.push(() => refreshPlants());

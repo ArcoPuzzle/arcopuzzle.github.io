@@ -1,4 +1,4 @@
-import { PIECE_TRAITS, SIGNATURE_CALM, FROST_TAG, FESTIVE_MODULES, FESTIVE_FAVOURITES, FESTIVE_FAVOURITE_HAPPY, FARM_FAMILIES, STRUCTURE_FAMILIES, SERVICE_NEEDS } from '../config.js';
+import { PIECE_TRAITS, SIGNATURE_CALM, FROST_TAG, FESTIVE_MODULES, FESTIVE_FAVOURITES, FESTIVE_FAVOURITE_HAPPY, FARM_FAMILIES, STRUCTURE_FAMILIES, SERVICE_NEEDS, WORKSHOP_COMPANIONS, FROST_SPECIALS, SPECIAL_NEAR_CELLS } from '../config.js';
 import { INDUSTRY_FAMILIES } from '../core/residents.js';
 import { residentCapacity } from '../core/catalog.js';
 import { serviceCategory, functionValue } from '../core/modfunctions.js';
@@ -40,21 +40,26 @@ export function rentLine(variant, traits = [], fn = null) {
 }
 
 // The Frost Line tag and what it gives, or that it sleeps until next winter; live: the event runs
-export const frostTagLine = (live) => (live ? fill(COPY.frostTagModule, { bonus: FROST_TAG.moduleDelivery, most: FROST_TAG.most }) : COPY.frostTagDormant);
+// listed: Santa's list keeps it awake all year
+export const frostTagLine = (live, listed = false) => (listed ? fill(COPY.frostTagListed, { bonus: FROST_TAG.moduleDelivery, most: FROST_TAG.most }) : live ? fill(COPY.frostTagModule, { bonus: FROST_TAG.moduleDelivery, most: FROST_TAG.most }) : COPY.frostTagDormant);
 
 const NEED_WORDS = { water: 'water', power: 'power' }; // needs to copy keys
 
 const TIER_ORDER = ['top', 'strong', 'common', 'festive']; // trait rows, best first
 const listLine = (text) => ({ text });
 
+// A Workshop companion's row: what a Full Santa's Workshop adds to it (Run B1)
+export const companionRow = (fv) => (WORKSHOP_COMPANIONS[fv] ? { id: 'companion', name: COPY.companionTitle, effect: fill(COPY.companionLines[fv], { ...WORKSHOP_COMPANIONS[fv], near: SPECIAL_NEAR_CELLS }), tier: 'festive' } : null);
+
 // Panel parts of a piece, in order: head, an amenity's own block, traits, needs
 // own: its function, boost, special and range rows; boost: {share, stat}; placed: the inspector shows its facts and needs live
-export function detailLines({ variant, traits = [], own = [], fn = null, rarity = 'common', mod = null, boost = null, live = false, size = '', cost = '', from = '', amenity = null, placed = false }) {
+export function detailLines({ variant, traits = [], own = [], fn = null, rarity = 'common', mod = null, boost = null, live = false, listed = false, level = null, size = '', cost = '', from = '', amenity = null, placed = false }) {
   const festive = festiveModule(variant.fv);
   const needs = needsOf(variant).map((need) => COPY[NEED_WORDS[need]].toLowerCase());
   const warmth = warmthOf(variant);
   const rent = rentLine(variant, traits, fn);
-  const rows = [...own, ...traits.map((id) => ({ ...traitInfo(id), tier: PIECE_TRAITS[id].tier }))].sort((first, second) => TIER_ORDER.indexOf(first.tier) - TIER_ORDER.indexOf(second.tier));
+  const beside = companionRow(variant.fv);
+  const rows = [...own, ...(beside ? [beside] : []), ...traits.map((id) => ({ ...traitInfo(id), tier: PIECE_TRAITS[id].tier }))].sort((first, second) => TIER_ORDER.indexOf(first.tier) - TIER_ORDER.indexOf(second.tier));
   const draws = [...new Set([...needsOf(variant), ...(SERVICE_NEEDS[variant.family] || []).filter((need) => NEED_WORDS[need])])];
   const head = {
     variant,
@@ -65,11 +70,13 @@ export function detailLines({ variant, traits = [], own = [], fn = null, rarity 
       ...(warmth > 0 ? [{ text: warmthText(warmth), warm: variant.fv || variant.family }] : []),
       ...(rent && rent !== COPY.rentTraits ? [listLine(rent)] : []),
       ...(from ? [listLine(from)] : []),
-      ...(festive && !FESTIVE_MODULES[variant.fv].daily ? [{ text: frostTagLine(live), frost: true }] : []),
+      ...(festive && !FESTIVE_MODULES[variant.fv].daily ? [{ text: frostTagLine(live, listed), frost: true }] : []),
     ],
   };
   return [
     { head },
+    // A special's effects by level; once placed its own block shows them
+    ...(!placed && FROST_SPECIALS[variant.fv] ? [{ special: { fv: variant.fv, level } }] : []),
     // Its function and range rows sit with the traits, its needs come last
     ...(amenity ? [{ amenity: { ...amenity, fn: null, mod: null, needs: '' } }] : []),
     ...(rows.length > 0 ? [{ traits: { rows, summary: traitSummary({ rows, fn, rarity, mod, boost, needs: draws }), note: rent === COPY.rentTraits ? rent : '' } }] : []),
