@@ -124,13 +124,14 @@ function shapesOf(kind, trait, home, focus) {
   return shapes;
 }
 
-// Perk reaches as one focus: the pieces and residents they reach lit, a cell box (or the faces it touches) round each home (Run M13)
+// Perk reaches as one focus: the pieces and residents they reach lit, a cell box, the faces it touches or a warmth sphere round each home (Run M13)
 // reaches: [{reach (perkReach), home (instance)}]
 export function perkFocus(reaches) {
   const focus = { modules: [], residents: [], level: null, rings: [], lines: [], shapes: [], tone: 'want' };
   for (const { reach, home } of reaches) {
     const box = homeBox(home);
     if (reach.cells !== null) focus.shapes.push(boxOf(box, reach.cells));
+    if (reach.warmth) focus.shapes.push({ type: 'sphere', core: { min: centreOf(home), max: centreOf(home) }, radius: reach.warmth * CELL_MM });
     if (reach.touch) focus.shapes.push(...touchOf(box));
     focus.modules.push(...reach.modules);
     focus.residents.push(...reach.residents);

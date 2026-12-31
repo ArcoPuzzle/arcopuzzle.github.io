@@ -7,7 +7,9 @@ import { groupAt } from '../js/core/kit.js';
 import { buildRecipe } from '../js/core/recipes.js';
 import { faceClashes, boundsOf } from '../js/core/facefit.js';
 import { MAKEOVER_ERA, HOME_HOOKS, STUDIO_HOOKS, madeOverMark } from '../js/core/homelooks.js';
-import { HOME_ENTRANCES, HOME_ROOFS, HOME_WINDOWS, ROOF_ITEMS, SUBSTANTIAL_ENTRANCES, VARIED_SHAPE } from '../js/core/homevariety.js';
+import { HOME_ENTRANCES, HOME_ROOFS, HOME_WINDOWS, RAILED_ROOFS, ROOF_ITEMS, SUBSTANTIAL_ENTRANCES, VARIED_SHAPE } from '../js/core/homevariety.js';
+import { fitModules, meshKey } from '../js/core/amenityfit.js';
+import { getSolids } from './helpers.js';
 import { floatingParts, clippingParts } from './lookchecks.js';
 
 const HOME = basicPieces().find((entry) => entry.id === 'home');
@@ -142,4 +144,34 @@ test('one look of every entrance and floor reading prints as one watertight piec
     const check = checkPrintability(solid.solid, { pieces: solid.parts });
     assert.equal(check.status, 'pass', `${key}: ${JSON.stringify(check.rules)}`);
   }
+});
+
+test('a roof railing stays under open pieces only, drawn and never printed', async () => {
+  const basic = (id, more) => ({ ...basicPieces().find((entry) => entry.id === id).variant, rot: 0, ...more });
+  const home = (seed, more = {}) => look(HOME, seed, { x: 3, y: 3, lg: 0, ...more });
+  const railed = SEEDS.filter((seed) => RAILED_ROOFS.includes(built(HOME, seed).kit.homePlan.roof));
+  const bare = SEEDS.find((seed) => built(HOME, seed).kit.homePlan.roof === 'clutter');
+  const over = (seed, tops, rot = 0) => fitModules([home(seed, { rot }), ...tops]).find((instance) => instance.id === 1001);
+  const topsOf = (instance) => buildRecipe(instance, 0.1).ops.filter((op) => !op.cut && boundsOf(op.shape).max[2] > H + 0.5);
+  const highest = (instance) => Math.max(...topsOf(instance).map((op) => boundsOf(op.shape).max[2]));
+  assert.ok(railed.length > 20);
+  const solids = await getSolids();
+  for (const seed of railed.slice(0, 12)) {
+    for (const id of ['farm', 'scraplamp', 'solararray', 'pergola']) {
+      const kept = over(seed, [basic(id, { id: 1002, x: 3, y: 3, z: 1 })]);
+      assert.ok(topsOf(kept).length > 0 && topsOf(kept).every((op) => op.group === 'steelStub'), `${seed} ${id}: only the rail`);
+      assert.ok(Math.abs(highest(kept) - H - 3.2) < 0.01, `${seed} ${id}`);
+    }
+    assert.equal(topsOf(over(seed, [basic('home', { id: 1002, x: 3, y: 3, z: 1 })])).length, 0, `${seed}: a walled piece takes the roof`);
+    // Open where a joined bed runs on into the next cell
+    const bed = (id, x, y) => basic('farm', { id, x, y, z: 1 });
+    for (const rot of [0, 1, 2, 3]) assert.equal(over(seed, [bed(1002, 3, 3), bed(1003, 4, 3)], rot).rl, 1 | (1 << (1 + ((4 - rot) & 3))), `turned ${rot}`);
+    const along = topsOf(over(seed, [bed(1002, 3, 3), bed(1003, 4, 3)])).filter((op) => boundsOf(op.shape).min[0] > 23 && boundsOf(op.shape).min[1] > 2 && boundsOf(op.shape).max[1] < 23);
+    assert.equal(along.length, 0, 'side 0 is open');
+  }
+  const [plain, kept] = [over(railed[0], [basic('home', { id: 1002, x: 3, y: 3, z: 1 })]), over(railed[0], [basic('farm', { id: 1002, x: 3, y: 3, z: 1 })])];
+  assert.notEqual(meshKey(plain), meshKey(kept));
+  const printed = (instance) => [...solids.buildVariant(instance, { render: false, edges: false }).solid.positions];
+  assert.deepEqual(printed(kept), printed(plain), 'the print is the same');
+  assert.equal(topsOf(over(bare, [basic('farm', { id: 1002, x: 3, y: 3, z: 1 })])).length, 0, 'roof clutter still makes way');
 });

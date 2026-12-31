@@ -4,7 +4,9 @@ import { runMeets, facingProblem } from './climbs.js';
 import { archBridges, bridgeBeds, withBridgeFields, isOpenTop } from './archbridge.js';
 import { isHung, reopened } from './placement.js';
 import { balconyMarks, wallFill } from './balconyfit.js';
-import { HOME_LOOK_FAMILIES } from './homelooks.js';
+import { joinsWith } from './plots.js';
+import { basicByKey } from './arcology.js';
+import { HOME_LOOK_FAMILIES, RAIL_KEPT, RAIL_SIDE_SHIFT } from './homelooks.js';
 
 // Amenities fitted to where they stand: trimmed sides and roof feature
 const FIT_FAMILIES = AMENITY_IDS;
@@ -39,6 +41,23 @@ function trimOf(world, instance, top, near = otherAt) {
     }
   }
   return trim;
+}
+
+// Pieces a roof railing stays under: the open ones, and more measured clear of its rim; a teahouse's steps cross it
+const RAIL_MORE_FAMILIES = ['solar', 'turbine', 'tank', 'pumptank', 'raincatcher', 'pilotis'];
+const RAIL_MORE_BASICS = ['pergola', 'trellis'];
+const RAIL_CROSSED = ['teahouse'];
+const keepsRail = (instance) => !RAIL_CROSSED.includes(instance.family) && (isOpenTop(instance) || RAIL_MORE_FAMILIES.includes(instance.family) || RAIL_MORE_BASICS.includes((basicByKey(variantKey(instance)) || {}).id));
+
+// A Home's roof railing under what stands on it: kept, less the sides that piece or its joined bed runs on past
+function railUnder(world, instance, above) {
+  if (above.length === 0 || !above.every(keepsRail)) return 0;
+  const level = instance.z + instance.h;
+  const past = trimOf(world, { ...instance, z: level }, level, (near, x, y, at) => {
+    const beyond = moduleAt(near, x, y, at);
+    return !!beyond && above.some((piece) => piece.id === beyond.id || joinsWith(piece, beyond));
+  });
+  return RAIL_KEPT | (past << RAIL_SIDE_SHIFT);
 }
 
 // Local sides above the plinth with no module top in front, so floor props there would float
@@ -262,8 +281,12 @@ export function fitAmenity(world, instance, bridges = null) {
   }
   // A basic Home or Studio shows its roof feature only with nothing on top (Run M7)
   if (HOME_LOOK_FAMILIES.includes(instance.family) && (instance.lk !== undefined || Number.isInteger(instance.look) || instance.mo)) {
-    const crown = instanceCells(instance).some(([x, y]) => otherAt(world, x, y, instance.z + instance.h, instance.id)) ? 0 : 1;
-    return crown === (instance.crown ?? 1) ? instance : { ...instance, crown };
+    const above = instanceCells(instance).map(([x, y]) => moduleAt(world, x, y, instance.z + instance.h)).filter((found) => found && found.id !== instance.id);
+    const crown = above.length > 0 ? 0 : 1;
+    const rl = railUnder(world, instance, above);
+    if (crown === (instance.crown ?? 1) && rl === (instance.rl || 0)) return instance;
+    const { rl: before, ...plain } = instance;
+    return { ...plain, crown, ...(rl ? { rl } : {}) };
   }
   // An owned piece drawn in full loses the detail only on faces built against
   if (instance.df) {
@@ -294,4 +317,4 @@ export function fitModules(modules) {
 }
 
 // Mesh cache key: the variant key plus how an amenity is fitted
-export const meshKey = (variant) => variantKey(variant) + (variant.df ? '|d' : '') + (variant.trim ? `|t${variant.trim}` : '') + (variant.bt ? `|bt${variant.bt.join('.')}${variant.hf ? `_${variant.hf.join('_')}` : ''}` : '') + (variant.gr ? '|gr' : '') + (variant.lt ? '|lt' : '') + (variant.ld ? '|ld' : '') + (variant.pl ? '|pl' : '') + (variant.sj ? `|s${variant.sj}` : '') + (variant.av ? `|a${variant.av}${variant.av === 1 && variant.wx ? '.' + variant.wx : ''}` : '') + (variant.crown === 0 ? '|flat' : '') + (variant.cs ? `|c${variant.cs}.${variant.ct ?? ''}` : '') + (variant.br ? `|r${variant.br}` : '') + (variant.bp ? `|p${variant.bp}.${variant.bj || 0}.${variant.bw}.${variant.bq || 0}` : '') + (variant.wf === -1 ? '|wb' : '') + (variant.lk !== undefined ? `|l${variant.lk}${variant.le ? `.${variant.le}` : ''}` : '') + (Number.isInteger(variant.lg) ? `|y${variant.lg}` : '') + (variant.jn ? `|j${variant.jn}.${variant.js}` : '') + (variant.bs !== undefined ? `|b${variant.bm}.${variant.bs}.${variant.bg}.${variant.bz}` : '') + (variant.pe === 0 ? '|pe0' : '') + (variant.hp ? `|o${variant.hp}` : '') + (variant.fl ? `|f${variant.fl}` : '') + (Number.isInteger(variant.ent) ? `|e${variant.ent}` : '') + (variant.tr ? `|g${variant.tr}` : '') + (Array.isArray(variant.wd) ? `|w${variant.wd.join('.')}` : '') + (variant.ms ? `|m${variant.ms}` : '') + (variant.hl ? `|h${variant.hl}` : '') + (variant.hq !== undefined ? `|q${variant.hq}` : '') + (Array.isArray(variant.mj) ? `|n${variant.mj.join('.')}` : '');
+export const meshKey = (variant) => variantKey(variant) + (variant.df ? '|d' : '') + (variant.trim ? `|t${variant.trim}` : '') + (variant.bt ? `|bt${variant.bt.join('.')}${variant.hf ? `_${variant.hf.join('_')}` : ''}` : '') + (variant.gr ? '|gr' : '') + (variant.lt ? '|lt' : '') + (variant.ld ? '|ld' : '') + (variant.pl ? '|pl' : '') + (variant.sj ? `|s${variant.sj}` : '') + (variant.av ? `|a${variant.av}${variant.av === 1 && variant.wx ? '.' + variant.wx : ''}` : '') + (variant.crown === 0 ? '|flat' : '') + (variant.rl ? `|rl${variant.rl}` : '') + (variant.cs ? `|c${variant.cs}.${variant.ct ?? ''}` : '') + (variant.br ? `|r${variant.br}` : '') + (variant.bp ? `|p${variant.bp}.${variant.bj || 0}.${variant.bw}.${variant.bq || 0}` : '') + (variant.wf === -1 ? '|wb' : '') + (variant.lk !== undefined ? `|l${variant.lk}${variant.le ? `.${variant.le}` : ''}` : '') + (Number.isInteger(variant.lg) ? `|y${variant.lg}` : '') + (variant.jn ? `|j${variant.jn}.${variant.js}` : '') + (variant.bs !== undefined ? `|b${variant.bm}.${variant.bs}.${variant.bg}.${variant.bz}` : '') + (variant.pe === 0 ? '|pe0' : '') + (variant.hp ? `|o${variant.hp}` : '') + (variant.fl ? `|f${variant.fl}` : '') + (Number.isInteger(variant.ent) ? `|e${variant.ent}` : '') + (variant.tr ? `|g${variant.tr}` : '') + (Array.isArray(variant.wd) ? `|w${variant.wd.join('.')}` : '') + (variant.ms ? `|m${variant.ms}` : '') + (variant.hl ? `|h${variant.hl}` : '') + (variant.hq !== undefined ? `|q${variant.hq}` : '') + (Array.isArray(variant.mj) ? `|n${variant.mj.join('.')}` : '');

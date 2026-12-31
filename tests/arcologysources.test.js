@@ -1,13 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ARCOLOGY_SCRAPPY_SUPPLY, ARCOLOGY_SCRAPPY_BRICKS, ARCOLOGY_SOURCE_BRICKS, ARCOLOGY_WATER_SUPPLY, ARCOLOGY_POWER_SUPPLY, ARCOLOGY_MID_SUPPLY, ARCOLOGY_MID_BRICKS, ARCOLOGY_HIGH_SUPPLY, PIECE_ID_BASE, CELL_MM, PORT_SKIN_MM } from '../js/config.js';
+import { ARCOLOGY_SCRAPPY_SUPPLY, ARCOLOGY_SCRAPPY_BRICKS, ARCOLOGY_SOURCE_BRICKS, ARCOLOGY_WATER_SUPPLY, ARCOLOGY_POWER_SUPPLY, ARCOLOGY_MID_SUPPLY, ARCOLOGY_MID_BRICKS, ARCOLOGY_HIGH_SUPPLY, POWER_SUPPLY, PIECE_ID_BASE, CELL_MM, PORT_SKIN_MM } from '../js/config.js';
 import { basicById, starterPlan, starterSeed, coreInstance } from '../js/core/arcology.js';
-import { isScrappy, isMidSource, sourceUnits } from '../js/core/fx.js';
+import { isScrappy, isMidSource, sourceUnits, sourceLines, wireBudget, attachFx } from '../js/core/fx.js';
 import { powerRole, heightBonus } from '../js/core/power.js';
 import { buildRecipe } from '../js/core/recipes.js';
 import { variantMounts, structureMounts } from '../js/core/mounts.js';
 import { checkPlacement } from '../js/core/placement.js';
 import { worldFromModules } from '../js/core/grid.js';
+import { computeEffects } from '../js/core/perkeffects.js';
+import { normalizeVariant } from '../js/core/catalog.js';
 import { refundPlan } from '../tools/refund-sources.js';
 
 const arc = { supply: { water: ARCOLOGY_WATER_SUPPLY, power: ARCOLOGY_POWER_SUPPLY }, slot: { water: 1, power: 1 } };
@@ -216,4 +218,21 @@ test('every look of every supply piece keeps its outlets on the plinth and stack
       }
     }
   }
+});
+
+test('a delivered source starts from its basic piece: power, wires and bends, then its rarity adds', () => {
+  const stats = (variant, rarity = null) => {
+    const modules = [{ ...variant, id: PIECE_ID_BASE, x: 0, y: 0, z: 0, rot: 0 }];
+    attachFx(modules, computeEffects({ modules, info: () => (rarity ? { owned: true, rarity } : { owned: false }), arcology: true }));
+    return { supply: (powerRole(modules[0]) || {}).supply, wire: wireBudget(modules[0]), lines: sourceLines(modules[0]) };
+  };
+  const owned = (family, h = 1) => normalizeVariant({ family, fp: '1x1', h, seed: 77 });
+  const room = stats(basicById('power').variant);
+  assert.deepEqual(stats(owned('generator'), 'common'), room);
+  assert.deepEqual(['rare', 'landmark', 'exotic'].map((rarity) => stats(owned('generator'), rarity).supply), [10, 12, 16]);
+  assert.deepEqual(stats(owned('solar'), 'common'), stats(basicById('solararray').variant));
+  assert.deepEqual(stats(owned('turbine', 2), 'common'), stats(basicById('solararray').variant));
+  assert.deepEqual(stats(owned('raincatcher'), 'common').lines, stats(basicById('cistern').variant).lines);
+  // Puzzles keep their own numbers
+  assert.deepEqual([powerRole(owned('generator')).supply, sourceLines(owned('generator'))], [POWER_SUPPLY.generator[0], null]);
 });

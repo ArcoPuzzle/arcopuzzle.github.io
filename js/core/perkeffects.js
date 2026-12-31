@@ -10,6 +10,7 @@ import { specialOf, specialValue, amenityFunction } from './specials.js';
 import { isBasicTank } from './fx.js';
 import { utilityBoost, supplyNeeds, functionValue, serviceDemand, assignServices, serviceCategory, calmIds, lightIds } from './modfunctions.js';
 import { cellDistance, floorRule, coversFloor, FIRST_FLOOR, FLOOR_RULES } from './residents.js';
+import { warmthPlan, isWarm } from './warmth.js';
 import { isPlot, plotTypeOf, PLANTER_BOX } from './plots.js';
 import { isSnowy, machinesOn, snowNear } from './snow.js';
 import { extraBunks } from './specialeffects.js';
@@ -60,9 +61,19 @@ const isFood = (instance) => !!FAMILIES[instance.family] && SERVICE_CATEGORIES.f
 const isAmenity = (instance) => !!FAMILIES[instance.family] && !!amenityTypeOf(instance, FAMILIES[instance.family].amenity);
 const isHomePiece = (instance) => residentCapacity(instance) > 0;
 const isFarm = (instance) => FARM_FAMILIES.includes(instance.family);
+const isGreen = (instance) => isFarm(instance) || isPlot(instance);
+const isMetered = (instance) => isPump(instance) || isRelay(instance);
+const isFestivePiece = (instance) => !!festiveOf(instance);
+const isStable = (instance) => festiveOf(instance) === 'reindeerstable';
+const amenityKind = (instance) => amenityTypeOf(instance, FAMILIES[instance.family].amenity);
+const isFestiveHolder = (resident) => ((resident.perks && resident.perks.perks) || []).some((perk) => PERKS[perk.id] && PERKS[perk.id].tier === 'festive');
+const isFestiveResident = (resident) => !!resident.festive || isFestiveHolder(resident);
+// Perks that make decor pieces in their reach count twice for a Mason
+const SCULPTOR_PERKS = ['icesculptor', 'stonecarver'];
 
 // What a perk with a range reaches, by the same tests and distances its effect uses (Run M13)
-// pieces: modules counted within reach; touch: modules sharing a face; residents: others (self: the resident too, commons: Commons only)
+// pieces: modules counted within reach (nearest: only that many); touch: modules sharing a face; warmth: a heat radius
+// residents: others (self: the resident too, commons: Commons only, festive or holders: by who they are)
 const PERK_REACH = {
   plumber: { pieces: isPump }, mason: { pieces: isStructural }, gardener: { pieces: isFarm }, greenthumb: { pieces: isFarm }, siphon: { pieces: isIndustry }, alchemist: { pieces: isFarm, touch: isWaterSource },
   electrician: { pieces: isRelay }, eggnog: { pieces: isFood }, tinkerer: { touch: isRelay }, overclocker: { touch: isPump }, hydrologist: { touch: isWaterSource },
@@ -71,10 +82,17 @@ const PERK_REACH = {
   musician: { residents: 'others' }, ratking: { residents: 'others' }, nightmayor: { residents: 'others' }, mentor: { residents: 'others' }, sleighbells: { residents: 'others' }, celebrity: { residents: 'others', cells: CROWD_REACH },
   shopkeeper: { touch: isAmenity }, florist: { pieces: isPlot }, draughtproofer: { touch: isHomePiece }, leakfixer: { touch: isHomePiece }, bookkeeper: { residents: 'nearest', count: 'collects' }, bookclub: { residents: 'others' }, towncrier: { residents: 'others' },
   mistletoe: { residents: 'self' }, snowshoveller: { pieces: isSnowy },
+  carols: { residents: 'others' }, warmhands: { warmth: true }, hotcocoa: { residents: 'nearest' }, toymaker: { residents: 'nearest' }, chimneysweep: { residents: 'self' }, bellringer: { residents: 'others' },
+  icesculptor: { pieces: isStructural }, reindeerwhisperer: { pieces: isStable }, heist: { pieces: isFestivePiece, residents: 'holders' },
+  busybody: { residents: 'others' }, birdwatcher: { pieces: isGreen }, meterreader: { pieces: isMetered }, junkdealer: { pieces: isIndustry, residents: 'others' }, stonecarver: { pieces: isStructural },
+  caretaker: { pieces: isHomePiece, nearest: 'homes' }, townplanner: { pieces: isAmenity }, wreathmaker: { pieces: isFestivePiece }, partyhost: { residents: 'festive' },
 };
 
+// Pieces in reach of a home, nearest first, at most so many
+const nearestPieces = (geo, home, modules, test, cells, most = Infinity) => modules.filter((other) => other.id !== home.id && test(other) && geo.gap(home, other) <= cells).sort((first, second) => geo.gap(home, first) - geo.gap(home, second) || first.id - second.id).slice(0, most);
+
 // A perk's reach from its resident's home: cells (null for touch only), the modules and resident keys it reaches; null for a perk without one
-// residents: [{key, at (home instance), rarity}]
+// residents: [{key, at (home instance), rarity, perks, festive}]; warmth: a heat radius in cells round the home's centre
 export function perkReach(id, values, resident, residents, modules) {
   const rule = PERK_REACH[id];
   if (!rule || !resident || !resident.at) return null;
@@ -82,16 +100,26 @@ export function perkReach(id, values, resident, residents, modules) {
   const home = resident.at;
   const cells = rule.pieces || rule.residents ? (rule.cells === undefined ? PERKS[id].reach : rule.cells) : null;
   const reached = [];
-  if (rule.pieces) reached.push(...modules.filter((other) => other.id !== home.id && rule.pieces(other) && geo.gap(home, other) <= cells));
+  const warmth = rule.warmth ? PERKS[id].reach * wholeOf((values || {}).warmth || 1) : 0;
+  if (rule.pieces) reached.push(...(rule.nearest ? nearestPieces(geo, home, modules, rule.pieces, cells, PERKS[id][rule.nearest]) : modules.filter((other) => other.id !== home.id && rule.pieces(other) && geo.gap(home, other) <= cells)));
+  if (warmth) {
+    const plan = warmthPlan([home], [{ home: home.id, radius: warmth }]);
+    reached.push(...modules.filter((other) => other.id !== home.id && isWarm(plan, other)));
+  }
   if (rule.touch) reached.push(...modules.filter((other) => rule.touch(other) && geo.touching(home, other)));
   let people = [];
   if (rule.residents) {
     people = residents.filter((other) => (rule.residents === 'self' || other.key !== resident.key) && geo.gap(home, other.at) <= cells);
     if (rule.residents === 'commons') people = people.filter((other) => (other.rarity || DEFAULT_RESIDENT_RARITY) === DEFAULT_RESIDENT_RARITY);
+    if (rule.residents === 'festive') people = people.filter(isFestiveResident);
+    if (rule.residents === 'holders') people = people.filter(isFestiveHolder);
     if (rule.residents === 'nearest') people = people.sort((first, second) => geo.gap(home, first.at) - geo.gap(home, second.at) || (first.key < second.key ? -1 : 1)).slice(0, wholeOf((values || {})[rule.count || 'serves'] || 0));
   }
-  return { cells, touch: !!rule.touch, modules: [...new Set(reached.map((other) => other.id))], residents: people.map((other) => other.key) };
+  return { cells, touch: !!rule.touch, ...(warmth ? { warmth } : {}), modules: [...new Set(reached.map((other) => other.id))], residents: people.map((other) => other.key) };
 }
+
+// Perks that need a piece in their range, and why they are off without one
+const NEEDS_NEAR = { birdwatcher: 'no-greens', meterreader: 'no-meters', junkdealer: 'no-industry', townplanner: 'no-amenities', wreathmaker: 'no-festive' };
 
 // Why a perk is off, or null when its condition holds
 function conditionOf(id, resident, ctx) {
@@ -104,6 +132,8 @@ function conditionOf(id, resident, ctx) {
   if (id === 'shopkeeper' && !ctx.modules.some((other) => isAmenity(other) && ctx.geo.touching(home, other))) return 'no-amenity';
   if (id === 'florist' && !ctx.modules.some((other) => isPlot(other) && ctx.geo.gap(home, other) <= PERKS.florist.reach)) return 'no-plots';
   if (id === 'snowshoveller' && !ctx.modules.some((other) => isSnowy(other) && ctx.geo.gap(home, other) <= PERKS.snowshoveller.reach)) return 'no-snowy';
+  if (NEEDS_NEAR[id] && !ctx.modules.some((other) => other.id !== home.id && PERK_REACH[id].pieces(other) && ctx.geo.gap(home, other) <= PERKS[id].reach)) return NEEDS_NEAR[id];
+  if (id === 'busybody' && ctx.deployed.filter((other) => other.key !== resident.key && ctx.geo.gap(home, other.at) <= PERKS.busybody.reach).length < PERKS.busybody.per) return 'few-residents';
   if (id === 'landlord' && !(ctx.previous[resident.key] && ctx.previous[resident.key].wants === true)) return 'wants-unmet';
   if (id === 'celebrity' && !ctx.modules.some((other) => PERK_AMENITY_GROUPS.leisure.includes(other.family) && ctx.geo.touching(home, other))) return 'no-leisure';
   if (id === 'headliner' && !ctx.geo.penthouse(home)) return 'not-penthouse';
@@ -346,9 +376,8 @@ export function computeEffects({ modules, residents = [], info = () => ({}), pre
     }
   }
 
-  // Frost Line helpers: festive residents hold a festive perk; sculptors and whispered stables for the perks below
-  const isFestiveHolder = (resident) => ((resident.perks && resident.perks.perks) || []).some((perk) => PERKS[perk.id] && PERKS[perk.id].tier === 'festive');
-  const sculptors = deployed.filter((resident) => ((resident.perks && resident.perks.perks) || []).some((perk) => perk.id === 'icesculptor')).map((resident) => ({ at: resident.at, reach: PERKS.icesculptor.reach }));
+  // Frost Line helpers: sculptors and whispered stables for the perks below
+  const sculptors = deployed.flatMap((resident) => ((resident.perks && resident.perks.perks) || []).filter((perk) => SCULPTOR_PERKS.includes(perk.id)).map((perk) => ({ at: resident.at, reach: PERKS[perk.id].reach })));
   const whispered = new Set();
   const offers = [];
   const deliveries = [];
@@ -388,7 +417,7 @@ export function computeEffects({ modules, residents = [], info = () => ({}), pre
       case 'nightshift': case 'recluse': case 'earlyriser': case 'nightowl': case 'hermit': own.rent.pct += values.rent; break;
       case 'mason': {
         const structural = within(resident, reach, (other) => other.id !== home.id && isStructural(other));
-        // An Ice sculptor nearby makes the structural pieces in its reach count twice
+        // An Ice sculptor or Stone Carver nearby makes the structural pieces in its reach count twice
         const pieces = structural.length + structural.filter((other) => sculptors.some((sculptor) => geo.gap(sculptor.at, other) <= sculptor.reach)).length;
         out.capacity += wholeOf(Math.min(MASON_STEPS, Math.floor(pieces / MASON_PIECES)) * values.bricks);
         break;
@@ -447,17 +476,17 @@ export function computeEffects({ modules, residents = [], info = () => ({}), pre
       case 'bellringer': own.rent.flat += wholeOf(values.perResident) * near(resident, reach).length; break;
       case 'snowangel': lift(resident.key, id, resident.key, values.happy); break;
       case 'giftwrapper': out.giftTags += wholeOf(values.tags); break;
-      case 'reindeerwhisperer': for (const stable of within(resident, reach, (other) => festiveOf(other) === 'reindeerstable')) whispered.add(stable.id); break;
+      case 'reindeerwhisperer': for (const stable of within(resident, reach, isStable)) whispered.add(stable.id); break;
       case 'eggnog': own.rent.flat += wholeOf(values.rent) + within(resident, reach, isFood).reduce((sum, other) => sum + (isCocoa(other) ? PERKS.eggnog.near.cocoa : PERKS.eggnog.near.food), 0); break;
       case 'heist': {
-        const festiveNear = within(resident, reach, (other) => !!festiveOf(other)).length + near(resident, reach).filter(isFestiveHolder).length;
+        const festiveNear = within(resident, reach, isFestivePiece).length + near(resident, reach).filter(isFestiveHolder).length;
         if (festiveNear > 0) lift(resident.key, id, resident.key, Math.min(values.most, festiveNear * values.happy));
         break;
       }
       case 'sleighbells':
         for (const other of near(resident, reach)) {
           entry(other.key).rent.flat += wholeOf(values.rent);
-          if (other.festive || isFestiveHolder(other)) lift(other.key, id, resident.key, values.happy);
+          if (isFestiveResident(other)) lift(other.key, id, resident.key, values.happy);
         }
         break;
       case 'cheerful': case 'stargazer': lift(resident.key, id, resident.key, values.happy); break;
@@ -475,11 +504,17 @@ export function computeEffects({ modules, residents = [], info = () => ({}), pre
       case 'towncrier': for (const other of near(resident, reach)) lift(other.key, id, resident.key, values.happy); break;
       case 'quartermaster': out.capacity += wholeOf(values.capacity); break;
       case 'mistletoe': for (const other of near(resident, reach, true)) lift(other.key, id, resident.key, values.happy); break;
-      case 'icesculptor': break;
+      case 'icesculptor': case 'stonecarver': break;
+      case 'busybody': lift(resident.key, id, resident.key, values.happy * Math.min(PERKS.busybody.most, Math.floor(near(resident, reach).length / PERKS.busybody.per))); break;
+      case 'birdwatcher': lift(resident.key, id, resident.key, values.happy * Math.min(PERKS.birdwatcher.most, nearestPieces(geo, home, modules, isGreen, reach).length)); break;
+      case 'meterreader': case 'junkdealer': case 'wreathmaker': own.rent.flat += wholeOf(values.pays) * Math.min(PERKS[id].most, nearestPieces(geo, home, modules, PERK_REACH[id].pieces, reach).length); break;
+      case 'caretaker': for (const next of nearestPieces(geo, home, modules, isHomePiece, reach, PERKS.caretaker.homes)) add('power', next.id, -values.power); break;
+      case 'townplanner': out.capacity += wholeOf(values.capacity) * Math.min(PERKS.townplanner.most, new Set(nearestPieces(geo, home, modules, isAmenity, reach).map(amenityKind)).size); break;
+      case 'partyhost': for (const other of near(resident, reach).filter(isFestiveResident)) lift(other.key, id, resident.key, values.happy); break;
       default: break;
     }
     // Downsides and the rest of the trade-offs, kept apart from upsides
-    if (id === 'nightshift') for (const other of near(resident, reach)) lift(other.key, id, resident.key, down.happy);
+    if (id === 'nightshift' || id === 'junkdealer') for (const other of near(resident, reach)) lift(other.key, id, resident.key, down.happy);
     if (id === 'recluse') own.hates.push({ id: 'perk', perk: id, triggered: near(resident, reach).length > 0, residents: near(resident, reach).map((other) => other.key) });
     if (id === 'greenthumb' || id === 'siphon' || id === 'alchemist') doublers.push({ resident, reach, factor: values.farms });
     if (id === 'greenthumb') add('water', home.id, down.water);

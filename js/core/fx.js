@@ -59,6 +59,8 @@ export const isBasicTank = (instance) => !!instance && ['family', 'fp', 'h', 'se
 const SCRAPPY = ARCOLOGY_BASIC.filter((entry) => entry.scrappy); // makeshift tier 1 sources
 const SOURCE_IDS = ['power', 'water', 'scrapsolar', 'scrapwater', 'solararray', 'cistern', 'scraplamp']; // basic pieces with their own body and fixed ports
 const HIGH_IDS = ['power', 'water']; // late basic sources: generator room and water main
+// Tier of a delivered source, the same as its basic piece's
+const OWNED_TIERS = { generator: 'high', solar: 'mid', turbine: 'mid', raincatcher: 'mid' };
 const SOURCES = ARCOLOGY_BASIC.filter((entry) => SOURCE_IDS.includes(entry.id));
 // Basic source id of a piece by its fixed family, size and seed, or null
 export const basicSourceId = (instance) => (instance && SOURCES.find((entry) => ['family', 'fp', 'h', 'seed'].every((field) => instance[field] === entry[field]))?.id) || null;
@@ -77,14 +79,15 @@ export const isScrappy = (instance) => !!instance && SCRAPPY.some((entry) => ['f
 // A mid tier basic source (solar array, rain cistern)
 export const isMidSource = (instance) => !!instance && !!(ARCOLOGY_BASIC.find((entry) => entry.id === basicSourceId(instance)) || {}).mid;
 
-// Line limits of an Arcology basic source by its tier, or null
+// Line limits of an Arcology source by its tier, or null
 export const sourceLines = (instance) => (arcOf(instance) ? tierLines(instance) : null);
 
-// Line limits of a basic source's tier, read from the piece alone (Arcology screens only)
+// Line limits of a source's tier, basic or delivered, read from the piece alone (Arcology screens only)
 export function tierLines(instance) {
   if (isScrappy(instance)) return ARCOLOGY_SOURCE_LINES.scrappy;
   if (isMidSource(instance)) return ARCOLOGY_SOURCE_LINES.mid;
-  return HIGH_IDS.includes(basicSourceId(instance)) ? ARCOLOGY_SOURCE_LINES.high : null;
+  if (HIGH_IDS.includes(basicSourceId(instance))) return ARCOLOGY_SOURCE_LINES.high;
+  return ARCOLOGY_SOURCE_LINES[OWNED_TIERS[(instance || {}).family]] || null;
 }
 
 // Head of a gravity source's water: its tier's in the Arcology, else the world's
@@ -109,7 +112,7 @@ export function sourceUnits(instance, table, row, fallback, height = false) {
   const raised = (units) => (height ? raisedUnits(units, instance) : units);
   if (arc && isScrappy(instance)) return raised(ARCOLOGY_SCRAPPY_SUPPLY);
   if (arc && isMidSource(instance)) return raised(ARCOLOGY_MID_SUPPLY);
-  if (arc && HIGH_IDS.includes(basicSourceId(instance))) return ARCOLOGY_HIGH_SUPPLY;
+  if (arc && (HIGH_IDS.includes(basicSourceId(instance)) || OWNED_TIERS[instance.family] === 'high')) return ARCOLOGY_HIGH_SUPPLY;
   return arc && arc.supply[table][row] !== undefined ? raised(arc.supply[table][row]) : fallback;
 }
 

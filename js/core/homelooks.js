@@ -45,6 +45,8 @@ const HOME_PANES = [2, 4]; // panes in a grouped window, fewest and most
 const HOME_HUT_MM = [7, 9, 5.5, 0.6]; // roof hut: least and most side, height, roof overhang
 const HOME_HUT_DOOR_MM = [2, 4]; // roof hut door half width, height
 const HOME_RAIL_MM = [3.2, 0.35, 0.5]; // roof rail: height, bar half size, post half size
+export const RAIL_KEPT = 1; // rl mark: the roof rail stays under an open piece
+export const RAIL_SIDE_SHIFT = 1; // rl bits from here: local sides left open where the piece on top runs on
 const HOME_RAIL_POSTS = [3, 5]; // rail posts per edge, fewest and most
 const HOME_TRAY_MM = [1.6, 1.4]; // sunken roof: parapet thickness, depth
 
@@ -191,7 +193,13 @@ export function newHome(kit) {
   }
   for (const hook of HOME_HOOKS) hookNiche(kit, hook);
   // Roof hut and rail, only with nothing standing on top
-  if (kit.variant.crown !== 0) homeRoof(kit);
+  if (kit.variant.crown !== 0 || kit.variant.rl) homeRoof(kit);
+}
+
+// How a roof rail stands: under a piece or not, and the sides left open
+export function railMarks(kit) {
+  const marks = kit.variant.crown === 0 ? kit.variant.rl || 0 : 0;
+  return { under: marks > 0, open: (side) => ((marks >> (RAIL_SIDE_SHIFT + side)) & 1) === 1 };
 }
 
 // Stair hut in a back corner and a rail round the roof edge, drawn only
@@ -204,14 +212,18 @@ export function homeRoof(kit) {
   const [near, back] = [inset + HOME_TRAY_MM[0], far - HOME_TRAY_MM[0] - side];
   const [hutX, hutY] = [[near, near], [near, back], [back, near]][corner];
   const floor = H - HOME_TRAY_MM[1];
-  kit.add('concreteStub', box(hutX, hutY, floor - SINK_MM, hutX + side, hutY + side, H + tall));
-  kit.add('concreteStub', box(hutX - eave, hutY - eave, H + tall, hutX + side + eave, hutY + side + eave, H + tall + eave));
-  // Hut door toward the roof's middle
-  const [doorHalf, doorTall] = HOME_HUT_DOOR_MM;
-  const middleX = hutX + side / 2;
-  const facesUp = corner === 1;
-  const doorY = facesUp ? hutY - PROUD_MM : hutY + side;
-  kit.add('darkStub', box(middleX - doorHalf, Math.min(doorY, doorY + PROUD_MM), H, middleX + doorHalf, Math.max(doorY, doorY + PROUD_MM) + SINK_MM, H + doorTall));
+  // Under an open piece only the rail stays
+  const { under, open } = railMarks(kit);
+  if (!under) {
+    kit.add('concreteStub', box(hutX, hutY, floor - SINK_MM, hutX + side, hutY + side, H + tall));
+    kit.add('concreteStub', box(hutX - eave, hutY - eave, H + tall, hutX + side + eave, hutY + side + eave, H + tall + eave));
+    // Hut door toward the roof's middle
+    const [doorHalf, doorTall] = HOME_HUT_DOOR_MM;
+    const middleX = hutX + side / 2;
+    const facesUp = corner === 1;
+    const doorY = facesUp ? hutY - PROUD_MM : hutY + side;
+    kit.add('darkStub', box(middleX - doorHalf, Math.min(doorY, doorY + PROUD_MM), H, middleX + doorHalf, Math.max(doorY, doorY + PROUD_MM) + SINK_MM, H + doorTall));
+  }
   // Rail posts and a top bar along every edge the hut leaves open
   const [railTall, bar, post] = HOME_RAIL_MM;
   const posts = rng.int(...HOME_RAIL_POSTS);
@@ -219,11 +231,11 @@ export function homeRoof(kit) {
   const top = H + railTall;
   const span = [edge, CELL_MM - edge];
   const lines = [
-    { fixed: edge, axis: 0 }, { fixed: CELL_MM - edge, axis: 0 },
-    { fixed: edge, axis: 1 }, { fixed: CELL_MM - edge, axis: 1 },
+    { fixed: edge, axis: 0, side: 3 }, { fixed: CELL_MM - edge, axis: 0, side: 1 },
+    { fixed: edge, axis: 1, side: 2 }, { fixed: CELL_MM - edge, axis: 1, side: 0 },
   ];
-  const inHut = (x, y) => x > hutX - post - bar && x < hutX + side + post + bar && y > hutY - post - bar && y < hutY + side + post + bar;
-  for (const line of lines) {
+  const inHut = (x, y) => !under && x > hutX - post - bar && x < hutX + side + post + bar && y > hutY - post - bar && y < hutY + side + post + bar;
+  for (const line of lines.filter(({ side }) => !open(side))) {
     const point = (along) => (line.axis === 0 ? [along, line.fixed] : [line.fixed, along]);
     // Rail runs only where the hut leaves the edge open
     const free = [];

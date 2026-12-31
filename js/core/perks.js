@@ -167,7 +167,9 @@ export function perkExtras(id, values = {}, rarity = DEFAULT_RESIDENT_RARITY) {
   if (id === 'eggnog') return { ...PERKS.eggnog.near };
   if (id === 'sleighbells') return { reach: PERKS.sleighbells.reach };
   if (id === 'bookkeeper') return { gift: PERKS.bookkeeper.gift };
-  if (id === 'florist' || id === 'snowshoveller') return { most: PERKS[id].most };
+  if (id === 'busybody') return { per: PERKS.busybody.per, most: PERKS.busybody.most };
+  if (id === 'caretaker') return { homes: PERKS.caretaker.homes };
+  if (['florist', 'snowshoveller', 'birdwatcher', 'meterreader', 'junkdealer', 'townplanner', 'wreathmaker'].includes(id)) return { most: PERKS[id].most };
   if (id === 'stargazer') return { floor: PERKS.stargazer.floor };
   return {};
 }

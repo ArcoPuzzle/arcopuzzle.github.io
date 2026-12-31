@@ -2004,6 +2004,8 @@ export const COPY = {
     // Run B2, draft
     cheerful: 'Cheerful', stargazer: 'Stargazer', doorkeeper: 'Doorkeeper', shopkeeper: 'Shopkeeper', florist: 'Florist', draughtproofer: 'Draughtproofer', leakfixer: 'Leak Fixer',
     bookkeeper: 'Bookkeeper', bookclub: 'Book Club', towncrier: 'Town Crier', quartermaster: 'Quartermaster', mistletoe: 'Mistletoe', snowshoveller: 'Snow shoveller',
+    // Range perks, draft
+    busybody: 'Busybody', birdwatcher: 'Birdwatcher', meterreader: 'Meter Reader', junkdealer: 'Junk Dealer', stonecarver: 'Stone Carver', caretaker: 'Caretaker', townplanner: 'Town Planner', wreathmaker: 'Wreath maker', partyhost: 'Party host',
   },
   perkUp: {
     plumber: '+{head} head on pumps within 3 cells.', electrician: 'Relays within 2 cells reach +{reach} {reach|cell|cells} further.',
@@ -2033,7 +2035,7 @@ export const COPY = {
     carols: 'Residents within 2 cells are a little happier (+{happy}).', warmhands: 'Counts as warmth for neighbours within 1 cell.',
     hotcocoa: 'Counts as a food amenity for the nearest neighbour within 2 cells.', chimneysweep: 'They and neighbours within 1 cell ignore one triggered hate, such as smoke.',
     bellringer: 'Their own rent +{perResident} {perResident|Brick|Bricks} for each resident next door.', snowangel: 'Happier (+{happy}) with nothing built above.',
-    icesculptor: 'Structural pieces within 2 cells count twice for a Mason.', giftwrapper: '+{tags} gift {tags|tag|tags} (when gifts arrive).',
+    icesculptor: 'Decor pieces within 2 cells count twice for a Mason.', giftwrapper: '+{tags} gift {tags|tag|tags} (when gifts arrive).',
     toymaker: 'Counts as a play amenity for the nearest neighbour within 2 cells.', reindeerwhisperer: 'Reindeer stables within 3 cells lift residents twice as much.',
     eggnog: 'Pays +{rent} {rent|Brick|Bricks} of rent, +{food} more for each food amenity within 2 cells and +{cocoa} for each Hot cocoa stand.', sleighbells: 'Every festive resident within {reach} {reach|cell|cells} gets +{happy} happiness (no limit), and every resident within {reach} {reach|cell|cells} pays +{rent} {rent|Brick|Bricks} of rent (no limit).', heist: 'Eyes up every festive piece and festive resident within 2 cells: +{happy} happiness for each, at most +{most}.',
     // Run B2, draft
@@ -2044,6 +2046,12 @@ export const COPY = {
     bookkeeper: 'The {collects} nearest residents within 2 cells each pay +{gift} {gift|Brick|Bricks} of rent.', bookclub: 'Counts as a library or school for neighbours within 2 cells.',
     towncrier: 'Residents within 4 cells are a little happier (+{happy}).', quartermaster: '+{capacity} {capacity|Brick|Bricks} of capacity.',
     mistletoe: 'They and residents within 1 cell are a little happier (+{happy}).', snowshoveller: 'Pays +{pays} {pays|Brick|Bricks} of rent for each snowy piece within 2 cells, up to {most}.',
+    // Range perks, draft
+    busybody: 'Happier (+{happy}) for every {per} {per|resident|residents} within 3 cells, up to {most} {most|time|times}.', birdwatcher: 'Happier (+{happy}) for each farm, planter or plot within 3 cells, up to {most}.',
+    meterreader: 'Pays +{pays} {pays|Brick|Bricks} of rent for each pump or relay within 3 cells, up to {most}.', junkdealer: 'Pays +{pays} {pays|Brick|Bricks} of rent for each industry piece within 2 cells, up to {most}.',
+    stonecarver: 'Decor pieces within 3 cells count twice for a Mason (never more, even with an Ice sculptor).', caretaker: 'The {homes} nearest homes within 2 cells need {power} less power.',
+    townplanner: '+{capacity} {capacity|Brick|Bricks} of capacity for each kind of amenity within 4 cells, up to {most}.',
+    wreathmaker: 'Pays +{pays} {pays|Brick|Bricks} of rent for each festive piece within 3 cells, up to {most}.', partyhost: 'Festive residents within 3 cells are a little happier (+{happy}).',
   },
   perkDown: {
     nightshift: 'Neighbours within 1 cell are less happy.', recluse: 'Hates any resident within 2 cells.', greenthumb: 'Their home needs +1 water.',
@@ -2056,6 +2064,7 @@ export const COPY = {
     nightmayor: 'Their home needs +1 power.', ratking: 'Pays no rent; residents within 1 cell are unhappy.',
     snowangel: 'Needs a home with nothing above it.',
     doorkeeper: 'Needs a ground floor home.', shopkeeper: 'Needs an amenity touching their home.', // draft
+    junkdealer: 'Residents within 2 cells are a little less happy.', // draft
   },
   perkReasons: {
     'something-above': 'Something is built above their home.', 'no-ground-or-terrace': 'Not on the ground floor and no terrace within 2 cells.',
@@ -2063,6 +2072,8 @@ export const COPY = {
     'not-penthouse': 'Their home is not a penthouse.', 'floor-shared': 'Each of their floors is shared.', 'not-deployed': 'Not housed in the Arcology.',
     'too-low': 'Their home is below floor 4.', 'not-ground': 'Their home is not on the ground floor.', 'no-amenity': 'No amenity touches their home.',
     'no-plots': 'No planter or plot within 2 cells.', 'no-snowy': 'No snowy piece within 2 cells.', // draft
+    'no-greens': 'No farm, planter or plot within 3 cells.', 'no-meters': 'No pump or relay within 3 cells.', 'no-industry': 'No industry piece within 2 cells.', 'no-amenities': 'No amenity within 4 cells.',
+    'no-festive': 'No festive piece within 3 cells.', 'few-residents': 'Fewer than 2 residents within 3 cells.', // draft
     outside: 'Perks work only in the Arcology.',
   },
   perkKinds: { utility: 'Utility', economy: 'Economy', social: 'Social', luck: 'Luck', 'trade-off': 'Trade-offs', unique: 'Unique', pieces: 'Pieces' },

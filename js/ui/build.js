@@ -11,6 +11,7 @@ import { spanHolds } from '../core/placement.js';
 import { WALL_SPAN_FAMILIES } from '../core/supports.js';
 import { sandboxPieces } from '../core/arcology.js';
 import { meshKey } from '../core/amenityfit.js';
+import { wornSkin, withLooks } from '../core/basiclooks.js';
 import { makeThumb } from './collection.js';
 import { CELL_MM, STORY_MM } from '../config.js';
 import { STATE_HIDDEN, STATE_NORMAL, STATE_SELECTED, STATE_HIGHLIGHT } from '../render/materials.js';
@@ -41,6 +42,7 @@ export function setupBuild(app, canvas, moduleView, collectionPanel, hooks) {
   // True while a pick-up has cut the lifted module's lines
   let liftCut = false;
   let turn = 0;
+  let copied = null; // skin of the piece Place another copies
   // Q and E steps within the ghost's column, reset when the column changes
   let levelShift = 0;
   let shiftColumn = '';
@@ -149,16 +151,16 @@ export function setupBuild(app, canvas, moduleView, collectionPanel, hooks) {
       const [sizeX, sizeY] = footprintSize(picked.variant.fp, turn);
       const across = Math.abs(surface.normal[0]) > Math.abs(surface.normal[1]) ? [Math.sign(surface.normal[0]) * sizeX, 0] : [0, Math.sign(surface.normal[1]) * sizeY];
       const level = Math.max(0, Math.floor(surface.point[2] / STORY_MM));
-      return build.ghost(picked.variant, surface.point[0] + (across[0] * CELL_MM) / 2, surface.point[1] + (across[1] * CELL_MM) / 2, turn, { level });
+      return build.ghost(picked.variant, surface.point[0] + (across[0] * CELL_MM) / 2, surface.point[1] + (across[1] * CELL_MM) / 2, turn, { level, worn: copied });
     }
     // Searches along the pointer ray, so raised spans over gaps can be reached
     if (hooks.rayAt) {
       const ray = hooks.rayAt(event);
-      const found = build.ghostOnRay(picked.variant, ray, turn, ray.floor);
+      const found = build.ghostOnRay(picked.variant, ray, turn, ray.floor, copied);
       if (found) return found;
     }
     const target = hooks.targetAt(event);
-    return target ? build.ghost(picked.variant, target.x, target.y, turn) : null;
+    return target ? build.ghost(picked.variant, target.x, target.y, turn, { worn: copied }) : null;
   }
 
   // Base ghost, then Q and E steps within its column
@@ -171,7 +173,7 @@ export function setupBuild(app, canvas, moduleView, collectionPanel, hooks) {
       shiftColumn = column;
       levelShift = 0;
     }
-    return levelShift === 0 ? found : build.ghostCell(picked.variant, found.instance.x, found.instance.y, turn, { level: found.instance.z, shift: levelShift });
+    return levelShift === 0 ? found : build.ghostCell(picked.variant, found.instance.x, found.instance.y, turn, { level: found.instance.z, shift: levelShift, worn: copied });
   }
 
   // A held Arcology gantry: light what each end rests on or hangs from, and say it
@@ -192,13 +194,15 @@ export function setupBuild(app, canvas, moduleView, collectionPanel, hooks) {
 
   function refreshGhost() {
     const ghost = active() && picked ? ghostAt(pointerEvent) : null;
-    moduleView.setGhost(ghost ? ghost.instance : null, ghost ? !ghost.ok : false);
+    // A copied skin shows on the ghost too
+    const shown = ghost && copied ? withLooks([ghost.instance])[0] : ghost && ghost.instance;
+    moduleView.setGhost(shown || null, ghost ? !ghost.ok : false);
     if (app.onGhost) app.onGhost(ghost ? ghost.instance.z : null);
     const holdText = showHolds(ghost);
     // A spot can change the variant (its roof), so its own mesh may not be built yet
-    if (ghost && moduleView.hasPart && !moduleView.hasPart(ghost.instance)) {
+    if (ghost && moduleView.hasPart && !moduleView.hasPart(shown)) {
       const held = picked;
-      moduleView.prepare([ghost.instance]).then(() => picked === held && refreshGhost(), () => {});
+      moduleView.prepare([shown]).then(() => picked === held && refreshGhost(), () => {});
     }
     if (picked && active()) status.textContent = ghost && !ghost.ok ? ghost.reason : holdText || pickedText();
   }
@@ -206,6 +210,7 @@ export function setupBuild(app, canvas, moduleView, collectionPanel, hooks) {
   // Picking the pressed card again puts it down, unless keep is set
   function pick(entry, keep = false) {
     unlift();
+    copied = null;
     picked = entry && (keep || !picked || picked.key !== entry.key) ? entry : null;
     turn = 0;
     status.textContent = picked ? pickedText() : '';
@@ -445,7 +450,7 @@ export function setupBuild(app, canvas, moduleView, collectionPanel, hooks) {
       return true;
     }
     if (ghost.ok && !allowed({ kind: 'place', key: picked.key, cell: cellOf(ghost.instance), rot: ghost.instance.rot & 3 })) return true;
-    const result = ghost.ok ? build.place(ghost.instance) : ghost;
+    const result = ghost.ok ? build.place(ghost.instance, copied) : ghost;
     if (result.ok) apply(new Set([result.id]));
     else {
       status.textContent = result.reason;
@@ -565,6 +570,7 @@ export function setupBuild(app, canvas, moduleView, collectionPanel, hooks) {
           return;
         }
         pick(entry, true);
+        copied = wornSkin(variant);
         turn = rot & 3;
         refreshGhost();
         return;

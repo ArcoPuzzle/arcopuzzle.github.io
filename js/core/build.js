@@ -326,11 +326,11 @@ export function createBuild(initial = [], { cap = MAX_MODULES, stream = null } =
       return this.ghostCell(variant, originX, originY, turn, options);
     },
     // Candidate at an origin cell and wanted level
-    ghostCell(variant, originX, originY, rot, { level = null, shift = 0, at } = {}) {
+    ghostCell(variant, originX, originY, rot, { level = null, shift = 0, at, worn = null } = {}) {
       const turn = rot & 3;
       const world = worldFromModules(standing());
       const top = restLevel(world, variant.fp, turn, originX, originY);
-      const instance = { ...normalizeVariant(variant), x: originX, y: originY, z: top, rot: turn };
+      const instance = { ...normalizeVariant(variant), ...(worn || {}), x: originX, y: originY, z: top, rot: turn };
       if (isDocked(instance) && level === null) instance.z = dockLevel(world, instance, placeCap);
       if (ARCH_FAMILIES.includes(instance.family)) {
         // An arch sits where both its ends meet a module, highest first
@@ -361,7 +361,7 @@ export function createBuild(initial = [], { cap = MAX_MODULES, stream = null } =
     },
     // Candidate along a pointer ray {origin, direction} in mm: the highest level the ray crosses
     // where the module would rest, down to the visible surface at floorMm; ok ones first
-    ghostOnRay(variant, ray, rot, floorMm = 0) {
+    ghostOnRay(variant, ray, rot, floorMm = 0, worn = null) {
       const [originX, originY, originZ] = ray.origin;
       const [stepX, stepY, stepZ] = ray.direction;
       if (stepZ >= 0) return null;
@@ -369,15 +369,16 @@ export function createBuild(initial = [], { cap = MAX_MODULES, stream = null } =
       for (let level = worldHeight(worldFromModules(standing())); level >= 0 && level * STORY_MM >= floorMm - RAY_SLACK_MM; level--) {
         const reach = (level * STORY_MM - originZ) / stepZ;
         if (reach < 0) continue;
-        const candidate = this.ghost(variant, originX + stepX * reach, originY + stepY * reach, rot, { at: level });
+        const candidate = this.ghost(variant, originX + stepX * reach, originY + stepY * reach, rot, { at: level, worn });
         if (candidate.instance.z !== level) continue;
         if (candidate.ok) return candidate;
         refused = refused || candidate;
       }
       return refused;
     },
-    place(spec) {
-      const instance = markWet({ ...normalizeVariant(spec), x: spec.x, y: spec.y, z: spec.z, rot: spec.rot & 3 }, placeStream);
+    // worn: the skin a copied piece keeps (wornSkin), over the look the new one would lock in
+    place(spec, worn = null) {
+      const instance = markWet({ ...normalizeVariant(spec), ...(worn || {}), x: spec.x, y: spec.y, z: spec.z, rot: spec.rot & 3 }, placeStream);
       if (FAMILIES[instance.family].disabled) return { ok: false, reason: DISABLED_REASON };
       const result = check(instance);
       if (!result.ok) return { ok: false, reason: result.reason };
@@ -385,6 +386,10 @@ export function createBuild(initial = [], { cap = MAX_MODULES, stream = null } =
       if (blocksFacing([...modules, instance], instance.id)) return { ok: false, reason: BLOCKS_REASON };
       // A new piece may lock in extra fields, such as an Arcology look
       if (rules.stamp) Object.assign(instance, rules.stamp(instance));
+      if (worn) {
+        delete instance.hp;
+        Object.assign(instance, worn);
+      }
       // The placed module keeps its saved mask; neighbours adapt
       commit(...withJoins(near([...modules, instance], [instance], [instance.id]), [instance.id]));
       return { ok: true, reason: '', id: instance.id };

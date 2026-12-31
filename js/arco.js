@@ -933,7 +933,7 @@ function showFocus(focus) {
 function showPerkReach(id, keys) {
   const placed = app.structure ? app.structure.modules : [];
   const byId = new Map(placed.map((instance) => [instance.id, instance]));
-  const housed = residents.list().filter((record) => record.home !== null && byId.has(record.home)).map((record) => ({ key: record.id, at: byId.get(record.home), rarity: rarityOf(record), record }));
+  const housed = residents.list().filter((record) => record.home !== null && byId.has(record.home)).map((record) => ({ key: record.id, at: byId.get(record.home), rarity: rarityOf(record), perks: record.perks, festive: record.festive, record }));
   const reaches = keys.map((key) => housed.find((entry) => entry.key === key)).filter(Boolean).map((resident) => {
     const values = ((resident.record.perks && resident.record.perks.perks) || []).find((perk) => perk.id === id);
     const reach = perkReach(id, values ? values.values : {}, resident, housed, placed);

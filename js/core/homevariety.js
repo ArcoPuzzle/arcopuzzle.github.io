@@ -4,6 +4,7 @@ import { recess, glassPane } from './facade.js';
 import {
   HOME_HOOKS, STUDIO_HOOKS, SINK_MM, CUT_PAST_MM, DOOR_TALL_MM, DOOR_HALF_MM, FRAME_MM, WINDOW_DEPTH_MM,
   MIDDLE_SIDE, alongRange, runOf, groupedWindow, hookNiche, doorLeaf, homeRoof,
+  railMarks,
 } from './homelooks.js';
 
 // Varied made-over Home and Studio (Run M8): more entrances, floors, windows and roofs
@@ -16,6 +17,7 @@ export const HOME_ROOFS = { hut: 0.24, rail: 0.18, parapet: 0.18, clutter: 0.26,
 export const HOME_WINDOWS = { grouped: 0.32, band: 0.16, big: 0.2, box: 0.16, pair: 0.16 }; // window kinds and their weights
 const CORRUGATED_CHANCE = 0.16; // chance one window slot is a corrugated panel wall instead
 export const ROOF_ITEMS = ['tank', 'vents', 'antenna', 'planter', 'condenser']; // roof clutter a Home picks from
+export const RAILED_ROOFS = ['hut', 'rail']; // roof kinds with a railing
 const ROOF_ITEMS_RANGE = [1, 3]; // roof clutter items, fewest and most
 
 // Home sizes, mm
@@ -260,7 +262,7 @@ export function variedHome(kit, middle = false) {
   const depth = kit.rng.range(...WINDOW_DEPTH_MM);
   for (const slot of plan.slots) dressSlot(kit, slot, depth);
   for (const hook of HOME_HOOKS) hookNiche(kit, hook);
-  if (kit.variant.crown !== 0) homeTop(kit, plan);
+  if (kit.variant.crown !== 0 || (kit.variant.rl && RAILED_ROOFS.includes(plan.roof))) homeTop(kit, plan);
 }
 
 // Roof features, drawn only, with nothing on top
@@ -290,14 +292,15 @@ function roofRail(kit) {
   const posts = rng.int(...RAIL_POSTS);
   const edge = inset + TRAY_MM[0] / 2;
   const [low, high] = [edge, CELL_MM - edge];
+  const { open } = railMarks(kit);
   const top = H + railTall;
   for (const fixed of [low, high]) {
-    kit.add('steelStub', box(low - bar, fixed - bar, top - bar * 2, high + bar, fixed + bar, top));
-    kit.add('steelStub', box(fixed - bar, low + bar, top - bar * 2, fixed + bar, high - bar, top));
+    if (!open(fixed === high ? 1 : 3)) kit.add('steelStub', box(low - bar, fixed - bar, top - bar * 2, high + bar, fixed + bar, top));
+    if (!open(fixed === high ? 0 : 2)) kit.add('steelStub', box(fixed - bar, low + bar, top - bar * 2, fixed + bar, high - bar, top));
   }
   for (let index = 0; index < posts; index++) {
     const along = low + ((high - low) * index) / (posts - 1);
-    for (const [px, py] of [[along, low], [along, high], [low, along], [high, along]]) kit.add('steelStub', box(px - post, py - post, H - SINK_MM, px + post, py + post, top - bar * 2 + SINK_MM));
+    for (const [px, py, side] of [[along, low, 3], [along, high, 1], [low, along, 2], [high, along, 0]]) if (!open(side)) kit.add('steelStub', box(px - post, py - post, H - SINK_MM, px + post, py + post, top - bar * 2 + SINK_MM));
   }
 }
 

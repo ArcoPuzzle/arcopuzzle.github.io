@@ -1017,7 +1017,7 @@ export const HOME_DEMAND_FLOOR = 0.25; // least water or power a home needs afte
 // Arcology supply (0.4, Run F4D): every value is a draft; units are resident slots, the Daily and Infinite keep their own
 export const ARCOLOGY_SLOT_DEMAND = { water: 1, power: 1 }; // draft: water and power a home needs per resident slot
 export const ARCOLOGY_WATER_SUPPLY = { tank: 3, rain: 3, spring: 3, roof: 0, pumptank: 3, pumproom: 4, well: 3 }; // draft: units per water source row
-export const ARCOLOGY_POWER_SUPPLY = { generator: 3, turbine: 3, solar: 3, wheel: 3 }; // draft: units per power source family
+export const ARCOLOGY_POWER_SUPPLY = { generator: 3, turbine: 3, solar: 3, wheel: 3 }; // draft: units per power source family; a generator gives ARCOLOGY_HIGH_SUPPLY
 export const ARCOLOGY_CORE = { family: 'core', fp: '1x1', h: 1, seed: 4111, id: 1, cell: [0, 0], rot: 0, ports: 1 }; // the fixed Core piece, its home cell and port side (1: side 0, east, toward the starting scene)
 export const ARCOLOGY_PLINTH_CELLS = 15.63; // draft: Arcology plinth width in cells; the rim spots a corner nearly reached are on it
 export const ARCOLOGY_PLINTH_LIP_MM = 3; // draft: Arcology plinth edge past its grid, thin so a refused corner clearly hangs off
@@ -1077,9 +1077,11 @@ export const FESTIVE_PERKS = {
   heist: { tier: 'festive', kind: 'unique', up: { happy: [0.25, 0.25, 0.25], most: [1, 1, 1] }, reach: 2 }, // The Humbug only (Holiday heist): happier per festive thing near him
   mistletoe: { tier: 'festive', kind: 'social', up: { happy: [0.25, 0.25, 0.25] }, reach: 1 }, // they and residents next door a little happier
   snowshoveller: { tier: 'festive', kind: 'economy', up: { pays: [1, 1, 1] }, most: 3, reach: 2 }, // rent for each snowy piece near, up to most
+  wreathmaker: { tier: 'festive', kind: 'economy', up: { pays: [1, 1, 1] }, most: 3, reach: 3 }, // rent for each festive piece near, up to most
+  partyhost: { tier: 'festive', kind: 'social', up: { happy: [0.25, 0.25, 0.25] }, reach: 3 }, // festive residents in range a little happier
 }; // draft values, Common strength; festive perks never scale with rarity
 export const SIGNATURE_FESTIVE_PERK = { santa: 'sleighbells' }; // a kind's own festive perk, on top of its rolls
-export const FESTIVE_PERK_POOL = ['carols', 'warmhands', 'hotcocoa', 'chimneysweep', 'bellringer', 'snowangel', 'icesculptor', 'giftwrapper', 'toymaker', 'reindeerwhisperer', 'mistletoe', 'snowshoveller']; // festive perks a festive resident may roll
+export const FESTIVE_PERK_POOL = ['carols', 'warmhands', 'hotcocoa', 'chimneysweep', 'bellringer', 'snowangel', 'icesculptor', 'giftwrapper', 'toymaker', 'reindeerwhisperer', 'mistletoe', 'snowshoveller', 'wreathmaker', 'partyhost']; // festive perks a festive resident may roll
 // Perk catalogue at Common strength: tier, kind, upside ranges [low, high, step], downsides, reach in cells
 export const PERKS = {
   plumber: { tier: 'general', kind: 'utility', up: { head: [0.5, 1, 0.5] }, reach: 3 },
@@ -1115,6 +1117,13 @@ export const PERKS = {
   florist: { tier: 'general', kind: 'economy', up: { pays: [1, 1, 1] }, most: 2, reach: 2 }, // for each planter or plot near, up to most
   draughtproofer: { tier: 'general', kind: 'utility', up: { power: [0.25, 0.25, 0.25] } }, // homes touching theirs
   leakfixer: { tier: 'general', kind: 'utility', up: { water: [0.25, 0.25, 0.25] } }, // homes touching theirs
+  busybody: { tier: 'general', kind: 'social', up: { happy: [0.25, 0.25, 0.25] }, per: 2, most: 2, reach: 3 }, // happier themselves for every per residents near, up to most times
+  birdwatcher: { tier: 'general', kind: 'social', up: { happy: [0.25, 0.25, 0.25] }, most: 2, reach: 3 }, // happier themselves for each farm, planter or plot near
+  meterreader: { tier: 'general', kind: 'economy', up: { pays: [1, 1, 1] }, most: 2, reach: 3 }, // for each pump or relay near, up to most
+  junkdealer: { tier: 'general', kind: 'trade-off', up: { pays: [1, 1, 1] }, down: { happy: -0.25 }, most: 2, reach: 2 }, // for each industry piece near, up to most
+  stonecarver: { tier: 'rare', kind: 'economy', up: { double: [1, 1, 1] }, reach: 3 }, // decor pieces near count double for Mason, never on top of an Ice sculptor
+  caretaker: { tier: 'rare', kind: 'utility', up: { power: [0.25, 0.25, 0.25] }, homes: 4, reach: 2 }, // the nearest homes need less power
+  townplanner: { tier: 'landmark', kind: 'economy', up: { capacity: [1, 1, 1] }, most: 4, reach: 4 }, // for each kind of amenity near, up to most
   bookkeeper: { tier: 'rare', kind: 'economy', up: { collects: [2, 3, 1] }, gift: 1, reach: 2 }, // nearest residents who each pay gift more
   bookclub: { tier: 'rare', kind: 'social', up: { serves: [1, 1, 1] }, reach: 2 },
   towncrier: { tier: 'landmark', kind: 'social', up: { happy: [0.25, 0.25, 0.25] }, reach: 4 },
@@ -1222,7 +1231,7 @@ export const FESTIVE_NEVER = {
   mallsanta: ['want:community', 'want:amenity:playground', 'perk:chatterbox'], // off duty, wants peace
   elf: ['want:alone', 'want:calm', 'hate:industry', 'hate:noise', 'hate:crowding', 'hate:cables', 'hate:amenity:gym', 'perk:recluse', 'perk:celebrity'], // workshop and bunkhouse life
   nutcracker: ['hate:noise', 'hate:glare', 'hate:cables', 'hate:crowding'], // orchestra and stage lights
-  humbug: ['hate:ground', 'want:roommate', 'want:neighbour', 'want:community', 'want:lit', 'want:amenity:playground', 'want:amenity:arcade', 'perk:chatterbox', 'perk:musician', 'perk:cheerful', 'perk:towncrier'], // no lights, songs or visitors
+  humbug: ['hate:ground', 'want:roommate', 'want:neighbour', 'want:community', 'want:lit', 'want:amenity:playground', 'want:amenity:arcade', 'perk:chatterbox', 'perk:musician', 'perk:cheerful', 'perk:towncrier', 'perk:busybody'], // no lights, songs or visitors
   santa: ['want:alone', 'want:calm', 'hate:noise', 'hate:industry', 'hate:crowding', 'hate:cables', 'hate:amenity:gym', 'hate:heights', 'hate:dark', 'hate:amenity:playground', 'hate:amenity:arcade', 'perk:recluse', 'perk:celebrity', 'perk:hermit'], // a workshop full of elves, rooftops at night
 }; // draft
 export const FESTIVE_RARITY_WEIGHTS = { common: 1, rare: 0.4, landmark: 0.15, exotic: 1 }; // draft: odds between the rarities a category allows
