@@ -1073,7 +1073,7 @@ export const FESTIVE_PERKS = {
   toymaker: { tier: 'festive', kind: 'social', up: { serves: [1, 1, 1] }, reach: 2 }, // play amenities in range serve more
   reindeerwhisperer: { tier: 'festive', kind: 'utility', up: { stable: [1, 1, 1] }, reach: 3 }, // Reindeer stables in range work twice as well
   eggnog: { tier: 'festive', kind: 'economy', up: { rent: [1, 1, 1] }, near: { food: 1, cocoa: 3 }, reach: 2 }, // Mall Santa only: extra rent, more for each food amenity or Hot cocoa stand in reach
-  sleighbells: { tier: 'festive', kind: 'unique', up: { happy: [1, 1, 1], rent: [2, 2, 1] }, reach: 3 }, // Santa only, always his: festive residents happier, every resident pays more, no limit
+  sleighbells: { tier: 'festive', kind: 'unique', up: { happy: [1, 1, 1], rent: [1, 1, 1] }, reach: 3 }, // Santa only, always his: festive residents happier, every resident pays more, no limit
   heist: { tier: 'festive', kind: 'unique', up: { happy: [0.25, 0.25, 0.25], most: [1, 1, 1] }, reach: 2 }, // The Humbug only (Holiday heist): happier per festive thing near him
   mistletoe: { tier: 'festive', kind: 'social', up: { happy: [0.25, 0.25, 0.25] }, reach: 1 }, // they and residents next door a little happier
   snowshoveller: { tier: 'festive', kind: 'economy', up: { pays: [1, 1, 1] }, most: 3, reach: 2 }, // rent for each snowy piece near, up to most
@@ -1117,7 +1117,7 @@ export const PERKS = {
   leakfixer: { tier: 'general', kind: 'utility', up: { water: [0.25, 0.25, 0.25] } }, // homes touching theirs
   bookkeeper: { tier: 'rare', kind: 'economy', up: { collects: [2, 3, 1] }, gift: 1, reach: 2 }, // nearest residents who each pay gift more
   bookclub: { tier: 'rare', kind: 'social', up: { serves: [1, 1, 1] }, reach: 2 },
-  towncrier: { tier: 'landmark', kind: 'social', up: { happy: [0.25, 0.25, 0.25] } }, // every other resident, any distance
+  towncrier: { tier: 'landmark', kind: 'social', up: { happy: [0.25, 0.25, 0.25] }, reach: 4 },
   quartermaster: { tier: 'landmark', kind: 'economy', up: { capacity: [3, 4, 1] } },
   guardian: { tier: 'rare', kind: 'utility', up: { wards: [1, 1, 1] }, down: { power: 1, water: 1 } },
   dogowner: { tier: 'rare', kind: 'social', up: { serves: [1, 1, 1] }, reach: 2 },
@@ -1610,7 +1610,7 @@ export const SERVICE_NEEDS = {
 
 // Release
 export const ARCH_TRIES = { unit: [0, 0, 0], block: [2, 3, 4], mega: [1, 1, 2] }; // draft: arches the generator adds across gaps, by scale and density
-export const VERSION = "0.5.24"; // shown on the title stamp and the profile menu
+export const VERSION = "0.5.25"; // shown on the title stamp and the profile menu
 export const FEEDBACK_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSdRv6_DM6RO6fGZY2v8I9CXF0UzFmWZWSX6ucmEwkdcC7Fi_g/viewform?usp=pp_url&entry.1080053549=PLAYER&entry.431350980=VERSION'; // feedback form; PLAYER and VERSION are filled in (js/ui/feedback.js)
 export const SITE_URL = 'https://arcopuzzle.github.io/'; // public address; share tags in index.html follow it (tools/site-address.js)
 export const MOVED_NOTE_UNTIL = '2027-03-01'; // draft: the sign-in form mentions the new address before this day

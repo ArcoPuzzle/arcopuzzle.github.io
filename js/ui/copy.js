@@ -2042,7 +2042,7 @@ export const COPY = {
     florist: 'Pays +{pays} {pays|Brick|Bricks} of rent for each planter or plot within 2 cells, up to {most}.',
     draughtproofer: 'Homes touching theirs need {power} less power.', leakfixer: 'Homes touching theirs need {water} less water.',
     bookkeeper: 'The {collects} nearest residents within 2 cells each pay +{gift} {gift|Brick|Bricks} of rent.', bookclub: 'Counts as a library or school for neighbours within 2 cells.',
-    towncrier: 'Every other resident is a little happier (+{happy}).', quartermaster: '+{capacity} {capacity|Brick|Bricks} of capacity.',
+    towncrier: 'Residents within 4 cells are a little happier (+{happy}).', quartermaster: '+{capacity} {capacity|Brick|Bricks} of capacity.',
     mistletoe: 'They and residents within 1 cell are a little happier (+{happy}).', snowshoveller: 'Pays +{pays} {pays|Brick|Bricks} of rent for each snowy piece within 2 cells, up to {most}.',
   },
   perkDown: {

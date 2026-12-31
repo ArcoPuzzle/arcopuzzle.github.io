@@ -2,6 +2,13 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.5.25 (Dec 31, 2026)
+
+- Sleigh bells, Santa's own perk, adds 1 Brick of rent for each resident within 3 cells again, down from 2. There is still no limit.
+- Town Crier makes residents within 4 cells a little happier, instead of everyone in the Arcology.
+- A Pantry now counts as a food place for residents who want a canteen, food stall or teahouse, as it says, and not only for those who want a farm.
+- The closed Traits line in the inspector shows every trait instead of stopping after two lines, and a works permit grows to fit its perks instead of scrolling.
+
 ## 0.5.24 (Dec 31, 2026)
 
 - Two accounts that play on the same device each get their own Festive Delivery envelope to open. Opening one no longer counts as opened for the other.

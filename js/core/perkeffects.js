@@ -69,7 +69,7 @@ const PERK_REACH = {
   neighbour: { residents: 'others' }, storyteller: { residents: 'commons' }, host: { residents: 'nearest' }, dogowner: { residents: 'others' }, mediator: { residents: 'self' },
   landlord: { residents: 'others' }, patron: { residents: 'self' }, nightshift: { residents: 'others' }, recluse: { residents: 'others' }, chatterbox: { residents: 'others' },
   musician: { residents: 'others' }, ratking: { residents: 'others' }, nightmayor: { residents: 'others' }, mentor: { residents: 'others' }, sleighbells: { residents: 'others' }, celebrity: { residents: 'others', cells: CROWD_REACH },
-  shopkeeper: { touch: isAmenity }, florist: { pieces: isPlot }, draughtproofer: { touch: isHomePiece }, leakfixer: { touch: isHomePiece }, bookkeeper: { residents: 'nearest', count: 'collects' }, bookclub: { residents: 'others' },
+  shopkeeper: { touch: isAmenity }, florist: { pieces: isPlot }, draughtproofer: { touch: isHomePiece }, leakfixer: { touch: isHomePiece }, bookkeeper: { residents: 'nearest', count: 'collects' }, bookclub: { residents: 'others' }, towncrier: { residents: 'others' },
   mistletoe: { residents: 'self' }, snowshoveller: { pieces: isSnowy },
 };
 
@@ -276,6 +276,8 @@ export function computeEffects({ modules, residents = [], info = () => ({}), pre
     if (trait.bends) for (const other of [instance, ...touched]) for (const need of ['water', 'power']) fxOf(other.id).bends[need] += trait.bends;
     if (trait.ignore) for (const resident of reached) entry(resident.key).ignore += trait.ignore;
     if (trait.serves) for (const resident of reached) entry(resident.key).serves.push(...trait.serves);
+    // A food place meets a wanted canteen, food stall or teahouse too
+    if (trait.serves && trait.serves.includes('food')) for (const resident of reached) entry(resident.key).feeds = true;
     if (trait.warmth) out.warm.push({ home: instance.id, radius: trait.warmth });
     if (trait.perResident) {
       const paid = [...reached].sort((first, second) => cellDistance(instance, first.at) - cellDistance(instance, second.at) || (first.key < second.key ? -1 : 1)).slice(0, trait.upTo);
@@ -470,7 +472,7 @@ export function computeEffects({ modules, residents = [], info = () => ({}), pre
         break;
       }
       case 'bookclub': for (const other of near(resident, reach)) entry(other.key).serves.push('culture'); break;
-      case 'towncrier': for (const other of deployed) if (other.key !== resident.key) lift(other.key, id, resident.key, values.happy); break;
+      case 'towncrier': for (const other of near(resident, reach)) lift(other.key, id, resident.key, values.happy); break;
       case 'quartermaster': out.capacity += wholeOf(values.capacity); break;
       case 'mistletoe': for (const other of near(resident, reach, true)) lift(other.key, id, resident.key, values.happy); break;
       case 'icesculptor': break;

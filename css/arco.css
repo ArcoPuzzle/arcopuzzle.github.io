@@ -842,8 +842,8 @@ body[data-mode='arcology'] .column-right > *, body[data-mode='arcology'] .column
 .id-card-equip.is-equipped:disabled { opacity: 1; background: transparent; color: var(--ink); border: 1px solid var(--ink-soft); }
 
 /* Works permit: the perk card under the ID, a laminated work licence in teal, not paper */
-/* Equal rows: the ID card sets both heights, the permit adds none */
-.resident-id-col.has-permit { grid-template-rows: 1fr 1fr auto; }
+/* The permit grows with its perks, never shorter than an ID card */
+.resident-id-col.has-permit { grid-template-rows: auto auto auto; }
 .resident-permit {
   --permit-ink: #10292a;
   --permit-soft: #4b6362;
@@ -851,12 +851,12 @@ body[data-mode='arcology'] .column-right > *, body[data-mode='arcology'] .column
   --permit-face: #dfe9e4;
   --permit-line: rgba(31, 79, 77, 0.08);
   --permit-edge: var(--resident-common);
-  --permit-space: 8px; /* T4 row spacing scaled to fit the ID card's height */
+  --permit-space: 8px; /* T4 row spacing */
   position: relative;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto 1fr auto;
   gap: var(--permit-space);
-  contain: size;
+  min-height: 320px;
   padding: 0 0 8px;
   overflow: hidden;
   border-radius: 14px;
@@ -881,15 +881,14 @@ body[data-mode='arcology'] .column-right > *, body[data-mode='arcology'] .column
 .permit-photo { width: 58px; height: 58px; border-radius: 4px; overflow: hidden; background: rgba(255, 255, 255, 0.55); box-shadow: inset 0 0 0 1px var(--permit-line); filter: grayscale(0.6); }
 .permit-photo .sheet-portrait { width: 100%; height: 100%; }
 .permit-seal { width: 30px; height: 30px; border-radius: 50%; border: 1.5px dashed var(--permit-soft); background: repeating-conic-gradient(rgba(31, 79, 77, 0.18) 0 10deg, transparent 10deg 20deg); opacity: 0.8; }
-/* Endorsements take what is left and scroll inside it */
-.permit-main { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: calc(var(--permit-space) * 0.75); min-width: 0; min-height: 0; }
+.permit-main { display: grid; grid-template-rows: auto auto 1fr auto; gap: calc(var(--permit-space) * 0.75); min-width: 0; min-height: 0; }
 .permit-facts { display: grid; grid-template-columns: repeat(3, minmax(0, auto)); gap: 4px 18px; margin: 0; }
 .permit-facts .rid-label { color: var(--permit-soft); }
 .permit-facts dd { margin: 0; font: 600 12px/1.3 var(--font-mono); overflow-wrap: anywhere; }
 .permit-holder { grid-column: 1 / -1; }
 .permit-holder dd { font: 800 17px/1.1 var(--font-wordmark); letter-spacing: 0.04em; text-transform: uppercase; }
 .permit-label { margin: 0; font: 600 12px/1.4 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--permit-soft); border-bottom: 1px solid var(--permit-line); }
-.permit-perks { display: grid; align-content: start; gap: var(--permit-space); min-height: 0; margin: 0; padding: 0 4px 0 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; list-style: none; }
+.permit-perks { display: grid; align-content: start; gap: var(--permit-space); min-height: 0; margin: 0; padding: 0 4px 0 0; list-style: none; }
 .permit-perk { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 8px; align-items: start; }
 .permit-perk .trait-icon { width: 16px; height: 16px; margin-top: 1px; }
 .permit-perk-text { display: grid; gap: 2px; min-width: 0; }
@@ -1722,7 +1721,7 @@ body.has-reveal > :not(.reveal-page):not(.toast):not(.debug-page):not(.reveal-co
 .piece-section[open] > .piece-traits-head::after { content: '\2212'; }
 .piece-section[open] > .piece-traits-head { margin-bottom: 8px; }
 .piece-section[open] .piece-trait-sum { display: none; }
-.piece-trait-sum { grid-column: 1 / -1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--ink-soft); }
+.piece-trait-sum { grid-column: 1 / -1; overflow-wrap: anywhere; color: var(--ink-soft); }
 .piece-section > .piece-trait-effect { margin-top: 8px; }
 /* Needs: one row each, supplied over needed */
 .need-list { display: grid; gap: 4px; font-size: 12px; }

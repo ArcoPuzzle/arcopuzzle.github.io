@@ -636,6 +636,7 @@ function standIn(ctx, home, judged) {
 function servedWant(ctx, home, own, judged) {
   if (judged.met || !own) return judged;
   if (judged.id === 'amenity' && own.serves.some((group) => (PERK_AMENITY_GROUPS[group] || []).includes(judged.type))) return { ...judged, met: true, reason: 'perk-served' };
+  if (judged.id === 'amenity' && own.feeds && SERVICE_CATEGORIES.food.includes(judged.type)) return { ...judged, met: true, reason: 'perk-served' };
   if (judged.id === 'farm' && own.serves.includes('food')) return { ...judged, met: true, reason: 'canteen-served' };
   if (judged.id === 'outward' && ctx.sunlit.size > 0 && ctx.adjacent(home.id).some((id) => ctx.sunlit.has(id))) return { ...judged, met: true, reason: 'sun-terrace' };
   return judged;

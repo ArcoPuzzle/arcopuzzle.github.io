@@ -195,7 +195,7 @@ test("Sleigh bells: Santa's own, on top of his rolls; every festive neighbour is
   const residents = [{ key: 's', home: 1, rarity: 'exotic', perks: old, festive: 'santa' }, ...modules.slice(1).map((instance) => ({ key: `n${instance.id}`, home: instance.id, rarity: 'common', perks: null, festive: instance.id === 2 ? 'elf' : null }))];
   const { residents: out } = computeEffects({ modules, residents, arcology: true });
   assert.equal(out.n2.boost, 1);
-  for (let id = 2; id <= 14; id++) assert.equal(out[`n${id}`].rent.flat, 2, 'no limit on neighbours');
+  for (let id = 2; id <= 14; id++) assert.equal(out[`n${id}`].rent.flat, 1, 'no limit on neighbours');
   assert.equal(out.n3.boost || 0, 0);
   assert.equal((out.n30.rent || { flat: 0 }).flat, 0, 'out of reach');
   assert.equal(out.s.rent.flat, 0, 'not himself');

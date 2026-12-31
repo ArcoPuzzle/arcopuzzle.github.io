@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PERKS, PIECE_TRAITS, MORE_TRAITS_FROM, FESTIVE_PERK_POOL, FESTIVE_TRAIT_CLASHES, DELIVERY_FAMILIES } from '../js/config.js';
+import { PERKS, PIECE_TRAITS, MORE_TRAITS_FROM, SERVICE_CATEGORIES, FESTIVE_PERK_POOL, FESTIVE_TRAIT_CLASHES, DELIVERY_FAMILIES } from '../js/config.js';
 import { computeEffects, perkReach } from '../js/core/perkeffects.js';
 import { rollTraits, traitPool, idleTrait } from '../js/core/piecetraits.js';
 import { rollPerks, perkRange } from '../js/core/perks.js';
@@ -58,7 +58,7 @@ test('their own rent and mood: Cheerful, Stargazer, Doorkeeper, Shopkeeper, Flor
   assert.equal(run('snowshoveller', [HOME]).perks[0].reason, 'no-snowy');
 });
 
-test('neighbours: insulation touches, the Bookkeeper stops at a count, the Town Crier reaches all but themselves', () => {
+test('neighbours: insulation touches, the Bookkeeper stops at a count, the Town Crier stops at 4 cells', () => {
   const homes = [HOME, place('housing', 2, 1, 0), place('housing', 3, 2, 0), place('housing', 4, 0, 2), place('housing', 5, 9, 0)];
   const others = [2, 3, 4, 5].map((id) => other(`n${id}`, id));
   assert.deepEqual([run('draughtproofer', homes).extra.power[2], run('draughtproofer', homes).extra.power[3]], [-0.25, undefined]);
@@ -67,7 +67,9 @@ test('neighbours: insulation touches, the Bookkeeper stops at a count, the Town 
   assert.deepEqual(['a', 'n2', 'n3', 'n4', 'n5'].map((key) => books.residents[key].rent.flat), [0, 1, 1, 0, 0], 'two nearest');
   assert.deepEqual(perkReach('bookkeeper', low('bookkeeper'), { key: 'a', at: HOME }, homes.map((at, index) => ({ key: index ? `n${at.id}` : 'a', at })), homes).residents, ['n2', 'n3']);
   const cry = run('towncrier', homes, others);
-  assert.deepEqual(['a', 'n2', 'n5'].map((key) => cry.residents[key].boost), [0, 0.25, 0.25]);
+  assert.deepEqual(['a', 'n2', 'n4', 'n5'].map((key) => cry.residents[key].boost), [0, 0.25, 0.25, 0]);
+  const edge = (x) => run('towncrier', [HOME, place('housing', 2, x, 0)], [other('n2', 2)]).residents.n2.boost;
+  assert.deepEqual([edge(PERKS.towncrier.reach), edge(PERKS.towncrier.reach + 1)], [0.25, 0]);
   const kiss = run('mistletoe', homes, others);
   assert.deepEqual(['a', 'n2', 'n3'].map((key) => kiss.residents[key].boost), [0.25, 0.25, 0]);
   assert.equal(run('quartermaster', homes).capacity, 3);
@@ -119,4 +121,21 @@ test('a library want is met by a Book Club or a Reading nook, not by a leisure p
   };
   assert.equal(met('bookclub'), true);
   assert.equal(met('musician'), false);
+});
+
+test('a Pantry meets every food want and the farm want, near it only', () => {
+  const homes = [HOME, place('bridge', 2, 1, 0)];
+  const met = (want, x, trait = 'pantry') => {
+    const modules = [homes[0], { ...homes[1], x }];
+    const effects = computeEffects({ modules, residents: [other('b', 1)], info: (id) => (id === 2 ? { owned: true, rarity: 'rare', fn: null, traits: [trait] } : { owned: false }), arcology: true });
+    const resident = { id: 'b', needs: ['water', 'power'], wants: [want], hates: [], dream: null };
+    return evaluateResidents(modules, structureResults(modules, 'perks', {}, { decor: false }), [resident], { b: 1 }, effects)[0].wants[0].met;
+  };
+  for (const type of SERVICE_CATEGORIES.food) {
+    assert.equal(met({ id: 'amenity', type }, 1), true, type);
+    assert.equal(met({ id: 'amenity', type }, 6), false, `${type} far away`);
+  }
+  assert.equal(met({ id: 'farm' }, 1), true);
+  assert.equal(met({ id: 'amenity', type: 'library' }, 1), false);
+  assert.equal(met({ id: 'amenity', type: 'canteen' }, 1, 'gamescorner'), false);
 });
