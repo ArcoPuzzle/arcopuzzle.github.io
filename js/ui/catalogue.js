@@ -417,6 +417,8 @@ export function mountExchange(container, view, { order, head = () => [], picture
     card = null;
     status = null;
     draw(turn);
+    // Stacked pages start at their top
+    if (globalThis.matchMedia?.(ONE_COLUMN).matches) container.closest('.desk-view')?.scrollTo(0, 0);
   }
 
   draw();
