@@ -1,7 +1,7 @@
 import * as THREE from '../../vendor/three/three.module.min.js';
 import {
   BUILD_MS_PER_MODULE, TURBINE_RPM, TARP_SWAY_MM, WINDOW_WARM, WINDOW_GLOW_STRENGTH, SIGN_GLOW_STRENGTH, LAMP_GLOW_STRENGTH,
-  LAMP_DAY_GLOW, LAMP_WARM, LAMP_OFF_SHADE, WINDOW_DAY_GLOW, FLICKER_PERIOD_S, FLICKER_OFF_SHARE, BEACON_PERIOD_S, BEACON_ON_SHARE,
+  LAMP_DAY_GLOW, FESTIVE_DAY_GLOW, FESTIVE_GLOW_STRENGTH, LAMP_WARM, LAMP_OFF_SHADE, WINDOW_DAY_GLOW, FLICKER_PERIOD_S, FLICKER_OFF_SHARE, BEACON_PERIOD_S, BEACON_ON_SHARE,
   GARDEN_FOCUS, TUTOR_FOCUS, WEATHER_LOOK_SLOTS, CELL_MM, STORY_MM, PLINTH_DIAMETER_CELLS,
 } from '../config.js';
 
@@ -41,10 +41,7 @@ const RED = 'vec3(0.8, 0.16, 0.16)'; // fail red
 const ORANGE = 'vec3(0.91, 0.35, 0.05)'; // signal orange
 const YELLOW = 'vec3(1.0, 0.84, 0.29)'; // tutorial Your turn yellow
 const PAPER = 'vec3(0.965, 0.957, 0.937)'; // drawing paper
-const SNOW_COLOR = 'vec3(0.95, 0.97, 1.0)'; // a snowy Arcology's snow (Run E4)
 const SNOW_UP = [0.7, 0.92]; // face upness where snow starts and lies full
-const SNOW_MIX = 0.86; // snow strength on a flat top
-const SNOW_SPECK = 0.14; // patchiness of the snow layer
 const SNOW_SPECK_PER_MM = 1.4; // snow patch cells per mm
 const FROST_EDGE_MM = 3.4; // frost band along a roof edge
 const FROST_TINT = [0.9, 0.95, 1]; // frost and panel snow colour
@@ -89,7 +86,6 @@ export const sharedUniforms = {
   uDuration: { value: BUILD_MS_PER_MODULE / 1000 },
   uEffects: { value: 0 },
   uDrawing: { value: 0 },
-  uSnow: { value: 0 }, // 1 while a Snow machine stands in the scene
   // Weather looks (Run FL2), all 0 without a card
   uFrost: { value: 0 },
   uLineFrost: { value: 0 },
@@ -184,7 +180,6 @@ vWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;
 
 const FRAGMENT_HEAD = `
 uniform float uTime;
-uniform float uSnow;
 uniform float uEffects;
 uniform float uGlow;
 varying float vWin;
@@ -272,13 +267,6 @@ vec2 cellCoord = vLocal.xy / ARCO_CELL;
 vec2 cellLine = abs(fract(cellCoord - 0.5) - 0.5) / fwidth(cellCoord);
 float gridLine = (1.0 - min(min(cellLine.x, cellLine.y), 1.0)) * step(ringRadius, ARCO_RING - ${glsl(RIM_INNER_MM)}) * step(0.5, arcoNormal.z);
 #endif
-// A snowy Arcology: every upward face, plinth included, under a light patchy layer
-if (uSnow > 0.5) {
-  vec3 snowFace = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
-  float snowCover = smoothstep(${glsl(SNOW_UP[0])}, ${glsl(SNOW_UP[1])}, snowFace.z);
-  float snowSpeck = arcoHash(floor(vWorld * ${glsl(SNOW_SPECK_PER_MM)}));
-  diffuseColor.rgb = mix(diffuseColor.rgb, ${SNOW_COLOR}, snowCover * (${glsl(SNOW_MIX)} - snowSpeck * ${glsl(SNOW_SPECK)}));
-}
 // Weather looks: frost on roof edges, snowed panels, puddles, a tide line and melting patches
 float arcoPuddle = 0.0;
 if (uFrost + uPanelSnow + uWet > 0.0) {
@@ -408,7 +396,8 @@ if (uDrawing < 0.5) {
     totalEmissiveRadiance += warm * arcoOn * max(uGlow, ${glsl(WINDOW_DAY_GLOW)}) * ${glsl(WINDOW_GLOW_STRENGTH)};
   }
   if (vLight.x > 0.0 && vWin < -0.5 && vWin > -1.5) totalEmissiveRadiance += diffuseColor.rgb * uGlow * ${glsl(SIGN_GLOW_STRENGTH)};
-  if (vWin < -1.5) {
+  if (vWin < -3.5) totalEmissiveRadiance += diffuseColor.rgb * max(uGlow, ${glsl(FESTIVE_DAY_GLOW)}) * ${glsl(FESTIVE_GLOW_STRENGTH)};
+  else if (vWin < -1.5) {
     if (vLight.x > 0.0) {
       float blink = vWin < -2.5 && uEffects > 0.5 ? step(fract(uTime / ${glsl(BEACON_PERIOD_S)}), ${glsl(BEACON_ON_SHARE)}) : 1.0;
       totalEmissiveRadiance += ${vec3(LAMP_WARM)} * blink * max(uGlow, ${glsl(LAMP_DAY_GLOW)}) * ${glsl(LAMP_GLOW_STRENGTH)};
