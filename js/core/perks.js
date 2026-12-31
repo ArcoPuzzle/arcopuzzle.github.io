@@ -166,5 +166,8 @@ export function perkExtras(id, values = {}, rarity = DEFAULT_RESIDENT_RARITY) {
   if (id === 'mason') return { pieces: MASON_PIECES, most: wholeOf(MASON_STEPS * (values.bricks || 0)) };
   if (id === 'eggnog') return { ...PERKS.eggnog.near };
   if (id === 'sleighbells') return { reach: PERKS.sleighbells.reach };
+  if (id === 'bookkeeper') return { gift: PERKS.bookkeeper.gift };
+  if (id === 'florist' || id === 'snowshoveller') return { most: PERKS[id].most };
+  if (id === 'stargazer') return { floor: PERKS.stargazer.floor };
   return {};
 }

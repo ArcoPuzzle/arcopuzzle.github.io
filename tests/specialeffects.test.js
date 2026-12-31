@@ -67,14 +67,14 @@ test("Santa's Workshop: rent grows with residents to its cap, happiness never ad
 test('a companion counts once: more Workshops or more companions add nothing', () => {
   const set = [place('workshop', 1, 0, 0), place('reindeerstable', 2, 2, 0), place('elfbunkhouse', 3, 0, 2), place('toyassembly', 4, 0, 3)];
   const one = bonusOf('workshop', 'full', set);
-  assert.equal(one.rent, 54 + 9);
+  assert.equal(one.rent, 54 + 6);
   assert.deepEqual(one.calm, [4]);
   assert.equal(Object.keys(one.companions).length, Object.keys(WORKSHOP_COMPANIONS).length);
   const second = place('workshop', 5, -2, 0);
-  assert.equal(rentOf('workshop', 'full', [...set, second]), 54 + 9, 'a second Workshop');
+  assert.equal(rentOf('workshop', 'full', [...set, second]), 54 + 6, 'a second Workshop');
   const spare = [place('reindeerstable', 6, 2, 2), place('elfbunkhouse', 7, 0, -1), place('toyassembly', 8, 0, -2)];
   const crowded = bonusOf('workshop', 'full', [...set, ...spare]);
-  assert.equal(crowded.rent, 54 + 9, 'spare companions');
+  assert.equal(crowded.rent, 54 + 6, 'spare companions');
   assert.equal(crowded.calm.length, 1);
   const beside = people([20]);
   const both = bonusOf('workshop', 'full', [...set, spare[0], home(20, 4, 1)], beside);
@@ -138,7 +138,7 @@ test('withSpecialEffects: a want stood in for, one hate let go, boosts added', (
 test('a busy Arcology: Full Workshop with Santa inside, scored by the Worker', () => {
   const made = santaPlan({ count: 12 });
   const bonuses = workerScore(made);
-  assert.equal(bonuses.rent, 54 + 24 + 9);
+  assert.equal(bonuses.rent, 54 + 24 + 6);
   assert.equal(bonuses.santasList, true);
   assert.equal(listed(made), true);
   for (const leave of ['santa', 'reindeerstable', 'elfbunkhouse', 'toyassembly', 'elf']) assert.equal(listed(santaPlan({ count: 12, leave: [leave] })), false, `without ${leave}`);
@@ -195,7 +195,7 @@ test("Sleigh bells: Santa's own, on top of his rolls; every festive neighbour is
   const residents = [{ key: 's', home: 1, rarity: 'exotic', perks: old, festive: 'santa' }, ...modules.slice(1).map((instance) => ({ key: `n${instance.id}`, home: instance.id, rarity: 'common', perks: null, festive: instance.id === 2 ? 'elf' : null }))];
   const { residents: out } = computeEffects({ modules, residents, arcology: true });
   assert.equal(out.n2.boost, 1);
-  for (let id = 2; id <= 14; id++) assert.equal(out[`n${id}`].rent.flat, 1, 'no limit on neighbours');
+  for (let id = 2; id <= 14; id++) assert.equal(out[`n${id}`].rent.flat, 2, 'no limit on neighbours');
   assert.equal(out.n3.boost || 0, 0);
   assert.equal((out.n30.rent || { flat: 0 }).flat, 0, 'out of reach');
   assert.equal(out.s.rent.flat, 0, 'not himself');

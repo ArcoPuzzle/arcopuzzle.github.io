@@ -2,6 +2,13 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.5.23 (Dec 31, 2026)
+
+- Sleigh bells, Santa's own perk, now adds 2 Bricks of rent for each resident within 3 cells instead of 1.
+- The Reindeer stable, Elf bunkhouse and Toy assembly line earn 2 Bricks each beside a Full Santa's Workshop, down from 3.
+- New residents can come with one of 11 new perks: Cheerful, Stargazer, Doorkeeper, Shopkeeper, Florist, Draughtproofer, Leak Fixer, Bookkeeper, Book Club, Town Crier and Quartermaster. Festive residents can also bring Mistletoe or Snow shoveller. Residents you have keep their perks.
+- New owned pieces can carry one of 15 new traits, many of them bigger or smaller steps of ones you know, such as Fair let and Prime let above Small let. Pieces you have keep their traits.
+
 ## 0.5.22 (Dec 31, 2026)
 
 - Every special module now has its own effects in the Arcology at Running and at Full, instead of the same small happiness bonus. The Ski lodge earns more the higher it stands, the Humbug's Cave the fewer people live near it, the Ice Palace for snow around it, and so on.

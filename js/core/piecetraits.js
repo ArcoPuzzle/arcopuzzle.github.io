@@ -1,4 +1,4 @@
-import { BARBECUE_CHANCE, FESTIVE_TRAIT_CLASHES, PIECE_TRAITS, PIECE_TRAIT_COUNTS, LIGHT_RADIUS_CELLS, MODULE_UTILITY_FAMILIES, SERVICE_CATEGORIES, SERVICE_NEEDS, DEFAULT_RESIDENT_RARITY } from '../config.js';
+import { BARBECUE_CHANCE, FESTIVE_TRAIT_CLASHES, MORE_TRAITS_FROM, PIECE_TRAITS, PIECE_TRAIT_COUNTS, LIGHT_RADIUS_CELLS, MODULE_UTILITY_FAMILIES, SERVICE_CATEGORIES, SERVICE_NEEDS, DEFAULT_RESIDENT_RARITY } from '../config.js';
 import { HOUSING_FAMILIES } from './catalog.js';
 import { makeRng, mixSeed } from './rng.js';
 import { festiveModule } from './festive.js';
@@ -50,21 +50,33 @@ export function traitCounts(rarity, id, has = false) {
 // A trait that goes against what a festive piece is, or adds nothing to it
 export const clashes = (fv, trait) => (FESTIVE_TRAIT_CLASHES[fv] || []).includes(trait);
 
+// A trait another on the same piece already covers: a second lamp, or a place served as far or further
+export function idleTrait(trait, others) {
+  const own = PIECE_TRAITS[trait];
+  if (own.lamp) return others.some((other) => PIECE_TRAITS[other].lamp >= own.lamp);
+  return !!own.serves && !own.happy && others.some((other) => own.serves.every((group) => (PIECE_TRAITS[other].serves || []).includes(group)) && !PIECE_TRAITS[other].festive && PIECE_TRAITS[other].cells >= own.cells);
+}
+
 // An owned piece's extra traits, best first; has: it already carries a function or a special
 export function rollTraits({ family, rarity = DEFAULT_RESIDENT_RARITY, id, has = false, fv = null }) {
   if (!Number.isInteger(id)) return [];
   const counts = { ...traitCounts(rarity || DEFAULT_RESIDENT_RARITY, id, has), festive: festiveModule(fv) ? 1 : 0 };
   // The barbecue's trait comes on top of the rolls, never from them
   const own = hasBarbecue({ family, id, fv }) ? ['cookout'] : [];
-  return own.concat(Object.keys(TIER_SALTS).flatMap((tier) => {
+  const all = [...own];
+  for (const tier of Object.keys(TIER_SALTS)) {
     const rng = streamOf(id, TIER_SALTS[tier]);
     const left = traitPool(tier, family, id).filter((trait) => PIECE_TRAITS[trait].fits !== 'grill');
     const picked = [];
     // A clashing pick is passed over for the next, so every other pick stays as it was
     while (picked.length < counts[tier] && left.length > 0) {
       const [trait] = left.splice(rng.int(0, left.length - 1), 1);
-      if (!clashes(fv, trait)) picked.push(trait);
+      // Older pieces keep a covered trait they already show
+      if (!clashes(fv, trait) && !(id >= MORE_TRAITS_FROM && idleTrait(trait, all))) {
+        picked.push(trait);
+        all.push(trait);
+      }
     }
-    return picked;
-  }));
+  }
+  return all;
 }

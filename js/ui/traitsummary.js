@@ -39,12 +39,12 @@ export function traitSummary({ rows, fn = null, rarity = 'common', mod = null, b
   }
   function readTrait(id) {
     const trait = PIECE_TRAITS[id];
-    if (id === 'smalllet') add('rent', trait.rent);
-    else if (id === 'easybuild') add('bricks', -trait.cut);
-    else if (id === 'lowdraw' && needs.length > 0) for (const need of needs) add(need, -trait.less);
+    if (['smalllet', 'fairlet', 'primelet'].includes(id)) add('rent', trait.rent);
+    else if (['easybuild', 'quickbuild', 'bargainbuild'].includes(id)) add('bricks', -trait.cut);
+    else if (['lowdraw', 'leanbuild'].includes(id) && needs.length > 0) for (const need of needs) add(need, -trait.less);
     else if (id === 'neatlines' || id === 'cabletray') add('bends', trait.bends);
     else if (['pleasant', 'courtyard', 'grandsquare'].includes(id)) add('happy', trait.happy);
-    else if (['goodaddress', 'finestaddress'].includes(id)) add('rentEach', trait.perResident);
+    else if (['doorstep', 'goodaddress', 'finestaddress'].includes(id)) add('rentEach', trait.perResident);
     else if (id === 'cookout') {
       add('happy', trait.happy);
       return false;

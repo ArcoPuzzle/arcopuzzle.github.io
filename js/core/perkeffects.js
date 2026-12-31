@@ -57,6 +57,8 @@ export const isStructural = (instance) => !!instance && !instance.hub && STRUCTU
 const isCocoa = (instance) => festiveOf(instance) === 'cocoastand';
 // Food amenities and Hot cocoa stands; one that serves nothing (the Pool of Milk) is none
 const isFood = (instance) => !!FAMILIES[instance.family] && SERVICE_CATEGORIES.food.includes(amenityTypeOf(instance, FAMILIES[instance.family].amenity));
+const isAmenity = (instance) => !!FAMILIES[instance.family] && !!amenityTypeOf(instance, FAMILIES[instance.family].amenity);
+const isHomePiece = (instance) => residentCapacity(instance) > 0;
 const isFarm = (instance) => FARM_FAMILIES.includes(instance.family);
 
 // What a perk with a range reaches, by the same tests and distances its effect uses (Run M13)
@@ -67,6 +69,8 @@ const PERK_REACH = {
   neighbour: { residents: 'others' }, storyteller: { residents: 'commons' }, host: { residents: 'nearest' }, dogowner: { residents: 'others' }, mediator: { residents: 'self' },
   landlord: { residents: 'others' }, patron: { residents: 'self' }, nightshift: { residents: 'others' }, recluse: { residents: 'others' }, chatterbox: { residents: 'others' },
   musician: { residents: 'others' }, ratking: { residents: 'others' }, nightmayor: { residents: 'others' }, mentor: { residents: 'others' }, sleighbells: { residents: 'others' }, celebrity: { residents: 'others', cells: CROWD_REACH },
+  shopkeeper: { touch: isAmenity }, florist: { pieces: isPlot }, draughtproofer: { touch: isHomePiece }, leakfixer: { touch: isHomePiece }, bookkeeper: { residents: 'nearest', count: 'collects' }, bookclub: { residents: 'others' },
+  mistletoe: { residents: 'self' }, snowshoveller: { pieces: isSnowy },
 };
 
 // A perk's reach from its resident's home: cells (null for touch only), the modules and resident keys it reaches; null for a perk without one
@@ -84,7 +88,7 @@ export function perkReach(id, values, resident, residents, modules) {
   if (rule.residents) {
     people = residents.filter((other) => (rule.residents === 'self' || other.key !== resident.key) && geo.gap(home, other.at) <= cells);
     if (rule.residents === 'commons') people = people.filter((other) => (other.rarity || DEFAULT_RESIDENT_RARITY) === DEFAULT_RESIDENT_RARITY);
-    if (rule.residents === 'nearest') people = people.sort((first, second) => geo.gap(home, first.at) - geo.gap(home, second.at) || (first.key < second.key ? -1 : 1)).slice(0, wholeOf((values || {}).serves || 0));
+    if (rule.residents === 'nearest') people = people.sort((first, second) => geo.gap(home, first.at) - geo.gap(home, second.at) || (first.key < second.key ? -1 : 1)).slice(0, wholeOf((values || {})[rule.count || 'serves'] || 0));
   }
   return { cells, touch: !!rule.touch, modules: [...new Set(reached.map((other) => other.id))], residents: people.map((other) => other.key) };
 }
@@ -95,6 +99,11 @@ function conditionOf(id, resident, ctx) {
   if (id === 'nightowl' && !ctx.geo.nothingAbove(home)) return 'something-above';
   if (id === 'snowangel' && !ctx.geo.nothingAbove(home)) return 'something-above';
   if (id === 'dogowner' && !coversFloor(home, FIRST_FLOOR, ctx.floorMode) && !ctx.modules.some((other) => DOG_TERRACE_FAMILIES.includes(other.family) && ctx.geo.gap(home, other) <= PERKS.dogowner.reach)) return 'no-ground-or-terrace';
+  if (id === 'stargazer' && home.z + home.h - 1 + FIRST_FLOOR < PERKS.stargazer.floor) return 'too-low';
+  if (id === 'doorkeeper' && !coversFloor(home, FIRST_FLOOR, ctx.floorMode)) return 'not-ground';
+  if (id === 'shopkeeper' && !ctx.modules.some((other) => isAmenity(other) && ctx.geo.touching(home, other))) return 'no-amenity';
+  if (id === 'florist' && !ctx.modules.some((other) => isPlot(other) && ctx.geo.gap(home, other) <= PERKS.florist.reach)) return 'no-plots';
+  if (id === 'snowshoveller' && !ctx.modules.some((other) => isSnowy(other) && ctx.geo.gap(home, other) <= PERKS.snowshoveller.reach)) return 'no-snowy';
   if (id === 'landlord' && !(ctx.previous[resident.key] && ctx.previous[resident.key].wants === true)) return 'wants-unmet';
   if (id === 'celebrity' && !ctx.modules.some((other) => PERK_AMENITY_GROUPS.leisure.includes(other.family) && ctx.geo.touching(home, other))) return 'no-leisure';
   if (id === 'headliner' && !ctx.geo.penthouse(home)) return 'not-penthouse';
@@ -449,6 +458,21 @@ export function computeEffects({ modules, residents = [], info = () => ({}), pre
           if (other.festive || isFestiveHolder(other)) lift(other.key, id, resident.key, values.happy);
         }
         break;
+      case 'cheerful': case 'stargazer': lift(resident.key, id, resident.key, values.happy); break;
+      case 'doorkeeper': case 'shopkeeper': own.rent.flat += wholeOf(values.pays); break;
+      case 'florist': own.rent.flat += wholeOf(values.pays) * Math.min(PERKS.florist.most, within(resident, reach, isPlot).length); break;
+      case 'snowshoveller': own.rent.flat += wholeOf(values.pays) * Math.min(PERKS.snowshoveller.most, within(resident, reach, isSnowy).length); break;
+      case 'draughtproofer': for (const next of touchingOf(resident, isHomePiece)) add('power', next.id, -values.power); break;
+      case 'leakfixer': for (const next of touchingOf(resident, isHomePiece)) add('water', next.id, -values.water); break;
+      case 'bookkeeper': {
+        const nearest = near(resident, reach).sort((first, second) => geo.gap(home, first.at) - geo.gap(home, second.at) || (first.key < second.key ? -1 : 1)).slice(0, wholeOf(values.collects));
+        for (const other of nearest) entry(other.key).rent.flat += PERKS.bookkeeper.gift;
+        break;
+      }
+      case 'bookclub': for (const other of near(resident, reach)) entry(other.key).serves.push('culture'); break;
+      case 'towncrier': for (const other of deployed) if (other.key !== resident.key) lift(other.key, id, resident.key, values.happy); break;
+      case 'quartermaster': out.capacity += wholeOf(values.capacity); break;
+      case 'mistletoe': for (const other of near(resident, reach, true)) lift(other.key, id, resident.key, values.happy); break;
       case 'icesculptor': break;
       default: break;
     }

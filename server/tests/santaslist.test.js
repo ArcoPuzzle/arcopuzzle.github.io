@@ -65,7 +65,7 @@ test("a filed Full Santa's Workshop pays its rent and puts the player on Santa's
   const filed = await file(player, made);
   assert.equal(filed.status, 200, JSON.stringify(filed.body));
   assert.equal(filed.body.santasList, true);
-  assert.equal(filed.body.capacity.specials, 54 + 24 + 9);
+  assert.equal(filed.body.capacity.specials, 54 + 24 + 6);
   assert.equal((await call(player.env, 'GET', '/arcology', { token: player.token })).body.arcology.santasList, true);
   const helped = (await submit(player)).body.reward;
   assert.equal(helped.santasList, true);

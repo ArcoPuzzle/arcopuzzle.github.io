@@ -1073,11 +1073,13 @@ export const FESTIVE_PERKS = {
   toymaker: { tier: 'festive', kind: 'social', up: { serves: [1, 1, 1] }, reach: 2 }, // play amenities in range serve more
   reindeerwhisperer: { tier: 'festive', kind: 'utility', up: { stable: [1, 1, 1] }, reach: 3 }, // Reindeer stables in range work twice as well
   eggnog: { tier: 'festive', kind: 'economy', up: { rent: [1, 1, 1] }, near: { food: 1, cocoa: 3 }, reach: 2 }, // Mall Santa only: extra rent, more for each food amenity or Hot cocoa stand in reach
-  sleighbells: { tier: 'festive', kind: 'unique', up: { happy: [1, 1, 1], rent: [1, 1, 1] }, reach: 3 }, // Santa only, always his: festive residents happier, every resident pays more, no limit
+  sleighbells: { tier: 'festive', kind: 'unique', up: { happy: [1, 1, 1], rent: [2, 2, 1] }, reach: 3 }, // Santa only, always his: festive residents happier, every resident pays more, no limit
   heist: { tier: 'festive', kind: 'unique', up: { happy: [0.25, 0.25, 0.25], most: [1, 1, 1] }, reach: 2 }, // The Humbug only (Holiday heist): happier per festive thing near him
+  mistletoe: { tier: 'festive', kind: 'social', up: { happy: [0.25, 0.25, 0.25] }, reach: 1 }, // they and residents next door a little happier
+  snowshoveller: { tier: 'festive', kind: 'economy', up: { pays: [1, 1, 1] }, most: 3, reach: 2 }, // rent for each snowy piece near, up to most
 }; // draft values, Common strength; festive perks never scale with rarity
 export const SIGNATURE_FESTIVE_PERK = { santa: 'sleighbells' }; // a kind's own festive perk, on top of its rolls
-export const FESTIVE_PERK_POOL = ['carols', 'warmhands', 'hotcocoa', 'chimneysweep', 'bellringer', 'snowangel', 'icesculptor', 'giftwrapper', 'toymaker', 'reindeerwhisperer']; // festive perks a festive resident may roll
+export const FESTIVE_PERK_POOL = ['carols', 'warmhands', 'hotcocoa', 'chimneysweep', 'bellringer', 'snowangel', 'icesculptor', 'giftwrapper', 'toymaker', 'reindeerwhisperer', 'mistletoe', 'snowshoveller']; // festive perks a festive resident may roll
 // Perk catalogue at Common strength: tier, kind, upside ranges [low, high, step], downsides, reach in cells
 export const PERKS = {
   plumber: { tier: 'general', kind: 'utility', up: { head: [0.5, 1, 0.5] }, reach: 3 },
@@ -1106,6 +1108,17 @@ export const PERKS = {
   nightowl: { tier: 'general', kind: 'trade-off', up: { rent: [6, 8, 1] } },
   chatterbox: { tier: 'general', kind: 'trade-off', up: { happy: [0.75, 1, 0.25] }, down: { want: 2 }, reach: 2 },
   musician: { tier: 'general', kind: 'trade-off', up: { serves: [1, 1, 1] }, down: { hate: 1 }, reach: 2 },
+  cheerful: { tier: 'general', kind: 'social', up: { happy: [0.25, 0.5, 0.25] } }, // happier themselves
+  stargazer: { tier: 'general', kind: 'social', up: { happy: [0.5, 0.5, 0.25] }, floor: 4 }, // happier themselves from this floor up
+  doorkeeper: { tier: 'general', kind: 'economy', up: { pays: [1, 2, 1] } }, // pays: Bricks of their own rent
+  shopkeeper: { tier: 'general', kind: 'economy', up: { pays: [1, 2, 1] } },
+  florist: { tier: 'general', kind: 'economy', up: { pays: [1, 1, 1] }, most: 2, reach: 2 }, // for each planter or plot near, up to most
+  draughtproofer: { tier: 'general', kind: 'utility', up: { power: [0.25, 0.25, 0.25] } }, // homes touching theirs
+  leakfixer: { tier: 'general', kind: 'utility', up: { water: [0.25, 0.25, 0.25] } }, // homes touching theirs
+  bookkeeper: { tier: 'rare', kind: 'economy', up: { collects: [2, 3, 1] }, gift: 1, reach: 2 }, // nearest residents who each pay gift more
+  bookclub: { tier: 'rare', kind: 'social', up: { serves: [1, 1, 1] }, reach: 2 },
+  towncrier: { tier: 'landmark', kind: 'social', up: { happy: [0.25, 0.25, 0.25] } }, // every other resident, any distance
+  quartermaster: { tier: 'landmark', kind: 'economy', up: { capacity: [3, 4, 1] } },
   guardian: { tier: 'rare', kind: 'utility', up: { wards: [1, 1, 1] }, down: { power: 1, water: 1 } },
   dogowner: { tier: 'rare', kind: 'social', up: { serves: [1, 1, 1] }, reach: 2 },
   foreman: { tier: 'rare', kind: 'economy', up: { share: [5, 7, 1] } },
@@ -1137,6 +1150,7 @@ export const PERK_AMENITY_GROUPS = {
   leisure: ['gym', 'arcade', 'playground', 'lookout', 'teahouse'],
   park: ['playground'],
   lookout: ['lookout'],
+  culture: ['library', 'school'],
 }; // draft: amenity want types a perk or module function may stand in for
 export const PERK_QUIET_WANTS = ['calm']; // wants that make a Musician a hate
 export const DOG_TERRACE_FAMILIES = ['terrace']; // terraces a Dog Owner may use
@@ -1208,7 +1222,7 @@ export const FESTIVE_NEVER = {
   mallsanta: ['want:community', 'want:amenity:playground', 'perk:chatterbox'], // off duty, wants peace
   elf: ['want:alone', 'want:calm', 'hate:industry', 'hate:noise', 'hate:crowding', 'hate:cables', 'hate:amenity:gym', 'perk:recluse', 'perk:celebrity'], // workshop and bunkhouse life
   nutcracker: ['hate:noise', 'hate:glare', 'hate:cables', 'hate:crowding'], // orchestra and stage lights
-  humbug: ['hate:ground', 'want:roommate', 'want:neighbour', 'want:community', 'want:lit', 'want:amenity:playground', 'want:amenity:arcade', 'perk:chatterbox', 'perk:musician'], // no lights, songs or visitors
+  humbug: ['hate:ground', 'want:roommate', 'want:neighbour', 'want:community', 'want:lit', 'want:amenity:playground', 'want:amenity:arcade', 'perk:chatterbox', 'perk:musician', 'perk:cheerful', 'perk:towncrier'], // no lights, songs or visitors
   santa: ['want:alone', 'want:calm', 'hate:noise', 'hate:industry', 'hate:crowding', 'hate:cables', 'hate:amenity:gym', 'hate:heights', 'hate:dark', 'hate:amenity:playground', 'hate:amenity:arcade', 'perk:recluse', 'perk:celebrity', 'perk:hermit'], // a workshop full of elves, rooftops at night
 }; // draft
 export const FESTIVE_RARITY_WEIGHTS = { common: 1, rare: 0.4, landmark: 0.15, exotic: 1 }; // draft: odds between the rarities a category allows
@@ -1326,12 +1340,12 @@ export const SPECIAL_EFFECTS = {
   },
 }; // draft: only the best copy of each special earns rent and happiness; the rest still serve
 // Amenity types a special's group stands in for
-export const SPECIAL_GROUPS = { ...PERK_AMENITY_GROUPS, food: ['foodstall', 'canteen', 'teahouse'], culture: ['library', 'school'] };
+export const SPECIAL_GROUPS = { ...PERK_AMENITY_GROUPS, food: ['foodstall', 'canteen', 'teahouse'] };
 // While Santa's Workshop is Full, the nearest one of each companion gets this; elves: extra elves housed; calm: no longer industry
 export const WORKSHOP_COMPANIONS = {
-  reindeerstable: { rent: 3, happy: 0.25, cells: 1 },
-  elfbunkhouse: { rent: 3, elves: 1 },
-  toyassembly: { rent: 3, calm: true },
+  reindeerstable: { rent: 2, happy: 0.25, cells: 1 },
+  elfbunkhouse: { rent: 2, elves: 1 },
+  toyassembly: { rent: 2, calm: true },
 }; // draft
 // Residents a special needs: hates that would block it, never rolled, and set aside in the Arcology within cells of it (0: living in it)
 export const SPECIAL_RESIDENTS = {
@@ -1482,6 +1496,7 @@ export const PIECE_TRAIT_COUNTS = {
   landmark: { top: 0.35, strong: 2, common: [2, 3] },
   exotic: { top: 1, strong: 2, common: [0, 0] },
 }; // draft: traits a piece has in all; top is a chance; a function or special counts as one strong, a Common's as its one
+export const MORE_TRAITS_FROM = 101; // draft: first owned piece id that may roll the traits of Run B2, above every id given out before it went live
 export const PIECE_TRAITS = {
   smalllet: { tier: 'common', rent: 1 },
   porchlamp: { tier: 'common', fits: 'dark', lamp: 1.5 },
@@ -1489,6 +1504,10 @@ export const PIECE_TRAITS = {
   pleasant: { tier: 'common', happy: 0.2, cells: 1 },
   lowdraw: { tier: 'common', fits: 'draws', less: 0.25 },
   neatlines: { tier: 'common', fits: 'lines', bends: 1 },
+  doorstep: { tier: 'common', perResident: 1, cells: 1, upTo: 2, fromId: MORE_TRAITS_FROM },
+  cardtable: { tier: 'common', serves: ['leisure'], cells: 1, fromId: MORE_TRAITS_FROM },
+  driptray: { tier: 'common', less: 0.25, needs: ['water'], touch: true, fromId: MORE_TRAITS_FROM },
+  sparefuse: { tier: 'common', less: 0.25, needs: ['power'], touch: true, fromId: MORE_TRAITS_FROM },
   goodaddress: { tier: 'strong', perResident: 1, cells: 2, upTo: 4 },
   courtyard: { tier: 'strong', happy: 0.25, cells: 2 },
   thickwalls: { tier: 'strong', ignore: 1, cells: 1 },
@@ -1497,25 +1516,36 @@ export const PIECE_TRAITS = {
   pantry: { tier: 'strong', serves: ['food'], cells: 2 },
   gamescorner: { tier: 'strong', serves: ['leisure'], cells: 2 },
   cabletray: { tier: 'strong', bends: 2, touch: true },
+  fairlet: { tier: 'strong', rent: 2, fromId: MORE_TRAITS_FROM },
+  quickbuild: { tier: 'strong', fits: 'priced', cut: 2, fromId: MORE_TRAITS_FROM },
+  leanbuild: { tier: 'strong', fits: 'draws', less: 0.5, fromId: MORE_TRAITS_FROM },
+  brightlamp: { tier: 'strong', fits: 'dark', lamp: 2.5, fromId: MORE_TRAITS_FROM },
+  frontsteps: { tier: 'strong', serves: ['social'], cells: 2, fromId: MORE_TRAITS_FROM },
+  readingnook: { tier: 'strong', serves: ['culture'], cells: 2, fromId: MORE_TRAITS_FROM },
   finestaddress: { tier: 'top', perResident: 2, cells: 3, upTo: 6 },
   grandsquare: { tier: 'top', happy: 0.5, cells: 3 },
   everythingclose: { tier: 'top', serves: ['food', 'leisure', 'social'], cells: 3 },
   servicecore: { tier: 'top', less: 1, needs: ['water', 'power'], bends: 2, touch: true },
+  primelet: { tier: 'top', rent: 5, fromId: MORE_TRAITS_FROM },
+  bargainbuild: { tier: 'top', fits: 'priced', cut: 4, fromId: MORE_TRAITS_FROM },
+  quietquarter: { tier: 'top', ignore: 1, cells: 3, fromId: MORE_TRAITS_FROM },
   cookout: { tier: 'top', fits: 'grill', serves: ['food', 'social'], happy: 0.5, cells: 3, fromId: 15 },
   emberglow: { tier: 'festive', warmth: 1.5 },
   festivecheer: { tier: 'festive', happy: 0.25, cells: 3, festive: true },
   winterlet: { tier: 'festive', perResident: 1, cells: 3, upTo: 4, festive: true },
   snowproud: { tier: 'festive', happy: 0.25, cells: 2, snow: true },
+  tinsel: { tier: 'festive', happy: 0.5, cells: 1, festive: true, fromId: MORE_TRAITS_FROM },
+  mulledwelcome: { tier: 'festive', serves: ['social'], cells: 2, festive: true, fromId: MORE_TRAITS_FROM },
 }; // draft: fits: what the family must have; touch: pieces sharing a face; upTo: residents paid for at most; festive: festive residents only; snow: only with snow near; fromId: first piece id that may roll it, for traits added later
 export const FESTIVE_TRAIT_CLASHES = {
   // Cold things never give off warmth
-  igloo: ['emberglow'], icepalace: ['emberglow'], snowglobe: ['emberglow'], snowmachine: ['emberglow'], snowfence: ['emberglow'], icerink: ['emberglow', 'porchlamp'],
+  igloo: ['emberglow'], icepalace: ['emberglow'], snowglobe: ['emberglow'], snowmachine: ['emberglow'], snowfence: ['emberglow'], icerink: ['emberglow', 'porchlamp', 'brightlamp'],
   // Heat sources already warm further, and nothing about them loves snow
   hearth: ['emberglow', 'snowproud'], chimneystack: ['emberglow', 'snowproud'], boilerroom: ['emberglow', 'snowproud'],
   // The Humbug wants no cheer, no company and no lights
-  humbugcave: ['festivecheer', 'winterlet', 'porchlamp'],
+  humbugcave: ['festivecheer', 'winterlet', 'porchlamp', 'brightlamp', 'tinsel', 'mulledwelcome'],
   // Lit already
-  treeplaza: ['porchlamp'],
+  treeplaza: ['porchlamp', 'brightlamp'],
 }; // draft: traits a festive piece never carries
 export const BARBECUE_CHANCE = 0.06; // draft: share of owned balconies with a barbecue and the Cookout trait
 export const TRAIT_LEAST_DEMAND = 0.25; // an amenity a trait eases still draws this much
@@ -1580,7 +1610,7 @@ export const SERVICE_NEEDS = {
 
 // Release
 export const ARCH_TRIES = { unit: [0, 0, 0], block: [2, 3, 4], mega: [1, 1, 2] }; // draft: arches the generator adds across gaps, by scale and density
-export const VERSION = "0.5.22"; // shown on the title stamp and the profile menu
+export const VERSION = "0.5.23"; // shown on the title stamp and the profile menu
 export const FEEDBACK_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSdRv6_DM6RO6fGZY2v8I9CXF0UzFmWZWSX6ucmEwkdcC7Fi_g/viewform?usp=pp_url&entry.1080053549=PLAYER&entry.431350980=VERSION'; // feedback form; PLAYER and VERSION are filled in (js/ui/feedback.js)
 export const SITE_URL = 'https://arcopuzzle.github.io/'; // public address; share tags in index.html follow it (tools/site-address.js)
 export const MOVED_NOTE_UNTIL = '2027-03-01'; // draft: the sign-in form mentions the new address before this day
