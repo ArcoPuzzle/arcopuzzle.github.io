@@ -8,7 +8,8 @@ import { evaluateResidents, structureResults } from '../js/core/residents.js';
 import { normalizeVariant } from '../js/core/catalog.js';
 import { festiveVariant } from '../js/core/festive.js';
 import { perkLine, perkDownside, perkName, perkValue } from '../js/ui/perktext.js';
-import { traitInfo } from '../js/ui/piecedetails.js';
+import { traitInfo, servesTags, detailLines } from '../js/ui/piecedetails.js';
+import { statEntries } from '../js/ui/statchips.js';
 import { traitSummary } from '../js/ui/traitsummary.js';
 import { COPY } from '../js/ui/copy.js';
 
@@ -138,4 +139,19 @@ test('a Pantry meets every food want and the farm want, near it only', () => {
   assert.equal(met({ id: 'farm' }, 1), true);
   assert.equal(met({ id: 'amenity', type: 'library' }, 1), false);
   assert.equal(met({ id: 'amenity', type: 'canteen' }, 1, 'gamescorner'), false);
+});
+
+test('a piece whose traits count as amenities carries their category tags, never its own or one twice', () => {
+  const tags = (family, traits, fn = null) => servesTags({ family }, traits, fn).map((tag) => tag.category);
+  assert.deepEqual(tags('bridge', ['everythingclose']), ['food', 'leisure']);
+  assert.deepEqual(tags('bridge', ['pantry', 'cookout']), ['food'], 'each once');
+  assert.deepEqual(tags('bridge', ['readingnook', 'cardtable']), ['learning', 'leisure']);
+  assert.deepEqual(tags('arcade', ['everythingclose']), ['food'], 'its own tag shows already');
+  assert.deepEqual(tags('smokestack', [], 'landmarkview'), ['leisure']);
+  assert.deepEqual(tags('bridge', ['smalllet', 'courtyard']), []);
+  // Every trait that serves something has a tag with a name, in the row right after the rent
+  for (const id of Object.keys(PIECE_TRAITS).filter((trait) => PIECE_TRAITS[trait].serves)) assert.ok(servesTags({ family: 'bridge' }, [id]).every((tag) => tag.text && tag.title === COPY.traitNames[id]) && tags('bridge', [id]).length > 0, id);
+  const { head } = detailLines({ variant: place('bridge', 2, 0, 0), traits: ['smalllet', 'everythingclose'] }).find((line) => line.head);
+  const row = statEntries(place('bridge', 2, 0, 0), { units: String, rent: head.rent, serves: head.serves });
+  assert.deepEqual(row.slice(0, 3).map((entry) => entry.category || entry.text), [COPY.amenityRentOne, 'food', 'leisure']);
 });

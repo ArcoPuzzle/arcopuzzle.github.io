@@ -12,13 +12,14 @@ const tidy = (value) => Number(value.toFixed(2));
 export const rentChip = (count) => (count === 1 ? COPY.amenityRentOne : fill(COPY.amenityRentMany, { count }));
 
 // Entries {text, title, tone}, only what applies; units(value, need) formats a supply
-// rent: Bricks it brings now or null; upTo: an unplaced amenity's text; closed: why an amenity earns nothing; housed: residents living here or null; light: cells
-export function statEntries(variant, { flows = null, arcology = false, units, rent = null, upTo = '', closed = '', housed = null, light = 0 }) {
+// rent: Bricks it brings now or null; upTo: an unplaced amenity's text; closed: why an amenity earns nothing; housed: residents living here or null; light: cells; serves: category tags {category, text, title}
+export function statEntries(variant, { flows = null, arcology = false, units, rent = null, upTo = '', closed = '', housed = null, light = 0, serves = [] }) {
   const words = COPY.statChips;
   const out = [];
   const add = (text, title = '', tone = '') => out.push({ text, title, tone });
   if (rent !== null) add(rentChip(rent), closed, closed ? 'dry' : '');
   if (upTo) add(upTo);
+  out.push(...serves);
   const homes = residentCapacity(variant);
   if (homes > 0) add(fill(words.houses, { count: housed === null ? homes : `${housed}/${homes}` }));
   const { power, water, relay } = serviceOutput(variant, flows);
@@ -58,9 +59,10 @@ export function statRow(entries) {
   if (entries.length === 0) return null;
   const row = document.createElement('div');
   row.className = 'stat-chips';
-  for (const { text, title, tone } of entries) {
+  for (const { text, title, tone, category } of entries) {
     const chip = document.createElement('span');
-    chip.className = `chip${tone ? ` chip-${tone}` : ''}`;
+    chip.className = category ? 'card-cat' : `chip${tone ? ` chip-${tone}` : ''}`;
+    if (category) chip.dataset.category = category;
     chip.textContent = text;
     if (title) chip.title = title;
     row.append(chip);

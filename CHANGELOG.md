@@ -8,6 +8,7 @@ One entry per version. The last number goes up for a run of fixes, the middle on
 - Town Crier makes residents within 4 cells a little happier, instead of everyone in the Arcology.
 - A Pantry now counts as a food place for residents who want a canteen, food stall or teahouse, as it says, and not only for those who want a farm.
 - The closed Traits line in the inspector shows every trait instead of stopping after two lines, and a works permit grows to fit its perks instead of scrolling.
+- A piece whose traits count as an amenity, such as Everything close, shows the coloured Food, Leisure or Learning tags beside its rent in the Collection and the Arcology inspector.
 
 ## 0.5.24 (Dec 31, 2026)
 

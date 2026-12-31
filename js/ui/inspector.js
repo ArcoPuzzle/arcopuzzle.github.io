@@ -372,6 +372,7 @@ export function createInspector(body, prefix = 'arco.inspector', { fresh = () =>
     return statRow(statEntries(variant, {
       flows: state.flows, arcology, units, housed: living, light: own ? own.radius : lightRadius(variant),
       rent: flat > 0 || living || (amenity && amenity.rent !== null) ? flat + earned + homeRent : null,
+      serves: head ? head.serves : [],
       upTo: amenity && amenity.rent === null ? amenity.output : '',
       closed: amenity && amenity.reason && flat === 0 ? amenity.missingText.join('. ') : '',
     }));

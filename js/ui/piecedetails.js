@@ -43,6 +43,18 @@ export function rentLine(variant, traits = [], fn = null) {
 // listed: Santa's list keeps it awake all year
 export const frostTagLine = (live, listed = false) => (listed ? fill(COPY.frostTagListed, { bonus: FROST_TAG.moduleDelivery, most: FROST_TAG.most }) : live ? fill(COPY.frostTagModule, { bonus: FROST_TAG.moduleDelivery, most: FROST_TAG.most }) : COPY.frostTagDormant);
 
+const SERVES_CATEGORY = { food: 'food', social: 'food', leisure: 'leisure', park: 'leisure', lookout: 'leisure', culture: 'learning' }; // tag shown for what a trait stands in for; company covers every food place
+// Category tags for amenities its traits stand in for, each once, never its own category; the tooltip names the traits
+export function servesTags(variant, traits = [], fn = null) {
+  const rows = [...(fn === 'landmarkview' ? [{ groups: ['lookout'], name: COPY.moduleFunctionNames[fn] }] : []), ...traits.map((id) => ({ groups: PIECE_TRAITS[id].serves || [], name: traitInfo(id).name }))];
+  const found = new Map();
+  for (const { groups, name } of rows) for (const group of groups) {
+    const category = SERVES_CATEGORY[group];
+    if (category && category !== serviceCategory(variant.family)) found.set(category, new Set([...(found.get(category) || []), name]));
+  }
+  return [...found].map(([category, names]) => ({ category, text: COPY.serviceCategoryNames[category], title: [...names].join(', ') }));
+}
+
 const NEED_WORDS = { water: 'water', power: 'power' }; // needs to copy keys
 
 const TIER_ORDER = ['top', 'strong', 'common', 'festive']; // trait rows, best first
@@ -63,6 +75,7 @@ export function detailLines({ variant, traits = [], own = [], fn = null, rarity 
   const draws = [...new Set([...needsOf(variant), ...(SERVICE_NEEDS[variant.family] || []).filter((need) => NEED_WORDS[need])])];
   const head = {
     variant,
+    serves: servesTags(variant, traits, fn),
     rent: rows.reduce((sum, row) => sum + (row.id === 'billboard' ? functionValue('billboard', 'rent', rarity) : (PIECE_TRAITS[row.id] || {}).rent || 0), 0), // Bricks it earns on its own
     facts: placed ? '' : [size, cost && fill(COPY.placeCost, { bricks: cost })].filter(Boolean).join(' · '),
     lines: [

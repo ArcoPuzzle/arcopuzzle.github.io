@@ -1711,6 +1711,7 @@ body.has-reveal > :not(.reveal-page):not(.toast):not(.debug-page):not(.reveal-co
 .inspector-head > .inspector-sub:has(+ .stat-chips, + .piece-roles) { margin-bottom: 6px; }
 .stat-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 9px; }
 .stat-chips .chip { white-space: normal; }
+.stat-chips .card-cat { align-self: center; font: 12px/1.5 var(--font-mono); }
 .stat-chips:has(+ .piece-roles) { margin-bottom: 5px; }
 .piece-roles { margin: 0 0 9px; padding: 0; list-style: none; font-size: 12px; line-height: 1.35; color: var(--ink-soft); }
 .piece-section { padding: 9px 14px 10px; border-bottom: 1px solid var(--hairline); font-size: 12px; line-height: 1.4; }
