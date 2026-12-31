@@ -2051,7 +2051,7 @@ async function playRung(row) {
 // Test page: sample rewards after a rung or Daily, nothing saved (Run FL1)
 let sampleSeen = false; // the sample seed counts as known after its first showing
 function showSample(game, report, flakes = null) {
-  const sample = sampleRewards({ residents: game.puzzle.residents, percent: report.score.percent, date: game.date || easternDate(), rung: flakes !== null, treat: flakes === null ? festivePlaced(game.puzzle, report.layout) : null, supplied: !!report.treat && report.treat.supplied });
+  const sample = sampleRewards({ residents: game.puzzle.residents, percent: report.score.percent, date: game.date || easternDate(), rung: flakes !== null, treat: flakes === null ? festivePlaced(game.puzzle, report.layout) : null, supplied: !!report.treat && report.treat.supplied, santasList: !!arcology && arcology.onSantasList() });
   results.note(COPY.testRewardsNote);
   if (flakes !== null) {
     results.showRung({ flakes, seed: sample.seedPacket, known: sampleSeen });

@@ -2206,7 +2206,10 @@ body.is-garden .farm-corner { right: calc(var(--gap) + var(--book-drawer-width) 
   .score-help { right: 6px; width: 26px; height: 26px; margin-top: -13px; }
 }
 .special-effects { display: grid; gap: 8px; margin-top: 4px; font-size: 12px; }
-.special-step { padding-left: 8px; border-left: 2px solid var(--hairline); }
+.special-step { padding: 2px 4px 2px 8px; border-left: 2px solid var(--hairline); }
 .special-step.is-now { border-left-color: #3d6f99; background: #f3f8fc; }
 .special-now { margin-left: 6px; padding: 0 5px; border-radius: 3px; background: #3d6f99; color: #fff; }
-.special-step .piece-trait { padding: 3px 0; }
+.special-step p, .special-step ul { margin: 0; padding: 0; list-style: none; }
+.special-step .piece-trait { padding: 3px 0; gap: 0 7px; }
+.special-step .piece-trait-name { font-size: 12px; }
+.special-now { display: inline-block; }

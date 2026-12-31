@@ -1275,11 +1275,8 @@ export const SPECIAL_BONUS = {
   running: { reach: 2, happy: 0.25, serves: 2 },
   full: { reach: 3, happy: 0.5, serves: 4 },
 }; // draft: by level, residents within reach get happy as a boost and the nearest serves of them count it as their group's amenity; points in POINTS
-// Special modules in the Arcology (Run B1): what each gives at Running and at Full; puzzles keep SPECIAL_BONUS
-// rent: Bricks on its own; perResident: Bricks for every `per` residents within cells, upTo residents; happy: residents within cells, the largest row that fits a resident counts
-// serves: the nearest count residents within cells count it as these groups; shoppers: Bricks per resident it serves; audience: happiness of the residents it serves
-// calm: residents within cells ignore one hate; floors: Bricks per `per` floors up; snow and crops: Bricks per piece or plant near; quiet: Bricks less some for each resident near
-// post: Bricks per `per` residents near its Post office; companions and santaslist: Santa's Workshop only
+// Special modules in the Arcology by level; puzzles keep SPECIAL_BONUS
+// value: Bricks or happiness; per: units per step; upTo: most units
 export const SPECIAL_EFFECTS = {
   toystore: {
     running: [{ id: 'serves', groups: ['leisure'], count: 2, cells: 3 }, { id: 'shoppers', value: 1 }],
@@ -1583,7 +1580,7 @@ export const SERVICE_NEEDS = {
 
 // Release
 export const ARCH_TRIES = { unit: [0, 0, 0], block: [2, 3, 4], mega: [1, 1, 2] }; // draft: arches the generator adds across gaps, by scale and density
-export const VERSION = "0.5.21"; // shown on the title stamp and the profile menu
+export const VERSION = "0.5.22"; // shown on the title stamp and the profile menu
 export const FEEDBACK_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSdRv6_DM6RO6fGZY2v8I9CXF0UzFmWZWSX6ucmEwkdcC7Fi_g/viewform?usp=pp_url&entry.1080053549=PLAYER&entry.431350980=VERSION'; // feedback form; PLAYER and VERSION are filled in (js/ui/feedback.js)
 export const SITE_URL = 'https://arcopuzzle.github.io/'; // public address; share tags in index.html follow it (tools/site-address.js)
 export const MOVED_NOTE_UNTIL = '2027-03-01'; // draft: the sign-in form mentions the new address before this day

@@ -506,12 +506,13 @@ button.cat-item:hover { background: #eef6fb; }
 .cat-small { margin: 0 60px 0 0; font-size: 12px; line-height: 1.35; color: #4b5b68; }
 
 /* The order card over the open pages */
-.cat-order-layer { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; padding: 16px; background: rgba(12, 28, 44, 0.55); animation: view-in 180ms ease both; }
-.cat-order { display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(0, 1fr); width: min(740px, 100%); max-height: 100%; background: #fffef9; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5); }
+.cat-order-layer { position: absolute; inset: 0; z-index: 4; display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; padding: 16px; background: rgba(12, 28, 44, 0.55); animation: view-in 180ms ease both; }
+.cat-order { display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(0, 1fr); width: min(740px, 100%); max-height: 100%; grid-template-rows: minmax(0, 1fr); background: #fffef9; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5); }
 .is-cover .cat-order { grid-template-columns: 1fr; }
 .cat-order-shot { position: relative; display: grid; place-items: center; min-height: 300px; background: linear-gradient(180deg, #a9cbe2, #eef6fa); color: #c3281e; }
 .cat-order-shot .cat-sticker { right: 10px; top: 10px; }
-.cat-order-words { display: grid; align-content: center; gap: 8px; padding: 20px 24px; }
+.cat-order-words { display: grid; align-content: safe center; gap: 8px; min-height: 0; padding: 20px 24px; overflow-y: auto; }
+.cat-order-acts { position: sticky; bottom: -20px; margin-bottom: -20px; padding: 8px 0 20px; background: #fffef9; }
 .cat-order-kicker, .cat-order-label { margin: 0; font: 12px var(--font-mono); color: var(--ice-blue); }
 .cat-order-name { margin: 0; font: 800 34px/1 var(--font-wordmark); color: #14304a; }
 .cat-order-needs { margin: 0; padding-left: 17px; font-size: 13px; line-height: 1.45; }

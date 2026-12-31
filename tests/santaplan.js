@@ -35,7 +35,7 @@ export function planOf(entries, housed, { wired = true } = {}) {
 }
 
 // The planner's own lines for a plan
-function linesOf(plan, groups) {
+export function linesOf(plan, groups) {
   return A.onArcologyPlinth(() => {
     const modules = A.withArcologyRules(A.planModules(plan, groups));
     const base = serviceBase(modules);

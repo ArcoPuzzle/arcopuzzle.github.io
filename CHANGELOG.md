@@ -2,6 +2,16 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.5.22 (Dec 31, 2026)
+
+- Every special module now has its own effects in the Arcology at Running and at Full, instead of the same small happiness bonus. The Ski lodge earns more the higher it stands, the Humbug's Cave the fewer people live near it, the Ice Palace for snow around it, and so on.
+- Santa's Workshop at Full earns a large rent, more for every resident within 4 cells, and makes everyone near it happier. Its Reindeer stable, Elf bunkhouse and Toy assembly line each do more beside it.
+- Santa has a perk of his own, Sleigh bells, on top of his rolled ones. Santas already signed have it too.
+- A Full Santa's Workshop in your filed plans puts you on Santa's list: +5% on signing and Permit Delivery chances on Dailies, Holiday spirit of +10% on the Ladder, and Frost Line tags that work all year. Scores never change.
+- Santa, elves, nutcrackers, ice skaters, gingerbread residents and the Humbug no longer roll a hate that would block their own special module. One who already has such a hate sets it aside while they live there.
+- The inspector, the Collection and the Exchange list what each special module gives at Running and at Full, with the level it has now marked.
+- Nothing changes in puzzle scores, and nothing you own is taken away.
+
 ## 0.5.21 (Dec 31, 2026)
 
 - The main menu has a Redeem a code link under About and feedback, and Help says where to find both ways in. The one in the account menu now highlights like its neighbours.

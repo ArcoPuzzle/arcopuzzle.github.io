@@ -751,7 +751,7 @@ export const COPY = {
     audience: '+{value} happiness for each resident it serves.',
     calm: 'Residents within {cells} {cells|cell|cells} ignore one hate.',
     companions: 'Its Reindeer stable, Elf bunkhouse and Toy assembly line within {near} cells each do more.',
-    santaslist: 'Once filed: +{offer}% signing and Delivery chances on Dailies, Holiday spirit +{spirit}% on the Ladder, and Frost Line tags stay awake all year.',
+    santaslist: `Once filed: +{offer}% signing and ${DELIVERY} chances on Dailies, Holiday spirit +{spirit}% on the Ladder, and Frost Line tags stay awake all year.`,
   },
   specialSpare: 'Another of these earns the rent and happiness. This one still counts as an amenity.',
   companionTitle: 'Workshop companion',
@@ -764,7 +764,7 @@ export const COPY = {
   frostTagListed: `Frost Line: +{bonus}% ${DELIVERY} chance all year on Santa's list (+{most}% at most).`, // draft
   luckNames: { frostline: 'Frost Line tags' }, // draft: chance lines that are not a perk
   applicationList: "Santa's list +{value}", // draft
-  santasListDaily: "Santa's list: +{offer}% on every signing chance and +{delivery}% on the Delivery.", // draft
+  santasListDaily: `Santa's list: +{offer}% on every signing chance and +{delivery}% on the ${DELIVERY}.`, // draft
   santasListRung: "Santa's list: Holiday spirit is +{spirit}% instead of +{usual}%.", // draft
   specialMet: 'Met', // draft
   specialMissing: 'Missing', // draft
