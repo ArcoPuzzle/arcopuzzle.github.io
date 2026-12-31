@@ -2,6 +2,24 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.5.21 (Dec 31, 2026)
+
+- The main menu has a Redeem a code link under About and feedback, and Help says where to find both ways in. The one in the account menu now highlights like its neighbours.
+- Cable clutter shows its reach when you hover it, is rolled about half as often on new residents, and pays 2 more Bricks of rent in the Arcology while the home stays clear of it.
+- Smells of eggnog pays 1 more Brick for each food amenity within 2 cells, and 3 more for each Hot cocoa stand.
+- Electrician works on relays within 2 cells of the home, not only ones touching it.
+- Pleasant spot gives +0.2 happiness, up from +0.1.
+- Cards no longer flash as too expensive for a moment after you place something in the Arcology.
+- The balcony description is shorter.
+- A canteen keeps its awning and tables when something stands above and beside it, and so do the other amenities. Only something right in front of a side clears it.
+- The stair tower has two new skins, Solid and Panelled, like the slab.
+- The Snow machine lays real snow: uneven ground with heaps and dips, drifts against some walls, soft edges that hang off roofs and over the plinth, and now and then a snowman, a shovel or a sled. It replaces the flat white coat.
+- The Snow machine is one cell and one floor, down from 2 x 2 x 2. One already placed shrinks in the same corner.
+- The Christmas tree plaza is two floors tall, with a new tall tree whose star and lights glow. Its price is the same. If you had something right on top of a placed plaza, move it before you file plans.
+- A Porch lamp on a festive piece hangs from a wreath on the wall, or stands on a candy cane post on the roof, and no longer floats.
+- Festive pieces no longer carry traits that go against them, such as Ember glow on an igloo. A piece that had one has another trait in its place.
+- New Dailies from Jan 2 use the lower share of Cable clutter.
+
 ## 0.5.20 (Dec 31, 2026)
 
 - A plant already growing in a saved Arcology keeps growing if its seed is no longer in your account. Before, that one plant stopped every save and every filing.
