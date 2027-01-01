@@ -3,6 +3,8 @@ import { openPaperPop } from './paperpop.js';
 import { rarityTag } from './residentcard.js';
 import { applicationRows, applicationTimeline, pickState, formNumber } from '../core/application.js';
 import { dailyNumber } from '../core/puzzleplay.js';
+import { isLadderKey } from '../core/ladderrewards.js';
+import { DAILY_ZONE } from '../core/daily.js';
 import { formatPlayerId } from '../core/playerid.js';
 import { percentText, timesText } from './rewardsheet.js';
 import { playerMark } from '../core/playersign.js';
@@ -22,6 +24,7 @@ const CLIP_VIEW = '0 0 23 52'; // paper clip drawing box
 const SIGN_STROKE_MS = 330; // each signature stroke writes this long
 const SIGN_GAP_MS = 90; // pen lift between strokes
 const DATE_STYLE = { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }; // Daily date on the form
+const RUNG_DATE_STYLE = { ...DATE_STYLE, timeZone: DAILY_ZONE }; // the day a rung was finished
 
 function node(tag, className, text) {
   const element = document.createElement(tag);
@@ -48,7 +51,7 @@ export function termText(term) {
   if (term.kind === 'level') return fill(COPY.applicationLevel, { level: COPY.specialLevels[term.level] || term.level, value: percentText(term.value) });
   if (term.kind === 'perk' && term.id) return fill(COPY.applicationPerkNamed, { name: COPY.luckNames[term.id] || COPY.perkNameOf[term.id] || COPY.amenityFunctionNames[term.id] || term.id, value: percentText(term.value) });
   if (term.kind === 'perk') return fill(COPY.applicationPerk, { value: percentText(term.value) });
-  if (term.kind === 'list') return fill(COPY.applicationList, { value: percentText(term.value) });
+  if (term.kind === 'visit') return fill(COPY.visitTerms[term.id], { count: term.count, level: COPY.specialLevels[term.level] || '', value: percentText(Math.abs(term.value) / 100) });
   if (term.kind === 'spirit') return fill(COPY.applicationSpirit, { value: percentText(term.value) });
   if (term.kind === 'times') return timesText(term.value);
   return `= ${percentText(term.value)}`;
@@ -127,11 +130,12 @@ export function openApplication(reward, { points = null, hooks, envelope = null 
 
   // Header: title, Daily, applicant, score, form number and small print
   const head = node('header', 'app-head');
-  const number = node('p', 'app-number', fill(COPY.applicationFormNo, { number: formNumber(reward.date, player.playerId) }));
+  const number = node('p', 'app-number', fill(COPY.applicationFormNo, { number: formNumber(reward, player.playerId) }));
   const title = node('h2', 'app-title', COPY.applicationTitle);
   const facts = node('dl', 'app-facts');
   const fact = (label, value) => facts.append(node('dt', '', label), node('dd', '', value));
-  fact(COPY.applicationDaily, `#${dailyNumber(reward.date)}, ${new Date(`${reward.date}T00:00:00Z`).toLocaleDateString('en-US', DATE_STYLE)}`);
+  if (isLadderKey(reward.date)) fact(COPY.applicationRung, [reward.rung ? `#${reward.rung}` : '', reward.at ? new Date(reward.at).toLocaleDateString('en-US', RUNG_DATE_STYLE) : ''].filter(Boolean).join(', '));
+  else fact(COPY.applicationDaily, `#${dailyNumber(reward.date)}, ${new Date(`${reward.date}T00:00:00Z`).toLocaleDateString('en-US', DATE_STYLE)}`);
   fact(COPY.applicationApplicant, `${player.name} ${formatPlayerId(player.playerId)}`);
   fact(COPY.applicationScore, points === null ? `${reward.percent}% ${COPY.applicationOfPar}` : `${points} ${COPY.resultsPoints}, ${reward.percent}% ${COPY.applicationOfPar}`);
   head.append(number, title, facts, node('p', 'app-print', COPY.applicationPrint));
@@ -205,10 +209,42 @@ export function openApplication(reward, { points = null, hooks, envelope = null 
     return box;
   }
 
+  // Santa or the Humbug joined at the finish: signing only plays the moment
+  function visitActions(row, at) {
+    const box = node('span', 'app-actions');
+    box.style.setProperty('--at', `${at}ms`);
+    if (!row.approved) return box;
+    const joined = () => node('span', 'app-moved', row.held ? COPY.applicationHeld : COPY.applicationMovedIn);
+    const line = signLine(row, { open: row.fresh, signed: !row.fresh });
+    box.append(line);
+    if (!row.fresh) {
+      box.append(joined());
+      return box;
+    }
+    line.addEventListener('click', async () => {
+      line.disabled = true;
+      const { mark, ms } = signatureMark(player, !!hooks.reducedMotion());
+      line.classList.add('is-signed');
+      line.append(mark);
+      reward.visit.fresh = false;
+      await pause(hooks.reducedMotion() ? 0 : ms);
+      status.textContent = fill(row.held ? COPY.rewardTakenHeld : COPY.rewardTaken, { name: row.name });
+      await hooks.moveIn(row);
+      box.append(joined());
+    });
+    return box;
+  }
+
+  // One signing a form; on a rung the visitor is beside the count
+  const one = node('p', 'app-one');
+  one.append(node('strong', 'app-one-rule', COPY.applicationOne));
+  if (rows.visit) one.append(node('span', 'app-one-hand', rows.visit.festive === 'humbug' ? COPY.applicationNotHumbug : COPY.applicationNotSanta));
+
   const list = node('ol', 'app-rows');
-  rows.residents.forEach((row, index) => {
-    const at = times.residents[index];
-    const line = node('li', `app-row ${row.approved ? 'is-approved' : 'is-void'}`);
+  [...rows.residents, ...(rows.visit ? [rows.visit] : [])].forEach((row, index) => {
+    const visitor = row.kind === 'visit';
+    const at = visitor ? times.visit : times.residents[index];
+    const line = node('li', `app-row ${row.approved ? 'is-approved' : 'is-void'}${visitor ? ' is-visit' : ''}`);
     line.style.animation = shakeList(at);
     const who = node('span', 'app-who');
     // A special module (Run E3): a plain mark for its portrait, the module's name
@@ -220,7 +256,7 @@ export function openApplication(reward, { points = null, hooks, envelope = null 
       who.append(image, node('strong', 'app-name', row.name), rarityTag(row.rarity));
     }
     const { terms, result } = lineParts(row, at);
-    line.append(who, terms, result, actions(row, at.done));
+    line.append(who, terms, result, visitor ? visitActions(row, at.done) : actions(row, at.done));
     if (!row.approved) {
       // Red pen across the line, drawn left to right
       const strike = node('span', 'app-strike');
@@ -258,7 +294,7 @@ export function openApplication(reward, { points = null, hooks, envelope = null 
   slip.append(clipBack, slipHead, slipLine, clipFront);
 
   const foot = node('p', 'app-foot', state.expired ? COPY.rewardExpired : state.picked ? '' : COPY.applicationExpiry);
-  form.append(head, list, slip, foot, status);
+  form.append(head, one, list, slip, foot, status);
   pop.body.append(form);
 
   // Skip: every animation lands at its end at once

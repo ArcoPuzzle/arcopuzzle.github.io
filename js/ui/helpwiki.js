@@ -1,6 +1,6 @@
 import { COPY } from './copy.js';
 import { HELP_PAGES, helpValues } from './helppages.js';
-import { withArticles } from './plural.js';
+import { pickCounts, withArticles } from './plural.js';
 
 // Help: a paper book of pages with contents, search and links between pages; the pages are data in helppages.js
 const SNIPPET_CHARS = 90; // search result text around the match
@@ -22,7 +22,7 @@ export const shownPages = () => HELP_PAGES.filter((page) => !page.event || event
 export const helpPage = (id) => shownPages().find((page) => page.id === id) || HELP_PAGES[0];
 
 // Numbers filled in, links left as markers
-export const helpFill = (text, values = helpValues()) => withArticles(text.replace(/\{(\w+)\}/g, (match, name) => (values[name] === undefined ? match : String(values[name]))));
+export const helpFill = (text, values = helpValues()) => withArticles(pickCounts(text, (name) => values[name]).replace(/\{(\w+)\}/g, (match, name) => (values[name] === undefined ? match : String(values[name]))));
 
 // Text and link pieces of one paragraph
 export function helpPieces(text) {

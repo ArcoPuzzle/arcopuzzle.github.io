@@ -82,7 +82,8 @@ test('the application waits while a resident can be accepted or the slip is unop
   assert.equal(applicationWaiting(reward({ picked: 'r1', delivery: { ...reward().delivery, opened: true } }), 0), false);
   assert.equal(applicationWaiting(reward({ picked: 'r1', delivery: { ...reward().delivery, won: false, id: undefined } }), 0), false);
   assert.equal(applicationWaiting(null), false);
-  assert.equal(formNumber('2026-12-04', 2), 'TA-16-000002');
+  assert.equal(formNumber({ date: '2026-12-04' }, 2), 'TA-16-000002');
+  assert.equal(formNumber({ date: 'ladder:winter26:r31', rung: 5 }, 2), 'TA-R05-000002', 'a rung has its place, not a Daily number');
 });
 
 test('the server view gives the form residents only as choices', () => {

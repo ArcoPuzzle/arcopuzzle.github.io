@@ -60,3 +60,9 @@ test('the results are one column in order, with the shade tied to them', () => {
   assert.doesNotMatch(css, /\.results:has\(> \.results-board/);
   assert.match(css, /\.results\[hidden\] \+ \.results-shade \{ display: none; \}/);
 });
+
+test('a rung signing waiting in the Collection says the Ladder, never a Daily number', () => {
+  const sheet = signingSheet({ date: 'ladder:winter26:r31', expires: Date.parse('2027-01-02T05:00:00Z') });
+  assert.equal(sheet.querySelector('.signing-from').textContent, COPY.waitingFrom.ladder);
+  assert.doesNotMatch(sheet.getAttribute('aria-label'), /NaN/);
+});

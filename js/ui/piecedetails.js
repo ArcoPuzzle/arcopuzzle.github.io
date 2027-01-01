@@ -39,9 +39,8 @@ export function rentLine(variant, traits = [], fn = null) {
   return fn === 'billboard' || traits.some((id) => PIECE_TRAITS[id].rent || PIECE_TRAITS[id].perResident) ? COPY.rentTraits : '';
 }
 
-// The Frost Line tag and what it gives, or that it sleeps until next winter; live: the event runs
-// listed: Santa's list keeps it awake all year
-export const frostTagLine = (live, listed = false) => (listed ? fill(COPY.frostTagListed, { bonus: FROST_TAG.moduleDelivery, most: FROST_TAG.most }) : live ? fill(COPY.frostTagModule, { bonus: FROST_TAG.moduleDelivery, most: FROST_TAG.most }) : COPY.frostTagDormant);
+// The Frost Line tag and what it gives, or that it sleeps until next winter; live: the event is open
+export const frostTagLine = (live) => (live ? fill(COPY.frostTagModule, { bonus: FROST_TAG.moduleDelivery, most: FROST_TAG.most }) : COPY.frostTagDormant);
 
 const SERVES_CATEGORY = { food: 'food', social: 'social', leisure: 'leisure', park: 'leisure', lookout: 'leisure', culture: 'learning' }; // tag shown for what a trait stands in for; company has its own
 // Category tags for amenities its traits stand in for, each once, never its own category; the tooltip names the traits
@@ -67,7 +66,7 @@ export const companionRow = (fv) => (WORKSHOP_COMPANIONS[fv] ? { id: 'companion'
 
 // Panel parts of a piece, in order: head, needs, an amenity's own block, traits
 // own: its function, boost, special and range rows; boost: {share, stat}; placed: the inspector shows its facts and needs live
-export function detailLines({ variant, traits = [], own = [], fn = null, rarity = 'common', mod = null, boost = null, live = false, listed = false, level = null, size = '', cost = '', from = '', amenity = null, placed = false }) {
+export function detailLines({ variant, traits = [], own = [], fn = null, rarity = 'common', mod = null, boost = null, live = false, level = null, size = '', cost = '', from = '', amenity = null, placed = false }) {
   const festive = festiveModule(variant.fv);
   const needs = needsOf(variant).map((need) => COPY[NEED_WORDS[need]].toLowerCase());
   const warmth = warmthOf(variant);
@@ -85,7 +84,7 @@ export function detailLines({ variant, traits = [], own = [], fn = null, rarity 
       ...(warmth > 0 ? [{ text: warmthText(warmth), warm: variant.fv || variant.family }] : []),
       ...(rent && rent !== COPY.rentTraits ? [listLine(rent)] : []),
       ...(from ? [listLine(from)] : []),
-      ...(festive && !FESTIVE_MODULES[variant.fv].daily ? [{ text: frostTagLine(live, listed), frost: true }] : []),
+      ...(festive && !FESTIVE_MODULES[variant.fv].daily ? [{ text: frostTagLine(live), frost: true }] : []),
     ],
   };
   return [

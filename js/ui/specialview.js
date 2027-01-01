@@ -1,4 +1,4 @@
-import { FROST_SPECIALS, SPECIAL_NEAR_CELLS, SPECIAL_KIND_CELLS, SPECIAL_CROWD, SPECIAL_BONUS, SPECIAL_EFFECTS, SANTAS_LIST, EVENT_WARM_CELLS, WINTER_CROSS_CELLS, FESTIVE_RESIDENTS } from '../config.js';
+import { FROST_SPECIALS, SPECIAL_NEAR_CELLS, SPECIAL_KIND_CELLS, SPECIAL_CROWD, SPECIAL_BONUS, SPECIAL_EFFECTS, SANTA_VISIT, ELVES_AT_WORK, HOLIDAY_SPIRIT, EVENT_WARM_CELLS, WINTER_CROSS_CELLS, FESTIVE_RESIDENTS } from '../config.js';
 import { COPY } from './copy.js';
 import { pickCounts, withArticles } from './plural.js';
 import { traitIcon } from './residentview.js';
@@ -25,9 +25,9 @@ export function needText(need) {
   const kind = need.kind && FESTIVE_RESIDENTS[need.kind] ? COPY.festiveKindRunning[need.kind] || FESTIVE_RESIDENTS[need.kind].label.toLowerCase() : '';
   const named = !!kind && COPY.festiveKindNamed.includes(need.kind);
   const crop = need.crop && COPY.crops[need.crop] ? COPY.crops[need.crop].name : need.crop || '';
-  const piece = need.fv ? COPY.festiveModuleNames[need.fv] || need.fv : '';
-  const template = (named && COPY.specialNeeds[`${need.id}Named`]) || COPY.specialNeeds[need.id] || need.id;
-  const text = fill(template, { cells: NEED_CELLS[need.id] || 0, floor: need.floor, piece, count: SPECIAL_CROWD.count, kind, crop });
+  const piece = need.fv || need.or ? COPY.festiveModuleNames[need.fv || need.or] || need.fv || need.or : '';
+  const template = (need.or && COPY.specialNeeds[`${need.id}Or`]) || (named && COPY.specialNeeds[`${need.id}Named`]) || COPY.specialNeeds[need.id] || need.id;
+  const text = fill(template, { cells: need.cells || NEED_CELLS[need.id] || 0, floor: need.floor, piece, count: SPECIAL_CROWD.count, kind, crop });
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
@@ -41,9 +41,10 @@ export function bonusText(fv, level) {
 // One effect row as words; rows: the level's rows, so the festive one can say it replaces the general one
 export function effectText(row, rows = [row]) {
   const all = row.id === 'happy' && (row.festive || row.kinds || row.floor) ? rows.find((other) => other.id === 'happy' && other !== row && !other.festive && !other.kinds && !other.floor) : null;
+  if (row.id === 'visit') return fill(COPY.specialEffects.visit, { who: COPY.festiveKindRunning[row.kind], chance: SANTA_VISIT.workshop.running });
   const who = row.kinds ? row.kinds.map((kind) => COPY.festiveKindPlurals[kind] || kind).join(COPY.needsAnd) : row.festive ? COPY.effectFestive : row.floor ? fill(COPY.effectHigh, { floor: row.floor }) : COPY.effectEvery;
   const template = COPY.specialEffects[row.id === 'perResident' && row.per > 1 ? 'perResidents' : row.id === 'floors' && row.per > 1 ? 'floorsPer' : row.id] || row.id;
-  const text = fill(template, { ...row, who, most: row.upTo * row.value, groups: (row.groups || []).map((group) => COPY.effectGroups[group] || group).join(COPY.needsAnd), near: SPECIAL_NEAR_CELLS, offer: percentOf(SANTAS_LIST.offer), spirit: percentOf(SANTAS_LIST.spirit) });
+  const text = fill(template, { ...row, who, most: row.upTo * row.value, groups: (row.groups || []).map((group) => COPY.effectGroups[group] || group).join(COPY.needsAnd), near: SPECIAL_NEAR_CELLS, spirit: percentOf(HOLIDAY_SPIRIT) });
   return all ? `${text} ${fill(COPY.effectInstead, { value: all.value })}` : text;
 }
 
@@ -133,6 +134,11 @@ export function specialBlock(special, { hover = null, arcology = false } = {}) {
     const lines = node('ul', 'special-needs');
     for (const need of list) lines.append(needLine(need, special.id, hover));
     box.append(lines);
+  }
+  // Elves living in the Workshop or its companions, and what they add
+  if (arcology && special.fv === 'workshop') {
+    if (special.elves > 0) box.append(node('p', 'special-bonus is-now special-elves', fill(COPY.elvesAtWork, { count: special.elves, percent: percentOf(special.elves * ELVES_AT_WORK.each) })));
+    box.append(node('p', 'special-bonus', fill(COPY.elvesAtWorkNote, { each: percentOf(ELVES_AT_WORK.each), most: ELVES_AT_WORK.most })));
   }
   if (arcology) box.append(effectsBlock(special.fv, special.level));
   else for (const step of ['running', 'full']) box.append(node('p', `special-bonus${placed && special.level === step ? ' is-now' : ''}`, bonusText(special.fv, step)));

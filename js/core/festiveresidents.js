@@ -42,8 +42,9 @@ export function festiveTraits(festive, base) {
 }
 
 // One festive resident, rolled like any resident: name, looks, wants, hates, plus category, edition and event
-export function rollFestiveResident(seed, id, { santaOwned = false, owned = [] } = {}) {
-  const festive = rollCategory(seed, { santaOwned, owned });
+// kind: this kind, whatever the category roll
+export function rollFestiveResident(seed, id, { santaOwned = false, owned = [], kind = null } = {}) {
+  const festive = kind || rollCategory(seed, { santaOwned, owned });
   const rarity = rollFestiveRarity(seed, festive);
   const base = rollResident(seed, id, { rarity, amenities: FESTIVE_AMENITY_POOL, others: [], never: neverOf(festive) });
   const name = nameOf(festive, givenOf(base.name));

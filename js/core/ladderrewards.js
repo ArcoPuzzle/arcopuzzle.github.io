@@ -1,8 +1,9 @@
-import { HOLIDAY_SPIRIT, SANTAS_LIST, LADDER_SEED_CHANCE, LADDER_SEED_TIERS, WINTER_CROP_ROWS, OFFER_BASE, SPECIAL_SIGN, FESTIVE_MODULES, FROST_SPECIALS, DEFAULT_RESIDENT_RARITY } from '../config.js';
+import { HOLIDAY_SPIRIT, LADDER_SEED_CHANCE, LADDER_SEED_TIERS, WINTER_CROP_ROWS, OFFER_BASE, SPECIAL_SIGN, FESTIVE_MODULES, FROST_SPECIALS, DEFAULT_RESIDENT_RARITY } from '../config.js';
 import { makeRng, mixSeed } from './rng.js';
 import { rollRewards, offerMultiplier, rewardView } from './rewards.js';
 import { snowflakesFor } from './ladder.js';
 import { frostRolls, rollingTreat } from './festivedaily.js';
+import { rollVisit } from './santavisit.js';
 
 // Ladder rung rewards (Frost Line, Run E2): the Daily's rolls, a winter seed roll and snowflakes, all from one stored seed
 const SEED_SALT = 0x5eed1e; // keeps the seed roll apart from the Daily's rolls
@@ -55,17 +56,19 @@ export function specialRolls(specials, percent, seed, luck = null) {
 
 // Every roll of a finished rung: residents and the Permit Delivery as in the Daily, then the seed and snowflakes
 // Visitors (Santa on a Special build rung) never apply; special modules apply after the residents (Run E3)
-// flakes: worked out by the caller against the solver's best (rungFlakes); santasList: a Full Santa's Workshop raises Holiday spirit
-export function ladderRolls({ residents, happiness, percent, seed, luck = null, specials = [], flakes = snowflakesFor(percent), santasList = false }) {
-  const base = rollRewards({ residents: residents.filter((resident) => !resident.visit), happiness, percent, seed, luck, spirit: santasList ? SANTAS_LIST.spirit : HOLIDAY_SPIRIT });
+// flakes: worked out by the caller (rungFlakes); rung: its place on the account's Ladder; visit: who may come and the chance (visitChance), or null
+export function ladderRolls({ residents, happiness, percent, seed, luck = null, specials = [], flakes = snowflakesFor(percent), rung = null, visit = null }) {
+  const base = rollRewards({ residents: residents.filter((resident) => !resident.visit), happiness, percent, seed, luck, spirit: HOLIDAY_SPIRIT });
   const own = specials.length > 0 ? specialRolls(specials, percent, seed, luck) : [];
-  return { ...base, ...(santasList ? { santasList: true } : {}), seedPacket: seedRoll(seed, percent), flakes, ...(own.length > 0 ? { specials: own, choices: [...base.choices, ...own.filter((row) => row.offered).map((row) => row.id)] } : {}) };
+  return { ...base, ...(rung ? { rung } : {}), ...(visit ? { visit: rollVisit(visit, seed) } : {}), seedPacket: seedRoll(seed, percent), flakes, ...(own.length > 0 ? { specials: own, choices: [...base.choices, ...own.filter((row) => row.offered).map((row) => row.id)] } : {}) };
 }
 
 // Test page sample rewards (Run FL1): one resident approved, a Delivery and a seed packet, saved nowhere
-// rung: a Ladder rung adds Holiday spirit, a Daily does not; treat: the milk or cookies placed, whose roll stays on the page
-export function sampleRewards({ residents, happiness = {}, percent = 100, date, now = Date.now(), rung = false, treat = null, supplied = true, santasList = false }) {
-  const rolls = rollRewards({ residents: residents.filter((resident) => !resident.visit), happiness, percent, seed: SAMPLE_SEED, spirit: rung ? (santasList ? SANTAS_LIST.spirit : HOLIDAY_SPIRIT) : 0, list: santasList && !rung ? SANTAS_LIST : null });
+// rung: the rung's place on the Ladder, which adds Holiday spirit, or null on a Daily; visit: its visitor, who always comes here; treat: the milk or cookies placed, whose roll stays on the page
+export function sampleRewards({ residents, happiness = {}, percent = 100, date, now = Date.now(), rung = null, treat = null, supplied = true, visit = null }) {
+  const rolls = rollRewards({ residents: residents.filter((resident) => !resident.visit), happiness, percent, seed: SAMPLE_SEED, spirit: rung ? HOLIDAY_SPIRIT : 0 });
+  if (rung) rolls.rung = rung;
+  if (visit) rolls.visit = { ...rollVisit(visit, SAMPLE_SEED), won: true };
   rolls.residents = rolls.residents.map((row, index) => ({ ...row, offered: index === 0 }));
   rolls.delivery = { ...rolls.delivery, won: true };
   rolls.choices = rolls.residents.filter((row) => row.offered).map((row) => row.id);
@@ -75,5 +78,5 @@ export function sampleRewards({ residents, happiness = {}, percent = 100, date, 
   const frost = rolling ? frostRolls(rolling, SAMPLE_SEED) : null;
   if (frost) rolls.frost = frost;
   const festive = frost ? (frost.delivery ? { delivery: 0, piece: { ...frost.delivery, id: 0 } } : { resident: 0, record: frost.resident }) : null;
-  return { ...rewardView(rolls, { date, expires: now + SAMPLE_HOURS * 3600e3, now, frost: festive }), test: true, seedPacket: packet.won ? packet.crop : WINTER_CROP_ROWS[0][0] };
+  return { ...rewardView(rolls, { date, expires: now + SAMPLE_HOURS * 3600e3, now, frost: festive, ...(rung ? { at: now } : {}), visit: visit ? { fresh: true } : null }), test: true, seedPacket: packet.won ? packet.crop : WINTER_CROP_ROWS[0][0] };
 }

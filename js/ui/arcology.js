@@ -1,5 +1,6 @@
 import { isWinterCrop } from '../core/crops.js';
-import { frostLive } from '../core/frostline.js';
+import { frostOpen } from '../core/frostline.js';
+import { visitChance, visitCounts, visitorOf } from '../core/santavisit.js';
 import { frostState } from './frostevent.js';
 import { CABLE_CLUTTER_RENT, PIECE_ID_BASE, RENT_FULL_PERCENT, RESIDENT_RARITIES, ARCOLOGY_CORE, ARCOLOGY_PLAN_PORTS, ARCOLOGY_SLOT_DEMAND, ARCOLOGY_TRAY_ORDER, PLOT_TYPES, ARCOLOGY_BASIC, GARDEN_TICK_MS, ARCOLOGY_BASIC_COUNT, DELIVERY_FAMILIES, SERVICE_CATEGORIES } from '../config.js';
 import { residentCapacity, FAMILIES } from '../core/catalog.js';
@@ -326,7 +327,7 @@ export function setupArcology(app, hooks) {
     groups = ownedGroups(data.pieces, skins, designs());
     // The test page offers every owned piece without limit
     if (test) groups = groups.map((group) => ({ ...group, copies: ARCOLOGY_BASIC_COUNT }));
-    const effects = { ...effectsSpec(groups, ownedSpec(), data.arcology.wantsMet || [], { frost: frostLive(frostState()) }), ...(test && test.unlimited ? { unlimited: true } : {}) };
+    const effects = { ...effectsSpec(groups, ownedSpec(), data.arcology.wantsMet || [], { frost: frostOpen(frostState()) }), ...(test && test.unlimited ? { unlimited: true } : {}) };
     puzzle = arcologyPuzzle({ seed: data.arcology.seed, groups, residents: records.map((record) => ({ ...record, home: undefined })), effects, core: coreCell, floorRule: floorNow() });
     return puzzle;
   }
@@ -1202,7 +1203,7 @@ export function setupArcology(app, hooks) {
   // Bricks a placed piece uses, for the inspector; null outside the Arcology
   const bricksOf = (variant) => (here() && variant ? costOf(variant) : null);
   // Everything an owned group does beside its function (Run P1)
-  const detailsOf = (group, more) => detailLines({ variant: group.plain, traits: group.traits || [], ...ownDetails(group.fn, group.plain.family, group.rarity, group.special, group.mod || null), live: frostLive(frostState()) || !!data.arcology.santasList, listed: !!data.arcology.santasList, size: footprintText(group.plain), ...more });
+  const detailsOf = (group, more) => detailLines({ variant: group.plain, traits: group.traits || [], ...ownDetails(group.fn, group.plain.family, group.rarity, group.special, group.mod || null), live: frostOpen(frostState()), size: footprintText(group.plain), ...more });
   // Preview of a tray piece: name, rarity, cost, what it does, its function and what it needs; note: why it cannot go now
   function previewOf(variant, note = '') {
     if (!here() || !variant) return null;
@@ -1345,6 +1346,15 @@ export function setupArcology(app, hooks) {
     render();
   }
 
+  // The test page's visit chance, from the build on show; an account's comes from the Worker
+  function visitNow(level = null) {
+    const plan = data ? cleanPlan(data.arcology.draft || data.arcology.filed) : null;
+    const residents = Object.fromEntries(liveResidents().map((entry) => [residentKey(entry.id), { festive: entry.record.festive || null, perks: entry.perks, rarity: entry.rarity }]));
+    const owned = plan ? Object.keys(plan.residents).map((key) => (residents[key] || {}).festive).filter(Boolean) : [];
+    const kind = visitorOf(owned);
+    return kind ? visitChance(kind, visitCounts({ plan, residents, level })) : null;
+  }
+
   function testChanged() {
     if (!test || !here()) return;
     if (test.instant) farm.ripen();
@@ -1355,7 +1365,7 @@ export function setupArcology(app, hooks) {
 
   return {
     testReset, testChanged,
-    clearResidents, traitsOf, load, ownedChanged, bricksOf, rentAt, pieceLines, previewOf, buildEffects, fits, cardInfo, perksAt, skinTargets, skinFromCollection, designRemoved, housedKeys, farm, here, growTick, claim, withLikes, cropsOf, onSantasList: () => !!data && !!data.arcology.santasList, likesRipe, likedBy,
+    clearResidents, traitsOf, load, ownedChanged, bricksOf, rentAt, pieceLines, previewOf, buildEffects, fits, cardInfo, perksAt, skinTargets, skinFromCollection, designRemoved, housedKeys, farm, here, growTick, claim, withLikes, cropsOf, visitNow, likesRipe, likedBy,
     gardenChanged: () => queueSave(),
     refreshSupply: () => {
       if (!here()) return;

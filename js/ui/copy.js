@@ -755,7 +755,7 @@ export const COPY = {
     power: 'Power', water: 'Water', lit: 'A light reaches it', warm: 'Warmth from a heat source', cold: 'No heat source in range', snow: 'Snow within {cells} cells',
     edge: 'On the plinth edge', nolights: 'No festive lights within {cells} cells', floor: 'Floor {floor} or higher', near: '{piece} within {cells} cells',
     crowd: '{count} residents living within {cells} cells', inside: 'A {kind} living inside', kind: 'A {kind} living in it or within {cells} cells',
-    insideNamed: '{kind} living inside', kindNamed: '{kind} living in it or within {cells} cells', grows: '{crop} growing in it', planted: '{crop} growing within {cells} cells',
+    insideNamed: '{kind} living inside', kindOr: 'A {kind} or an {piece} within {cells} cells', kindNamed: '{kind} living in it or within {cells} cells', grows: '{crop} growing in it', planted: '{crop} growing within {cells} cells',
   }, // draft
   // The same needs in a word or two, on the tray card (Run FL4, draft)
   specialNeedsShort: { power: 'Power', water: 'Water', lit: 'Light', warm: 'Warmth', cold: 'No heat', snow: 'Snow', edge: 'Plinth edge', nolights: 'No lights', floor: 'Floor {floor}+', near: '{piece}', crowd: '{count} residents', inside: 'A {kind}', kind: 'A {kind}', named: '{kind}', grows: '{crop}', planted: '{crop}' },
@@ -775,7 +775,7 @@ export const COPY = {
   festiveKindPlurals: { elf: 'elves', gingerbread: 'gingerbread residents', skater: 'ice skaters', snowman: 'snowmen' },
   effectNames: {
     rent: 'Rent', perResident: 'Busy floor', shoppers: 'Shoppers', floors: 'Altitude', crops: 'Winter garden', snow: 'Snowed in', quiet: 'Solitude', post: 'Post round',
-    happy: 'Cheer', serves: 'Amenity', audience: 'Full house', calm: 'Soft focus', companions: 'Companions', santaslist: "Santa's list",
+    happy: 'Cheer', serves: 'Amenity', audience: 'Full house', calm: 'Soft focus', companions: 'Companions', santaslist: "Santa's list", visit: 'A visitor',
   },
   specialEffects: {
     rent: '+{value} Bricks of rent.',
@@ -793,8 +793,11 @@ export const COPY = {
     audience: '+{value} happiness for each resident it serves.',
     calm: 'Residents within {cells} {cells|cell|cells} ignore one hate.',
     companions: 'Its Reindeer stable, Elf bunkhouse and Toy assembly line within {near} cells each do more.',
-    santaslist: `Once filed: +{offer}% signing and ${DELIVERY} chances on Dailies, Holiday spirit +{spirit}% on the Ladder, and Frost Line tags stay awake all year.`,
+    visit: 'Once filed: +{chance}% to the chance of {who} joining you on each rung you finish.',
+    santaslist: `Once filed, you are on Santa's list: your Holiday spirit stays after the Frost Line ends (+{spirit}% signing and ${DELIVERY} chances).`,
   },
+  elvesAtWork: "Elves at work ({count}): +{percent}% to the Workshop's bonuses", // draft
+  elvesAtWorkNote: "Each elf living in the Workshop, its stable, bunkhouse or assembly line adds {each}% to its Rent, Busy floor and Cheer, up to {most} elves.", // draft
   specialSpare: 'Another of these earns the rent and happiness. This one still counts as an amenity.',
   companionTitle: 'Workshop companion',
   companionLines: {
@@ -803,11 +806,8 @@ export const COPY = {
     toyassembly: "Within {near} cells of a Full Santa's Workshop: +{rent} Bricks, and it no longer counts as industry for its neighbours.",
   },
   bricksSpecials: 'Special modules', // draft: Bricks ledger line
-  frostTagListed: `Frost Line: +{bonus}% ${DELIVERY} chance all year on Santa's list (+{most}% at most).`, // draft
   luckNames: { frostline: 'Frost Line tags' }, // draft: chance lines that are not a perk
-  applicationList: "Santa's list +{value}", // draft
-  santasListDaily: `Santa's list: +{offer}% on every signing chance and +{delivery}% on the ${DELIVERY}.`, // draft
-  santasListRung: "Santa's list: Holiday spirit is +{spirit}% instead of +{usual}%.", // draft
+  santasListDaily: `You are on Santa's list, so your Holiday spirit stays: +{spirit}% on every signing chance and on the ${DELIVERY}.`, // draft
   specialMet: 'Met', // draft
   specialMissing: 'Missing', // draft
   boardTitle: "Today's board",
@@ -1734,8 +1734,7 @@ export const COPY = {
   rewardTitle: 'Offers',
   rewardMaths: 'Base {base} + happiness {bonus}, times {multiplier}{spirit} = {chance}',
   rewardMathsSpirit: ', Holiday spirit +{value}',
-  rewardMathsList: ", Santa's list +{value}", // draft
-  rewardDeliveryMaths: `${DELIVERY}: {base}, times {multiplier}{list} = {chance}`,
+  rewardDeliveryMaths: `${DELIVERY}: {base}, times {multiplier}{spirit} = {chance}`,
   rewardRoll: 'Rolled {roll}',
   rewardOffer: 'Offer',
   rewardNoOffer: 'No offer',
@@ -2011,7 +2010,7 @@ export const COPY = {
   exchangeSnowman: 'A Snowman for company',
   exchangeNotForSale: 'Not for sale: signs on the Ladder',
   exchangeFestiveTitle: 'Festive modules',
-  exchangeTiers: { 3: 'Stocking fillers', 6: 'Under the tree', 10: 'The big boxes', 15: 'Too big to wrap' },
+  exchangeTiers: { 1: 'Stocking fillers', 2: 'By the fire', 3: 'Under the tree', 4: 'The big boxes', 6: 'Too big to wrap' },
   exchangeBigLine: 'The big one. Clear a corner.',
   exchangeRecipe: "What you'll need",
   exchangeSpecialTitle: 'Special modules',
@@ -2031,7 +2030,7 @@ export const COPY = {
   exchangeSmallPrint: 'Small print: snowflakes melt when the Frost Line ends. Spend them before they do.',
   exchangeNotes: {
     snowmachine: 'Covers your Arcology in snow while it has power. Igloos and snowmen do much better, and everything counts as in the snow.',
-    workshop: 'The big one. Warm, powered and full of elves, with room beside it for a stable, a bunkhouse and an assembly line.',
+    workshop: "A score bonus on rungs, never on Dailies. Rent and happiness in your Arcology. Filed at Running: a better chance of Santa on each rung. Filed at Full: Santa's list, so your Holiday spirit stays after the event.",
     toystore: 'A shop window that wants a light on it. An assembly line nearby keeps the shelves full.',
     snowglobe: 'A pavilion under glass. Light it, then give it real snow.',
     candycane: 'A striped grove that needs water, and candy cane growing in its bed.',
@@ -2068,7 +2067,8 @@ export const COPY = {
   moduleTestCode: 'Try the code {code}', // New Year 2027, draft
   moduleTestBadge: 'Badge: {name}', // New Year 2027, draft
   moduleTestShelf: 'Open the Frost Line shelf',
-  frostTagLive: 'Frost Line: a small bonus while the event runs',
+  frostTagResident: 'Frost Line: +{bonus}% signing chance while housed. Residents and winter crops share one {most}% limit.', // draft
+  frostTagCrop: 'Frost Line: +{bonus}% signing chance while growing. Residents and winter crops share one {most}% limit.', // draft
   frostTagDormant: 'Frost Line, returns next winter',
   // Perks (0.4, Run F4a): all draft
   perkTitle: 'Perks',
@@ -2320,7 +2320,7 @@ export const COPY = {
   rentTraits: 'Its traits add to your rent.',
   pieceNeeds: 'Needs {list}.',
   cardTraits: '+{count}',
-  frostTagModule: `Frost Line: +{bonus}% ${DELIVERY} chance while it stands and the event runs (+{most}% at most).`,
+  frostTagModule: `Frost Line: +{bonus}% ${DELIVERY} chance while it stands, until the Frost Line closes (+{most}% at most).`,
   moduleFunctionShort: '{name}',
   utilityBoostLine: '{percent}% more {stat}',
   utilityBoostNames: { water: 'Strong flow', power: 'High output', head: 'Strong lift', reach: 'Far reach', light: 'Bright light' }, // draft: a utility's rarity boost as a trait
@@ -2374,10 +2374,27 @@ export const COPY = {
   applicationTitle: 'Tenancy Application', // draft
   applicationFormNo: 'Form {number}', // draft
   applicationDaily: 'Daily', // draft
+  applicationRung: 'Rung', // draft
+  applicationOne: 'You may sign one.', // draft
+  applicationNotSanta: "Santa doesn't count", // draft: handwritten beside it
+  applicationNotHumbug: "The Humbug doesn't count", // draft
+  // Santa's visit, and the Humbug's after him (draft)
+  visitNames: { santa: 'Santa', humbug: 'The Humbug' },
+  visitTerms: { base: 'Base {value}', residents: '+ festive residents ({count}) {value}', modules: '+ festive modules ({count}) {value}', perks: '+ festive perks ({count}) {value}', workshop: "+ Santa's Workshop, {level} {value}", carolers: '- carolers ({count}) {value}', stringlights: '- string lights ({count}) {value}' },
+  visitRows: { base: 'Base', residents: 'Festive residents housed', modules: 'Festive modules placed', perks: 'Festive perks on housed residents', workshop: "Santa's Workshop", carolers: 'Carolers housed', stringlights: 'String lights placed' },
+  visitTag: '{name} · {value} next rung',
+  visitTagLabel: '{name}, {value} chance on your next rung. Show how it is worked out',
+  visitFrom: 'Worked out from your filed Arcology, and rolled once on each rung you finish for the first time. What you file between rungs counts for the next one.',
+  visitTotal: 'Chance on your next rung',
+  visitHow: 'How to raise it',
+  visitTasks: { residents: 'House festive residents: {count} of {most}', modules: 'Place festive modules: {count} of {most}', perks: 'House residents with festive perks: {count}', perksNote: 'Each adds {common}% on a Common, {rare}% on a Rare, {landmark}% on a Landmark and {exotic}% on an Exotic.', carolers: 'No carolers housed: {count} now, each takes {hate}% off', stringlights: 'No string lights placed: {count} now, each takes {hate}% off' },
+  visitWorkshop: { none: "Santa's Workshop: not placed", placed: "Santa's Workshop: Placed, not Running", running: "Santa's Workshop: Running", full: "Santa's Workshop: Full" },
+  visitRule: "Santa and the Humbug are one per account. If one joins you another way, such as cookies or a gift, that's the one.",
+  visitDone: 'Done',
   applicationApplicant: 'Applicant', // draft
   applicationScore: 'Score', // draft
   applicationOfPar: 'of par', // draft
-  applicationPrint: 'Each line shows the chance a resident agrees to move in: their base chance, plus happiness and any Arcology perks, times your score against par. Results are final and kept on file. One resident may move in per Daily; the rest lapse at midnight Eastern.', // draft
+  applicationPrint: 'Each line shows the chance a resident agrees to move in: their base chance, plus happiness and any Arcology perks, times your score against par. Results are final and kept on file. One resident may move in per form; the rest lapse at midnight Eastern.', // draft
   applicationBase: 'Base {value}', // draft
   applicationHappy: '+ happiness {value}', // draft
   applicationLevel: '+ {level} {value}', // draft (Run E3): a special module's level on the form
@@ -2449,6 +2466,7 @@ export const COPY = {
   applicationSignFor: 'Sign for {name}', // draft: the sign line read out
   applicationCard: 'Tenancy Application', // draft
   applicationCardNote: 'Daily #{number}, open until midnight Eastern', // draft
+  applicationCardRung: 'Rung {number}, open until midnight Eastern', // draft
   resultsBreakdown: 'Points breakdown', // draft
   moveInText: '{name} moved in!', // draft
   rewardMathsLuck: 'Base {base} + happiness {bonus} + perks {luck}, times {multiplier}{spirit} = {chance}',

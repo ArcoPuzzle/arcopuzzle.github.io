@@ -162,12 +162,15 @@ test('a puzzle without a special scores exactly as before: no levels, no special
 
 test('special needs name a festive kind in lower case, named ones without an article', async () => {
   const { needText } = await import('../js/ui/specialview.js');
+  const { COPY } = await import('../js/ui/copy.js');
   assert.equal(needText({ id: 'inside', kind: 'gingerbread' }), 'A gingerbread living inside');
   assert.equal(needText({ id: 'inside', kind: 'nutcracker' }), 'A nutcracker living inside');
   assert.match(needText({ id: 'kind', kind: 'elf' }), /^An elf living in it or within \d+ cells?$/);
+  assert.match(needText({ id: 'kind', kind: 'elf', or: 'elfbunkhouse', cells: 3 }), /^An elf .*Elf bunkhouse within 3 cells$/);
   assert.equal(needText({ id: 'inside', kind: 'santa' }), 'Santa living inside');
   assert.equal(needText({ id: 'inside', kind: 'humbug' }), 'The Humbug living inside');
   for (const fv of Object.keys(FROST_SPECIALS)) for (const need of [...FROST_SPECIALS[fv].running, ...FROST_SPECIALS[fv].full]) {
-    if (need.kind) assert.doesNotMatch(needText(need), /\b(Gingerbread|Nutcracker|Elf|Skater|Snowman|Caroler)\b/, `${fv} ${need.id}`);
+    // A piece keeps its own name, Elf bunkhouse
+    if (need.kind) assert.doesNotMatch(needText(need).replace(need.or ? COPY.festiveModuleNames[need.or] : '', ''), /\b(Gingerbread|Nutcracker|Elf|Skater|Snowman|Caroler)\b/, `${fv} ${need.id}`);
   }
 });

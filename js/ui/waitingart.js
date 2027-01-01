@@ -1,3 +1,4 @@
+import { isLadderKey } from '../core/ladderrewards.js';
 import { COPY } from './copy.js';
 import { node, fill } from './svgkit.js';
 import { makeEnvelope } from './envelope.js';
@@ -20,7 +21,7 @@ export function deliveryFrom(source) {
 export function signingSheet(reward) {
   const button = node('button', 'waiting-art signing-sheet');
   button.type = 'button';
-  const from = fromDaily(reward.date);
+  const from = isLadderKey(reward.date) ? COPY.waitingFrom.ladder : fromDaily(reward.date);
   const expiry = fill(COPY.waitingExpires, lastMinute(reward.expires));
   const paper = node('span', 'signing-paper');
   paper.append(node('strong', 'env-title', COPY.applicationCard), node('span', 'signing-from', from));

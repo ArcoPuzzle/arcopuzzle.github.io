@@ -29,10 +29,10 @@ test('every event date follows the one start date', () => {
   assert.equal(opensOn(SPECIAL_RUNG.after), '2027-01-05');
 });
 
-test('a rung\'s par is 90% of the solver\'s best; snowflakes still ask for 100, 125 and 150% of the best', () => {
+test('a rung\'s par is 90% of the solver\'s best; snowflakes ask for 100, 125 and 150% of that par', () => {
   const par = softPar({ layout: {}, points: 200 });
   assert.deepEqual(par, { layout: {}, points: 180, best: 200 });
   assert.equal(softPar(par), par, 'never softened twice');
-  assert.deepEqual([180, 198, 199, 248, 249, 298, 299].map((points) => rungFlakes({ par }, points)), [0, 0, 1, 1, 2, 2, 3]);
-  assert.deepEqual(flakeMarks(), [[111, 1], [139, 2], [167, 3]]);
+  assert.deepEqual([178, 180, 224, 225, 269, 270, 299].map((points) => rungFlakes({ par }, points)), [0, 2, 2, 3, 3, 4, 4]);
+  assert.deepEqual(flakeMarks(), [[100, 2], [125, 3], [150, 4]]);
 });

@@ -21,6 +21,7 @@ import { showNote } from './toast.js';
 import { cropName } from './garden.js';
 import { signingSheet, deliveryEnvelope, cookieEnvelope, giftPresent, deliveryFrom } from './waitingart.js';
 import { deliverySource } from '../core/waiting.js';
+import { isLadderKey } from '../core/ladderrewards.js';
 import { giftText } from './frostforms.js';
 import { createGiftGreeting } from './giftgreeting.js';
 import { coreSkinLines, skinKind } from './redeem.js';
@@ -83,15 +84,15 @@ export function pieceCard(piece, onPress, thumb = '') {
 }
 
 // Info panel lines of an owned piece: an amenity's sections, else its function or boost and needs
-// listed: Santa's list is on; level: a special's level where it stands now
-export function pieceInfo(piece, { live = false, listed = false, level = null } = {}) {
+// level: a special's level where it stands now
+export function pieceInfo(piece, { live = false, level = null } = {}) {
   const rarity = pieceRarity(piece);
   const fn = pieceFunction(piece);
   const variant = pieceVariant(piece);
   const rolls = pieceRolls(piece);
   const bricks = traitBricks(pieceTraits(piece), functionBricks(fn, ownedBrickCost(variant, rarity)));
   return detailLines({
-    variant, traits: pieceTraits(piece), ...ownDetails(fn, piece.family, rarity, pieceExtras(piece).special, rolls.mod), live: live || listed, listed, level, size: footprintText(variant),
+    variant, traits: pieceTraits(piece), ...ownDetails(fn, piece.family, rarity, pieceExtras(piece).special, rolls.mod), live, level, size: footprintText(variant),
     cost: fill(bricks === 1 ? COPY.arcologyBrick : COPY.arcologyBricks, { count: bricks }), from: piece.from ? fill(COPY.fromLine, { source: COPY.sourceNames[piece.from] }) : '',
     amenity: amenityInfo(fn, piece.family, rarity, piece.fp, null, rolls),
   });
@@ -214,7 +215,7 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
     hooks.leaveResident();
     shownPiece = piece.id;
     render();
-    return archive.showPiece(cardVariant(piece), pieceInfo(piece, { live: !!hooks.frostLive && hooks.frostLive(), ...(hooks.specialNow ? hooks.specialNow(piece.fv) : {}) }));
+    return archive.showPiece(cardVariant(piece), pieceInfo(piece, { live: !!hooks.frostOpen && hooks.frostOpen(), ...(hooks.specialNow ? hooks.specialNow(piece.fv) : {}) }));
   }
 
   // The reveal over the app; See in Collection leaves the piece on the plinth, Close goes back, or on to the Arcology
@@ -334,7 +335,7 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
     open.type = 'button';
     const sheet = signingSheet(reward);
     for (const button of [sheet, open]) button.addEventListener('click', () => hooks.openApplication(reward));
-    words.append(node('strong', 'card-name', COPY.applicationCard), node('span', 'card-meta', fill(COPY.applicationCardNote, { number: dailyNumber(reward.date) })), open);
+    words.append(node('strong', 'card-name', COPY.applicationCard), node('span', 'card-meta', isLadderKey(reward.date) ? fill(COPY.applicationCardRung, { number: reward.rung || '' }) : fill(COPY.applicationCardNote, { number: dailyNumber(reward.date) })), open);
     card.append(sheet, words);
     section.append(card);
   }
@@ -349,8 +350,8 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
     const head = node('p', 'waiting-room-head');
     head.append(node('strong', '', COPY.waitingRoom), node('span', 'archive-count', String(count)));
     const list = node('ul', 'waiting-room-list');
-    for (const delivery of state.waiting) list.append(node('li', '', [deliveryFrom(deliverySource(delivery.origin)) || COPY.deliveryName, dateText(delivery.granted)].join(', ')));
-    for (const entry of residents) list.append(node('li', '', `${entry.record.name}, ${dateText(entry.acquired)}`));
+    for (const delivery of state.waiting) list.append(node('li', '', `${[COPY.deliveryName, deliveryFrom(deliverySource(delivery.origin))].filter(Boolean).join(' ')}. ${dateText(delivery.granted)}`));
+    for (const entry of residents) list.append(node('li', '', `${entry.record.name}. ${dateText(entry.acquired)}`));
     return box.replaceChildren(head, ...(state.waiting.length > 0 ? [node('p', 'hint', COPY.waitingRoomDeliveries)] : []), ...(residents.length > 0 ? [node('p', 'hint', COPY.waitingRoomResidents)] : []), list);
   }
 

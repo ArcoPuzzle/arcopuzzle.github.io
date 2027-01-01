@@ -1,6 +1,7 @@
 import { CROPS, ALL_CROP_IDS, isStarter } from '../core/crops.js';
 import { frostState } from './frostevent.js';
-import { frostLive } from '../core/frostline.js';
+import { FROST_TAG } from '../config.js';
+import { frostOpen } from '../core/frostline.js';
 import { COPY } from './copy.js';
 import { hasWaterTwin } from '../core/breeding.js';
 import { cropIcon, cropName, timeText } from './garden.js';
@@ -125,7 +126,7 @@ function cropEntry(entry, likedBy) {
   // A winter seed files under its own tree and carries the Frost Line tag (Run E1)
   const tier = crop.winter ? fill(COPY.journalWinterTier, { name: COPY.winterTierNames[crop.tier] || '' }) : tierLine(crop.tier);
   text.append(node('h4', 'book-crop-name', cropName(entry.id)), node('p', 'book-crop-tier', tier), node('p', 'book-crop-grows', COPY.cropGrows[crop.grows]));
-  if (crop.winter) text.append(node('p', 'book-crop-frost', frostLive(frostState()) ? COPY.frostTagLive : COPY.frostTagDormant));
+  if (crop.winter) text.append(node('p', 'book-crop-frost', frostOpen(frostState()) ? fill(COPY.frostTagCrop, { bonus: FROST_TAG.cropOffer, most: FROST_TAG.most }) : COPY.frostTagDormant));
   const about = (COPY.crops[entry.id] || {}).about;
   if (about) text.append(node('p', 'book-crop-about', about));
   const facts = node('p', 'book-crop-facts');

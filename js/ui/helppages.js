@@ -4,7 +4,7 @@ import {
   OFFER_BASE, DELIVERY_CHANCE, OWNED_CAPS, SYNC_CAPS, SERVICE_RANGE, AMENITY_NEAR_CELLS, PLOT_TYPES, CROP_PITY_TRIES, CROP_CHANCE,
   RESIDENT_LIKE_BOOST, FAVOURITE_AMENITY_BOOST, ARCOLOGY_SLOT_DEMAND, ARCOLOGY_SOURCE_BRICKS, ARCOLOGY_WATER_SUPPLY,
   WEATHER_RULES, FESTIVE_MODULES, SPECIAL_BONUS, SPECIAL_RUNG, SNOW_MACHINE, CABLE_CLUTTER_CELLS, CABLE_CLUTTER_RENT, GLARE_LEVELS,
-  GIFT_TAGS, EXCHANGE_PRICES, FROST_LINE, PUZZLE_UNIT_SCALE,
+  GIFT_TAGS, EXCHANGE_PRICES, FROST_LINE, PUZZLE_UNIT_SCALE, SANTA_VISIT, ELVES_AT_WORK, HOLIDAY_SPIRIT, FROST_SPECIALS, SPECIAL_NEAR_CELLS,
 } from '../config.js';
 import { flakeMarks } from '../core/ladder.js';
 import { rentStep } from '../core/happyscore.js';
@@ -22,6 +22,8 @@ const dayName = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-US'
 
 // Numbers the pages name, read from config
 export const helpValues = () => ({
+  visitBase: SANTA_VISIT.base, visitResident: SANTA_VISIT.resident, visitResidents: SANTA_VISIT.residentsMost, visitModule: SANTA_VISIT.module, visitModules: SANTA_VISIT.modulesMost, visitPlaced: SANTA_VISIT.workshop.placed, visitRunning: SANTA_VISIT.workshop.running, visitHate: SANTA_VISIT.hate,
+  elfCells: FROST_SPECIALS.workshop.running.find((need) => need.kind === 'elf').cells, companionCells: SPECIAL_NEAR_CELLS, elfEach: Math.round(ELVES_AT_WORK.each * 100), elfMost: ELVES_AT_WORK.most, spirit: Math.round(HOLIDAY_SPIRIT * 100),
   eventEnd: dayName(FROST_LINE.end), eventGrace: dayName(FROST_LINE.grace),
   needMet: POINTS.needMet, needMissed: Math.abs(POINTS.needMissed), wantMet: POINTS.wantMet, wantMissed: Math.abs(POINTS.wantMissed),
   hateTriggered: Math.abs(POINTS.hateTriggered), dreamMet: POINTS.dreamMet, happyBonus: POINTS.happy, unusedPiece: POINTS.unusedPiece,
@@ -43,12 +45,31 @@ export const helpValues = () => ({
   likeBoost: RESIDENT_LIKE_BOOST, favouriteBoost: FAVOURITE_AMENITY_BOOST,
   coldWater: percent(WEATHER_RULES.lightsnow.coldWater), windShare: percent(WEATHER_RULES.snowstorm.wind - 1), nightSolar: percent(WEATHER_RULES.longnight.solar),
   blizzardFloor: WEATHER_RULES.blizzard.above, shelterCells: WEATHER_RULES.blizzard.shelter, floodFloor: WEATHER_RULES.thaw.floor, thawRain: WEATHER_RULES.thaw.rain,
-  hearthWarmth: FESTIVE_MODULES.hearth.warmth, flakeOne: flakeMarks()[0][0], flakeTwo: flakeMarks()[1][0], flakeThree: flakeMarks()[2][0],
+  hearthWarmth: FESTIVE_MODULES.hearth.warmth, flakeOne: flakeMarks()[0][0], flakeTwo: flakeMarks()[1][0], flakeThree: flakeMarks()[2][0], flakesOne: flakeMarks()[0][1], flakesTwo: flakeMarks()[1][1], flakesThree: flakeMarks()[2][1],
   specialNeeds: SPECIAL_RUNG.needs, specialRunning: POINTS.specialRunning, specialFull: POINTS.specialFull, runningReach: SPECIAL_BONUS.running.reach, runningServes: SPECIAL_BONUS.running.serves, fullReach: SPECIAL_BONUS.full.reach, fullServes: SPECIAL_BONUS.full.serves,
   cableCells: CABLE_CLUTTER_CELLS, clutterRent: CABLE_CLUTTER_RENT, glareLevels: GLARE_LEVELS,
   treatCost: Math.abs(POINTS.festivePiece), treatWater: FESTIVE_MODULES.milk.water * PUZZLE_UNIT_SCALE.water, treatPower: FESTIVE_MODULES.cookies.power * PUZZLE_UNIT_SCALE.power, giftTags: GIFT_TAGS.base, priceLow: EXCHANGE_PRICES.festive.common, priceMachine: EXCHANGE_PRICES.snowmachine, priceWorkshop: EXCHANGE_PRICES.workshop, priceTag: EXCHANGE_PRICES.tag,
   snowPower: FESTIVE_MODULES[SNOW_MACHINE.fv].power, snowIgloo: SNOW_MACHINE.igloo, snowSnowman: SNOW_MACHINE.snowman,
 });
+
+// Kept after the event: the list is for everyone who earned it
+const SANTAS_LIST_PAGE = {
+  id: 'santaslist', title: 'Santa\'s Workshop', words: 'santa santas list holiday spirit workshop elf elves running full frost line',
+  sections: [
+    { id: 'levels', heading: 'What it does', text: [
+      'During the Frost Line it gives a score bonus on rungs, never on Dailies. In your [[arcology|Arcology]] it brings rent and happiness at any time.',
+      'Running needs power, warmth and an elf or an Elf bunkhouse within {elfCells} cells. Full needs all of that, plus the Reindeer stable, Elf bunkhouse and Toy assembly line within {companionCells} cells and Santa living inside.',
+      'Filed at Running, it gives a better chance of Santa joining you on each rung you finish.',
+    ] },
+    { id: 'elves', heading: 'Elves at work', text: [
+      'Each elf living in the Workshop, its stable, its bunkhouse or its assembly line adds {elfEach}% to the Workshop\'s Rent, Busy floor and Cheer, up to {elfMost} elves.',
+    ] },
+    { id: 'list', heading: 'Santa\'s list', text: [
+      'File your plans with the Workshop at Full and you are on Santa\'s list: your Holiday spirit stays after the Frost Line ends. That is {spirit}% on top of every signing chance and every Permit Delivery chance on your Dailies, for as long as the filed plans keep the Workshop at Full.',
+      'Santa\'s list never changes a score.',
+    ] },
+  ],
+};
 
 export const HELP_PAGES = [
   {
@@ -234,12 +255,12 @@ export const HELP_PAGES = [
     sections: [
       { id: 'about', heading: 'The winter event', text: [
         'The Frost Line is a winter event. Open Events on the main menu and pick its file to reach the desk, where the Ladder, the Exchange, gifts, the badge and the rest are waiting. Click a parcel to unwrap it.',
-        'New rungs open until {eventEnd}. After that there is one more week, until {eventGrace}, to finish rungs, spend snowflakes and send gifts.',
+        'New rungs open until {eventEnd}. After that there is one more week, until {eventGrace}, to finish rungs, spend snowflakes and send gifts. A wrapped gift can be opened at any time, also after the event.',
       ] },
       { id: 'treats', heading: 'Milk and cookies', text: [
         'Some Dailies in the event also offer a Pool of Milk or a Mountain of Cookies on the tray. It is optional: leaving it there costs nothing, and placing it costs {treatCost} points.',
         'The Pool of Milk asks for {treatWater} water and the Mountain of Cookies for {treatPower} power. Each takes up a cell and nothing can rest on it, so it can also cost you room and supply your homes need.',
-        'If it stands with all its water or power when you submit, the milk brings a festive module roll (a Permit Delivery, sometimes with winter seeds) and the cookies bring a festive resident roll, once per Daily. Without its full supply no roll comes (Dailies before December 31 did not ask for it). You need to be signed in, with room in your [[collection|Collection]].',
+        'If it stands with all its water or power when you submit, the milk brings a festive module roll (a Permit Delivery, sometimes with winter seeds) and the cookies bring a festive resident roll, once per Daily. Without its full supply no roll comes (Dailies before December 31 did not ask for it). You need to be signed in. If your [[collection|Collection]] is full, the extra is held for you until there is room.',
       ] },
       { id: 'climb', heading: 'Climbing the Ladder', text: [
         'While the Frost Line runs, one rung of the Ladder opens each day. Rungs are winter puzzles, often with festive residents and more residents than a Daily. You find the Ladder on the clipboard on the Frost Line desk.',
@@ -248,10 +269,15 @@ export const HELP_PAGES = [
       ] },
       { id: 'rewards', heading: 'Rewards and snowflakes', text: [
         'A finished rung rewards you like a [[daily#signing|Daily]]: residents apply by happiness and you sign one, there is a Permit Delivery roll and a roll for a winter seed packet. Each rung rewards you once.',
-        'A rung also pays snowflakes: 1 at {flakeOne}% of par, 2 at {flakeTwo}% and 3 at {flakeThree}%, once per rung. Replaying for a better score keeps your best, but pays no more. Spend them at the Exchange.',
+        'A rung also pays snowflakes: {flakesOne} at {flakeOne}% of par, {flakesTwo} at {flakeTwo}% and {flakesThree} at {flakeThree}%, once per rung. Replaying for a better score keeps your best, but pays no more. Spend them at the Exchange.',
+      ] },
+      { id: 'visit', heading: 'Santa and the Humbug', text: [
+        'Santa can join you on any rung you finish for the first time. His chance is worked out from your filed [[arcology|Arcology]] and shown on the rung\'s Tenancy Application, beside the residents. He does not use up the one signing.',
+        'It starts at {visitBase}%. Each festive resident housed adds {visitResident}% (up to {visitResidents}%), each festive module placed adds {visitModule}% (up to {visitModules}%), and festive perks on housed residents add more, by rarity. Santa\'s Workshop adds {visitPlaced}% when Placed and {visitRunning}% when Running. The paper tag on the Ladder\'s clip shows the chance for your next rung and how to raise it.',
+        'Once Santa is yours, the Humbug may come instead, with the same rows. Each caroler housed and each set of string lights placed takes {visitHate}% off. Both are one per account: if one joins you another way, such as cookies or a gift, that\'s the one.',
       ] },
       { id: 'exchange', heading: 'The Exchange', text: [
-        'The Exchange is the catalogue on the desk. It sells festive modules from {priceLow} snowflakes, special modules, the Snow machine ({priceMachine}), Santa\'s Workshop ({priceWorkshop}), winter seed packets and one more gift tag ({priceTag}). What you order goes to your [[collection|Collection]], and seeds go to your seed tin.',
+        'The Exchange is the catalogue on the desk. It sells festive modules from {priceLow} {priceLow|snowflake|snowflakes}, special modules, the Snow machine ({priceMachine}), Santa\'s Workshop ({priceWorkshop}), winter seed packets and one more gift tag ({priceTag}). What you order goes to your [[collection|Collection]], and seeds go to your seed tin.',
         'Residents are never sold. Festive residents sign on the Ladder, come for the cookies in a Daily, arrive in a gift or come with a promotional code. Snowflakes melt when the Frost Line ends, but everything you ordered is yours to keep.',
       ] },
       { id: 'gifts', heading: 'Gifts', text: [
@@ -291,7 +317,7 @@ export const HELP_PAGES = [
       { id: 'specials', heading: 'Special modules', text: [
         'A special module works at three levels. Placed, it is decoration with its Frost Line tag. Running, its core needs are met: it adds {specialRunning} points, residents within {runningReach} cells get a little happier, and the nearest {runningServes} count it as an amenity. Full, its whole chain is met: {specialFull} points, a reach of {fullReach} cells and {fullServes} residents served. Those numbers are for puzzles.',
         'In the Arcology each special module has effects of its own, such as rent, happiness or an amenity role, listed for Running and for Full in the inspector, the Collection and the Exchange. If you place two of the same kind, only the better one earns rent and happiness; both still count as an amenity.',
-        'Santa\'s Workshop is the strongest. At Full it earns rent for every resident around it, and its Reindeer stable, Elf bunkhouse and Toy assembly line each do more. Filed at Full, it puts you on Santa\'s list: better signing and Delivery chances on Dailies, more Holiday spirit on the Ladder, and Frost Line tags that stay awake all year. Santa\'s list never changes a score.',
+        'Santa\'s Workshop is the strongest. It has [[santaslist|a page of its own]].',
         'The card and the inspector list each need as met or missing; hover a need to see the pieces and residents behind it.',
         'A special module in a finished rung applies like a resident: its chance comes from its level instead of happiness, and par counts as usual. Signing one also brings one companion piece from its Full needs, its starter kit.',
       ] },
@@ -321,4 +347,5 @@ export const HELP_PAGES = [
       ] },
     ],
   },
+  SANTAS_LIST_PAGE,
 ];

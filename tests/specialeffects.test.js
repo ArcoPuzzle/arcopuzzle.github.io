@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SPECIAL_EFFECTS, SPECIAL_RESIDENTS, WORKSHOP_COMPANIONS, SANTAS_LIST, HOLIDAY_SPIRIT, FROST_SPECIALS, FESTIVE_NEVER } from '../js/config.js';
+import { SPECIAL_EFFECTS, SPECIAL_RESIDENTS, WORKSHOP_COMPANIONS, HOLIDAY_SPIRIT, ELVES_AT_WORK, FROST_SPECIALS, FESTIVE_NEVER } from '../js/config.js';
 import * as A from '../js/core/arcology.js';
 import { festiveVariant, SPECIAL_IDS } from '../js/core/festive.js';
 import { normalizeVariant, residentCapacity } from '../js/core/catalog.js';
@@ -10,8 +10,7 @@ import { perksOfRow, rollPerks } from '../js/core/perks.js';
 import { withFestivePerk } from '../js/core/festiveresidents.js';
 import { computeEffects, homeFits } from '../js/core/perkeffects.js';
 import { rollRewards, deliveryChance } from '../js/core/rewards.js';
-import { ladderRolls } from '../js/core/ladderrewards.js';
-import { residentTerms } from '../js/core/application.js';
+import { residentTerms, deliveryTerms } from '../js/core/application.js';
 import { planBonuses, onSantasList, filingContext } from '../server/src/arcology.js';
 import { effectText } from '../js/ui/specialview.js';
 import { santaPlan, residentRow, SEED } from './santaplan.js';
@@ -138,10 +137,11 @@ test('withSpecialEffects: a want stood in for, one hate let go, boosts added', (
 test('a busy Arcology: Full Workshop with Santa inside, scored by the Worker', () => {
   const made = santaPlan({ count: 12 });
   const bonuses = workerScore(made);
-  assert.equal(bonuses.rent, 54 + 24 + 6);
+  assert.equal(bonuses.rent, Math.round((54 + 24) * 1.05) + 6, 'one elf at work in the bunkhouse');
   assert.equal(bonuses.santasList, true);
   assert.equal(listed(made), true);
-  for (const leave of ['santa', 'reindeerstable', 'elfbunkhouse', 'toyassembly', 'elf']) assert.equal(listed(santaPlan({ count: 12, leave: [leave] })), false, `without ${leave}`);
+  for (const leave of ['santa', 'reindeerstable', 'elfbunkhouse', 'toyassembly']) assert.equal(listed(santaPlan({ count: 12, leave: [leave] })), false, `without ${leave}`);
+  assert.equal(listed(santaPlan({ count: 12, leave: ['elf'] })), true, 'the bunkhouse stands in for an elf');
   // Lines gone: no power, so not even Running
   const dark = santaPlan({ count: 12 });
   dark.plan.wires = { connections: [], cuts: [] };
@@ -214,19 +214,32 @@ test('no resident a special needs can roll a hate that blocks it; an older one s
   assert.equal(hateSetAside([shop, far], shop, null, { id: 'cables' }), false);
 });
 
-test("Santa's list: 5 points on each Daily chance after the multiplier, 10 instead of 5 on a rung", () => {
+test("Santa's list: Holiday spirit on both Daily chances after the multiplier, the same dice", () => {
   const residents = [{ id: 'r1', name: 'A', looks: 1, rarity: 'common' }];
   const roll = (more) => rollRewards({ residents, happiness: { r1: 3 }, percent: 100, seed: 5, ...more });
   const near = (first, second) => assert.ok(Math.abs(first - second) < 1e-9, `${first} ${second}`);
-  const [plain, helped] = [roll({}), roll({ list: SANTAS_LIST })];
-  near(helped.residents[0].chance - plain.residents[0].chance, 0.05);
-  near(helped.delivery.chance - plain.delivery.chance, 0.05);
+  const [plain, helped] = [roll({}), roll({ spirit: HOLIDAY_SPIRIT, deliverySpirit: HOLIDAY_SPIRIT, santasList: true })];
+  near(helped.residents[0].chance - plain.residents[0].chance, HOLIDAY_SPIRIT);
+  near(helped.delivery.chance - plain.delivery.chance, HOLIDAY_SPIRIT);
   assert.equal(helped.residents[0].roll, plain.residents[0].roll, 'the same dice');
   assert.equal(helped.santasList, true);
-  assert.ok(!('santasList' in plain) && !('list' in plain.residents[0]), 'nothing new stored without it');
-  assert.ok(residentTerms(helped.residents[0]).some((term) => term.kind === 'list'));
-  assert.ok(deliveryChance(1000, 0, [], 0.05).chance <= 1);
-  const rung = (santasList) => ladderRolls({ residents, happiness: { r1: 3 }, percent: 100, seed: 5, santasList });
-  near(rung(true).residents[0].chance - rung(false).residents[0].chance, SANTAS_LIST.spirit - HOLIDAY_SPIRIT);
-  near(rung(true).delivery.chance, rung(false).delivery.chance);
+  assert.ok(!('santasList' in plain) && !('spirit' in plain.residents[0]), 'nothing new stored without it');
+  assert.ok(residentTerms(helped.residents[0]).some((term) => term.kind === 'spirit'));
+  assert.ok(deliveryTerms(helped.delivery).some((term) => term.kind === 'spirit'));
+  assert.ok(deliveryChance(1000, 0, [], HOLIDAY_SPIRIT).chance <= 1);
+});
+
+test('Elves at work: 5% each in the Workshop or a companion, four at most, on its rent and cheer only', () => {
+  const set = [place('workshop', 1, 0, 0), place('reindeerstable', 2, 2, 0), place('elfbunkhouse', 3, 0, 2), place('toyassembly', 4, 0, 3), home(20, 2, 2)];
+  const living = (places) => ({ residents: [...places.map((id, index) => ({ id: `e${index}`, festive: 'elf' })), { id: 'n', festive: null }], assignments: { ...Object.fromEntries(places.map((id, index) => [`e${index}`, id])), n: 20 } });
+  const full = (places) => bonusOf('workshop', 'full', set, living(places));
+  const companions = 6;
+  const two = full([3, 3]);
+  assert.equal(two.byId[1].elves, 2);
+  assert.equal(two.byId[1].rent, Math.round((54 + 6) * 1.1));
+  assert.equal(two.rent, two.byId[1].rent + companions, 'companion rent is not raised');
+  assert.equal(two.boosts.n.find((boost) => boost.source === 'workshop').value, 1.1);
+  assert.equal(full([20]).byId[1].elves, undefined, 'an elf living elsewhere does not count');
+  assert.equal(full([1, 3, 3, 3, 4, 2]).byId[1].elves, ELVES_AT_WORK.most);
+  assert.equal(bonusOf('workshop', 'running', set, living([3])).byId[1].rent, Math.round(18 * 1.05), 'at Running too');
 });

@@ -527,6 +527,10 @@ body.has-movein > :not(.movein-page):not(.toast):not(.debug-page) { filter: blur
 .app-form.is-finished .app-signature:not(.is-written) path { animation-delay: var(--sign-at) !important; animation-duration: var(--sign-ms) !important; }
 /* The rows wait, unstarted and hidden, while the form comes out of its envelope */
 .app-form.is-waiting *, .app-form.is-waiting *::after { animation-name: none !important; }
+.app-one { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin: 0; }
+.app-one-rule { font: 700 15px/1.4 var(--font-ui); text-decoration: underline; text-underline-offset: 3px; }
+.app-one-hand { font: 17px/1.2 'Segoe Print', 'Bradley Hand', Noteworthy, 'Marker Felt', cursive; color: #1f5fae; transform: rotate(-2deg); }
+.app-row.is-visit { border-top: 2px solid var(--ink); }
 .app-foot { margin: 0; font: 12px/1.4 var(--font-mono); color: var(--ink-soft); }
 .app-foot:empty, .app-status:empty { display: none; }
 /* Skip, or reduced motion: everything lands at its end now */

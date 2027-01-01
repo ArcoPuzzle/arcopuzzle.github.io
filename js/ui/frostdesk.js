@@ -3,10 +3,11 @@ import { dressEventCard } from './eventcard.js';
 import { DESK_ITEMS, FESTIVE_RESIDENTS, FROST_LINE } from '../config.js';
 import { FESTIVE_MODULE_IDS } from '../core/festive.js';
 import { WINTER_CROP_IDS, WINTER_SEED_IDS, cropById } from '../core/crops.js';
-import { flakeMarks } from '../core/ladder.js';
+import { flakeMarks, FLAKES_MOST } from '../core/ladder.js';
 import { cropIcon, cropName } from './garden.js';
 import { badgeSvg, freezeCap, pinLight } from './badgeart.js';
 import { clipboardRows } from './ladderplay.js';
+import { visitTag, visitSheet } from './visitsheet.js';
 import { mountGifts } from './frostforms.js';
 import { mountExchange, coverArt } from './catalogue.js';
 import { node, pressButton, fill } from './svgkit.js';
@@ -72,7 +73,7 @@ export function clipboardList(view, play) {
     tile.setAttribute('aria-pressed', String(row === picked));
     tile.append(node('span', 'rung-number', String(row.number)));
     if (row.mark) tile.append(node('span', 'rung-words-small', row.mark));
-    else if (row.state === 'done') tile.append(flakeRow(row.flakes, 3, 8));
+    else if (row.state === 'done') tile.append(flakeRow(row.flakes, FLAKES_MOST, 8));
     else if (row.card) tile.append(weatherGlyph(row.card, 14));
     const place = node('li');
     place.append(tile);
@@ -103,7 +104,7 @@ export function clipboardList(view, play) {
     if (row.card) mark.append(weatherGlyph(row.card, 34));
     card.dataset.state = row.state;
     card.replaceChildren(mark, words);
-    if (row.state === 'done') card.append(flakeRow(row.flakes, 3, 16));
+    if (row.state === 'done') card.append(flakeRow(row.flakes, FLAKES_MOST, 16));
     if (row.action) card.append(pressButton('rung-play', row.action, () => play(row)));
   }
   const first = rows.find((row) => row.state === 'open') || rows.filter((row) => row.state === 'done').at(-1) || rows[0];
@@ -366,6 +367,8 @@ export function createDesk({ load = async () => null, ladder = null, exchange = 
     }) : [node('p', 'frost-placeholder', COPY.frostLadderSoon)]));
     const clip = node('div', 'clip-metal');
     clip.append(clipArt());
+    const visit = view.visit || null;
+    const tag = visit ? [visitTag(visit, (from) => openView('visit', COPY.visitNames[visit.kind], visitSheet(visit), { from }))] : [];
 
     // One magazine for the visit, so its page and count stay as left
     let magazine = null;
@@ -398,7 +401,7 @@ export function createDesk({ load = async () => null, ladder = null, exchange = 
 
     const items = node('div', 'desk-items');
     items.append(
-      item('ladder', COPY.frostLadderTitle, [paper, clip]),
+      item('ladder', COPY.frostLadderTitle, [paper, clip, ...tag]),
       item('badge', COPY.frostBadgeTitle, badgeThing(badge ? claimed : { ready: false })),
       item('gifts', COPY.frostTagsTitle, [envelope]),
       item('exchange', COPY.frostExchangeTitle, [opener('magazine', COPY.exchangeOpen, coverArt(), showExchange)]),

@@ -89,17 +89,17 @@ export const coverLocked = (states) => states.map((entry) => (entry.state === 'l
 // True when a rung may be played now: done ones replay, the open one climbs
 export const playable = (states, id) => states.some((entry) => entry.id === id && (entry.state === 'done' || entry.state === 'open'));
 
-// A rung's par, a share of the solver's best; the best is kept for the snowflakes (Run FL2)
+// A rung's par, a share of the solver's best; the best is kept beside it (Run FL2)
 export const softPar = (par) => (Number.isFinite(par.best) ? par : { ...par, points: Math.round(par.points * RUNG_PAR_SHARE), best: par.points });
-export const bestOf = (puzzle) => puzzle.par.best ?? puzzle.par.points;
 
-// Snowflake marks as shown on the clipboard, in percent of the softer par
-export const flakeMarks = () => SNOWFLAKE_STEPS.map(([least, flakes]) => [Math.round(least / RUNG_PAR_SHARE), flakes]).reverse();
+// Snowflake marks as shown on the clipboard, lowest first
+export const flakeMarks = () => [...SNOWFLAKE_STEPS].reverse();
+export const FLAKES_MOST = SNOWFLAKE_STEPS[0][1]; // most a rung pays
 
-// Snowflakes a score pays on a rung, against the solver's best
-export const rungFlakes = (puzzle, points) => snowflakesFor(percentOf(points, bestOf(puzzle)));
+// Snowflakes a score pays on a rung, against the par the player sees
+export const rungFlakes = (puzzle, points) => snowflakesFor(percentOf(points, puzzle.par.points));
 
-// Snowflakes a percent of the solver's best pays: 1 at 100%, 2 at 125%, 3 at 150%
+// Snowflakes a percent of par pays: 2 at 100%, 3 at 125%, 4 at 150%
 export function snowflakesFor(percent) {
   const step = SNOWFLAKE_STEPS.find(([least]) => percent >= least);
   return step ? step[1] : 0;

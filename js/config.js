@@ -585,7 +585,7 @@ export const BRIDGE_REST_AFTER = '2026-12-27'; // Dailies after this day get the
 export const RUNG_RESIDENTS = [[4, 1], [5, 3], [6, 3], [7, 1.5], [8, 1]]; // draft: rung size and its weight, most rungs 5 or 6 (Run FL1)
 export const LADDER_FESTIVE_SHARE = [0.4, 1]; // draft: share of a rung's residents who are festive (at least one)
 export const SPECIAL_RUNG = { residents: 8, rerolls: 12, tries: 160, reach: 3, floors: 4, after: 7, needs: 3 }; // draft: special build rungs: most residents, seeds tried, placement tries per piece, companion reach in cells, highest z tried, days after the start one may open, ordinary rungs to finish first
-export const SNOWFLAKE_STEPS = [[150, 3], [125, 2], [100, 1]]; // percent of the solver's best and the snowflakes it pays, best first
+export const SNOWFLAKE_STEPS = [[150, 4], [125, 3], [100, 2]]; // percent of the shown par and the snowflakes it pays, best first
 export const RUNG_PAR_SHARE = 0.9; // draft: a rung's par as a share of the solver's best (Run FL2)
 export const LADDER_SEED_CHANCE = 0.35; // draft: chance a rung brings a winter seed packet at par, scaled by par like a Delivery
 export const LADDER_SEED_TIERS = { 1: 0.65, 2: 0.25, 3: 0.08, 4: 0.02 }; // draft: odds of each winter seed tier: Common, Rare, Top, Legend
@@ -704,7 +704,7 @@ export const RARITY_EXTRAS = {
 }; // draft: traits a rarity adds to the base roll
 export const DEMANDING_DREAM_FLOORS = [6, 7]; // draft: an Exotic dreams of a building this many floors tall
 export const OFFER_BASE = { common: 0.1, rare: 0.07, landmark: 0.05, exotic: 0.03 }; // draft: offer chance by rarity
-export const HOLIDAY_SPIRIT = 0.05; // signing chance every resident gains on a Ladder rung, after the par multiplier
+export const HOLIDAY_SPIRIT = 0.05; // signing chance on a Ladder rung, after the par multiplier; on Santa's list also on later Dailies, with Deliveries
 export const OFFER_HAPPY_BONUS = [0, 0, 0.02, 0.04, 0.07, 0.1]; // draft: added offer chance per happiness segment count, 0 to 5
 export const OVER_PAR_MULTIPLIER = [[0, 0.25], [50, 0.5], [75, 0.75], [100, 1], [110, 1.25], [125, 1.5]]; // draft: [lowest percent of par, multiplier]
 export const OFFER_PAR_FROM = 100; // draft: from this percent of par, offers and Deliveries multiply by par itself, no cap
@@ -1306,7 +1306,7 @@ export const FROST_SPECIALS = {
   gingerbreadmansion: { serves: 'social', running: [{ id: 'near', fv: 'hearth' }], full: [{ id: 'planted', crop: 'candycane' }, { id: 'planted', crop: 'gingerbreadroot' }, { id: 'inside', kind: 'gingerbread' }], kit: { seed: 'gingerbreadroot' } },
   icepalace: { serves: 'leisure', running: [{ id: 'cold' }], full: [{ id: 'snow' }, { id: 'inside', kind: 'skater' }], kit: { fv: 'icerink' } },
   toyfactory: { serves: 'leisure', running: [{ id: 'power' }], full: [{ id: 'near', fv: 'elfbunkhouse' }, { id: 'near', fv: 'postoffice' }], kit: { fv: 'elfbunkhouse' } },
-  workshop: { serves: 'social', running: [{ id: 'power' }, { id: 'warm' }, { id: 'kind', kind: 'elf' }], full: [{ id: 'near', fv: 'reindeerstable' }, { id: 'near', fv: 'elfbunkhouse' }, { id: 'near', fv: 'toyassembly' }, { id: 'inside', kind: 'santa' }], kit: { fv: 'reindeerstable' } },
+  workshop: { serves: 'social', running: [{ id: 'power' }, { id: 'warm' }, { id: 'kind', kind: 'elf', or: 'elfbunkhouse', cells: 3 }], full: [{ id: 'near', fv: 'reindeerstable' }, { id: 'near', fv: 'elfbunkhouse' }, { id: 'near', fv: 'toyassembly' }, { id: 'inside', kind: 'santa' }], kit: { fv: 'reindeerstable' } },
 }; // draft: serves is the PERK_AMENITY_GROUPS group a running special stands in for
 export const SPECIAL_NEAR_CELLS = 3; // draft: a companion piece counts as nearby within this many cells
 export const SPECIAL_KIND_CELLS = 2; // draft: a resident of the named kind counts within this many cells
@@ -1357,11 +1357,11 @@ export const SPECIAL_EFFECTS = {
   workshop: {
     running: [
       { id: 'rent', value: 18 }, { id: 'perResident', value: 2, per: 3, cells: 4, upTo: 15 }, { id: 'happy', value: 0.5, cells: 3 }, { id: 'happy', value: 1, cells: 4, festive: true },
-      { id: 'serves', groups: ['social', 'leisure'], count: 4, cells: 3 },
+      { id: 'serves', groups: ['social', 'leisure'], count: 4, cells: 3 }, { id: 'visit', kind: 'santa' },
     ],
     full: [
       { id: 'rent', value: 54 }, { id: 'perResident', value: 2, per: 1, cells: 4, upTo: 15 }, { id: 'happy', value: 1, cells: 3 }, { id: 'happy', value: 2, cells: 4, festive: true },
-      { id: 'serves', groups: ['social', 'leisure'], count: 10, cells: 4 }, { id: 'companions' }, { id: 'santaslist' },
+      { id: 'serves', groups: ['social', 'leisure'], count: 10, cells: 4 }, { id: 'companions' }, { id: 'visit', kind: 'humbug' }, { id: 'santaslist' },
     ],
   },
 }; // draft: only the best copy of each special earns rent and happiness; the rest still serve
@@ -1382,20 +1382,29 @@ export const SPECIAL_RESIDENTS = {
   humbug: { fv: 'humbugcave', cells: 1, hates: ['ground'] },
   gingerbread: { fv: 'gingerbreadmansion', cells: 1, hates: ['crowding'] },
 }; // draft
-// Santa's list: rewards of a player whose filed Arcology has a Full Santa's Workshop; chances in shares, never a score
-export const SANTAS_LIST = { spirit: 0.1, offer: 0.05, delivery: 0.05 }; // draft: Holiday spirit on rungs in place of HOLIDAY_SPIRIT; added to regular Dailies' signing and Delivery chances
+export const ELVES_AT_WORK = { each: 0.05, most: 4 }; // share an elf in the Workshop or a companion adds to its rent and happiness; most elves that count
+// Santa's visit, then the Humbug's, on a rung's first finish: percent from the filed Arcology
+export const SANTA_VISIT = {
+  order: ['santa', 'humbug'], // who comes, one after the other
+  base: 2, // also the least it ever is
+  resident: 1, residentsMost: 10, // each festive resident housed, and the most they add
+  module: 0.5, modulesMost: 8, // each festive module placed, and the most they add
+  perk: { common: 0.5, rare: 0.75, landmark: 1, exotic: 1.5 }, // each festive perk, by its holder's rarity
+  workshop: { placed: 4, running: 12, full: 12 }, // Santa's Workshop by its level
+  hate: 1, // the Humbug: off for each caroler housed and string lights placed
+};
 export const SPECIAL_SIGN = { placed: 0, running: 0.05, full: 0.1 }; // draft: signing chance a special adds by its level, where a resident adds happiness
 // Frost Line Exchange (Run E4): every snowflake price in one table; the lines are listed in js/core/exchange.js
 export const EXCHANGE_PRICES = {
-  snowmachine: 40, // the headline line (Run FL1, was 45)
-  special: { rare: 20, landmark: 30 }, // special modules by rarity
-  workshop: 60, // Santa's Workshop (Run FL1, was 90)
-  companion: { common: 6, rare: 10, landmark: 15 }, // festive modules a special needs or brings, by rarity
-  companionSeed: 12, // a seed packet a special needs: candy cane, gingerbread root
-  festive: { common: 3, rare: 6, landmark: 10 }, // other festive modules by rarity
-  seed: 3, // a common winter seed packet
-  tag: 8, // one more gift tag
-}; // draft
+  snowmachine: 25, // the headline line
+  special: { rare: 8, landmark: 12 }, // special modules by rarity
+  workshop: 30, // Santa's Workshop
+  companion: { common: 2, rare: 4, landmark: 6 }, // festive modules a special needs or brings, by rarity
+  companionSeed: 4, // a seed packet a special needs: candy cane, gingerbread root
+  festive: { common: 1, rare: 3, landmark: 4 }, // other festive modules by rarity
+  seed: 1, // a common winter seed packet
+  tag: 4, // one more gift tag
+};
 export const SNOW_MACHINE = { fv: 'snowmachine', igloo: 1.5, snowman: 1.5 }; // draft: its festive id; happiness a home in an igloo and a snowman get in a snowy Arcology
 // Festive flags: ownDemand replaces the base family's demand; clean never counts as industry, smoke or noise
 export const GIFT_TAGS = { base: 3, santa: 1, postoffice: 1 }; // draft: tags every player has, one for owning Santa, one for a placed Post office; Gift wrappers add their perk's tags

@@ -61,8 +61,11 @@ function judge(need, instance, ctx) {
       return { met: people.length > 0, modules: [], residents: people };
     }
     case 'kind': {
-      const people = living(need.kind, SPECIAL_KIND_CELLS);
-      return { met: people.length > 0, modules: [], residents: people };
+      const cells = need.cells ?? SPECIAL_KIND_CELLS;
+      const people = living(need.kind, cells);
+      // A piece may stand in for the resident
+      const pieces = need.or ? near((other) => festiveOf(other) === need.or, cells) : [];
+      return { met: people.length + pieces.length > 0, modules: ids(pieces), residents: people };
     }
     case 'grows': {
       const growing = (ctx.crops && ctx.crops[instance.id]) || [];

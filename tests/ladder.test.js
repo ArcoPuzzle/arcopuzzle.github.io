@@ -63,8 +63,8 @@ test('the test page opens every rung', () => {
   assert.ok(states.every((entry) => entry.state === 'open'));
 });
 
-test('snowflakes: 1 at par, 2 at 125%, 3 at 150%, none under par', () => {
-  assert.deepEqual([99, 100, 124, 125, 149, 150, 230].map(snowflakesFor), [0, 1, 1, 2, 2, 3, 3]);
+test('snowflakes: 2 at par, 3 at 125%, 4 at 150%, none under par', () => {
+  assert.deepEqual([99, 100, 124, 125, 149, 150, 230].map(snowflakesFor), [0, 2, 2, 3, 3, 4, 4]);
 });
 
 test('rung rewards roll as the Daily does, plus a seed packet and snowflakes from the same seed', () => {
@@ -81,7 +81,7 @@ test('rung rewards roll as the Daily does, plus a seed packet and snowflakes fro
     assert.equal(daily.residents[index].spirit, undefined, 'none on a Daily');
   });
   assert.deepEqual(rolls.delivery, daily.delivery);
-  assert.equal(rolls.flakes, 2);
+  assert.equal(rolls.flakes, 3);
   assert.deepEqual(ladderRolls({ residents, happiness, percent: 130, seed: 77 }), rolls, 'the stored seed replays it');
   // Better par, better odds, as in the Daily
   assert.ok(seedRoll(1, 150).chance > seedRoll(1, 100).chance);

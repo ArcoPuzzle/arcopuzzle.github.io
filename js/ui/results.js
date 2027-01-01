@@ -1,5 +1,4 @@
-import { HOLIDAY_SPIRIT, SANTAS_LIST } from '../config.js';
-import { isLadderKey } from '../core/ladderrewards.js';
+import { HOLIDAY_SPIRIT } from '../config.js';
 import { COPY } from './copy.js';
 import { causeText, parWords } from './scoretab.js';
 import { shareText, shortShareText, dailyNumber } from '../core/puzzleplay.js';
@@ -155,7 +154,7 @@ export function setupResults(app, hooks) {
     // Santa's list raised these chances (Run B1)
     const listed = !!reward && !!reward.santasList;
     listNote.hidden = !listed;
-    if (listed) listNote.textContent = fill(isLadderKey(reward.date) ? COPY.santasListRung : COPY.santasListDaily, { offer: percentOf(SANTAS_LIST.offer), delivery: percentOf(SANTAS_LIST.delivery), spirit: percentOf(SANTAS_LIST.spirit), usual: percentOf(HOLIDAY_SPIRIT) });
+    if (listed) listNote.textContent = fill(COPY.santasListDaily, { spirit: percentOf(HOLIDAY_SPIRIT) });
     // Milk or cookies stood without their supply
     if (dry) frostNote.textContent = COPY.festiveDry[dry];
     renderFestive(reward);

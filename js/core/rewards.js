@@ -28,18 +28,18 @@ const segmentsOf = (value) => (Number.isInteger(value) ? Math.max(0, Math.min(HA
 const partsOf = (parts) => (parts || []).filter((part) => part.share > 0);
 
 // Offer maths for one resident: base by rarity, happiness bonus, Arcology luck, multiplier, final chance
-// parts: luck by perk {id, share}, one line each; spirit: Holiday spirit on a rung, list: Santa's list on a Daily, both added after the multiplier
-export function offerChance(rarity, segments, percent, luck = 0, parts = [], spirit = 0, list = 0) {
+// parts: luck by perk {id, share}, one line each; spirit: Holiday spirit, added after the multiplier
+export function offerChance(rarity, segments, percent, luck = 0, parts = [], spirit = 0) {
   const base = OFFER_BASE[rarity] ?? OFFER_BASE[DEFAULT_RESIDENT_RARITY];
   const bonus = OFFER_HAPPY_BONUS[segmentsOf(segments)] || 0;
   const multiplier = offerMultiplier(percent);
-  return { base, bonus, ...(luck > 0 ? { luck } : {}), ...(luck > 0 && partsOf(parts).length > 0 ? { perks: partsOf(parts) } : {}), multiplier, ...(spirit > 0 ? { spirit } : {}), ...(list > 0 ? { list } : {}), chance: Math.min(1, (base + bonus + luck) * multiplier + spirit + list) };
+  return { base, bonus, ...(luck > 0 ? { luck } : {}), ...(luck > 0 && partsOf(parts).length > 0 ? { perks: partsOf(parts) } : {}), multiplier, ...(spirit > 0 ? { spirit } : {}), chance: Math.min(1, (base + bonus + luck) * multiplier + spirit) };
 }
 
-// Delivery maths: base, perk luck, the same par multiplier as offers, Santa's list, final chance
-export function deliveryChance(percent, luck = 0, parts = [], list = 0) {
+// Delivery maths: base, perk luck, the same par multiplier as offers, Holiday spirit, final chance
+export function deliveryChance(percent, luck = 0, parts = [], spirit = 0) {
   const multiplier = offerMultiplier(percent);
-  return { base: DELIVERY_CHANCE, ...(luck > 0 ? { luck } : {}), ...(luck > 0 && partsOf(parts).length > 0 ? { perks: partsOf(parts) } : {}), multiplier, ...(list > 0 ? { list } : {}), chance: Math.min(1, (DELIVERY_CHANCE + luck) * multiplier + list) };
+  return { base: DELIVERY_CHANCE, ...(luck > 0 ? { luck } : {}), ...(luck > 0 && partsOf(parts).length > 0 ? { perks: partsOf(parts) } : {}), multiplier, ...(spirit > 0 ? { spirit } : {}), chance: Math.min(1, (DELIVERY_CHANCE + luck) * multiplier + spirit) };
 }
 
 // Delivery rarity odds made better by a share (Appraiser, Collector)
@@ -83,24 +83,24 @@ export const newRewardSeed = (random = Math.random) => Math.floor(random() * REW
 
 // Every roll for one Daily, in a fixed order so the stored seed replays it
 // luck: chance shares from the player's Arcology perks (luckShares); none for players without one
-// spirit: added to each resident's chance on a Ladder rung, none on a Daily; list: Santa's list on a Daily, {offer, delivery}
-export function rollRewards({ residents, happiness, percent, seed, luck = null, spirit = 0, list = null }) {
+// spirit: added to each resident's chance, deliverySpirit to the Delivery's; santasList: both came from Santa's list
+export function rollRewards({ residents, happiness, percent, seed, luck = null, spirit = 0, deliverySpirit = 0, santasList = false }) {
   const rng = makeRng(seed);
   const shares = luck || { offer: 0, delivery: 0, odds: 0 };
   const rows = residents.map((resident) => {
     const rarity = rarityOf(resident);
     const segments = segmentsOf(happiness[resident.id]);
-    const maths = offerChance(rarity, segments, percent, shares.offer, shares.parts && shares.parts.offer, spirit, list ? list.offer : 0);
+    const maths = offerChance(rarity, segments, percent, shares.offer, shares.parts && shares.parts.offer, spirit);
     const roll = rng.next();
     return { id: resident.id, name: resident.name, looks: resident.looks, ...(resident.festive ? { festive: resident.festive } : {}), rarity, segments, ...maths, roll, offered: roll < maths.chance };
   });
-  const odds = deliveryChance(percent, shares.delivery, shares.parts && shares.parts.delivery, list ? list.delivery : 0);
+  const odds = deliveryChance(percent, shares.delivery, shares.parts && shares.parts.delivery, deliverySpirit);
   const deliveryRoll = rng.next();
   // Placeholder perk roll kept so stored seeds replay the same temperaments
   for (const row of rows) Object.assign(row, { perk: rollPerk(rng, row.rarity), temperament: rollTemperament(rng, row.rarity) });
   const delivery = { ...odds, roll: deliveryRoll, won: deliveryRoll < odds.chance, contents: rollDeliveryContents(rng, shares.odds) };
   const choices = [...rows.filter((row) => row.offered).map((row) => row.id), ...(delivery.won ? [DELIVERY_CHOICE] : [])];
-  return { seed, percent, residents: rows, delivery, choices, ...(luck ? { luck } : {}), ...(list ? { santasList: true } : {}) };
+  return { seed, percent, residents: rows, delivery, choices, ...(luck ? { luck } : {}), ...(santasList ? { santasList: true } : {}) };
 }
 
 // Milk or cookies as the browser sees it: the piece, the resident's name and rarity, never Delivery contents
@@ -111,11 +111,15 @@ const frostView = (roll, granted) => ({
   ...(granted ? { granted: !granted.full, full: !!granted.full, ...(granted.held ? { held: true } : {}) } : {}),
 });
 
+// Santa's or the Humbug's block: the rows and the verdict, never the rolled number
+const visitView = ({ roll, resident, ...rest }, granted) => ({ ...rest, name: resident.name, looks: resident.looks, festive: resident.festive, rarity: resident.rarity, ...(granted && granted.held ? { held: true } : {}), ...(granted && granted.fresh ? { fresh: true } : {}) });
+
 // What the browser may see: no temperaments, no Delivery contents
 // The Permit Delivery is a bonus granted on its own; choices are residents only
 // granted: the Delivery row {id, opened, held}; held: it waits for room in the Collection
 // frost: what milk or cookies granted: {delivery, opened, held} or {resident, held}; pickedHeld: the signed resident waits for room
-export function rewardView(rolls, { date, expires, picked = null, now = Date.now(), granted = null, frost = null, pickedHeld = false }) {
+// at: when a rung was finished; visit: what the visit granted {resident, held, fresh}, fresh right after the finish
+export function rewardView(rolls, { date, expires, picked = null, now = Date.now(), granted = null, frost = null, pickedHeld = false, at = null, visit = null }) {
   return {
     date, expires, picked, ...(pickedHeld ? { pickedHeld: true } : {}), expired: !picked && now >= expires, percent: rolls.percent,
     residents: rolls.residents.map(({ temperament, ...row }) => row),
@@ -123,6 +127,9 @@ export function rewardView(rolls, { date, expires, picked = null, now = Date.now
     ...(rolls.specials ? { specials: rolls.specials.map(({ seed, kit, ...row }) => ({ ...row, kit: kit.fv ? { fv: kit.fv } : { crop: kit.crop } })) } : {}),
     delivery: { ...(({ contents, ...rest }) => rest)(rolls.delivery), ...(granted ? { id: granted.id, opened: !!granted.opened, ...(granted.held ? { held: true } : {}) } : {}) },
     choices: rolls.choices.filter((choice) => choice !== DELIVERY_CHOICE),
+    // A rung's form: its place on the Ladder and its day
+    ...(rolls.rung ? { rung: rolls.rung } : {}), ...(at ? { at } : {}),
+    ...(rolls.visit ? { visit: visitView(rolls.visit, visit) } : {}),
     // Santa's list helped these chances (Run B1)
     ...(rolls.santasList ? { santasList: true } : {}),
     ...(rolls.frost ? { frost: frostView(rolls.frost, frost) } : {}),

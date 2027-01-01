@@ -63,15 +63,15 @@ test('with the switch off the Exchange and sending gifts are closed and nothing 
 
 test('an order spends only snowflakes, checked against the balance', async () => {
   const env = makeEnv(LIVE);
-  const buyer = await player(env, 50);
+  const buyer = await player(env, 29);
   const before = owned(env, buyer.id);
   const shown = await call(env, 'GET', '/exchange', { token: buyer.token });
-  assert.deepEqual([shown.status, shown.body.snowflakes, shown.body.snowMachine], [200, 50, false]);
+  assert.deepEqual([shown.status, shown.body.snowflakes, shown.body.snowMachine], [200, 29, false]);
   const workshop = await call(env, 'POST', '/exchange/order', { token: buyer.token, body: { item: 'workshop' } });
   assert.deepEqual([workshop.status, workshop.body.error], [409, 'short']);
   const machine = await call(env, 'POST', '/exchange/order', { token: buyer.token, body: { item: SNOW_MACHINE.fv } });
   assert.equal(machine.status, 201);
-  assert.equal(machine.body.snowflakes, 50 - EXCHANGE_PRICES.snowmachine);
+  assert.equal(machine.body.snowflakes, 29 - EXCHANGE_PRICES.snowmachine);
   assert.equal(machine.body.piece.fv, SNOW_MACHINE.fv);
   const after = owned(env, buyer.id);
   assert.deepEqual(after, { ...before, pieces: before.pieces + 1 });
@@ -79,7 +79,7 @@ test('an order spends only snowflakes, checked against the balance', async () =>
   const again = await call(env, 'POST', '/exchange/order', { token: buyer.token, body: { item: SNOW_MACHINE.fv } });
   assert.deepEqual([again.status, again.body.error], [409, 'owned']);
   const seed = await call(env, 'POST', '/exchange/order', { token: buyer.token, body: { item: 'seed:holly' } });
-  assert.deepEqual([seed.status, seed.body.seed, seed.body.snowflakes], [201, 'holly', 50 - EXCHANGE_PRICES.snowmachine - EXCHANGE_PRICES.seed]);
+  assert.deepEqual([seed.status, seed.body.seed, seed.body.snowflakes], [201, 'holly', 29 - EXCHANGE_PRICES.snowmachine - EXCHANGE_PRICES.seed]);
   const known = await call(env, 'POST', '/exchange/order', { token: buyer.token, body: { item: 'seed:holly' } });
   assert.deepEqual([known.status, known.body.error], [409, 'known']);
   const broke = await call(env, 'POST', '/exchange/order', { token: buyer.token, body: { item: 'tag' } });

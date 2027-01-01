@@ -83,7 +83,7 @@ export function createLadder({ api, readText, today, test = false }) {
     if (!api.user()) return { signedOut: true };
     const result = await api.ladder();
     if (!result.ok) return { error: result.error === 'event-closed' ? 'closed' : 'failed' };
-    return { states: result.data.states, snowflakes: result.data.snowflakes, ...(result.data.closed ? { closed: true } : {}) };
+    return { states: result.data.states, snowflakes: result.data.snowflakes, ...(result.data.visit ? { visit: result.data.visit } : {}), ...(result.data.closed ? { closed: true } : {}) };
   }
 
   // A rung's puzzle, checked, or null

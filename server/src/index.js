@@ -18,7 +18,7 @@ import { newSalt, newToken, hashPassword, checkPassword, tokenKey, passwordTicke
 import { normalizeRecovery, groupRecovery } from '../../js/core/recovery.js';
 import { cleanPlan, cleanFacts, planProblems, filingOutcome, capacityOf, basicPieces, skinsOk, pieceSkinsOk, planSkinIds, ownedGroups, keptSkins, wearsKeptSkin, makeoverPlaced, withoutLegacy, newLooksKept } from '../../js/core/arcology.js';
 import { oldPorts } from '../../js/core/portmigrate.js';
-import { ARCOLOGY_SQL, NEW_ARCOLOGY_SQL, LEAVING_SQL, LIVE_RESIDENTS_SQL, DESIGNS_SQL, parsed, newArcology, arcologyView, designsOf, filingContext, tidiedOf, idsOf, arcologyLuck, planBonuses, onSantasList, skinIdsOf, coreKept } from './arcology.js';
+import { ARCOLOGY_SQL, NEW_ARCOLOGY_SQL, LEAVING_SQL, LIVE_RESIDENTS_SQL, DESIGNS_SQL, parsed, newArcology, arcologyView, designsOf, filingContext, tidiedOf, idsOf, arcologyLuck, planBonuses, onSantasList, visitNow, skinIdsOf, coreKept } from './arcology.js';
 import { DISCOVERIES_SQL, FOUND_SQL, MISSED_SQL, cropsView, gardenCheck, storedPlan, claimOutcome, lockSeedlings } from './farming.js';
 import { stampGardens } from '../../js/core/garden.js';
 import { allowAttempt, pruneLimits } from './ratelimit.js';
@@ -27,8 +27,9 @@ import { planSync, itemView, SYNCED_ROW_SQL } from './sync.js';
 import { ADD_RESULT_SQL, rebuildStatsSql, STATS_SQL, RECENT_SQL, BADGES_SQL, badgesJsonSql, boardStatements, BOARD_TOP, statsView, orderBadges, firstBadge, showcaseBadges, avatarOf, badgeStyle, boardView, releaseOpen, GRANT_BADGE_SQL, badgeAllowed } from './stats.js';
 import { formatPlayerId, parsePlayerId } from '../../js/core/playerid.js';
 import { isAdmin, seenDue, SEEN_SQL, ACTIVE_DAY_SQL, overview, players, player } from './admin.js';
-import { PUZZLE_BASE_HEADER, OLD_FLOOR_SETTING, FROST_LINE_SETTING, FROST_PREVIEW_SETTING, FROST_LINE_ON, FROST_LINE_AUTO, FROST_LINE, LADDER, SNOW_MACHINE, DESK_ITEMS, SANTAS_LIST, deskSetting } from '../../js/config.js';
-import { ladderRolls, ladderKey, LADDER_KEY, isSpecialChoice } from '../../js/core/ladderrewards.js';
+import { PUZZLE_BASE_HEADER, OLD_FLOOR_SETTING, FROST_LINE_SETTING, FROST_PREVIEW_SETTING, FROST_LINE_ON, FROST_LINE_AUTO, FROST_LINE, LADDER, SNOW_MACHINE, DESK_ITEMS, HOLIDAY_SPIRIT, deskSetting } from '../../js/config.js';
+import { ladderRolls, ladderKey, isLadderKey, LADDER_KEY, isSpecialChoice } from '../../js/core/ladderrewards.js';
+import { VISIT_ORIGIN } from '../../js/core/santavisit.js';
 import { withoutWeather, rungFlakes, coverLocked } from '../../js/core/ladder.js';
 import { LADDER_DONE_SQL, LADDER_ROW_SQL, LADDER_FIRST_SQL, LADDER_BEST_SQL, SNOWFLAKES_ADD_SQL, SNOWFLAKES_SQL, poolIds, parseRung, accountLadder, rungOpen, rescoreRung, indexPath, rungPath, RUNG_ID_TEXT, rungSpecials } from './ladder.js';
 import { frostSwitch, frostMode, frostStarted, eventView, frostPhase, PHASES } from '../../js/core/frostline.js';
@@ -464,10 +465,10 @@ async function submit(request, env) {
   const skinIds = skinIdsOf(arcologyRow.results[0]);
   const designRows = skinIds.length > 0 ? (await env.DB.prepare(DESIGNS_SQL).bind(user.id, JSON.stringify(skinIds)).all()).results : [];
   const filed = [arcologyRow.results[0], arcologyResidents.results, arcologyPieces.results, designsOf(designRows), now.getTime(), arcologyFloorRule(env, user.id)];
-  // Santa's list keeps the festive tags awake all year and raises the chances (Run B1)
-  const listed = onSantasList(...filed);
-  const luck = arcologyLuck(...filed, frostLiveToday(env) || listed);
-  const rolls = rollRewards({ residents: puzzle.residents, happiness: cleanHappy, percent: kept.percent, seed, luck, list: listed ? SANTAS_LIST : null });
+  // On Santa's list, Holiday spirit stays after the Frost Line has closed
+  const listed = frostStarted(today(env)) && !ladderOpenNow(env) && onSantasList(...filed);
+  const luck = arcologyLuck(...filed, ladderOpenNow(env));
+  const rolls = rollRewards({ residents: puzzle.residents, happiness: cleanHappy, percent: kept.percent, seed, luck, santasList: listed, ...(listed ? { spirit: HOLIDAY_SPIRIT, deliverySpirit: HOLIDAY_SPIRIT } : {}) });
   // Milk or cookies placed: one extra festive roll on top, from the same stored seed
   const festive = frostOn(env) ? festivePlaced(puzzle, layout) : null;
   // From Run P1's date only a fully supplied piece rolls: the Worker's own look, or the browser's word while re-scoring is off, like the score
@@ -566,7 +567,10 @@ async function readLadder(request, env) {
   if (!ladderOpenNow(env)) throw new Refusal(403, 'event-closed');
   const ladder = await ladderOf(env, request, user.id);
   const flakes = await env.DB.prepare(SNOWFLAKES_SQL).bind(user.id, LADDER.event).first();
-  return { status: 200, body: { states: coverLocked(ladder.states), today: eventDay(env), snowflakes: flakes ? flakes.earned - flakes.spent : 0 } };
+  // Santa's tag: the chance the next rung would roll
+  const { filed, owned } = await filedNow(env, user.id, nowOf(env));
+  const visit = visitNow(...filed, owned);
+  return { status: 200, body: { states: coverLocked(ladder.states), today: eventDay(env), snowflakes: flakes ? flakes.earned - flakes.spent : 0, ...(visit ? { visit } : {}) } };
 }
 
 // The score a rung submit stores, under the same RESCORE_SUBMITS modes as the Daily
@@ -580,6 +584,19 @@ function rescoredRung(env, user, puzzle, layout, claimed) {
   return { points: own.points, percent: own.percent };
 }
 
+// The filed Arcology as the chances read it, and the kinds of one the account has
+async function filedNow(env, userId, now) {
+  const [row, residents, pieces, unique] = await env.DB.batch([
+    env.DB.prepare(ARCOLOGY_SQL).bind(userId),
+    env.DB.prepare(LIVE_RESIDENTS_SQL).bind(userId),
+    env.DB.prepare(OWNED_PIECES_SQL).bind(userId),
+    env.DB.prepare(UNIQUE_OWNED_SQL).bind(userId),
+  ]);
+  const skinIds = skinIdsOf(row.results[0]);
+  const designRows = skinIds.length > 0 ? (await env.DB.prepare(DESIGNS_SQL).bind(userId, JSON.stringify(skinIds)).all()).results : [];
+  return { filed: [row.results[0], residents.results, pieces.results, designsOf(designRows), now.getTime(), arcologyFloorRule(env, userId)], owned: uniqueOwned(unique) };
+}
+
 // A finished rung: the first finish rolls the rewards and snowflakes once; a replay keeps the best score only
 async function submitRung(request, env) {
   const user = await needUser(request, env);
@@ -591,7 +608,8 @@ async function submitRung(request, env) {
   const layoutText = JSON.stringify(layout ?? null);
   if (layoutText.length > MAX_LAYOUT_BYTES) throw new Refusal(413, 'too-large');
   if (!Number.isInteger(points) || !Number.isInteger(percent)) throw new Refusal(400, 'bad-score');
-  if (!rungOpen(await ladderOf(env, request, user.id), rung)) throw new Refusal(403, 'rung-locked');
+  const climb = await ladderOf(env, request, user.id);
+  if (!rungOpen(climb, rung)) throw new Refusal(403, 'rung-locked');
   const text = await loadSiteFile(env, rungPath(rung), request);
   const puzzle = text ? parseRung(text, rung) : null;
   if (!puzzle) throw new Refusal(404, 'no-puzzle');
@@ -608,18 +626,10 @@ async function submitRung(request, env) {
   // Rewards roll here, once, from a stored seed, exactly as for a Daily
   const seed = env.TEST_REWARD_SEED ? Number(env.TEST_REWARD_SEED) : crypto.getRandomValues(new Uint32Array(1))[0];
   const cleanHappy = cleanHappiness(happiness, puzzle, layout);
-  const [arcologyRow, arcologyResidents, arcologyPieces] = await env.DB.batch([
-    env.DB.prepare(ARCOLOGY_SQL).bind(user.id),
-    env.DB.prepare(LIVE_RESIDENTS_SQL).bind(user.id),
-    env.DB.prepare(OWNED_PIECES_SQL).bind(user.id),
-  ]);
-  const skinIds = skinIdsOf(arcologyRow.results[0]);
-  const designRows = skinIds.length > 0 ? (await env.DB.prepare(DESIGNS_SQL).bind(user.id, JSON.stringify(skinIds)).all()).results : [];
-  const filed = [arcologyRow.results[0], arcologyResidents.results, arcologyPieces.results, designsOf(designRows), now.getTime(), arcologyFloorRule(env, user.id)];
-  const listed = onSantasList(...filed);
-  const luck = arcologyLuck(...filed, frostLiveToday(env) || listed);
+  const { filed, owned } = await filedNow(env, user.id, now);
+  const luck = arcologyLuck(...filed, true);
   // Special modules placed roll by their level, from the rung's own scoring (Run E3)
-  const rolls = ladderRolls({ residents: puzzle.residents, happiness: cleanHappy, percent: kept.percent, seed, luck, specials: rungSpecials(puzzle, layout), flakes: rungFlakes(puzzle, kept.points), santasList: listed });
+  const rolls = ladderRolls({ residents: puzzle.residents, happiness: cleanHappy, percent: kept.percent, seed, luck, specials: rungSpecials(puzzle, layout), flakes: rungFlakes(puzzle, kept.points), rung: climb.states.findIndex((entry) => entry.id === rung) + 1, visit: visitNow(...filed, owned) });
   // A signed resident leaves the weather's traits on the rung
   const offers = offerRecords({ ...puzzle, residents: puzzle.residents.map(withoutWeather) }, rolls, layout);
   const key = ladderKey(LADDER.event, rung);
@@ -638,7 +648,8 @@ async function submitRung(request, env) {
     throw new Refusal(409, 'already-finished');
   }
   const granted = await grantDelivery(env, user.id, key, rolls, now.getTime());
-  return { status: 201, body: { rung, first: true, points: kept.points, percent: kept.percent, flakes: rolls.flakes, seed: rolls.seedPacket.won ? rolls.seedPacket.crop : null, seedKnown, reward: rewardView(rolls, { date: key, expires, now: now.getTime(), granted }) } };
+  const visit = await grantVisit(env, user.id, key, rolls, now.getTime());
+  return { status: 201, body: { rung, first: true, points: kept.points, percent: kept.percent, flakes: rolls.flakes, seed: rolls.seedPacket.won ? rolls.seedPacket.crop : null, seedKnown, reward: rewardView(rolls, { date: key, expires, now: now.getTime(), at: now.getTime(), granted, visit: visit ? { ...visit, fresh: true } : null }) } };
 }
 
 // The Exchange (Run E4): the balance, a Snow machine owned, seeds known; open while the Ladder is
@@ -1078,8 +1089,11 @@ async function residentGranted(env, userId, rolled, now, origin, again) {
   ]);
   if (had.results[0]) return residentRow(had.results[0]);
   const resident = uniqueOwned(unique).includes(rolled.festive) ? again(uniqueOwned(unique)) : rolled;
+  if (!resident) return null;
   return residentRow(await env.DB.prepare(INSERT_RESIDENT_SQL).bind(...frostResidentRow(userId, resident, now, origin, neighbourPool(mine.results))).first());
 }
+// Santa or the Humbug, granted at the finish so they are never lost; one of each for an account
+const grantVisit = (env, userId, key, rolls, now) => (rolls.visit && rolls.visit.won ? residentGranted(env, userId, rolls.visit.resident, now, `${VISIT_ORIGIN}${key}`, () => null) : null);
 const residentRow = (row) => ({ resident: row.id, ...(row.status === HELD ? { held: true } : {}) });
 
 // A festive Delivery's id and whether it was opened
@@ -1096,8 +1110,14 @@ async function readReward(request, env) {
   // Rewards that found no room before, or rolled before the bonus rule, arrive here
   const granted = await grantDelivery(env, user.id, row.puzzle_date, rolls, nowOf(env).getTime());
   const frost = await grantFrost(env, user.id, row.puzzle_date, rolls, nowOf(env).getTime());
+  const visit = await grantVisit(env, user.id, row.puzzle_date, rolls, nowOf(env).getTime());
+  // A rung finished before its place was kept finds it on the account's Ladder
+  if (isLadderKey(row.puzzle_date) && !rolls.rung) {
+    const climb = await ladderOf(env, request, user.id).catch(() => null);
+    if (climb) rolls.rung = climb.states.findIndex((entry) => ladderKey(LADDER.event, entry.id) === row.puzzle_date) + 1;
+  }
   const signed = row.choice && !isSpecialChoice(row.choice) ? await env.DB.prepare(FROST_RESIDENT_OF_SQL).bind(user.id, rewardOrigin(row.puzzle_date)).first() : null;
-  return { status: 200, body: { reward: rewardView(rolls, { date: row.puzzle_date, expires: row.expires, picked: row.choice || null, pickedHeld: !!signed && signed.status === HELD, now: nowOf(env).getTime(), granted, frost }) } };
+  return { status: 200, body: { reward: rewardView(rolls, { date: row.puzzle_date, expires: row.expires, picked: row.choice || null, pickedHeld: !!signed && signed.status === HELD, visit, ...(isLadderKey(row.puzzle_date) ? { at: row.granted } : {}), now: nowOf(env).getTime(), granted, frost }) } };
 }
 
 // Puzzle home for an offer stored before it was kept: the filed layout and the Daily file

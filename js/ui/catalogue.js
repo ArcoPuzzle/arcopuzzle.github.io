@@ -19,8 +19,8 @@ const CARD_FLAKE_PX = 110; // snowflake on the gift tag's order card
 // Spreads in order; a cover is page 1, every spread after it two pages
 export const SPREADS = ['cover', 'headline', 'festive', 'special', 'street', 'back'];
 const HEADLINE_SIDE = ['igloo', 'snowfence', 'icerink']; // things that do better in the snow
-const FESTIVE_LEFT = [3, 15]; // price tiers on the left page of the festive spread
-const FESTIVE_RIGHT = [6, 10]; // and on the right
+const FESTIVE_LEFT = [1, 2, 6]; // price tiers on the left page of the festive spread
+const FESTIVE_RIGHT = [3, 4]; // and on the right
 // Tags over the street picture: where the string hangs from, percent across and down
 const STREET_TAGS = [['toystore', 10.8, 27], ['cocoastand', 25.4, 53], ['stringlights', 33.7, 33], ['hearth', 38.2, 58], ['treeplaza', 61.8, 58], ['gingerbreadhouse', 78.3, 45], ['postoffice', 92.3, 32]];
 const ONE_COLUMN = '(max-width: 900px)'; // stacked pages do not turn

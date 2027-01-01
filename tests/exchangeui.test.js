@@ -105,7 +105,7 @@ test('a page turns like a magazine: the leaf shows the old page, then the new on
 
 test('listings: what is missing on a greyed tag, copies owned on a sticker, residents never for sale', () => {
   const container = document.createElement('div');
-  const magazine = mountExchange(container, { snowflakes: 5, seeds: ['holly'] }, { order: async () => assert.fail('no order'), owned: (line) => (line.fv === 'hearth' ? 2 : 0) });
+  const magazine = mountExchange(container, { snowflakes: 1, seeds: ['holly'] }, { order: async () => assert.fail('no order'), owned: (line) => (line.fv === 'hearth' ? 2 : 0) });
   magazine.goTo('hearth');
   const hearth = rowOf(container, 'hearth');
   assert.equal(hearth.querySelector('.cat-sticker').textContent, 'Owned x2');

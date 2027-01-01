@@ -1,7 +1,7 @@
-import { FROST_LINE, NEW_YEAR } from '../config.js';
+import { FROST_LINE, NEW_YEAR, FROST_TAG } from '../config.js';
 import { isFestiveResident } from '../core/festive.js';
 import { snowflakeIcon } from './snowflake.js';
-import { frostLive } from '../core/frostline.js';
+import { frostOpen } from '../core/frostline.js';
 import { frostState } from './frostevent.js';
 import { isWeirdo } from '../core/wantpairs.js';
 import { COPY } from './copy.js';
@@ -218,7 +218,7 @@ export function editionStamp(event = FROST_LINE.id) {
 
 // Frost Line stamp: its bonus while the event runs, dormant otherwise
 function frostStamp() {
-  const tip = `${eventLine(FROST_LINE.id)}. ${frostLive(frostState()) ? COPY.frostTagLive : COPY.frostTagDormant}`;
+  const tip = `${eventLine(FROST_LINE.id)}. ${frostOpen(frostState()) ? fill(COPY.frostTagResident, { bonus: FROST_TAG.residentOffer, most: FROST_TAG.most }) : COPY.frostTagDormant}`;
   const stamp = node('span', 'rid-frost');
   stamp.append(snowflakeIcon(14));
   stamp.title = tip;

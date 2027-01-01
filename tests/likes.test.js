@@ -48,7 +48,7 @@ test('ownership rolls and stores the like; the view reads it; the back-fill roll
   const offers = { r1: { name: 'Ana', looks: 4242, exotic: null } };
   const rolls = { residents: [{ id: 'r1', rarity: 'common', perk: null, temperament: 'easy' }] };
   const bound = offerRow(9, rolls, offers, 'r1', 1, 'daily');
-  assert.equal(INSERT_RESIDENT_SQL.match(/\?\d+/g).length, bound.length);
+  assert.equal(new Set(INSERT_RESIDENT_SQL.match(/\?\d+/g)).size, bound.length);
   assert.equal(bound.at(-1), rollLike(4242));
   const row = { id: 3, data: JSON.stringify({ name: 'Ana' }), rarity: 'common', source: 'daily', status: 'collection', acquired: 1, perk: null, perks: null, likes: 'basil' };
   assert.equal(ownedResidentView(row).likes, 'basil');

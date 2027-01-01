@@ -6,7 +6,7 @@ import { createD1 } from './d1shim.js';
 import { parsePuzzle } from '../../js/core/daily.js';
 import { parsePlayerId } from '../../js/core/playerid.js';
 import { residentKey } from '../../js/core/arcology.js';
-import { FROST_LINE_SETTING, FROST_TAG, SANTAS_LIST, HOLIDAY_SPIRIT } from '../../js/config.js';
+import { FROST_LINE_SETTING, HOLIDAY_SPIRIT } from '../../js/config.js';
 import { ladderOrder, rungPath, indexPath } from '../../js/core/ladder.js';
 import { scorePuzzleLayout } from '../../js/core/puzzle.js';
 import { percentOf } from '../../js/core/scoring.js';
@@ -20,12 +20,14 @@ const REWARD_SEED = '4242'; // stored reward seed for these tests
 const puzzle = parsePuzzle(readFileSync(new URL(`${DATE}.json`, PUZZLES), 'utf8'));
 
 let count = 0;
+const files = new Map(); // made-up files served before the real ones
 async function call(env, method, path, { body, token } = {}) {
   const headers = { 'Content-Type': 'application/json', 'CF-Connecting-IP': `10.9.0.${++count % 250}`, ...(token ? { Authorization: `Bearer ${token}` } : {}) };
   const real = globalThis.fetch;
   globalThis.fetch = async (url) => {
     try {
-      return new Response(readFileSync(new URL(String(url).slice(BASE.length), PUZZLES), 'utf8'), { status: 200 });
+      const path = String(url).slice(BASE.length);
+      return new Response(files.get(path) || readFileSync(new URL(path, PUZZLES), 'utf8'), { status: 200 });
     } catch {
       return new Response('', { status: 404 });
     }
@@ -65,10 +67,9 @@ test("a filed Full Santa's Workshop pays its rent and puts the player on Santa's
   const filed = await file(player, made);
   assert.equal(filed.status, 200, JSON.stringify(filed.body));
   assert.equal(filed.body.santasList, true);
-  assert.equal(filed.body.capacity.specials, 54 + 24 + 6);
+  assert.equal(filed.body.capacity.specials, Math.round((54 + 24) * 1.05) + 6, 'one elf at work');
   assert.equal((await call(player.env, 'GET', '/arcology', { token: player.token })).body.arcology.santasList, true);
   const helped = (await submit(player)).body.reward;
-  assert.equal(helped.santasList, true);
   // The same filing without Santa in the Workshop, whatever the browser says
   const lone = richly(santaPlan({ count: 12, leave: ['santa'] }));
   const other = await owner(lone);
@@ -77,14 +78,37 @@ test("a filed Full Santa's Workshop pays its rent and puts the player on Santa's
   assert.ok(!sent.body.santasList && sent.body.capacity.specials < 54, 'Running at most');
   const plain = (await submit(other)).body.reward;
   assert.equal(plain.santasList, undefined);
-  // Out of the event: the list adds its share, and the tags of the festive pieces stay awake
-  const tags = Math.min(FROST_TAG.most, made.plan.pieces.filter((piece) => made.groups.some((group) => group.key === piece.key)).length * FROST_TAG.moduleDelivery) / 100;
-  near(helped.delivery.chance - plain.delivery.chance, SANTAS_LIST.delivery + tags);
-  // Santa's own festive perk carries a tag too
-  helped.residents.forEach((row, index) => near(row.chance - plain.residents[index].chance, SANTAS_LIST.offer + FROST_TAG.residentOffer / 100));
+  // Before the event the list adds nothing, and the tags sleep
+  assert.equal(helped.santasList, undefined);
+  near(helped.delivery.chance, plain.delivery.chance);
 });
 
-test("on a rung Santa's list doubles Holiday spirit and leaves the score alone", async () => {
+// A Daily after the close, scored on the past puzzle's own layout
+const AFTER = '2027-02-20'; // the Frost Line has closed
+const laterFile = JSON.stringify({ ...JSON.parse(readFileSync(new URL(`${DATE}.json`, PUZZLES), 'utf8')) });
+
+test("after the close Holiday spirit stays for a player on Santa's list: both Daily chances, the same score", async () => {
+  const rewards = [];
+  for (const leave of [[], ['santa']]) {
+    const made = richly(santaPlan({ count: 12, leave }));
+    const player = await owner(made, { TEST_DATE: AFTER, [FROST_LINE_SETTING]: 'on' });
+    assert.equal((await file(player, made)).status, 200);
+    files.set(`${AFTER}.json`, laterFile.replaceAll(DATE, AFTER));
+    const later = parsePuzzle(files.get(`${AFTER}.json`));
+    const sent = await call(player.env, 'POST', '/submit', { token: player.token, body: { puzzleId: later.id, layout: later.par.layout, points: later.par.points, percent: 100, happiness: Object.fromEntries(later.residents.map((resident) => [resident.id, 5])) } });
+    assert.equal(sent.status, 201, JSON.stringify(sent.body));
+    assert.equal(sent.body.points, later.par.points);
+    rewards.push(sent.body.reward);
+  }
+  const [helped, plain] = rewards;
+  assert.equal(helped.santasList, true);
+  assert.equal(plain.santasList, undefined);
+  assert.equal(helped.residents[0].spirit, HOLIDAY_SPIRIT);
+  assert.equal(helped.delivery.spirit, HOLIDAY_SPIRIT);
+  assert.equal(plain.delivery.spirit, undefined);
+});
+
+test("on a rung everyone has the same Holiday spirit, on the list or not", async () => {
   const live = { TEST_DATE: EVENT_DAY, [FROST_LINE_SETTING]: 'on' };
   const rewards = [];
   for (const leave of [[], ['santa']]) {
@@ -100,7 +124,7 @@ test("on a rung Santa's list doubles Holiday spirit and leaves the score alone",
     rewards.push(sent.body.reward);
   }
   const [helped, plain] = rewards;
-  assert.equal(helped.santasList, true);
-  assert.equal(helped.residents[0].spirit, SANTAS_LIST.spirit);
+  assert.equal(helped.santasList, undefined);
+  assert.equal(helped.residents[0].spirit, HOLIDAY_SPIRIT);
   assert.equal(plain.residents[0].spirit, HOLIDAY_SPIRIT);
 });

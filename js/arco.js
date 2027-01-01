@@ -1,4 +1,4 @@
-import { GARDEN_TICK_MS, GARDEN_FOCUS, TUTOR_FOCUS, CONNECTOR_CLEARANCE_MM, STORY_MM, TIMES, WINDOW_GLOW, WALKING_ENABLED, RARITY_COLOURS, VERSION, SYNC_CAPS, DEBUG_HASH, DEBUG_OFFLINE, MODULE_TEST_HASH, FROST_TEST_HASH, SNOW_MACHINE, WEATHER_LOOKS } from './config.js';
+import { LADDER, GARDEN_TICK_MS, GARDEN_FOCUS, TUTOR_FOCUS, CONNECTOR_CLEARANCE_MM, STORY_MM, TIMES, WINDOW_GLOW, WALKING_ENABLED, RARITY_COLOURS, VERSION, SYNC_CAPS, DEBUG_HASH, DEBUG_OFFLINE, MODULE_TEST_HASH, FROST_TEST_HASH, SNOW_MACHINE, WEATHER_LOOKS } from './config.js';
 import { quickClick } from './core/pointer.js';
 import { rangeFocus, perkFocus, warmthFocus } from './core/focus.js';
 import { perkReach } from './core/perkeffects.js';
@@ -53,7 +53,7 @@ import { withLooks, savedLook } from './core/basiclooks.js';
 import { meshKey } from './core/amenityfit.js';
 import { setupSync } from './ui/sync.js';
 import { openApplication } from './ui/application.js';
-import { sampleRewards } from './core/ladderrewards.js';
+import { sampleRewards, ladderKey } from './core/ladderrewards.js';
 import { openSignaturePicker } from './ui/signpicker.js';
 import { avatarFigure } from './core/avatar.js';
 import { playMoveIn as playMoveInMoment } from './ui/movein.js';
@@ -122,7 +122,7 @@ import { createDeskPictures } from './ui/deskpictures.js';
 import { createLadder, openWeatherCard } from './ui/ladderplay.js';
 import { createExchange, createFrostBadge, createGifts } from './ui/exchangeplay.js';
 import { snowyLayout, machinesOn } from './core/snow.js';
-import { frostOpen, frostLive, giftsKept } from './core/frostline.js';
+import { frostOpen, giftsKept } from './core/frostline.js';
 import { createErrorReporter, browserOf } from './core/errorreport.js';
 import { setupRecoveryCodes, copyText } from './ui/recoverycode.js';
 import { openFeedback } from './ui/feedback.js';
@@ -906,7 +906,7 @@ async function scoreResidents(payload) {
   // Special module levels and the frozen lines, in scene ids (Run E3)
   const needBack = (need) => ({ ...need, modules: (need.modules || []).map(back) });
   const { bonuses = null } = report;
-  const specials = (report.specials || []).map((special) => ({ ...special, ...(bonuses && bonuses.byId[special.id] ? { counted: bonuses.byId[special.id].counted } : {}), id: back(special.id), running: special.running.map(needBack), full: special.full.map(needBack) }));
+  const specials = (report.specials || []).map((special) => ({ ...special, ...(bonuses && bonuses.byId[special.id] ? { counted: bonuses.byId[special.id].counted, elves: bonuses.byId[special.id].elves || 0 } : {}), id: back(special.id), running: special.running.map(needBack), full: special.full.map(needBack) }));
   if (app.mode === 'arcology') {
     app.specialRent = specialRents(bonuses, back);
     // Each special's best level, for the Collection
@@ -1583,7 +1583,7 @@ sandboxSaves = setupSandboxSaves(app, {
     showBuild(builder.snapshot().modules);
   },
 });
-ownedArchive = setupOwnedArchive(app, { api, archive, showroom, moduleView: modules, hooks: { frostLive: () => frostLive(frostState()), specialNow: (fv) => ({ listed: !!arcology && arcology.onSantasList(), level: (app.arcologyLevels || {})[fv] || null }), leaveResident: () => residentArchive.leave(), changed: () => residentArchive.refresh(), openApplication: (reward) => openTenancy(reward), openFestive: (reward) => openFestiveCard(reward), reducedMotion: () => reducedMotion, goArcology: () => setMode('arcology'), received: () => arcology.ownedChanged(), gifts: { waiting: () => (giftsKept(frostState()) ? gifts.waiting() : []), open: (gift) => openGift(gift).finally(() => noteGifts(true)) } } });
+ownedArchive = setupOwnedArchive(app, { api, archive, showroom, moduleView: modules, hooks: { frostOpen: () => frostOpen(frostState()), specialNow: (fv) => ({ level: (app.arcologyLevels || {})[fv] || null }), leaveResident: () => residentArchive.leave(), changed: () => residentArchive.refresh(), openApplication: (reward) => openTenancy(reward), openFestive: (reward) => openFestiveCard(reward), reducedMotion: () => reducedMotion, goArcology: () => setMode('arcology'), received: () => arcology.ownedChanged(), gifts: { waiting: () => (giftsKept(frostState()) ? gifts.waiting() : []), open: (gift) => openGift(gift).finally(() => noteGifts(true)) } } });
 // Arcology tab: its own world in the puzzle machinery; the starter is laid out in the puzzle worker
 arcology = setupArcology(app, {
   flagLine,
@@ -1854,6 +1854,7 @@ function openTenancy(reward, game = null, points = null, envelope = null, closed
   let current = reward;
   // Everyone who can still be signed gets their move-in and Collection picture ready while the form plays
   const open = reward.picked || reward.expired ? [] : reward.residents.filter((row) => reward.choices.includes(row.id)).map((row) => rowRecord(row, puzzleRecord(row.id)));
+  if (reward.visit && reward.visit.won && reward.visit.fresh) open.push(rowRecord(reward.visit));
   const moveIns = prepareMoveIns(open);
   for (const record of open) residentPanel.soonCardPortrait(record);
   warmFestive(reward);
@@ -2141,10 +2142,12 @@ async function playRung(row) {
   await built;
   return () => openWeatherCard(rungPuzzle.weather, { special: rungPuzzle.special ? rungPuzzle.special.fv : null });
 }
+// Test page: Santa's chance from the build in its own Arcology
+const testVisit = () => arcology.visitNow((app.arcologyLevels || {}).workshop || null);
 // Test page: sample rewards after a rung or Daily, nothing saved (Run FL1)
 let sampleSeen = false; // the sample seed counts as known after its first showing
 function showSample(game, report, flakes = null) {
-  const sample = sampleRewards({ residents: game.puzzle.residents, percent: report.score.percent, date: game.date || easternDate(), rung: flakes !== null, treat: flakes === null ? festivePlaced(game.puzzle, report.layout) : null, supplied: !!report.treat && report.treat.supplied, santasList: !!arcology && arcology.onSantasList() });
+  const sample = sampleRewards({ residents: game.puzzle.residents, percent: report.score.percent, date: flakes !== null ? ladderKey(LADDER.event, game.rung) : game.date || easternDate(), rung: flakes !== null ? game.number : null, visit: flakes !== null ? testVisit() : null, treat: flakes === null ? festivePlaced(game.puzzle, report.layout) : null, supplied: !!report.treat && report.treat.supplied });
   results.note(COPY.testRewardsNote);
   if (flakes !== null) {
     results.showRung({ flakes, seed: sample.seedPacket, known: sampleSeen });
@@ -2171,7 +2174,11 @@ const frostShelf = setupFrostShelf({
   },
   reducedMotion: () => reducedMotion,
   ladder: {
-    load: () => ladder.load(),
+    load: async () => {
+      const view = await ladder.load();
+      const visit = frostTestRoute ? testVisit() : null;
+      return visit ? { ...view, visit } : view;
+    },
     play: (row) => playRung(row),
     // The snowflake explainer once per account; signed out and on the test page every time
     explain() {

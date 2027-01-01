@@ -7,7 +7,7 @@ const ids = new Set(HELP_PAGES.map((page) => page.id));
 const allText = () => HELP_PAGES.flatMap((page) => [page.title, ...page.sections.flatMap((section) => [section.heading, ...section.text])]);
 
 test('help: the pages Ken listed, each with sections and unique ids', () => {
-  assert.deepEqual(HELP_PAGES.filter((page) => !page.event).map((page) => page.id), ['start', 'daily', 'residents', 'building', 'arcology', 'collection', 'farming', 'sandbox', 'faq']);
+  assert.deepEqual(HELP_PAGES.filter((page) => !page.event).map((page) => page.id), ['start', 'daily', 'residents', 'building', 'arcology', 'collection', 'farming', 'sandbox', 'faq', 'santaslist']);
   // Event pages show only while their event is open (Frost Line Ladder, Run E2)
   assert.deepEqual(HELP_PAGES.filter((page) => page.event).map((page) => [page.id, page.event]), [['ladder', 'frostline']]);
   for (const page of HELP_PAGES) {

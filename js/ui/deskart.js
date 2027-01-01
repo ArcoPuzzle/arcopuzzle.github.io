@@ -24,7 +24,7 @@ export function weatherGlyph(card, size = 14) {
 }
 
 // A row of snowflakes earned, the rest faint
-export function flakeRow(count, total = 3, size = 11) {
+export function flakeRow(count, total, size = 11) {
   const row = document.createElement('span');
   row.className = 'flake-row';
   for (let index = 0; index < total; index++) row.append(snowflakeIcon(size, index < count ? 'is-earned' : 'is-missing'));

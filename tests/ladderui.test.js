@@ -108,7 +108,7 @@ test('clipboard weeks: 35 rungs a page, later days show only a number, tomorrow 
 test('clipboard notes: snowflakes in shares of a rung par, and the weather has no schedule', () => {
   const list = document.createElement('div');
   list.append(...clipboardList({ states: [state('r11', 0, 'open')] }, () => {}));
-  assert.deepEqual(texts(list.querySelectorAll('.rung-flakes')), ['111% of par', '139% of par', '167% of par']);
+  assert.deepEqual(texts(list.querySelectorAll('.rung-flakes')), ['100% of par', '125% of par', '150% of par']);
   assert.equal(list.querySelector('.rung-schedule').textContent, "The weather doesn't follow a schedule: a gentle first day can be followed by the storm of the season. Rungs stay open until the Frost Line ends, so if one doesn't feel right today, come back to it.");
 });
 
@@ -139,7 +139,7 @@ test('a finished rung: snowflakes earned, and a seed packet with its plant, rari
   const box = document.createElement('div');
   box.append(...rungRewards({ flakes: 2, seed: 'poinsettia' }));
   assert.equal(box.querySelectorAll('.is-earned').length, 2);
-  assert.equal(box.querySelectorAll('.is-missing').length, 1);
+  assert.equal(box.querySelectorAll('.is-missing').length, 2);
   assert.equal(box.querySelector('.tin-name').textContent, COPY.crops.poinsettia.name);
   assert.equal(box.querySelector('.tin-state').textContent, COPY.tinTiers[cropById('poinsettia').tier]);
   assert.equal(box.querySelector('.tin-about').textContent, COPY.rungSeedNew);
@@ -168,9 +168,9 @@ test('the test page: every rung open, a finish noted in memory only, nothing sen
   assert.ok(puzzle && puzzle.weather);
   const sent = await ladder.submit({ rung: puzzle.ladder.rung, puzzle }, { layout: puzzle.par.layout, points: puzzle.par.points, percent: 100 });
   assert.ok(sent.ok && sent.test);
-  assert.equal(sent.data.flakes, 0, 'par alone pays no snowflake');
+  assert.equal(sent.data.flakes, 2, 'par pays two snowflakes');
   const better = await ladder.submit({ rung: view.states[1].id, puzzle }, { layout: puzzle.par.layout, points: puzzle.par.points * 2, percent: 200 });
-  assert.equal(better.data.flakes, 3, 'the results strip gets the snowflakes');
+  assert.equal(better.data.flakes, 4, 'the results strip gets the snowflakes');
   const after = await ladder.load();
   assert.equal(after.states[0].state, 'done');
   assert.deepEqual(calls, [], 'no account call on the test page');
