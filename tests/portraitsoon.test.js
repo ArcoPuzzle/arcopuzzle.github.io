@@ -31,6 +31,26 @@ test('portraits go to the worker one at a time, the signing form ahead of waitin
   assert.equal(image.src, 'data:,a');
 });
 
+test('after a quick scroll the cards asked for last are drawn first, in their own order, and none is dropped', async () => {
+  const sent = [];
+  setPortraitWorker({ call: (payload) => new Promise((resolve) => sent.push({ payload, resolve })) });
+  const never = () => assert.fail('drawn on the page');
+  const tick = () => new Promise((resolve) => setTimeout(resolve, 2));
+  const ask = (looks) => cardPortraitSoon(`s${looks}`, { looks }, never);
+  const all = [11, 12, 13].map(ask);
+  await tick();
+  all.push(...[21, 22].map(ask));
+  await tick();
+  ask(13);
+  for (let step = 0; step < 5; step++) {
+    const { width, height } = sent.at(-1).payload;
+    sent.at(-1).resolve(new Uint8ClampedArray(width * height * 4));
+    await tick();
+  }
+  await Promise.all(all);
+  assert.deepEqual(sent.map((entry) => entry.payload.record.looks), [11, 13, 21, 22, 12]);
+});
+
 test('a festive resident keeps their kind on the reward and the form', () => {
   const residents = [{ id: 'r1', name: 'Elf Bo', looks: 5, rarity: 'rare', festive: 'elf' }, { id: 'r2', name: 'Bo', looks: 6 }];
   const rolls = rollRewards({ residents, happiness: {}, percent: 100, seed: 9 });

@@ -25,10 +25,27 @@ const drawing = new Map(); // portraits on their way, by size and figure key
 const urgentQueue = []; // form portraits not yet sent, drawn first
 const queue = []; // card portraits not yet sent; the worker gets one at a time
 let busy = false;
+// Cards asked for together are one batch; the newest batch is what is on screen
+let batch = 0;
+let batchOpen = false;
+function batchNow() {
+  if (!batchOpen) {
+    batchOpen = true;
+    batch++;
+    setTimeout(() => { batchOpen = false; });
+  }
+  return batch;
+}
+// The first card of the newest batch
+function nextCard() {
+  let at = 0;
+  for (let index = 1; index < queue.length; index++) if (queue[index].batch > queue[at].batch) at = index;
+  return queue.splice(at, 1)[0];
+}
 export const setPortraitWorker = (worker) => { artist = worker; };
 
 async function drawNext() {
-  const next = busy ? null : urgentQueue.shift() || queue.shift();
+  const next = busy ? null : urgentQueue.shift() || nextCard();
   if (!next) return;
   busy = true;
   const { payload, resolve, reject } = next;
@@ -37,8 +54,8 @@ async function drawNext() {
   drawNext();
 }
 // urgent: ahead of the cards already waiting
-const drawn = (payload, urgent) => new Promise((resolve, reject) => {
-  (urgent ? urgentQueue : queue).push({ payload, resolve, reject });
+const drawn = (payload, urgent, job) => new Promise((resolve, reject) => {
+  (urgent ? urgentQueue : queue).push({ payload, resolve, reject, job, batch: batchNow() });
   drawNext();
 });
 
@@ -49,10 +66,14 @@ function soon(cache, name, key, resident, figure, width, height) {
   const record = Object.fromEntries(['looks', 'rarity', 'exotic', 'event', 'festive'].map((field) => [field, resident[field]]));
   const job = `${name}|${key}`;
   if (!drawing.has(job)) {
-    drawing.set(job, drawn({ record, width, height, frame: 'card' }, name === 'full').then((pixels) => {
+    drawing.set(job, drawn({ record, width, height, frame: 'card' }, name === 'full', job).then((pixels) => {
       if (!cache.has(key)) cache.set(key, toUrl(pixels, width, height));
       return cache.get(key);
     }).catch(() => rendered(cache, key, figure(), width, height, 'card')).finally(() => drawing.delete(job)));
+  } else {
+    // Asked again, so it is on screen now
+    const waiting = queue.find((entry) => entry.job === job);
+    if (waiting) waiting.batch = batchNow();
   }
   return drawing.get(job);
 }
