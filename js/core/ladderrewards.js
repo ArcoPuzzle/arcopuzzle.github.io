@@ -58,15 +58,15 @@ export function specialRolls(specials, percent, seed, luck = null) {
 // Visitors (Santa on a Special build rung) never apply; special modules apply after the residents (Run E3)
 // flakes: worked out by the caller (rungFlakes); rung: its place on the account's Ladder; visit: who may come and the chance (visitChance), or null
 export function ladderRolls({ residents, happiness, percent, seed, luck = null, specials = [], flakes = snowflakesFor(percent), rung = null, visit = null }) {
-  const base = rollRewards({ residents: residents.filter((resident) => !resident.visit), happiness, percent, seed, luck, spirit: HOLIDAY_SPIRIT });
+  const base = rollRewards({ residents: residents.filter((resident) => !resident.visit), happiness, percent, seed, luck, spirit: HOLIDAY_SPIRIT, deliverySpirit: HOLIDAY_SPIRIT });
   const own = specials.length > 0 ? specialRolls(specials, percent, seed, luck) : [];
   return { ...base, ...(rung ? { rung } : {}), ...(visit ? { visit: rollVisit(visit, seed) } : {}), seedPacket: seedRoll(seed, percent), flakes, ...(own.length > 0 ? { specials: own, choices: [...base.choices, ...own.filter((row) => row.offered).map((row) => row.id)] } : {}) };
 }
 
 // Test page sample rewards (Run FL1): one resident approved, a Delivery and a seed packet, saved nowhere
-// rung: the rung's place on the Ladder, which adds Holiday spirit, or null on a Daily; visit: its visitor, who always comes here; treat: the milk or cookies placed, whose roll stays on the page
-export function sampleRewards({ residents, happiness = {}, percent = 100, date, now = Date.now(), rung = null, treat = null, supplied = true, visit = null }) {
-  const rolls = rollRewards({ residents: residents.filter((resident) => !resident.visit), happiness, percent, seed: SAMPLE_SEED, spirit: rung ? HOLIDAY_SPIRIT : 0 });
+// rung: the rung's place on the Ladder, or null on a Daily; holiday: Holiday spirit is on, always so on a rung; visit: its visitor, who always comes here; treat: the milk or cookies placed, whose roll stays on the page
+export function sampleRewards({ residents, happiness = {}, percent = 100, date, now = Date.now(), rung = null, treat = null, supplied = true, visit = null, holiday = !!rung }) {
+  const rolls = rollRewards({ residents: residents.filter((resident) => !resident.visit), happiness, percent, seed: SAMPLE_SEED, ...(holiday ? { spirit: HOLIDAY_SPIRIT, deliverySpirit: HOLIDAY_SPIRIT } : {}) });
   if (rung) rolls.rung = rung;
   if (visit) rolls.visit = { ...rollVisit(visit, SAMPLE_SEED), won: true };
   rolls.residents = rolls.residents.map((row, index) => ({ ...row, offered: index === 0 }));

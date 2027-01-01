@@ -704,7 +704,7 @@ export const RARITY_EXTRAS = {
 }; // draft: traits a rarity adds to the base roll
 export const DEMANDING_DREAM_FLOORS = [6, 7]; // draft: an Exotic dreams of a building this many floors tall
 export const OFFER_BASE = { common: 0.1, rare: 0.07, landmark: 0.05, exotic: 0.03 }; // draft: offer chance by rarity
-export const HOLIDAY_SPIRIT = 0.05; // signing chance on a Ladder rung, after the par multiplier; on Santa's list also on later Dailies, with Deliveries
+export const HOLIDAY_SPIRIT = 0.05; // resident and Permit Delivery chance on rungs and Dailies during the Frost Line, after the par multiplier; later only on Santa's list
 export const OFFER_HAPPY_BONUS = [0, 0, 0.02, 0.04, 0.07, 0.1]; // draft: added offer chance per happiness segment count, 0 to 5
 export const OVER_PAR_MULTIPLIER = [[0, 0.25], [50, 0.5], [75, 0.75], [100, 1], [110, 1.25], [125, 1.5]]; // draft: [lowest percent of par, multiplier]
 export const OFFER_PAR_FROM = 100; // draft: from this percent of par, offers and Deliveries multiply by par itself, no cap

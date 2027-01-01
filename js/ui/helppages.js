@@ -65,8 +65,9 @@ const SANTAS_LIST_PAGE = {
       'Each elf living in the Workshop, its stable, its bunkhouse or its assembly line adds {elfEach}% to the Workshop\'s Rent, Busy floor and Cheer, up to {elfMost} elves.',
     ] },
     { id: 'list', heading: 'Santa\'s list', text: [
-      'File your plans with the Workshop at Full and you are on Santa\'s list: your Holiday spirit stays after the Frost Line ends. That is {spirit}% on top of every signing chance and every Permit Delivery chance on your Dailies, for as long as the filed plans keep the Workshop at Full.',
-      'Santa\'s list never changes a score.',
+      'During the Frost Line everyone has Holiday spirit: {spirit}% on top of every resident\'s signing chance and every Permit Delivery chance, on Dailies and rungs.',
+      'File your plans with the Workshop at Full and you are on Santa\'s list: your Holiday spirit stays after the Frost Line ends, for as long as the filed plans keep the Workshop at Full.',
+      'Holiday spirit never changes a score.',
     ] },
   ],
 };
@@ -269,6 +270,7 @@ export const HELP_PAGES = [
       ] },
       { id: 'rewards', heading: 'Rewards and snowflakes', text: [
         'A finished rung rewards you like a [[daily#signing|Daily]]: residents apply by happiness and you sign one, there is a Permit Delivery roll and a roll for a winter seed packet. Each rung rewards you once.',
+        'Holiday spirit adds {spirit}% to every resident\'s signing chance and to the Permit Delivery chance, on rungs and on Dailies, for everyone while the Frost Line runs. It has its own row on the Tenancy Application and never changes a score. After the event only players on [[santaslist|Santa\'s list]] keep it.',
         'A rung also pays snowflakes: {flakesOne} at {flakeOne}% of par, {flakesTwo} at {flakeTwo}% and {flakesThree} at {flakeThree}%, once per rung. Replaying for a better score keeps your best, but pays no more. Spend them at the Exchange.',
       ] },
       { id: 'visit', heading: 'Santa and the Humbug', text: [

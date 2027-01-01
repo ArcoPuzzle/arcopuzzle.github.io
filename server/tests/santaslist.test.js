@@ -108,6 +108,23 @@ test("after the close Holiday spirit stays for a player on Santa's list: both Da
   assert.equal(plain.delivery.spirit, undefined);
 });
 
+test("during the event everyone has Holiday spirit on a Daily, on the list or not, and the score is as sent", async () => {
+  for (const day of [EVENT_DAY, '2027-02-10', '2027-02-11']) {
+    const made = richly(santaPlan({ count: 12, leave: ['santa'] }));
+    const player = await owner(made, { TEST_DATE: day, [FROST_LINE_SETTING]: 'on' });
+    files.set(`${day}.json`, laterFile.replaceAll(DATE, day));
+    const daily = parsePuzzle(files.get(`${day}.json`));
+    const sent = await call(player.env, 'POST', '/submit', { token: player.token, body: { puzzleId: daily.id, layout: daily.par.layout, points: daily.par.points, percent: 100, happiness: Object.fromEntries(daily.residents.map((resident) => [resident.id, 5])) } });
+    assert.equal(sent.status, 201, JSON.stringify(sent.body));
+    assert.equal(sent.body.points, daily.par.points);
+    const { reward } = sent.body;
+    const expected = day === '2027-02-11' ? undefined : HOLIDAY_SPIRIT;
+    assert.ok(reward.residents.every((row) => row.spirit === expected), day);
+    assert.equal(reward.delivery.spirit, expected, day);
+    assert.equal(reward.santasList, undefined, 'the list only speaks after the event');
+  }
+});
+
 test("on a rung everyone has the same Holiday spirit, on the list or not", async () => {
   const live = { TEST_DATE: EVENT_DAY, [FROST_LINE_SETTING]: 'on' };
   const rewards = [];
@@ -127,4 +144,6 @@ test("on a rung everyone has the same Holiday spirit, on the list or not", async
   assert.equal(helped.santasList, undefined);
   assert.equal(helped.residents[0].spirit, HOLIDAY_SPIRIT);
   assert.equal(plain.residents[0].spirit, HOLIDAY_SPIRIT);
+  assert.equal(helped.delivery.spirit, HOLIDAY_SPIRIT);
+  assert.equal(plain.delivery.spirit, HOLIDAY_SPIRIT);
 });

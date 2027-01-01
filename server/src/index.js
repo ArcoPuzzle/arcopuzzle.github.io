@@ -465,10 +465,10 @@ async function submit(request, env) {
   const skinIds = skinIdsOf(arcologyRow.results[0]);
   const designRows = skinIds.length > 0 ? (await env.DB.prepare(DESIGNS_SQL).bind(user.id, JSON.stringify(skinIds)).all()).results : [];
   const filed = [arcologyRow.results[0], arcologyResidents.results, arcologyPieces.results, designsOf(designRows), now.getTime(), arcologyFloorRule(env, user.id)];
-  // On Santa's list, Holiday spirit stays after the Frost Line has closed
+  // Holiday spirit: everyone's until the Frost Line closes, then only Santa's list keeps it
   const listed = frostStarted(today(env)) && !ladderOpenNow(env) && onSantasList(...filed);
   const luck = arcologyLuck(...filed, ladderOpenNow(env));
-  const rolls = rollRewards({ residents: puzzle.residents, happiness: cleanHappy, percent: kept.percent, seed, luck, santasList: listed, ...(listed ? { spirit: HOLIDAY_SPIRIT, deliverySpirit: HOLIDAY_SPIRIT } : {}) });
+  const rolls = rollRewards({ residents: puzzle.residents, happiness: cleanHappy, percent: kept.percent, seed, luck, santasList: listed, ...(listed || ladderOpenNow(env) ? { spirit: HOLIDAY_SPIRIT, deliverySpirit: HOLIDAY_SPIRIT } : {}) });
   // Milk or cookies placed: one extra festive roll on top, from the same stored seed
   const festive = frostOn(env) ? festivePlaced(puzzle, layout) : null;
   // From Run P1's date only a fully supplied piece rolls: the Worker's own look, or the browser's word while re-scoring is off, like the score

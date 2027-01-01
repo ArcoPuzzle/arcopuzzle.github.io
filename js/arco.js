@@ -2157,7 +2157,7 @@ const testVisit = () => arcology.visitNow((app.arcologyLevels || {}).workshop ||
 // Test page: sample rewards after a rung or Daily, nothing saved (Run FL1)
 let sampleSeen = false; // the sample seed counts as known after its first showing
 function showSample(game, report, flakes = null) {
-  const sample = sampleRewards({ residents: game.puzzle.residents, percent: report.score.percent, date: flakes !== null ? ladderKey(LADDER.event, game.rung) : game.date || easternDate(), rung: flakes !== null ? game.number : null, visit: flakes !== null ? testVisit() : null, treat: flakes === null ? festivePlaced(game.puzzle, report.layout) : null, supplied: !!report.treat && report.treat.supplied });
+  const sample = sampleRewards({ residents: game.puzzle.residents, percent: report.score.percent, date: flakes !== null ? ladderKey(LADDER.event, game.rung) : game.date || easternDate(), rung: flakes !== null ? game.number : null, visit: flakes !== null ? testVisit() : null, treat: flakes === null ? festivePlaced(game.puzzle, report.layout) : null, supplied: !!report.treat && report.treat.supplied, holiday: flakes !== null || frostOpen(frostState()) || !!frostState().test });
   results.note(COPY.testRewardsNote);
   if (flakes !== null) {
     results.showRung({ flakes, seed: sample.seedPacket, known: sampleSeen });

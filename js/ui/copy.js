@@ -796,7 +796,7 @@ export const COPY = {
     calm: 'Residents within {cells} {cells|cell|cells} ignore one hate.',
     companions: 'Its Reindeer stable, Elf bunkhouse and Toy assembly line within {near} cells each do more.',
     visit: 'Once filed: +{chance}% to the chance of {who} joining you on each rung you finish.',
-    santaslist: `Once filed, you are on Santa's list: your Holiday spirit stays after the Frost Line ends (+{spirit}% signing and ${DELIVERY} chances).`,
+    santaslist: `Once filed, you are on Santa's list: everyone has Holiday spirit during the Frost Line (+{spirit}% signing and ${DELIVERY} chances), and yours stays after it ends.`, // draft
   },
   elvesAtWork: "Elves at work ({count}): +{percent}% to the Workshop's bonuses", // draft
   elvesAtWorkNote: "Each elf living in the Workshop, its stable, bunkhouse or assembly line adds {each}% to its Rent, Busy floor and Cheer, up to {most} elves.", // draft
@@ -2032,7 +2032,7 @@ export const COPY = {
   exchangeSmallPrint: 'Small print: snowflakes melt when the Frost Line ends. Spend them before they do.',
   exchangeNotes: {
     snowmachine: 'Covers your Arcology in snow while it has power. Igloos and snowmen do much better, and everything counts as in the snow.',
-    workshop: "A score bonus on rungs, never on Dailies. Rent and happiness in your Arcology. Filed at Running: a better chance of Santa on each rung. Filed at Full: Santa's list, so your Holiday spirit stays after the event.",
+    workshop: "A score bonus on rungs, never on Dailies. Rent and happiness in your Arcology. Filed at Running: a better chance of Santa on each rung. Filed at Full: Santa's list, so you keep the Holiday spirit everyone has during the event.", // draft
     toystore: 'A shop window that wants a light on it. An assembly line nearby keeps the shelves full.',
     snowglobe: 'A pavilion under glass. Light it, then give it real snow.',
     candycane: 'A striped grove that needs water, and candy cane growing in its bed.',

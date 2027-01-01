@@ -83,7 +83,7 @@ export const newRewardSeed = (random = Math.random) => Math.floor(random() * REW
 
 // Every roll for one Daily, in a fixed order so the stored seed replays it
 // luck: chance shares from the player's Arcology perks (luckShares); none for players without one
-// spirit: added to each resident's chance, deliverySpirit to the Delivery's; santasList: both came from Santa's list
+// spirit: added to each resident's chance, deliverySpirit to the Delivery's; santasList: after the Frost Line, both came from Santa's list
 export function rollRewards({ residents, happiness, percent, seed, luck = null, spirit = 0, deliverySpirit = 0, santasList = false }) {
   const rng = makeRng(seed);
   const shares = luck || { offer: 0, delivery: 0, odds: 0 };
