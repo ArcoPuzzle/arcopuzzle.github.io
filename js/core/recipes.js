@@ -1,4 +1,5 @@
 import { CELL_MM, STORY_MM, DOCK_LIP_MM, DOCK_HEAD_MM, SURFACE_ERA } from '../config.js';
+import { stallCloth, stallSkinLook, wearsStallSkin } from './stallskins.js';
 import { AMENITY_IDS, ARCH_FAMILY, isDocked, hasPump, endCode, END_CAP, END_STEP, openSides } from './catalog.js';
 import { box, prismX, prismY, prismZ, cyl, pyramid, octagon, createKit } from './kit.js';
 import { makeStyle, applyFacade, applyFacades, recess, railRecess, glassPane, groove, roofTray } from './facade.js';
@@ -1422,7 +1423,8 @@ const RECIPES = {
     const end = length - clear - 0.5;
     kit.add('wood', span(alongX, start + THIN_MM, end - THIN_MM, near + 2, near + 8, floor, counter));
     for (let at = start + 3; at + 3 < end - 2; at += 4.5) {
-      kit.add(kit.rng.pick([...PLANT_GROUPS, ...TARP_GROUPS]), span(alongX, at, at + 3, near + 3, near + 6.5, counter, counter + kit.rng.range(1, 2.4)));
+      const [goods, tall] = [kit.rng.pick([...PLANT_GROUPS, ...TARP_GROUPS]), kit.rng.range(1, 2.4)];
+      if (!wearsStallSkin(kit)) kit.add(goods, span(alongX, at, at + 3, near + 3, near + 6.5, counter, counter + tall));
     }
     const posts = Math.ceil((end - start - THIN_MM) / postGap) + 1;
     for (let post = 0; post < posts; post++) {
@@ -1434,7 +1436,8 @@ const RECIPES = {
     const middle = width / 2;
     const half = (far - near) / 2;
     const tent = [[near, eave], [near + thick, eave], [middle, eave + half - thick], [far - thick, eave], [far, eave], [middle, eave + half]];
-    kit.add(kit.rng.pick(TARP_GROUPS), sweep(alongX, tent, start, end));
+    kit.add(stallCloth(kit, kit.rng.pick(TARP_GROUPS)), sweep(alongX, tent, start, end));
+    stallSkinLook(kit, alongX, { near, far, start, end, floor, counter, eave, peak: eave + half - thick, postMm: THIN_MM });
   },
 
   pumproom(kit) {

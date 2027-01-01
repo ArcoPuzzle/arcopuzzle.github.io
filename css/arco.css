@@ -1575,7 +1575,7 @@ body.has-reveal > :not(.reveal-page):not(.toast):not(.debug-page):not(.reveal-co
   bottom: calc(var(--rid-mrz-height) + 6px);
   left: var(--rid-pad);
   z-index: 3;
-  width: calc(var(--rid-photo) + 16px);
+  width: calc(var(--rid-photo) + 22px);
   pointer-events: none;
 }
 .rid-extra {

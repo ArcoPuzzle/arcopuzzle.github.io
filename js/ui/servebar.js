@@ -1,3 +1,4 @@
+import { NEW_YEAR } from '../config.js';
 import { COPY } from './copy.js';
 import { barSegments } from '../core/modfunctions.js';
 import { bindDrawer } from './drawers.js';
@@ -62,7 +63,7 @@ function section(title) {
 export function roleList(lines, warmId = null) {
   const list = node('ul', 'piece-roles');
   for (const line of lines) {
-    const item = node('li', line.frost ? 'frost-mark' : '', line.text);
+    const item = node('li', line.frost ? 'frost-mark' : line.event === NEW_YEAR.id ? 'newyear-mark' : '', line.text);
     if (line.warm && warmId !== null) item.dataset.warmthId = String(warmId);
     else if (line.warm) item.dataset.warmthKind = line.warm;
     list.append(item);

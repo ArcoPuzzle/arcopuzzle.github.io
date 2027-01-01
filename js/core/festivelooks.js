@@ -1,4 +1,5 @@
 import { makeRng, mixSeed } from './rng.js';
+import { STROKES } from './strokes.js';
 
 // Frost Line resident looks: each festive category's design over the seeded peg figure, in metres
 const LOOK_SALT = 0xf1c5; // keeps outfit rolls apart from the resident's own
@@ -47,16 +48,8 @@ const WIRE = 0x8a8d91; // sparkler wire
 const ASH = 0x3a3936; // burnt part of a sparkler
 const SPARK_HOT = 0xfff3c4; // the burning tip
 const SPARK_GOLD = 0xffc23d; // its short rays
-// Shirt lettering as strokes on a unit box, two lines
+// Shirt lettering, two lines
 const SHIRT_LINES = ['HNY', '2027'];
-const STROKES = {
-  H: [[[0, 0], [0, 1]], [[1, 0], [1, 1]], [[0, 0.5], [1, 0.5]]],
-  N: [[[0, 0], [0, 1]], [[0, 1], [1, 0]], [[1, 0], [1, 1]]],
-  Y: [[[0, 1], [0.5, 0.5]], [[1, 1], [0.5, 0.5]], [[0.5, 0.5], [0.5, 0]]],
-  2: [[[0, 1], [1, 1]], [[1, 1], [1, 0.5]], [[1, 0.5], [0, 0.5]], [[0, 0.5], [0, 0]], [[0, 0], [1, 0]]],
-  0: [[[0, 0], [0, 1]], [[0, 1], [1, 1]], [[1, 1], [1, 0]], [[1, 0], [0, 0]]],
-  7: [[[0, 1], [1, 1]], [[1, 1], [0.35, 0]]],
-};
 
 // Outfit choices rolled per category; every pick shows in the figure
 const OUTFITS = {

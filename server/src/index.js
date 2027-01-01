@@ -14,7 +14,7 @@ import { layoutHomeFamily } from '../../js/core/puzzlehome.js';
 import { neighbourPool } from '../../js/core/nextto.js';
 import { newSalt, newToken, hashPassword, checkPassword, tokenKey, passwordTicket, ticketOk, newRecoveryCode, recoverTicket, recoverTicketOk } from './auth.js';
 import { normalizeRecovery, groupRecovery } from '../../js/core/recovery.js';
-import { cleanPlan, cleanFacts, planProblems, filingOutcome, capacityOf, basicPieces, skinsOk, pieceSkinsOk, planSkinIds, ownedGroups, withoutCoreSkin, makeoverPlaced, withoutLegacy, newLooksKept } from '../../js/core/arcology.js';
+import { cleanPlan, cleanFacts, planProblems, filingOutcome, capacityOf, basicPieces, skinsOk, pieceSkinsOk, planSkinIds, ownedGroups, keptSkins, wornKeptSkins, makeoverPlaced, withoutLegacy, newLooksKept } from '../../js/core/arcology.js';
 import { oldPorts } from '../../js/core/portmigrate.js';
 import { ARCOLOGY_SQL, NEW_ARCOLOGY_SQL, LEAVING_SQL, LIVE_RESIDENTS_SQL, DESIGNS_SQL, parsed, newArcology, arcologyView, designsOf, filingContext, tidiedOf, idsOf, arcologyLuck, planBonuses, onSantasList, skinIdsOf, coreKept } from './arcology.js';
 import { DISCOVERIES_SQL, FOUND_SQL, MISSED_SQL, cropsView, gardenCheck, storedPlan, claimOutcome, lockSeedlings } from './farming.js';
@@ -1240,10 +1240,10 @@ const legacyKept = (plan, makeover) => (makeover.earned ? newLooksKept(plan) : m
 const coreSkinsOf = (env, userId) => env.DB.prepare(CORE_SKINS_SQL).bind(userId).all().then((rows) => rows.results.map(coreSkinView), () => []);
 // A Core skin stays in a plan only while the account owns it
 async function coreSkinKept(env, userId, plan) {
-  if (!plan.coreSkin) return plan;
+  if (wornKeptSkins(plan).length === 0) return plan;
   // A failed read fails the save, so a skin never comes off by accident
   const owned = await env.DB.prepare(CORE_SKINS_SQL).bind(userId).all();
-  return owned.results.some((row) => row.skin === plan.coreSkin) ? plan : withoutCoreSkin(plan);
+  return keptSkins(plan, owned.results.map((row) => row.skin));
 }
 
 // A plan from a body, or a refusal

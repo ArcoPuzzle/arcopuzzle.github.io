@@ -33,9 +33,9 @@ export function withLooks(modules) {
 }
 
 // The skin a placed piece wears, for another copy of it; null on its own look
-const SKIN_FIELDS = ['skin', 'ws', 'wm', 'wd', 'lg', 'look', 'hp'];
+const SKIN_FIELDS = ['skin', 'ws', 'wm', 'wd', 'lg', 'look', 'hp', 'es'];
 export function wornSkin(instance) {
-  if (!instance.skin && !(Number.isInteger(instance.lg) && instance.lg > 0)) return null;
+  if (!instance.skin && !instance.es && !(Number.isInteger(instance.lg) && instance.lg > 0)) return null;
   return Object.fromEntries(SKIN_FIELDS.filter((field) => instance[field] !== undefined).map((field) => [field, instance[field]]));
 }
 

@@ -12,6 +12,7 @@ import {
 } from '../config.js';
 import { FAMILIES, isHang, normalizeVariant, residentCapacity } from './catalog.js';
 import { isCoreSkin } from './promo.js';
+import { isStallSkin } from './events.js';
 import { variantKey, FOOTPRINTS, cellInPlinth, worldFromModules, plinthSpec, setPlinth } from './grid.js';
 import { checkPlacement } from './placement.js';
 import { pieceVariant, acceptingFaces, perkSize } from './owned.js';
@@ -78,6 +79,11 @@ export function coreVariant(skin = null) {
   const dressed = coreDressed(variant, skin);
   return dressed.cs ? { ...dressed, ct: CARD_TREE_SIDE } : dressed;
 }
+// A market stall as a loose variant wearing a skin, for its card and the showroom
+const CARD_STALL = { family: 'market', fp: '1x2', h: 1, seed: 27 };
+export const stallVariant = (skin = null) => ({ ...normalizeVariant({ ...CARD_STALL, mask: FULL_FACADE, roof: false }), ...(isStallSkin(skin) ? { es: skin } : {}) });
+// Any kept skin as its card shows it
+export const skinVariantOf = (skin) => (isStallSkin(skin) ? stallVariant(skin) : coreVariant(skin));
 // Cell of a plan's Core; plans from before the Core have none
 export const coreCellOf = (plan) => (plan && Array.isArray(plan.core) ? plan.core : null);
 
@@ -439,6 +445,18 @@ export const makeoverPlaced = (plan) => plan.pieces.some((piece) => homeLookPiec
 // Without the Home Makeover badge no Studio or Home keeps a legacy pick (lg 1 and up becomes 0)
 export const withoutLegacy = (plan) => ({ ...plan, pieces: plan.pieces.map((piece) => (homeLookPiece(piece) && piece.lg > 0 ? { ...piece, lg: 0 } : piece)) });
 
+// A plan with only the skins an account keeps: the Core's and each market stall's
+export const keptSkins = (plan, owned) => {
+  const kept = plan.coreSkin && !owned.includes(plan.coreSkin) ? withoutCoreSkin(plan) : plan;
+  return { ...kept, pieces: kept.pieces.map((piece) => {
+    if (!piece.es || owned.includes(piece.es)) return piece;
+    const { es, ...plain } = piece;
+    return plain;
+  }) };
+};
+// Skins a plan wears that the account must keep
+export const wornKeptSkins = (plan) => [...new Set([plan.coreSkin, ...plan.pieces.map((piece) => piece.es)].filter(Boolean))];
+
 // A plan with the Core in its Default look
 export const withoutCoreSkin = ({ coreSkin, ...plan }) => plan;
 
@@ -470,7 +488,7 @@ export function cleanPlan(raw) {
   const gardens = raw.pieces.map(cleanPlotFields);
   if (gardens.includes(null) || !plotIdsUnique(raw.pieces)) return null;
   return {
-    pieces: raw.pieces.map((piece, index) => ({ key: liftedKey(piece.key), cell: [...piece.cell], rot: piece.rot & 3, ...(lookOk(piece.look) ? { look: piece.look } : {}), ...(typeof piece.skin === 'string' && piece.skin.length > 0 ? { skin: piece.skin } : {}), ...(legacyOk(piece.lg) ? { lg: piece.lg } : {}), ...eraOf(piece), ...joinOf(piece), ...(homeLookPiece(piece) ? middleOf(piece) : {}), ...gardens[index] })),
+    pieces: raw.pieces.map((piece, index) => ({ key: liftedKey(piece.key), cell: [...piece.cell], rot: piece.rot & 3, ...(lookOk(piece.look) ? { look: piece.look } : {}), ...(typeof piece.skin === 'string' && piece.skin.length > 0 ? { skin: piece.skin } : {}), ...(legacyOk(piece.lg) ? { lg: piece.lg } : {}), ...(isStallSkin(piece.es) ? { es: piece.es } : {}), ...eraOf(piece), ...joinOf(piece), ...(homeLookPiece(piece) ? middleOf(piece) : {}), ...gardens[index] })),
     residents: Object.fromEntries(Object.entries(residents).filter(([, home]) => home !== null)),
     wires,
     skins: Object.fromEntries(Object.entries(skins).map(([base, id]) => [liftedKey(base), id])),

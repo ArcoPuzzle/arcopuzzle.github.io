@@ -45,7 +45,7 @@ function drawGhostDog() {
 // Every extra stamp: when it is on a card, its size in px, view box, drawing and note
 export const EXTRA_STAMPS = [
   { id: 'ghostdog', on: (record) => !!record.ghostDog, size: [84, 44], view: GHOST_BOX, draw: drawGhostDog, name: () => COPY.ghostDogStamp, tip: () => COPY.ghostDogTip },
-  { id: 'newyear27', on: (record) => record.edition === NEW_YEAR.edition, size: [68, 68], view: [ROUND, ROUND], draw: drawNewYear, name: () => COPY.newYearStamp.join(' '), tip: () => COPY.newYearStampTip },
+  { id: 'newyear27', on: (record) => record.edition === NEW_YEAR.edition, size: [66, 66], view: [ROUND, ROUND], draw: drawNewYear, name: () => COPY.newYearStamp.join(' '), tip: () => COPY.newYearStampTip },
 ];
 
 // One stamp: a faint second press, the ink with worn patches, a few stray dots

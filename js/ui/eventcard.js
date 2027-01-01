@@ -2,7 +2,7 @@ import { COPY } from './copy.js';
 import { node } from './svgkit.js';
 import { snowflakeIcon } from './snowflake.js';
 import { burstIcon } from './burst.js';
-import { eventOf } from '../core/events.js';
+import { eventOf, eventOfSkin } from '../core/events.js';
 
 // An event item's card: the event's scene behind the figure and its stamp and name on hover
 // A later event adds its stamp here, its names in COPY.eventNames and COPY.eventEditions, and its scene in CSS under [data-event]
@@ -10,6 +10,9 @@ const EVENT_STAMPS = { frostline: snowflakeIcon, newyear27: burstIcon };
 const STAMP_PX = 14; // stamp drawing on a card
 
 export const eventName = (id) => COPY.eventNames[id] || id;
+// Name colour of an event skin, each event its own
+const SKIN_MARKS = { frostline: 'frost-mark', newyear27: 'newyear-mark' };
+export const skinMark = (skin) => SKIN_MARKS[eventOfSkin(skin)] || '';
 // "Frost Line · Winter 26"
 export const eventLine = (id) => [eventName(id), COPY.eventEditions[id]].filter(Boolean).join(' · ');
 

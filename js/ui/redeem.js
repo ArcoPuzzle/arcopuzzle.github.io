@@ -1,5 +1,7 @@
 import { COPY } from './copy.js';
-import { RESIDENT_RARITIES } from '../config.js';
+import { RESIDENT_RARITIES, FROST_LINE } from '../config.js';
+import { isStallSkin, eventOfSkin } from '../core/events.js';
+import { eventLine } from './eventcard.js';
 import { CODE_INPUT_MAX, normalizeCode } from '../core/promo.js';
 import { stampTilt } from '../core/reveal.js';
 import { openPaperPop } from './paperpop.js';
@@ -106,5 +108,7 @@ export function openRedeem(hooks) {
   return pop;
 }
 
-// The words a Core skin's card gives in the Collection
-export const coreSkinLines = (entry) => [{ text: COPY.coreSkinAbout[entry.skin] }, { text: COPY.frostTag, frost: true }, ...(entry.from ? [{ text: fill(COPY.fromLine, { source: COPY.sourceNames[entry.from] }) }] : [])];
+// What a kept skin is for
+export const skinKind = (skin) => (isStallSkin(skin) ? COPY.stallSkinKind : COPY.coreSkinKind);
+// The words a kept skin's card gives in the Collection
+export const coreSkinLines = (entry) => [{ text: COPY.coreSkinAbout[entry.skin] }, eventOfSkin(entry.skin) === FROST_LINE.id ? { text: COPY.frostTag, frost: true } : { text: eventLine(eventOfSkin(entry.skin)), event: eventOfSkin(entry.skin) }, ...(entry.from ? [{ text: fill(COPY.fromLine, { source: COPY.sourceNames[entry.from] }) }] : [])];
