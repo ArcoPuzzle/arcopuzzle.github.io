@@ -1,5 +1,5 @@
 import { COPY } from './copy.js';
-import { cardPortraitOf } from './portrait.js';
+import { cardPortraitOf, cardPortraitSoon, showPicture } from './portrait.js';
 import { avatarFigure } from '../core/avatar.js';
 import { frameFor } from '../core/frames.js';
 import { applyFrame } from './residentview.js';
@@ -7,6 +7,8 @@ import { playerHash, settingsHash, friendsHash } from '../core/route.js';
 import { badgeSvg, emptySlotSvg } from './badgeart.js';
 import { ruledBox, ruledRule, tickSvg, portraitFrame } from './paper.js';
 import { showToast } from './toast.js';
+import { residentEntry } from '../core/shortresident.js';
+import { cardWindow } from './cardwindow.js';
 import { setupBadgeViewer } from './badgeviewer.js';
 import { initialPicks, togglePick, slotOf, pickerColumns, pickerPages, PICKER_COLUMN_PX } from './showcasepick.js';
 
@@ -39,12 +41,13 @@ const stampDate = (ms) => new Date(ms).toLocaleDateString('en-US', { month: 'sho
 
 // Portrait of an avatar in its sketched frame
 // made: a figure already made {key, figure}, such as a resident's full rarity look
-export function avatarFigureEl(avatar, key, size = PORTRAIT_SIZE, made = null) {
+// drawn: the picture, or the promise of one, when the caller has it drawn in the background
+export function avatarFigureEl(avatar, key, size = PORTRAIT_SIZE, made = null, drawn = null) {
   const wrap = node('figure', 'sheet-portrait');
   wrap.style.setProperty('--portrait-size', `${size}px`);
   const { key: cacheKey, figure } = made || avatarFigure(avatar);
   const image = node('img', 'sheet-portrait-image');
-  image.src = cardPortraitOf(cacheKey, figure);
+  showPicture(image, drawn || cardPortraitOf(cacheKey, figure));
   image.alt = '';
   applyFrame(image, avatar);
   const frame = frameFor(avatar);
@@ -213,26 +216,34 @@ export function setupProfilePage(api, { page, close }) {
       pick.setAttribute('aria-label', label);
       pick.title = label;
       pick.dataset.name = label.toLowerCase();
-      pick.append(avatarFigureEl(avatar, `pick:${key}`, PICKER_SIZE, avatarFigure(shown)));
+      const made = avatarFigure(shown);
+      pick.append(avatarFigureEl(avatar, `pick:${key}`, PICKER_SIZE, made, shown ? cardPortraitSoon(made.key, shown, () => made.figure) : null));
       pick.addEventListener('click', () => choose(avatar));
       return pick;
     };
     const none = node('p', 'sheet-pencil', COPY.profileAvatarNone);
     none.hidden = true;
+    // The grey peg first, then residents by name, a few rows at a time
+    let entries = [];
+    const residentOption = (entry) => {
+      const avatar = { looks: entry.record.looks, name: entry.record.name, owned: entry.id };
+      return option(avatar, entry.record.name, `owned-${entry.id}`, { ...avatar, rarity: entry.rarity, exotic: entry.record.exotic, event: entry.record.event, festive: entry.record.festive });
+    };
+    const options = cardWindow(grid, (shown, from) => {
+      const picks = shown.map((entry) => (entry ? residentOption(entry) : option(null, COPY.profilePeg, 'peg')));
+      if (from > 0) grid.append(...picks);
+      else grid.replaceChildren(...picks);
+    });
     const filter = () => {
       const text = search.value.trim().toLowerCase();
-      for (const pick of grid.children) pick.hidden = text !== '' && pick.dataset.name !== COPY.profilePeg.toLowerCase() && !pick.dataset.name.includes(text);
+      options.show([null, ...entries.filter((entry) => text === '' || entry.record.name.toLowerCase().includes(text))], text);
     };
     search.addEventListener('input', filter);
-    grid.append(option(null, COPY.profilePeg, 'peg'));
     wrap.append(search, grid, none);
+    filter();
     // Owned residents, the same list the Collection shows; equipped as from their card
-    api.owned().then((result) => {
-      const entries = result.ok ? result.data.residents || [] : [];
-      for (const entry of entries) {
-        const avatar = { looks: entry.record.looks, name: entry.record.name, owned: entry.id };
-        grid.append(option(avatar, entry.record.name, `owned-${entry.id}`, { ...avatar, rarity: entry.rarity, exotic: entry.record.exotic, event: entry.record.event, festive: entry.record.festive }));
-      }
+    api.ownedList().then((result) => {
+      entries = result.ok ? (result.data.residents || []).map(residentEntry) : [];
       none.hidden = entries.length > 0;
       filter();
       // The full row can reach past the fold once the list arrives

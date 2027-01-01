@@ -93,6 +93,7 @@ import { createResidentStore, parseResidents, serializeResidents, RESIDENTS_KEY 
 import { GUEST_SCOPE, UNCLAIMED_SCOPE, PLAYER_SETTINGS, scopeOf, scopedKey, sessionPlayer, playerNumberOf, moveSharedKeys, holdGuestItems, claimHeld, createScopedStorage, offeredIds, guestOffer, markOffered } from './core/devicescope.js';
 import { setupResidentArchive, visitorsOf } from './ui/residentarchive.js';
 import { setupOwnedArchive } from './ui/ownedarchive.js';
+import { createFullResidents } from './ui/fullresidents.js';
 import { darkenScreen, REVEAL_DARK_MS } from './ui/revealview.js';
 import { setupPuzzle, LADDER_WORLD } from './ui/puzzle.js';
 import { setupScoreTab } from './ui/scoretab.js';
@@ -1006,6 +1007,8 @@ const residentPanel = setupResidentPanel(app, residents, {
   },
   traitsOf: (record) => (arcology ? arcology.traitsOf(record) : { perk: false, like: false }),
   clearAll: () => (arcology ? arcology.clearResidents() : ''),
+  full: (ids, options) => (arcology ? arcology.fillResidents(ids, options) : Promise.resolve(true)),
+  ready: (id) => !arcology || arcology.readyToHouse(id),
   idAt: (event) => picker.idAt(event),
   setState: (id, state) => modules.setState(id, state),
   canvas,
@@ -1334,7 +1337,7 @@ const archive = setupArchive(app, {
     return builder.pickKey(entry.key);
   },
 });
-const residentArchive = setupResidentArchive(app, { store: residentStore, showroom, archive, owned: ownedState, housed: (onReady) => (arcology ? arcology.housedKeys(onReady) : new Set()), perksAt: (id) => (arcology ? arcology.perksAt(residentKey(String(id).replace(/^owned-/, ''))) : null), account: { user: () => api.user(), setAvatar: (avatar) => api.setAvatar(avatar) }, eventPicked: (choice) => ownedArchive.filterEvent(choice) });
+const residentArchive = setupResidentArchive(app, { store: residentStore, showroom, archive, owned: ownedState, fillIn: (ids) => ownedArchive.fill(ids), moreFormer: () => ownedArchive.moreFormer(), housed: (onReady) => (arcology && (app.mode === 'collection' || frostTestRoute) ? arcology.housedKeys(onReady) : new Set()), perksAt: (id) => (arcology ? arcology.perksAt(residentKey(String(id).replace(/^owned-/, ''))) : null), account: { user: () => api.user(), setAvatar: (avatar) => api.setAvatar(avatar) }, eventPicked: (choice) => ownedArchive.filterEvent(choice) });
 archive.render();
 
 // Puzzle tab: daily files and live puzzles come from their own worker
@@ -1583,10 +1586,15 @@ sandboxSaves = setupSandboxSaves(app, {
     showBuild(builder.snapshot().modules);
   },
 });
-ownedArchive = setupOwnedArchive(app, { api, archive, showroom, moduleView: modules, hooks: { frostOpen: () => frostOpen(frostState()), specialNow: (fv) => ({ level: (app.arcologyLevels || {})[fv] || null }), leaveResident: () => residentArchive.leave(), changed: () => residentArchive.refresh(), openApplication: (reward) => openTenancy(reward), openFestive: (reward) => openFestiveCard(reward), reducedMotion: () => reducedMotion, goArcology: () => setMode('arcology'), received: () => arcology.ownedChanged(), gifts: { waiting: () => (giftsKept(frostState()) ? gifts.waiting() : []), open: (gift) => openGift(gift).finally(() => noteGifts(true)) } } });
+const ARCOLOGY_COMPILE_MS = 8000; // new shaders compile off screen this long as the Arcology opens
+// Full resident records, kept for the session and shared by the two screens that show them
+const fullResidents = createFullResidents(api);
+ownedArchive = setupOwnedArchive(app, { api, archive, showroom, moduleView: modules, full: fullResidents, hooks: { frostOpen: () => frostOpen(frostState()), specialNow: (fv) => ({ level: (app.arcologyLevels || {})[fv] || null }), leaveResident: () => residentArchive.leave(), changed: () => residentArchive.refresh(), openApplication: (reward) => openTenancy(reward), openFestive: (reward) => openFestiveCard(reward), reducedMotion: () => reducedMotion, goArcology: () => setMode('arcology'), received: () => arcology.ownedChanged(), gifts: { waiting: () => (giftsKept(frostState()) ? gifts.waiting() : []), open: (gift) => openGift(gift).finally(() => noteGifts(true)) } } });
 // Arcology tab: its own world in the puzzle machinery; the starter is laid out in the puzzle worker
 arcology = setupArcology(app, {
   flagLine,
+  full: fullResidents,
+  compileQuietly: () => view.compileQuietly(ARCOLOGY_COMPILE_MS),
   designGone: (key) => !!tombstones.list('collection')[key],
   syncNow: () => (syncer ? syncer.run() : Promise.resolve()),
   api,
@@ -1948,6 +1956,7 @@ async function openFestiveReward(reward, envelope = null, closed = null) {
     return result.ok || result.error === 'already-opened';
   }
   if (!festiveRecord(reward)) await ownedArchive.load();
+  if (!own.record) await ownedArchive.residentInFull(own.resident);
   const record = festiveRecord(reward);
   if (!record) {
     if (envelope) envelope.flying.remove();
@@ -2077,7 +2086,7 @@ const openGift = (gift) => playGift({
   open: (entry) => gifts.open(entry),
   async showResident({ result, record = null }) {
     if (!record) await ownedArchive.load();
-    const row = record ? null : ownedArchive.state().residents.find((entry) => entry.id === result.resident.id);
+    const row = record ? null : await ownedArchive.residentInFull(result.resident.id);
     const who = record || (row ? { ...row.record, rarity: row.rarity } : null);
     if (who) await playMoveIn(who, who).done;
   },
@@ -2169,9 +2178,10 @@ async function sendRung(game, report) {
   if (sent.data.reward) results.showReward(sent.data.reward, game);
 }
 const frostShelf = setupFrostShelf({
+  // What the contact sheet counts: the Collection's own list, already on the page; the seeds come with the Exchange
   load: async () => {
-    const result = api.user() ? await api.arcology() : null;
-    return result && result.ok ? result.data : null;
+    if (frostTestRoute) return (await api.arcology()).data;
+    return api.user() ? ownedArchive.ready() : null;
   },
   reducedMotion: () => reducedMotion,
   ladder: {

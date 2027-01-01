@@ -11,6 +11,8 @@ import { makeThumb } from './collection.js';
 import { moduleCardBody, footprintText } from './cards.js';
 import { dressEventCard, skinMark } from './eventcard.js';
 import { matchesEvent } from './collectionfilter.js';
+import { residentEntry, freshened, needsFull } from '../core/shortresident.js';
+import { cardWindow } from './cardwindow.js';
 import { functionBricks } from '../core/modfunctions.js';
 import { ownedBrickCost } from '../core/arcology.js';
 import { bricksText } from './arcologyhelp.js';
@@ -100,11 +102,12 @@ export function pieceInfo(piece, { live = false, level = null } = {}) {
 
 // Owned residents' data, Deliveries, owned pieces, former residents and open offers, all from the server
 // hooks: leaveResident() before a piece shows, changed() after new data, openApplication(reward), reducedMotion(), goArcology()
-export function setupOwnedArchive(app, { api, archive, showroom, moduleView = null, hooks }) {
+// full: the session's full resident records, shared with the Arcology
+export function setupOwnedArchive(app, { api, archive, showroom, moduleView = null, full, hooks }) {
   const query = (selector) => document.querySelector(selector);
   const stage = query('#showroomStage');
   const note = query('#ownedNote');
-  const empty = () => ({ residents: [], held: [], former: [], pieces: [], deliveries: [], waiting: [], coreSkins: [], caps: null, reward: null });
+  const empty = () => ({ residents: [], held: [], former: [], formerCount: 0, formerMore: false, pieces: [], deliveries: [], waiting: [], coreSkins: [], caps: null, reward: null });
   let state = empty();
   let shownPiece = null;
   let revealing = null;
@@ -124,7 +127,8 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
   const thumbOf = (piece) => thumbs.get(meshKey(cardVariant(piece))) || '';
   async function fillThumbs() {
     if (building || !moduleView || app.mode !== 'collection') return;
-    const missing = [...new Map(state.pieces.map(cardVariant).filter(Boolean).map((variant) => [meshKey(variant), variant])).entries()].filter(([key]) => !thumbs.has(key));
+    // Only for the cards drawn so far; the rest follow as the list grows
+    const missing = [...new Map(pieceWindow.shown().map(cardVariant).filter(Boolean).map((variant) => [meshKey(variant), variant])).entries()].filter(([key]) => !thumbs.has(key));
     if (missing.length === 0) return;
     building = true;
     const batch = missing.slice(0, THUMB_BATCH);
@@ -145,6 +149,18 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
     building = false;
     fillThumbs();
   }
+
+  const pieceWindow = cardWindow(query('#pieceList'), (pieces, from) => {
+    const cards = pieces.map((piece) => {
+      const card = pieceCard(piece, showPiece, thumbOf(piece));
+      card.classList.toggle('is-shown', piece.id === shownPiece);
+      return card;
+    });
+    if (from > 0) {
+      query('#pieceList').append(...cards);
+      fillThumbs();
+    } else query('#pieceList').replaceChildren(...cards);
+  });
 
   // One variant's picture, built when it is not there yet; first: ahead of every other waiting build
   async function pictureOf(variant, first = false) {
@@ -362,15 +378,11 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
     query('#deliveryCount').textContent = countText(state.deliveries.length, caps && caps.deliveries);
     const pieces = state.pieces.filter((piece) => matchesEvent(piece, eventChoice));
     query('#pieceCount').textContent = countText(pieces.length, caps && caps.pieces);
-    query('#formerCount').textContent = countText(state.former.length, caps && caps.former);
+    query('#formerCount').textContent = caps ? String(state.formerCount) : '';
     query('#deliveryList').replaceChildren(...wrapped.map(giftCard), ...festiveCards(), ...state.deliveries.map(deliveryCard));
     query('#deliveryNext').hidden = state.deliveries.length < 2;
     emptyNote(query('#deliveryList'), COPY.emptyDeliveries, !!api.user() && state.deliveries.length + wrapped.length + festiveCards().length === 0);
-    query('#pieceList').replaceChildren(...pieces.map((piece) => {
-      const card = pieceCard(piece, showPiece, thumbOf(piece));
-      card.classList.toggle('is-shown', piece.id === shownPiece);
-      return card;
-    }));
+    pieceWindow.show(pieces, eventChoice);
     emptyNote(query('#pieceList'), state.pieces.length === 0 ? COPY.emptyPieces : COPY.emptyPiecesFiltered, !!api.user() && pieces.length === 0);
     renderWaitingRoom();
     renderOffers();
@@ -378,14 +390,63 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
     fillThumbs();
   }
 
+  // The short list as entries; those read in full before stay full, marked to be asked again when shown
+  const entriesOf = (rows) => (rows || []).map((row) => {
+    const known = row.record ? null : full.known(row.id);
+    return known ? freshened(known, row) : residentEntry(row);
+  });
+  // Full records for the cards on screen; settles to the ids that changed
+  async function fillIn(ids) {
+    const wanted = ids.filter((id) => needsFull(state.residents.find((entry) => entry.id === id)));
+    if (wanted.length === 0) return [];
+    await full.ask(wanted);
+    const changed = [];
+    state.residents = state.residents.map((entry) => {
+      const known = wanted.includes(entry.id) && needsFull(entry) ? full.known(entry.id) : null;
+      if (!known) return entry;
+      changed.push(entry.id);
+      return known;
+    });
+    return changed;
+  }
+  // One resident in full, asked for when only the short row is here; null when the server did not answer
+  async function residentInFull(id) {
+    await fillIn([id]);
+    const entry = state.residents.find((item) => item.id === id) || null;
+    return entry && !entry.short ? entry : null;
+  }
+  // Former residents read before stay listed while their count is the same
+  const formerKept = (before, data) => (before.former.length > 0 && before.formerCount === data.formerCount ? { former: before.former, formerMore: before.formerMore } : { former: data.former || [], formerMore: false });
+  // The next page of former residents
+  let formerAsked = null;
+  function moreFormer() {
+    if (!api.user() || formerAsked || !(state.formerMore || (state.former.length === 0 && state.formerCount > 0))) return formerAsked || Promise.resolve();
+    const from = state;
+    const last = state.former.at(-1);
+    formerAsked = api.ownedFormer(last ? last.id : 0).then((result) => {
+      if (!result.ok || state !== from) return;
+      state.former = [...state.former, ...(result.data.former || [])];
+      state.formerMore = result.data.more === true;
+      hooks.changed();
+    }, () => {}).finally(() => { formerAsked = null; });
+    return formerAsked;
+  }
+
   // Fresh copy from the server; signed out shows empty sections
-  async function load() {
+  // gifts: false while the page starts, when the menu's dot asks for them
+  let latest = null;
+  const load = (options) => {
+    latest = readAll(options);
+    return latest;
+  };
+  async function readAll({ gifts = true } = {}) {
     if (!api.user()) {
       state = empty();
       wrapped = [];
     } else {
-      const [owned, reward] = await Promise.all([api.owned(), api.reward(), loadGifts()]);
-      state = owned.ok ? { ...owned.data, deliveries: (owned.data.deliveries || []).filter((entry) => !entry.held), waiting: (owned.data.deliveries || []).filter((entry) => entry.held), pieces: newestFirst(owned.data.pieces || []), reward: reward.ok ? reward.data.reward : null } : { ...state, reward: reward.ok ? reward.data.reward : state.reward };
+      const [owned, reward] = await Promise.all([api.ownedList(), api.reward(), gifts && loadGifts()]);
+      const before = state;
+      state = owned.ok ? { ...owned.data, residents: entriesOf(owned.data.residents), held: (owned.data.held || []).map(residentEntry), ...formerKept(before, owned.data), deliveries: (owned.data.deliveries || []).filter((entry) => !entry.held), waiting: (owned.data.deliveries || []).filter((entry) => entry.held), pieces: newestFirst(owned.data.pieces || []), reward: reward.ok ? reward.data.reward : null } : { ...state, reward: reward.ok ? reward.data.reward : state.reward };
     }
     render();
     hooks.changed();
@@ -414,8 +475,16 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
       clearReveal();
     }
   });
-  api.onChange(() => load());
+  // Settings and avatar changes rewrite the session too; only another player needs a new list
+  const playerNow = () => (api.user() ? api.user().playerId : null);
+  let player = playerNow();
+  api.onChange(() => {
+    if (playerNow() === player) return;
+    player = playerNow();
+    load({ gifts: false });
+  });
   render();
+  if (player) load({ gifts: false });
   return {
     load,
     // Gifts still wrapped, once the desk or the event has changed them
@@ -427,6 +496,15 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
     openDelivery: (id, options) => openDelivery(id, null, options),
     reveal: (piece, onEnd) => reveal(piece, onEnd),
     state: () => state,
+    // The list once it is here: now when it was read before, else after asking
+    ready: async () => {
+      if (!state.caps) await latest;
+      if (!state.caps) await load({ gifts: false });
+      return state;
+    },
+    fill: (ids) => fillIn(ids),
+    residentInFull,
+    moreFormer,
     // The Collection filter's event covers owned pieces too
     filterEvent(choice) {
       if (choice === eventChoice) return;

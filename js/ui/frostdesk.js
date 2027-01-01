@@ -28,7 +28,8 @@ const TILTS = { ladder: -0.7, badge: 0, gifts: -1.4, exchange: 2.2, contact: -2.
 export const FROST_BADGE_VIEW = { id: 'frost-line', name: 'The Frost Line', art: 'frost-line', style: 'pin', colour: '#3d6f99' };
 
 // What the player has found: festive resident kinds with a name each, festive modules, winter seeds, and how many of each
-export function foundOf(data) {
+// The seeds come from the data's own crops, or from the crops the Exchange knows
+export function foundOf(data, shop = null) {
   const residents = new Map();
   const owned = {};
   const count = (id) => {
@@ -46,12 +47,14 @@ export function foundOf(data) {
     count(`module:${fv}`);
     modules.add(fv);
   }
-  const seeds = new Set((((data && data.crops) || {}).found || []).map((entry) => entry.crop).filter((crop) => WINTER_CROP_IDS.includes(crop)));
+  const known = data && data.crops ? (data.crops.found || []).map((entry) => entry.crop) : (shop && shop.seeds) || [];
+  const seeds = new Set(known.filter((crop) => WINTER_CROP_IDS.includes(crop)));
   return { residents, modules, seeds, owned };
 }
 
 // The clipboard: one rung picked and shown large, every rung as a tile, then the notes; play(row) for an open or finished one
 export function clipboardList(view, play) {
+  if (view && view.loading) return [node('p', 'frost-placeholder', COPY.deskLoading)];
   if (!view || view.error) return [node('p', 'frost-placeholder', view && view.error === 'closed' ? COPY.ladderClosed : COPY.ladderFailed)];
   if (view.signedOut) return [node('p', 'frost-placeholder', COPY.ladderSignIn), schedule()];
   const out = [];
@@ -286,15 +289,23 @@ export function createDesk({ load = async () => null, ladder = null, exchange = 
       if (box.width > 0) pinLight(art, Math.min(1, Math.max(0, (event.clientX - box.left) / box.width)), Math.min(1, Math.max(0, (event.clientY - box.top) / box.height)));
     });
     holder.append(art);
-    const block = state && state.claimed ? null : freezeCap(art);
+    const block = freezeCap(art);
+    if (state && state.claimed) block.remove();
     const foot = node('div', 'badge-foot');
     let now = state || { error: 'failed' };
     let busy = false;
+    const settled = (next) => {
+      now = next || { error: 'failed' };
+      if (now.claimed && block.parentNode) block.remove();
+      show();
+    };
     const show = (failed = false) => {
       holder.classList.toggle('is-claimed', !!now.claimed);
+      holder.classList.toggle('is-loading', !!now.loading);
       if (now.claimed) return foot.replaceChildren(node('p', 'badge-note', now.test ? COPY.badgeTestClaimed : COPY.badgeClaimed));
       const claim = pressButton('badge-claim', COPY.badgeClaim, press);
       claim.disabled = !now.ready || busy;
+      if (now.loading) return foot.replaceChildren(claim, node('p', 'badge-note', COPY.deskLoading));
       const note = failed || now.error ? COPY.badgeFailed : now.signedOut ? COPY.badgeSignIn : now.ready ? null : COPY.frostBadgeNote;
       foot.replaceChildren(claim, ...(note ? [node('p', 'badge-note', note)] : []));
     };
@@ -321,7 +332,7 @@ export function createDesk({ load = async () => null, ladder = null, exchange = 
       show();
     }
     show();
-    return [holder, foot];
+    return { parts: [holder, foot], settled };
   }
 
   // Chips thrown off as the block breaks
@@ -352,64 +363,102 @@ export function createDesk({ load = async () => null, ladder = null, exchange = 
     if (typeof start === 'function') start();
   }
 
-  // Reads everything, then lays the desk out
+  // Lays the desk out at once; each thing takes its own answer as it comes. Settles once all are in
   async function fillDesk() {
     const safely = (work) => Promise.resolve().then(work).catch(() => null);
-    const [data, view, shop, tagView, claimed] = await Promise.all([safely(load), ladder && safely(() => ladder.load()), exchange && safely(() => exchange.load()), gifts && safely(() => gifts.load()), badge && safely(() => badge.load())]);
-    lay({ found: foundOf(data), view: view || { error: 'failed' }, explain: !!ladder && !!view && !view.error && ladder.explain(), shop: shop || { error: 'failed' }, tagView: tagView || { error: 'failed' }, claimed });
+    const failed = { error: 'failed' };
+    const asked = {
+      data: safely(load),
+      view: ladder ? safely(() => ladder.load()).then((view) => view || failed) : Promise.resolve(failed),
+      shop: exchange ? safely(() => exchange.load()).then((shop) => shop || failed) : Promise.resolve(failed),
+      tagView: gifts ? safely(() => gifts.load()).then((tags) => tags || failed) : Promise.resolve(failed),
+      claimed: badge ? safely(() => badge.load()) : Promise.resolve({ ready: false }),
+    };
+    const settled = lay(asked);
+    await Promise.all([...Object.values(asked), ...settled]);
   }
 
-  function lay({ found, view, explain, shop, tagView, claimed }) {
+  function lay(asked) {
     closeView();
     const paper = node('div', 'clip-paper');
-    paper.append(node('h3', 'clip-title', COPY.frostLadderTitle), ...(ladder ? clipboardList(view, (row) => {
-      dimUntil(ladder.play(row));
-    }) : [node('p', 'frost-placeholder', COPY.frostLadderSoon)]));
+    const title = () => node('h3', 'clip-title', COPY.frostLadderTitle);
+    paper.append(title(), ...(ladder ? clipboardList({ loading: true }) : [node('p', 'frost-placeholder', COPY.frostLadderSoon)]));
     const clip = node('div', 'clip-metal');
     clip.append(clipArt());
-    const visit = view.visit || null;
-    const tag = visit ? [visitTag(visit, (from) => openView('visit', COPY.visitNames[visit.kind], visitSheet(visit), { from }))] : [];
+    let explain = false;
+    const clipped = asked.view.then((view) => {
+      if (!ladder) return;
+      explain = !view.error && ladder.explain();
+      paper.replaceChildren(title(), ...clipboardList(view, (row) => {
+        dimUntil(ladder.play(row));
+      }));
+      const visit = view.visit || null;
+      if (visit) paper.parentNode.append(visitTag(visit, (from) => openView('visit', COPY.visitNames[visit.kind], visitSheet(visit), { from })));
+    });
+    let has = null; // what the player has found, once known
+    const found = Promise.all([asked.data, asked.shop]).then(([data, shop]) => {
+      has = foundOf(data, shop);
+    });
 
     // One magazine for the visit, so its page and count stay as left
     let magazine = null;
-    let first = explain;
     const catalogue = node('div', 'frost-exchange');
-    const showExchange = (from) => {
-      if (!magazine) magazine = mountExchange(catalogue, exchange ? shop : { error: 'failed' }, {
+    catalogue.append(node('p', 'frost-placeholder', COPY.deskLoading));
+    let shop = null;
+    const bound = Promise.all([asked.shop, found, clipped]).then(([given]) => {
+      shop = given;
+    });
+    const showExchange = async (from) => {
+      openView('exchange', COPY.frostExchangeTitle, catalogue, { from, onBack: () => !!magazine && magazine.closeCard(), onKey: (event) => {
+        if (!magazine) return;
+        if (event.key === 'ArrowRight') magazine.step(1);
+        if (event.key === 'ArrowLeft') magazine.step(-1);
+      } });
+      if (magazine) return;
+      if (!shop) await bound;
+      if (magazine) return;
+      catalogue.replaceChildren();
+      magazine = mountExchange(catalogue, shop, {
         still: reducedMotion(),
         order: (line) => exchange.order(line),
         picture: (line, large) => (pictures && line.fv ? pictures.module(line.fv, large) : null),
         portrait: (kind) => (pictures ? pictures.resident(kind) : null),
-        owned: (line) => found.owned[`module:${line.fv}`] || 0,
-        head: (current) => orderLines(current, first),
+        owned: (line) => has.owned[`module:${line.fv}`] || 0,
+        head: (current) => orderLines(current, explain),
       });
-      openView('exchange', COPY.frostExchangeTitle, catalogue, { from, onBack: () => magazine.closeCard(), onKey: (event) => {
-        if (event.key === 'ArrowRight') magazine.step(1);
-        if (event.key === 'ArrowLeft') magazine.step(-1);
-      } });
+    };
+    // A thing that needs what the player has found: open at once, filled when it is known
+    const showFound = (name, title, draw) => async (from) => {
+      if (has) return openView(name, title, draw(has), { from });
+      const sheet = node('div');
+      sheet.append(node('p', 'frost-placeholder', COPY.deskLoading));
+      openView(name, title, sheet, { from });
+      await found;
+      return sheet.replaceWith(draw(has));
     };
 
     const envelope = node('div', 'frost-gifts');
-    if (gifts) mountGifts(envelope, tagView, {
+    const post = gifts ? asked.tagView.then((tagView) => mountGifts(envelope, tagView, {
       flyMs: wait(GIFT_FLY_MS),
       send: (to, kind) => gifts.send(to, kind),
       open: (gift) => gifts.open(gift),
       changed: (next) => gifts.changed && gifts.changed(next),
       showLetters: (letters) => openView('letters', COPY.frostTagsTitle, letters, { from: envelope.querySelector('.gift-mail') }),
-    });
-    else envelope.append(node('p', 'frost-placeholder', COPY.frostTagsSoon));
+    })) : null;
+    envelope.append(node('p', 'frost-placeholder', gifts ? COPY.deskLoading : COPY.frostTagsSoon));
+    const pin = badgeThing(badge ? { loading: true } : { ready: false });
 
     const items = node('div', 'desk-items');
     items.append(
-      item('ladder', COPY.frostLadderTitle, [paper, clip, ...tag]),
-      item('badge', COPY.frostBadgeTitle, badgeThing(badge ? claimed : { ready: false })),
+      item('ladder', COPY.frostLadderTitle, [paper, clip]),
+      item('badge', COPY.frostBadgeTitle, pin.parts),
       item('gifts', COPY.frostTagsTitle, [envelope]),
       item('exchange', COPY.frostExchangeTitle, [opener('magazine', COPY.exchangeOpen, coverArt(), showExchange)]),
-      item('contact', COPY.frostContactTitle, [opener('photos', COPY.contactOpen, photoEnvelopeArt(), (from) => openView('contact', COPY.frostContactTitle, contactSheet(found, pictures), { from }))]),
-      item('tin', COPY.frostSeedTitle, [opener('tin', COPY.tinOpen, tinLidArt(), (from) => openView('tin', COPY.frostSeedTitle, openTin(found), { from }))]),
+      item('contact', COPY.frostContactTitle, [opener('photos', COPY.contactOpen, photoEnvelopeArt(), showFound('contact', COPY.frostContactTitle, (has) => contactSheet(has, pictures)))]),
+      item('tin', COPY.frostSeedTitle, [opener('tin', COPY.tinOpen, tinLidArt(), showFound('tin', COPY.frostSeedTitle, openTin))]),
     );
-    const title = node('h2', 'desk-title');
-    title.append(deskTitleArt());
+    const heading = node('h2', 'desk-title');
+    heading.append(deskTitleArt());
     const nav = node('nav', 'desk-nav');
     nav.append(pressButton('room-button room-shelf', COPY.frostBack, onShelf), pressButton('room-button room-close', COPY.frostClose, onClose));
     const light = node('div', 'desk-light');
@@ -417,7 +466,8 @@ export function createDesk({ load = async () => null, ladder = null, exchange = 
     const pane = node('div', 'desk-window');
     pane.append(snowflakeIcon(120, 'window-frost'), snowflakeIcon(70, 'window-frost is-small'));
     light.append(pane, node('div', 'desk-lamp'));
-    desk.replaceChildren(light, items, title, nav);
+    desk.replaceChildren(light, items, heading, nav);
+    return [clipped, post, found, badge && asked.claimed.then(pin.settled)];
   }
 
   // The wrapped things drop onto the desk one after another

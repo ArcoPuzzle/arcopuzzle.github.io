@@ -16,11 +16,13 @@ import { makeThumb } from './collection.js';
 import {
   arcologyPuzzle, ownedGroups, basicPieces, basicByKey, bricksOfKey, capacityOf, rentOf, planProblems, planServiceRent, planLayout, residentFacts, residentKey, cleanPlan, servedBy,
   coreDressed, coreVariant, isCore, planEffects, bricksBreakdown, effectsSpec, dreamRentOf, tidyHome, payerRent, coreCellOf, knownPart, skinTargetsOf, liftBasicSkins, skinRole, arcologyPlinth, sceneProblem, workingAmenities, paidPercent,
+  planModules,
 } from '../core/arcology.js';
 import { isCoreSkin } from '../core/promo.js';
 import { isStallSkin, stallSkinFits } from '../core/events.js';
 import { skinMark } from './eventcard.js';
 import { liveWants } from '../core/nextto.js';
+import { residentEntry, freshened } from '../core/shortresident.js';
 import { homeFits } from '../core/perkeffects.js';
 import { streamFrom } from '../core/stream.js';
 import { renderActivePerks } from './perkpanel.js';
@@ -43,7 +45,7 @@ import { skinBlockedFace } from '../core/frontage.js';
 import { variantWithLamp } from '../core/piecefacts.js';
 import { lightIds } from '../core/modfunctions.js';
 import { createDraftKeeper, newerUnsent } from '../core/draftkeeper.js';
-import { stampPorts } from '../core/mounts.js';
+import { stampPorts, instanceMounts } from '../core/mounts.js';
 import { stampPortEras } from '../core/portera.js';
 import { emptyWiring, parseWiring, withoutCoveredLines } from '../core/wiring.js';
 import { isPlot } from '../core/plots.js';
@@ -64,6 +66,7 @@ const DRAFT_SAVE_MS = 1500; // quiet time before the draft goes to the server
 const DATE_STYLE = { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }; // filed time
 const FILE_SCORE_MS = 30000; // longest wait for a fresh score when filing (a full plinth takes 10 s or more)
 const FILE_SEND_MS = 15000; // longest wait for the server to file
+const WARM_SLICE_MS = 40; // work in one go while the plan gets ready
 const BRICKS_COUNT_MS = 300; // the Bricks counter counts to a new value
 const BRICKS_HOLD_MS = 4000; // longest a recalculation holds the old value
 // A promise's value, or null once the time runs out
@@ -113,6 +116,7 @@ export function setupArcology(app, hooks) {
   let legacyOpen = false; // Skin drawer: the Legacy card group shown open
   let groups = [];
   let puzzle = null;
+  let traitsBehind = false; // full records came after the puzzle was made
   let saveState = null; // {state, error} of the last draft send
   let filing = false;
   let message = '';
@@ -315,15 +319,17 @@ export function setupArcology(app, hooks) {
     return steadyTotal && steadyTotal.owner === dataOwner ? steadyTotal.total : Infinity;
   };
 
+  const recordOf = (entry, home) => ({ ...entry.record, rarity: entry.rarity, id: residentKey(entry.id), start: null, home, ...(entry.short ? { short: true } : {}) });
   // Residents as records with plan keys; homes from the plan
   function recordsFor(plan) {
     return liveResidents().map((entry) => {
       const key = residentKey(entry.id);
-      return { ...entry.record, rarity: entry.rarity, id: key, start: null, home: plan.residents[key] ?? null };
+      return recordOf(entry, plan.residents[key] ?? null);
     });
   }
 
   function makePuzzle(records) {
+    traitsBehind = false;
     groups = ownedGroups(data.pieces, skins, designs());
     // The test page offers every owned piece without limit
     if (test) groups = groups.map((group) => ({ ...group, copies: ARCOLOGY_BASIC_COUNT }));
@@ -463,7 +469,7 @@ export function setupArcology(app, hooks) {
     } finally {
       installing = false;
     }
-    hooks.moduleView.prepare(puzzle.tray.flatMap((entry) => [entry.variant, trayLook(entry.variant)])).then(() => here() && hooks.puzzleUi.refreshTray(), () => {});
+    hooks.moduleView.prepare(puzzle.tray.flatMap((entry) => [entry.variant, trayLook(entry.variant)])).then(() => here() && hooks.puzzleUi.thumbsSoon(puzzle.tray.map(cardLook))).then(() => here() && hooks.puzzleUi.refreshTray(), () => {});
     const stamped = eras.stamped.length > 0;
     if (!keeper.busy()) keeper.settle(null, pickedAt >= 0 || newPlots || checked.removed > 0 || stamped ? '' : JSON.stringify(kept));
     if ((newPlots || checked.removed > 0 || stamped) && pickedAt < 0) queueSave();
@@ -514,6 +520,42 @@ export function setupArcology(app, hooks) {
     }
   }
 
+  // An entry as the screen reads it; a next-to want whose resident has left reads as the generic neighbour want
+  function fullEntry(row, live) {
+    const known = row.record ? null : hooks.full.known(row.id);
+    const entry = known ? { ...freshened(known, row), stale: false } : residentEntry(row);
+    return { ...entry, record: { ...entry.record, wants: liveWants(entry.record.wants, live) } };
+  }
+  // Full records of short residents, by plan key; true once they are all here
+  // Nobody short is housed, so their traits change no score and the plan on show keeps its own
+  async function fillResidents(keys, { placing = false } = {}) {
+    const from = data;
+    const wanted = keys.map(residentByKey).filter((entry) => entry && entry.short);
+    if (wanted.length > 0) {
+      await hooks.full.ask(wanted.map((entry) => entry.id));
+      if (data !== from) return data ? fillResidents(keys, { placing }) : false;
+      const live = new Set(data.residents.map((entry) => residentKey(entry.id)));
+      const filled = new Map(wanted.map((entry) => [entry.id, hooks.full.known(entry.id)]).filter(([, known]) => known).map(([id, known]) => [id, fullEntry(known, live)]));
+      data.residents = data.residents.map((entry) => (entry.short && filled.has(entry.id) ? { ...filled.get(entry.id), status: entry.status, notice: entry.notice } : entry));
+      traitsBehind = traitsBehind || filled.size > 0;
+    }
+    if (!here()) return keys.every((key) => !(residentByKey(key) || {}).short);
+    // The records on show take their traits in place, homes kept
+    for (const record of hooks.residents.list()) {
+      const entry = record.short ? residentByKey(record.id) : null;
+      if (!entry || entry.short) continue;
+      Object.assign(record, entry.record, { rarity: entry.rarity, id: record.id, start: null, home: record.home });
+      delete record.short;
+    }
+    if (placing && traitsBehind) {
+      const shown = puzzle;
+      puzzle = Object.assign(shown, makePuzzle(hooks.residents.list()));
+    }
+    return keys.every((key) => !(residentByKey(key) || {}).short);
+  }
+  // In full and in the puzzle the scorer reads, so they can be housed
+  const readyToHouse = (key) => !traitsBehind && !(residentByKey(key) || {}).short;
+
   // Server copy; the first visit lays out the starter and shows how it works
   let restored = false; // unsent changes came back at this load
   // The server copy, kept only while the same account is signed in
@@ -525,18 +567,38 @@ export function setupArcology(app, hooks) {
     data = result.data;
     // A next-to want whose resident has left reads as the generic neighbour want
     const live = new Set((data.residents || []).map((entry) => residentKey(entry.id)));
-    for (const entry of data.residents || []) if (entry.record) entry.record = { ...entry.record, wants: liveWants(entry.record.wants, live) };
+    hooks.full.keep((data.residents || []).filter((entry) => entry.record));
+    // Unhoused residents come in short; those read in full before are taken from this page
+    data.residents = (data.residents || []).map((row) => fullEntry(row, live));
     dataOwner = asked;
     // Changes that never reached the server come back before anything else
     const unsent = test ? null : cleanPlan(newerUnsent(hooks.storage, asked, data.arcology.draftSaved ?? null));
     if (unsent) {
       unsent.residents = Object.fromEntries(Object.entries(unsent.residents).filter(([key]) => live.has(key)));
+      if (!(await fillResidents(Object.keys(unsent.residents)))) return false;
       data.arcology.draft = unsent;
       restored = true;
     }
     farm.setCrops(data.crops, data.now);
     return true;
   }
+
+  // Port spots of the plan's pieces, kept by look and worked out a few at a time before the plan goes on show
+  async function warmPorts(raw) {
+    const plan = cleanPlan(raw);
+    if (!plan) return;
+    let since = performance.now();
+    const owned = ownedGroups(data.pieces, plan.skins, designs());
+    for (const instance of withPlanLooks(planModules(plan, owned), plan.pieces)) {
+      instanceMounts(instance);
+      if (performance.now() - since < WARM_SLICE_MS) continue;
+      await new Promise((done) => setTimeout(done));
+      since = performance.now();
+      if (!data) return;
+    }
+    await hooks.puzzleUi.thumbsSoon([...basicPieces(), ...owned].map(cardLook));
+  }
+
   // The first visit lays out the starter and shows how it works
   async function showData() {
     let plan = data.arcology.draft || data.arcology.filed;
@@ -554,6 +616,10 @@ export function setupArcology(app, hooks) {
       }
     }
     if (app.mode !== WORLD || !ownerNow()) return true;
+    if (!here()) {
+      await warmPorts(plan);
+      if (app.mode !== WORLD || !ownerNow()) return true;
+    }
     if (!here()) install(plan);
     if (restored && here()) {
       keeper.settle(null);
@@ -572,6 +638,7 @@ export function setupArcology(app, hooks) {
     if (!show) return loads.quiet();
     loading = true;
     stateLine.textContent = COPY.arcologyLoading;
+    if (!here() && hooks.compileQuietly) hooks.compileQuietly();
     try {
       if (!(await loads.shown())) stateLine.textContent = COPY.arcologyLoadFailed;
     } finally {
@@ -1336,7 +1403,7 @@ export function setupArcology(app, hooks) {
     ownedStale = false;
     const records = hooks.residents.list();
     const known = new Set(records.map((record) => record.id));
-    const fresh = liveResidents().filter((entry) => !known.has(residentKey(entry.id))).map((entry) => ({ ...entry.record, rarity: entry.rarity, id: residentKey(entry.id), start: null, home: null }));
+    const fresh = liveResidents().filter((entry) => !known.has(residentKey(entry.id))).map((entry) => recordOf(entry, null));
     const merged = [...records, ...fresh];
     hooks.puzzleUi.setWorldPuzzle(WORLD, makePuzzle(merged));
     hooks.moduleView.prepare(puzzle.tray.flatMap((entry) => [entry.variant, trayLook(entry.variant)])).then(() => here() && hooks.puzzleUi.refreshTray(), () => {});
@@ -1365,7 +1432,7 @@ export function setupArcology(app, hooks) {
 
   return {
     testReset, testChanged,
-    clearResidents, traitsOf, load, ownedChanged, bricksOf, rentAt, pieceLines, previewOf, buildEffects, fits, cardInfo, perksAt, skinTargets, skinFromCollection, designRemoved, housedKeys, farm, here, growTick, claim, withLikes, cropsOf, visitNow, likesRipe, likedBy,
+    clearResidents, traitsOf, load, ownedChanged, bricksOf, rentAt, pieceLines, previewOf, buildEffects, fits, cardInfo, perksAt, fillResidents, readyToHouse, skinTargets, skinFromCollection, designRemoved, housedKeys, farm, here, growTick, claim, withLikes, cropsOf, visitNow, likesRipe, likedBy,
     gardenChanged: () => queueSave(),
     refreshSupply: () => {
       if (!here()) return;

@@ -182,7 +182,10 @@ export function createApi(storage, base = apiBase(), puzzleBase = base === API_B
     },
     writeSync: (lists) => request('POST', '/sync', lists),
     // Owned items, rewards and Deliveries: the server rolls and stores; this only asks and shows
-    owned: () => request('GET', '/owned'),
+    // The short list first, full records by id for the cards on screen, former residents a page at a time
+    ownedList: () => request('GET', '/owned/list'),
+    ownedPage: (ids) => request('GET', `/owned/page?ids=${ids.join(',')}`),
+    ownedFormer: (after = 0) => request('GET', `/owned/former?after=${after}`),
     reward: (date = null) => request('GET', `/rewards${date ? `?date=${encodeURIComponent(date)}` : ''}`),
     pickReward: (date, choice) => request('POST', '/rewards/pick', { date, choice }),
     openDelivery: (id) => request('POST', '/deliveries/open', { id }),
@@ -192,7 +195,7 @@ export function createApi(storage, base = apiBase(), puzzleBase = base === API_B
     saveSandbox: (slot, build) => request('POST', '/sandbox/save', { slot, build }),
     clearSandbox: (slot) => request('POST', '/sandbox/clear', { slot }),
     // The Arcology: read (made on the first visit), save the draft, file plans, help seen
-    arcology: () => request('GET', '/arcology'),
+    arcology: () => request('GET', '/arcology?list=short'),
     saveArcologyDraft: (plan) => request('POST', '/arcology/draft', { plan }),
     claimCrop: (plan, pid, index) => request('POST', '/arcology/claim', { plan, pid, index }),
     fileArcology: (plan, facts, working = []) => request('POST', '/arcology/file', { plan, facts, working }),

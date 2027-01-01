@@ -26,6 +26,8 @@ import { meshKey } from '../core/amenityfit.js';
 const KINDS = ['daily', 'infinite']; // puzzle worlds beside the sandbox
 export const LADDER_WORLD = 'ladder'; // a Frost Line rung, opened from the desk (Run E2)
 const KIND_SETTING = 'arco.puzzle.kind'; // remembered puzzle type
+const THUMB_SLICE_MS = 30; // tray pictures made in one go
+const TRAY_REDRAW_MS = 150; // parts finished this close together share a tray redraw
 const SPARE_DELAY_MS = 4000; // wait after boot before making spare puzzles
 const SANDBOX = 'sandbox'; // the Generate world
 const TIP_TAP_MS = 2400; // a tap shows Submit's tooltip this long
@@ -156,6 +158,15 @@ export function setupPuzzle(app, hooks) {
 
   // Thumbnail by the variant's mesh key, as the module view stores parts; a missing part is built, then the tray redraws
   const asked = new Set();
+  // Parts finished close together share one tray redraw
+  let redraw = null;
+  function redrawSoon() {
+    if (redraw) return;
+    redraw = setTimeout(() => {
+      redraw = null;
+      if (app.puzzle && app.structure) refreshTray(app.structure.modules);
+    }, TRAY_REDRAW_MS);
+  }
   function thumbOf(variant) {
     const key = meshKey(variant);
     if (thumbs.has(key)) return thumbs.get(key);
@@ -167,10 +178,23 @@ export function setupPuzzle(app, hooks) {
     if (!asked.has(key)) {
       asked.add(key);
       hooks.moduleView.prepare([variant]).then(() => {
-        if (app.puzzle && app.structure && hooks.moduleView.partOf(key)) refreshTray(app.structure.modules);
+        if (hooks.moduleView.partOf(key)) redrawSoon();
       }, () => {});
     }
     return '';
+  }
+
+  // Pictures of built parts made a few at a time, so the tray's redraw finds them ready
+  async function thumbsSoon(variants) {
+    let since = performance.now();
+    for (const variant of variants) {
+      const key = meshKey(variant);
+      if (thumbs.has(key) || !hooks.moduleView.partOf(key)) continue;
+      thumbOf(variant);
+      if (performance.now() - since < THUMB_SLICE_MS) continue;
+      await new Promise((done) => setTimeout(done));
+      since = performance.now();
+    }
   }
 
   // Info card: date or Infinite, seed, weekday line, description
@@ -453,6 +477,7 @@ export function setupPuzzle(app, hooks) {
     renderSubmit,
     showPar,
     thumbOf,
+    thumbsSoon,
     // Shows another screen's world: its stand-in puzzle, tray, build and residents
     // check: {label, blocked} names Submit for this world; only: ids that build in
     openWorld(world, { puzzle, tray, build, records, plinth = null, stream = null, check = null, only = null }) {

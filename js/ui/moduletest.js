@@ -159,7 +159,7 @@ export function cutOffApi(api, { frost = false } = {}) {
   api.arcology = async () => ({ ok: true, status: 200, data: withFixture(testArcology(Date.now(), { frost })), error: null });
   if (frost) {
     const collection = testCollection();
-    api.owned = async () => ({ ok: true, status: 200, data: collection, error: null });
+    api.ownedList = async () => ({ ok: true, status: 200, data: { ...collection, formerCount: 0 }, error: null });
     api.openDelivery = async (id) => openTestDelivery(collection, id);
     // Only the newest reward is a sample; a Daily's own stays offline
     const reward = testReward();

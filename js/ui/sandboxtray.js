@@ -69,7 +69,7 @@ export function setupSandboxTray(app, { api, builder, collectionPanel, moduleVie
       rebuild();
       return;
     }
-    const result = await api.owned();
+    const result = await api.ownedList();
     if (token !== asking || !api.user() || api.user().id !== user.id || !result.ok) return;
     owned = result.data.pieces || [];
     rebuild();

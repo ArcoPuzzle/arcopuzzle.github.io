@@ -588,6 +588,8 @@ export const COPY = {
   residentTabs: { housed: 'Housed', unhoused: 'Unhoused', perks: 'With perks' }, // draft
   residentPins: 'Pins', // draft
   residentPinsTitle: 'Show or hide the pins over each home', // draft
+  showMore: 'Show more', // draft
+  deskLoading: 'Loading', // draft
   residentSaved: 'Saved to the Collection.',
   residentAlreadySaved: 'Already in the Collection.',
   residentStoreCapped: 'You can keep 100 residents. Remove one to save another.',

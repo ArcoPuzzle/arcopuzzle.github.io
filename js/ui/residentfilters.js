@@ -63,5 +63,6 @@ export function setupResidentFilters(root, { onChange }) {
   return {
     apply: (records, traitsOf) => filterResidents(records, choice, traitsOf),
     filtering: () => filtering(choice),
+    key: () => JSON.stringify(choice),
   };
 }

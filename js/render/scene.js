@@ -19,6 +19,7 @@ const SKY_COLOR = 0xffffff; // sky fill colour by day
 const GROUND_COLOR = 0xcdccc8; // ground fill colour by day
 const SHADOW_MAP_SIZE = 2048; // shadow resolution
 const MAX_PIXEL_RATIO = 2; // render scale cap
+const COMPILE_HOLD_MS = 1200; // longest the last frame stays up while shaders compile
 const SHADOW_TEXTURE_PX = 256; // contact shadow texture size
 const SHADOW_CORE = 0.2; // solid share of contact shadow
 const SHADOW_MID_STOP = 0.55; // contact shadow falloff point
@@ -204,6 +205,30 @@ export function createScene(canvas) {
   const resizeCallbacks = [];
   new ResizeObserver(resize).observe(canvas);
 
+  // While a big scene opens, shaders it has not used yet compile in the background and the last frame stays up
+  let quietUntil = 0;
+  let holding = false;
+  const compiled = new WeakMap(); // drawing flags each material was compiled for
+  const flagsOf = (object) => `${object.type}${object.receiveShadow}${!!object.isInstancedMesh}${!!object.instanceColor}`;
+  function compileNew() {
+    let fresh = false;
+    scene.traverseVisible((object) => {
+      for (const material of object.material ? [object.material].flat() : []) {
+        const seen = compiled.get(material) || new Set();
+        if (seen.has(flagsOf(object))) continue;
+        compiled.set(material, seen.add(flagsOf(object)));
+        fresh = true;
+      }
+    });
+    if (!fresh) return;
+    holding = true;
+    const release = () => {
+      holding = false;
+      dirty = true;
+    };
+    Promise.race([renderer.compileAsync(scene, activeCamera), new Promise((done) => setTimeout(done, COMPILE_HOLD_MS))]).then(release, release);
+  }
+
   function loop(now) {
     requestAnimationFrame(loop);
     const delta = Math.min(MAX_FRAME_S, (now - lastTime) / 1000);
@@ -211,7 +236,8 @@ export function createScene(canvas) {
     sharedUniforms.uTime.value = (now - clock.start) / 1000;
     let active = now < busyUntil;
     for (const callback of frameCallbacks) active = callback(delta, now) || active;
-    if ((dirty || active) && activeCamera) {
+    if (now < quietUntil && activeCamera && dirty && !holding) compileNew();
+    if ((dirty || active) && activeCamera && !holding) {
       renderer.render(scene, activeCamera);
       dirty = false;
     }
@@ -233,6 +259,10 @@ export function createScene(canvas) {
     },
     requestRender() {
       dirty = true;
+    },
+    // New shaders compile off screen for this long, so opening a big scene never freezes on them
+    compileQuietly(milliseconds) {
+      if (renderer.compileAsync) quietUntil = Math.max(quietUntil, performance.now() + milliseconds);
     },
     keepBusy(milliseconds) {
       busyUntil = Math.max(busyUntil, performance.now() + milliseconds);

@@ -5,6 +5,7 @@ import { SYNC_CAPS } from '../config.js';
 import { COPY } from './copy.js';
 import { renderCollectionCards, categoryLabel } from './cards.js';
 import { confirmAt } from './confirm.js';
+import { cardWindow } from './cardwindow.js';
 import { createInspector } from './inspector.js';
 import { showToast } from './toast.js';
 
@@ -86,13 +87,15 @@ export function setupArchive(app, { collectionPanel, moduleView, showroom, expor
     }, () => {});
   }
 
+  const designWindow = cardWindow(list, (shown, from) => renderCollectionCards(list, shown, { onSelect: choose, onRemove: (entry) => collectionPanel.remove(entry.key), selectedKeys: selected, shownKey, append: from > 0 }));
+
   function render() {
     const shown = visible();
     query('#archiveEmpty').hidden = entries.length > 0 || residentCount() > 0;
     query('#designCount').textContent = fill(COPY.sectionCount, { count: entries.length, cap: SYNC_CAPS.collection });
     query('#archiveExport').disabled = selected.size === 0;
     query('#archiveExport').textContent = selected.size > 0 ? `${COPY.exportSelectedStl} (${selected.size})` : COPY.exportSelectedStl;
-    renderCollectionCards(list, shown, { onSelect: choose, onRemove: (entry) => collectionPanel.remove(entry.key), selectedKeys: selected, shownKey });
+    designWindow.show(shown, `${sort.value}|${search.value}`);
   }
 
   // Click shows one; Ctrl or Shift click adds or drops it from the export pick

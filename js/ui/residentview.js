@@ -217,8 +217,8 @@ function iconRow(record, evaluation, nameOf, perks = [], pieceName = undefined) 
 const shownOn = (group, record) => group.on.some((item) => (item.kind === 'want' ? record.wants : record.hates).some((trait) => trait.id === item.id));
 
 // Perks view: a card per perk with its value and who has it; rows: [{perk, record}]
-export function renderPerkCards(list, rows, { onPress }) {
-  list.replaceChildren();
+export function renderPerkCards(list, rows, { onPress, append = false }) {
+  if (!append) list.replaceChildren();
   for (const { perk, record } of rows) {
     const card = node('li', 'card perk-card');
     card.dataset.tier = perkTier(perk);
@@ -272,8 +272,8 @@ export function meter(evaluation, graded = null) {
 }
 
 // Residents box cards, shaped like module cards: never consumed, a checklist of who is placed
-export function renderResidentCards(list, records, { evaluationOf, portrait, nameOf, onPress, onDrag, pressedId = null, shownId = null, accentOf = null, extraOf = null, meterShown = true, rentShown = true, pieceName = undefined }) {
-  list.replaceChildren();
+export function renderResidentCards(list, records, { evaluationOf, portrait, nameOf, onPress, onDrag, pressedId = null, shownId = null, accentOf = null, extraOf = null, meterShown = true, rentShown = true, pieceName = undefined, append = false }) {
+  if (!append) list.replaceChildren();
   for (const record of records) {
     const evaluation = evaluationOf(record.id);
     const placed = record.home !== null && !!evaluation && evaluation.home !== null;

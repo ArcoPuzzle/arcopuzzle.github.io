@@ -11,6 +11,7 @@ import { FAMILIES } from '../core/catalog.js';
 import { confirmAt } from './confirm.js';
 import { setupResidentFilters } from './residentfilters.js';
 import { keepScroll } from './drawerfit.js';
+import { cardWindow, swapCards } from './cardwindow.js';
 
 const TYPING_TAGS = ['INPUT', 'TEXTAREA', 'SELECT']; // keys go to these instead
 
@@ -18,6 +19,7 @@ const TYPING_TAGS = ['INPUT', 'TEXTAREA', 'SELECT']; // keys go to these instead
 // hooks: select(module id), face(module id), idAt(event), setState(id, state), canvas, carry(record), drop(), save(record)
 // extraOf(record): {rent, perks} for the open world, or null
 // Arcology: traitsOf(record) -> {perk, like}, frame(module id), clearAll() -> status text
+// full(ids, {placing}) -> true once these short residents are here in full; ready(id): that one is, for housing
 // Owned residents newest first: by when they were collected, then later in the server's order first
 export const newestFirst = (list) => list.map((record, index) => [record, index]).sort((first, second) => (second[0].collected || 0) - (first[0].collected || 0) || second[1] - first[1]).map(([record]) => record);
 
@@ -89,7 +91,22 @@ export function setupResidentPanel(app, residents, hooks) {
     box.hidden = records().length === 0;
     const shown = shownRecords();
     count.textContent = records().length === 0 ? '' : arcology() && filters.filtering() ? `${shown.length} / ${records().length}` : String(records().length);
-    renderResidentCards(list, shown, { evaluationOf: residents.evaluation, portrait: cardPortrait, accentOf, nameOf, onPress: press, onDrag: drag, pressedId: pressed, shownId: residents.selected(), extraOf: hooks.extraOf || null, meterShown: !arcology(), pieceName });
+    tray.show(shown, arcology() ? filters.key() : app.mode);
+  }
+  // The Arcology tray draws its portraits in the background, a few rows at a time as it scrolls
+  const cardsInto = (to, shown, append) => renderResidentCards(to, shown, { evaluationOf: residents.evaluation, portrait: arcology() ? soonCardPortrait : cardPortrait, accentOf, nameOf, onPress: press, onDrag: drag, pressedId: pressed, shownId: residents.selected(), extraOf: hooks.extraOf || null, meterShown: !arcology(), pieceName, append });
+  const tray = cardWindow(list, (shown, from) => {
+    cardsInto(list, shown, from > 0);
+    complete(shown);
+  });
+  // Short residents on show get their full record, then their icons
+  async function complete(shown) {
+    const ids = hooks.full && arcology() ? shown.filter((record) => record.short).map((record) => record.id) : [];
+    if (ids.length === 0 || !(await hooks.full(ids)) || placing) return;
+    const cards = document.createElement('ul');
+    cardsInto(cards, shownRecords().filter((record) => ids.includes(record.id)), false);
+    swapCards(list, cards.children);
+    if (ids.includes(residents.selected())) renderDrawer();
   }
 
   function renderDrawer() {
@@ -154,7 +171,11 @@ export function setupResidentPanel(app, residents, hooks) {
     else render();
     const homes = modulesNow().filter((instance) => roomy(instance, record.id)).map((instance) => instance.id);
     const current = placing;
-    residents.preview(record.id, homes).then((report) => {
+    const ready = hooks.full && arcology() ? hooks.full([record.id], { placing: true }) : Promise.resolve(true);
+    ready.then((here) => {
+      if (here && placing === current && !quiet) renderDrawer();
+      return here && placing === current ? residents.preview(record.id, homes) : null;
+    }).then((report) => {
       if (placing !== current || !report) return;
       placing.previews = report.previews;
       placing.raw = report.raw;
@@ -192,6 +213,17 @@ export function setupResidentPanel(app, residents, hooks) {
     }
     if (!allowed({ kind: 'house', resident: placing.id, home: id })) return true;
     const record = recordOf(placing.id);
+    // Housed only once their traits are here, so no score is worked out without them
+    if (arcology() && hooks.ready && !hooks.ready(record.id)) {
+      const current = placing;
+      hooks.full([record.id], { placing: true }).then((here) => {
+        if (placing !== current) return;
+        if (here) return click(id);
+        cancel();
+        boxStatus.textContent = COPY.rewardErrors.offline;
+      });
+      return true;
+    }
     stop();
     boxStatus.textContent = '';
     // Only a move that happened is reported
@@ -441,6 +473,7 @@ export function setupResidentPanel(app, residents, hooks) {
     reveal(record) {
       box.open = true;
       press(record);
+      tray.cover(shownRecords().findIndex((entry) => entry.id === record.id));
       requestAnimationFrame(() => {
         const card = [...list.children].find((element) => element.dataset.id === String(record.id));
         if (card) card.scrollIntoView({ block: 'nearest' });

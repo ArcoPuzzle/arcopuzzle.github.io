@@ -100,7 +100,7 @@ test('pop-ups: #player and #boards links open them, a click on the dimmed app or
 test('own profile: Change avatar and Choose showcase open their tools in view, focused', async () => {
   const page = document.createElement('section');
   // Run T6C: the picker lists owned residents from the server, not the local roster
-  const sheet = setupProfilePage({ ...profileApi(), owned: () => okReply({ residents: [{ id: 7, record: { looks: 5, name: 'Ana' } }] }) }, { page, openAccount: () => {}, close: () => {} });
+  const sheet = setupProfilePage({ ...profileApi(), ownedList: () => okReply({ residents: [{ id: 7, record: { looks: 5, name: 'Ana' } }] }) }, { page, openAccount: () => {}, close: () => {} });
   sheet.show({ view: 'player', id: 2, playerId: '#000-002' });
   await settle();
   const button = (index) => page.querySelectorAll('.sheet-own-row button')[index];
@@ -207,7 +207,7 @@ test('avatar picker: every owned resident as a small portrait in one scrolling r
   const page = document.createElement('section');
   const residents = Array.from({ length: 40 }, (unused, index) => ({ id: index + 1, record: { looks: 100 + index, name: index === 7 ? 'Jonas Hall' : `Resident ${index}` } }));
   const chosen = [];
-  const api = { ...profileApi(), owned: () => okReply({ residents }), setAvatar: (avatar) => { chosen.push(avatar); return okReply({ avatar }); } };
+  const api = { ...profileApi(), ownedList: () => okReply({ residents }), setAvatar: (avatar) => { chosen.push(avatar); return okReply({ avatar }); } };
   const sheet = setupProfilePage(api, { page, openAccount: () => {}, close: () => {} });
   sheet.show({ view: 'player', id: 2, playerId: '#000-002' });
   await settle();
@@ -220,8 +220,8 @@ test('avatar picker: every owned resident as a small portrait in one scrolling r
   assert.ok(search, 'a name search above the row');
   search.value = 'jonas';
   search.dispatch('input');
-  assert.deepEqual(options.filter((option) => !option.hidden).map((option) => option.title), [COPY.profilePeg, 'Jonas Hall']);
-  options.find((option) => option.title === 'Jonas Hall').click();
+  assert.deepEqual([...page.querySelectorAll('.avatar-option')].map((option) => option.title), [COPY.profilePeg, 'Jonas Hall']);
+  [...page.querySelectorAll('.avatar-option')].find((option) => option.title === 'Jonas Hall').click();
   await settle();
   assert.deepEqual(chosen[0], { looks: 107, name: 'Jonas Hall', owned: 8 }, 'equipped as from the resident card');
 });

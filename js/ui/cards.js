@@ -230,8 +230,8 @@ export function renderBuildCards(list, entries, { onPick, onDrag, onRefuse = nul
 }
 
 // Collection cards: onSelect(entry, event); the X asks before onRemove(entry)
-export function renderCollectionCards(list, entries, { onSelect, onRemove, selectedKeys = new Set(), shownKey = '' }) {
-  list.replaceChildren();
+export function renderCollectionCards(list, entries, { onSelect, onRemove, selectedKeys = new Set(), shownKey = '', append = false }) {
+  if (!append) list.replaceChildren();
   for (const entry of entries) {
     const { card, family } = cardShell(entry);
     pressable(card, (event) => onSelect(entry, event));

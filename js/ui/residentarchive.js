@@ -12,6 +12,9 @@ import { SYNC_CAPS, DEFAULT_RESIDENT_SOURCE } from '../config.js';
 import { residentOrigin } from '../core/roster.js';
 import { residentKey, ownedIdOf } from '../core/arcology.js';
 import { liveWants } from '../core/nextto.js';
+import { needsFull } from '../core/shortresident.js';
+import { cardWindow, swapCards } from './cardwindow.js';
+import { showToast } from './toast.js';
 
 const fill = (template, values) => template.replace(/\{(\w+)\}/g, (match, name) => String(values[name]));
 
@@ -20,7 +23,8 @@ export const visitorsOf = (records) => records.filter((record) => residentOrigin
 
 // Residents sections of the Collection page: owned residents and visitors, the turning figure and their traits
 // account: user() and setAvatar(avatar), read only while a resident is shown; owned(): {residents, caps} from the server
-export function setupResidentArchive(app, { store, showroom, archive, account, owned = () => ({ residents: [], caps: null }), housed = () => new Set(), perksAt = () => null, eventPicked = () => {} }) {
+// fillIn(ids): full records for these owned residents, settles to the ids that changed; moreFormer(): the next former page
+export function setupResidentArchive(app, { store, showroom, archive, account, owned = () => ({ residents: [], caps: null }), housed = () => new Set(), perksAt = () => null, eventPicked = () => {}, fillIn = async () => [], moreFormer = async () => {} }) {
   const query = (selector) => document.querySelector(selector);
   const page = query('#archive');
   const section = query('#archiveResidents');
@@ -33,10 +37,14 @@ export function setupResidentArchive(app, { store, showroom, archive, account, o
   // Perks ride along so the cards show their symbols; deployed marks those in the Arcology
   // A next-to want whose resident has left reads as the generic neighbour want
   const liveKeys = () => new Set(owned().residents.map((entry) => residentKey(entry.id)));
-  const ownedRecord = (entry) => ({ ...entry.record, wants: liveWants(entry.record.wants, liveKeys()), id: `owned-${entry.id}`, perks: entry.perks || entry.record.perks || null, deployed: entry.status === 'arcology' });
+  const ownedRecord = (entry, live = liveKeys()) => ({ ...entry.record, wants: liveWants(entry.record.wants, live), id: `owned-${entry.id}`, perks: entry.perks || entry.record.perks || null, deployed: entry.status === 'arcology' });
   // In the Arcology: filed there, or housed in its draft (a draft is not filed yet)
   const placedResidents = () => withPlaces(owned().residents, housed(() => render()));
-  const ownedRecords = () => placedResidents().map(ownedRecord);
+  const ownedRecords = () => recordsOf(placedResidents());
+  const recordsOf = (entries) => {
+    const live = liveKeys();
+    return entries.map((entry) => ownedRecord(entry, live));
+  };
   const perkList = query('#ownedPerkList');
   const perkToggle = query('#ownedPerksToggle');
   let perkView = false;
@@ -62,6 +70,36 @@ export function setupResidentArchive(app, { store, showroom, archive, account, o
     return figures.get(figureKey(record));
   };
   const cardPortrait = (record) => cardPortraitSoon(figureKey(record), record, () => figureOf(record));
+  // Lists drawn a few rows at a time; owned cards get their icons once the full record is here
+  const press = (group) => (shown && shown.group === group ? (shownRecord() || {}).id ?? null : null);
+  const cardsIn = (group, more = {}) => ({ evaluationOf: () => null, portrait: cardPortrait, nameOf, onPress: (entry) => choose(entry, group), pressedId: press(group), shownId: press(group), meterShown: false, rentShown: false, ...more });
+  // A resident housed in the Arcology shows its perks as the Arcology judges them
+  const ownedCards = (to, records, append) => renderResidentCards(to, records, cardsIn('owned', { extraOf: (entry) => perksAt(entry.id), append }));
+  const ownedIds = (records) => records.map((record) => Number(record.id.slice('owned-'.length)));
+  async function completeCards(records) {
+    if (app.mode !== 'collection') return;
+    const changed = new Set(await fillIn(ownedIds(records)));
+    if (changed.size === 0) return;
+    const cards = document.createElement('ul');
+    ownedCards(cards, recordsOf(placedResidents().filter((entry) => changed.has(entry.id))), false);
+    swapCards(ownedList, cards.children);
+  }
+  const ownedWindow = cardWindow(ownedList, (records, from) => {
+    ownedCards(ownedList, records, from > 0);
+    completeCards(records);
+  });
+  const perkWindow = cardWindow(perkList, (rows, from) => renderPerkCards(perkList, rows, { onPress: (record) => choose(record, 'owned'), append: from > 0 }));
+  const visitorWindow = cardWindow(list, (records, from) => {
+    renderResidentCards(list, records, cardsIn('visitor', { append: from > 0 }));
+    addRemoves(records, from);
+  });
+  const formerList = query('#formerList');
+  const formerWindow = cardWindow(formerList, (records, from) => renderResidentCards(formerList, records, cardsIn('former', { append: from > 0 })), { more: () => owned().formerMore === true, fetchMore: () => moreFormer() });
+  // Former residents are asked for when their section comes into view
+  if (globalThis.IntersectionObserver) new IntersectionObserver((entries) => {
+    if (app.mode === 'collection' && entries.some((entry) => entry.isIntersecting)) moreFormer();
+  }).observe(query('#formerCount').parentNode);
+
   const nameOf = (id) => {
     // A want naming one of the player's own residents, by plan key
     const own = ownedIdOf(id);
@@ -83,14 +121,15 @@ export function setupResidentArchive(app, { store, showroom, archive, account, o
     filters.bar.hidden = owned().residents.length === 0 && (owned().pieces || []).length === 0;
     filters.setPerks(owned().residents);
     filters.setEvents([...owned().residents.map((entry) => entry.record), ...(owned().pieces || [])]);
-    const mine = filterOwned(placedResidents(), filters.choice()).map(ownedRecord);
+    const mine = recordsOf(filterOwned(placedResidents(), filters.choice()));
     // Perks view: each perk of the filtered residents, with its value and owner
     perkToggle.hidden = owned().residents.length === 0;
     perkToggle.setAttribute('aria-pressed', String(perkView));
     perkToggle.textContent = perkView ? COPY.perksViewBack : COPY.perksView;
     ownedList.hidden = perkView;
     perkList.hidden = !perkView;
-    if (perkView) renderPerkCards(perkList, mine.flatMap((record) => ((record.perks && record.perks.perks) || []).map((perk) => ({ perk, record }))), { onPress: (record) => choose(record, 'owned') });
+    const view = JSON.stringify(filters.choice());
+    if (perkView) perkWindow.show(mine.flatMap((record) => ((record.perks && record.perks.perks) || []).map((perk) => ({ perk, record }))), view);
     const caps = owned().caps;
     section.hidden = false;
     query('#archiveResidentCount').textContent = fill(COPY.sectionCount, { count: records.length, cap: SYNC_CAPS.residents });
@@ -110,15 +149,18 @@ export function setupResidentArchive(app, { store, showroom, archive, account, o
         equip: (entry) => account.setAvatar({ looks: entry.looks, name: entry.name, ...(shown && shown.group === 'owned' && shownEntry() ? { owned: shownEntry().id } : {}) }),
       });
     }
-    const pressed = (group) => (record && shown.group === group ? record.id : null);
-    // A resident housed in the Arcology shows its perks as the Arcology judges them
-    renderResidentCards(ownedList, mine, { evaluationOf: () => null, portrait: cardPortrait, nameOf, onPress: (entry) => choose(entry, 'owned'), pressedId: pressed('owned'), shownId: pressed('owned'), extraOf: (entry) => perksAt(entry.id), meterShown: false, rentShown: false });
-    renderResidentCards(list, records, { evaluationOf: () => null, portrait: cardPortrait, nameOf, onPress: (entry) => choose(entry, 'visitor'), pressedId: pressed('visitor'), shownId: pressed('visitor'), meterShown: false, rentShown: false });
-    renderResidentCards(query('#formerList'), formerRecords(), { evaluationOf: () => null, portrait: cardPortrait, nameOf, onPress: (entry) => choose(entry, 'former'), pressedId: pressed('former'), shownId: pressed('former'), meterShown: false, rentShown: false });
+    ownedWindow.show(mine, view);
+    ownedWindow.hide(perkView);
+    perkWindow.hide(!perkView);
+    visitorWindow.show(records);
+    formerWindow.show(formerRecords());
     emptyNote(ownedList, placedResidents().length === 0 ? COPY.emptyResidents : COPY.emptyResidentsFiltered, !!owned().caps && !perkView && mine.length === 0);
-    emptyNote(query('#formerList'), COPY.emptyFormer, !!owned().caps && formerRecords().length === 0);
-    // Each card gets a remove button, like module cards
-    [...list.children].forEach((card, index) => {
+    emptyNote(formerList, COPY.emptyFormer, !!owned().caps && owned().formerCount === 0 && formerRecords().length === 0);
+  }
+
+  // Each visitor card gets a remove button, like module cards
+  function addRemoves(records, from) {
+    [...list.children].slice(from).forEach((card, index) => {
       const entry = records[index];
       const remove = document.createElement('button');
       remove.type = 'button';
@@ -143,7 +185,16 @@ export function setupResidentArchive(app, { store, showroom, archive, account, o
     archive.render();
   }
 
-  function choose(record, group) {
+  // A short row is completed first, so the ID card never shows traits as missing
+  let chosen = 0;
+  async function choose(record, group) {
+    const token = ++chosen;
+    if (group === 'owned' && needsFull(owned().residents.find((entry) => entry.record.looks === record.looks))) {
+      await fillIn(ownedIds([record]));
+      if (token !== chosen || app.mode !== 'collection') return;
+      const entry = owned().residents.find((item) => item.record.looks === record.looks);
+      if (!entry || entry.short) return showToast(COPY.rewardErrors.offline);
+    }
     shown = { group, looks: record.looks };
     render();
     showFigure();
@@ -151,6 +202,7 @@ export function setupResidentArchive(app, { store, showroom, archive, account, o
 
   // Back to modules: the module showroom and inspector return
   function leave() {
+    chosen++;
     if (shown === null) return;
     shown = null;
     render();

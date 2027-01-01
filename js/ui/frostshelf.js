@@ -142,7 +142,8 @@ export function setupFrostShelf({ reducedMotion = () => false, beta = async () =
 
   async function showDesk() {
     if (!frost()) return;
-    await desk.fill();
+    // On show at once: each thing on it fills as its answer comes
+    desk.fill();
     if (firstOpening()) desk.playOpening(OPENING_MS, FADE_MS);
     swap(desk.element);
   }

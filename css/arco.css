@@ -694,6 +694,10 @@ body[data-mode='arcology'] .column-right > *, body[data-mode='arcology'] .column
 .archive .primary:hover { background: #fff; }
 .archive .plain:hover { border-color: var(--ink); }
 
+/* The end of a long card list, when scrolling has not added the rest */
+.show-more { justify-self: start; margin-top: 8px; }
+.show-more[hidden] { display: none; }
+
 /* Residents: cards, trait icons, happiness meter */
 .panel-count { margin-left: auto; margin-right: 10px; color: var(--ink-soft); }
 .panel-count:empty { display: none; }
