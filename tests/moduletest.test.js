@@ -5,7 +5,8 @@ import { DELIVERY_FAMILIES, RESIDENT_RARITIES, MODULE_TEST_HASH, MODULE_TEST_SUP
 import { testPieces, sandboxFamilies, emptyTestPlan, testArcology, cutOffApi, memoryStore, testStream } from '../js/ui/moduletest.js';
 import { setPlinth, cellInPlinth } from '../js/core/grid.js';
 import { streamFrom, onStream } from '../js/core/stream.js';
-import { ownedGroups, cleanPlan, coreCellOf, coreInstance, basicPieces, sandboxPieces, arcologyPlinth } from '../js/core/arcology.js';
+import { ownedGroups, cleanPlan, coreCellOf, coreInstance, basicPieces, arcologyPlinth } from '../js/core/arcology.js';
+import { sandboxPieces } from '../js/core/sandboxtray.js';
 import { needsPorts } from '../js/core/portmigrate.js';
 import { CROP_IDS, knownCrops } from '../js/core/crops.js';
 import { FAMILIES } from '../js/core/catalog.js';
@@ -36,8 +37,9 @@ test('balconies in both sizes, the curved support and the infill block are on th
   const balconies = testPieces().filter((piece) => piece.family === 'balcony').map((piece) => piece.fp);
   assert.deepEqual([...new Set(balconies)].sort(), ['1x1', '1x2']);
   for (const id of ['curve', 'infill']) assert.ok(basicPieces().some((entry) => entry.id === id && entry.tab === 'decor'), id);
-  assert.deepEqual(sandboxPieces().map(({ variant }) => `${variant.family} ${variant.fp}`), ['core 1x2', 'buttress 1x1', 'balcony 1x2']);
-  assert.equal(new Set(sandboxPieces().map((entry) => entry.key)).size, 3);
+  const shown = sandboxPieces().map(({ variant }) => `${variant.family} ${variant.fp}`);
+  for (const piece of ['core 1x2', 'buttress 1x1', 'balcony 1x2']) assert.ok(shown.includes(piece), piece);
+  assert.equal(new Set(sandboxPieces().map((entry) => entry.key)).size, sandboxPieces().length);
 });
 
 test('every basic, decor, plot and supply piece is in the Arcology tray the page uses', () => {

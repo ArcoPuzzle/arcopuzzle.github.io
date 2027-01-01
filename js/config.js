@@ -820,8 +820,10 @@ export const ARCOLOGY_TRAY_ORDER = [
   'block', 'infill', 'stair', 'slab', 'bridge1', 'bridge2', 'bridge3', 'arch1', 'arch2', 'arch3', 'steps', 'fins', 'curve', 'brise', 'panel', 'pilotis',
   'pergola', 'trellis', 'gardenstairs',
 ]; // Basic then Decor tab order by piece id (Ken): Studio before Home (Run M5), plots small to large, then supply small to large; Field Journal pieces last (Run G1)
-export const SANDBOX_BASIC = ['infill', 'curve']; // basic pieces the Sandbox tray always offers
-export const SANDBOX_PLAIN = [{ family: 'balcony', fp: '1x2', h: 1, seed: 4142 }]; // other pieces it always offers
+export const SANDBOX_PLAIN = [{ family: 'balcony', fp: '1x2', h: 1, seed: 4142 }]; // pieces the Sandbox tray offers beside every Arcology Basic and Decor piece
+export const SANDBOX_SLOTS = 3; // Sandbox builds an account may keep
+export const SANDBOX_SAVE_BYTES = 393216; // largest kept build, as JSON
+export const SANDBOX_SAVE_RESIDENTS = 60; // most residents kept with a build
 export const ARCOLOGY_DECOR_BRICKS = 1; // draft: Bricks of any Decor piece
 
 // Farming plots (Run G1): every value is a draft; slots: per footprint cell, across and along
@@ -1634,7 +1636,7 @@ export const SERVICE_NEEDS = {
 
 // Release
 export const ARCH_TRIES = { unit: [0, 0, 0], block: [2, 3, 4], mega: [1, 1, 2] }; // draft: arches the generator adds across gaps, by scale and density
-export const VERSION = '0.5.33'; // shown on the title stamp and the profile menu
+export const VERSION = '0.5.34'; // shown on the title stamp and the profile menu
 export const FEEDBACK_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSdRv6_DM6RO6fGZY2v8I9CXF0UzFmWZWSX6ucmEwkdcC7Fi_g/viewform?usp=pp_url&entry.1080053549=PLAYER&entry.431350980=VERSION'; // feedback form; PLAYER and VERSION are filled in (js/ui/feedback.js)
 export const SITE_URL = 'https://arcopuzzle.github.io/'; // public address; share tags in index.html follow it (tools/site-address.js)
 export const MOVED_NOTE_UNTIL = '2027-03-01'; // draft: the sign-in form mentions the new address before this day

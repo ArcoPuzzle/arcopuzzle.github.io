@@ -157,6 +157,40 @@ export const COPY = {
   growWorking: 'Growing',
   growAdded: 'modules added, seed',
   growNone: 'Nothing more fits with seed',
+  // Sandbox tray and saved builds, all draft
+  sandboxAmenitiesTab: 'Amenities', // draft
+  sandboxNoAmenities: 'No amenities yet. Every one you collect or save shows up here.', // draft
+  sandboxNoOwned: 'No pieces yet. Every one you collect or save shows up here.', // draft
+  sandboxSignedOut: 'Sign in to build with the pieces you own.', // draft
+  sandboxNoMatch: 'Nothing here matches.', // draft
+  sandboxSavesTitle: 'Saved builds', // draft
+  sandboxSavesSignIn: 'Sign in to keep up to {count} builds.', // draft
+  sandboxSignIn: 'Sign in', // draft
+  sandboxSlot: 'Build {slot}', // draft
+  sandboxSlotEmpty: 'Empty', // draft
+  sandboxSlotPiece: '{count} piece', // draft
+  sandboxSlotPieces: '{count} pieces', // draft
+  sandboxSlotSave: 'Save', // draft
+  sandboxSlotOpen: 'Open', // draft
+  sandboxSlotDelete: 'Delete', // draft
+  sandboxConfirmSave: 'Save over build {slot}? What it holds now is lost.', // draft
+  sandboxConfirmOpen: 'Open this build? It replaces what is on the plinth.', // draft
+  sandboxConfirmDelete: 'Delete build {slot}?', // draft
+  sandboxNothingToSave: 'There is nothing to save yet.', // draft
+  sandboxSaving: 'Saving...', // draft
+  sandboxOpening: 'Opening...', // draft
+  sandboxSaved: 'Saved to build {slot}.', // draft
+  sandboxOpened: 'Build {slot} is open.', // draft
+  sandboxOpenedPart: 'Opened. {count} pieces from it no longer exist.', // draft
+  sandboxDeleted: 'Build {slot} deleted.', // draft
+  sandboxUnreadable: 'This build cannot be opened.', // draft
+  sandboxSaveErrors: {
+    offline: 'The server did not answer. Try again.', // draft
+    server: 'Something went wrong. Try again.', // draft
+    'too-large': 'This build is too big to save.', // draft
+    'bad-build': 'This build cannot be saved.', // draft
+    'no-build': 'That build is empty.', // draft
+  },
   buildEmpty: 'Save a module first. It will show up here.',
   confirmDelete: 'Delete',
   confirmDeleteModule: 'Delete this module?',

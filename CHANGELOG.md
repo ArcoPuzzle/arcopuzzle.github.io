@@ -2,6 +2,12 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.5.34 (Jan 1, 2027)
+
+- The Sandbox tray now has every Arcology Basic and Decor piece, and every module you own or have saved, as many of each as you like. Traits of owned modules show but do nothing there.
+- Amenities have their own tab in the Sandbox. It starts empty and fills with each amenity you collect or save.
+- Saved builds: keep up to three Sandbox builds on your account, with their lines and residents, and open them again later.
+
 ## 0.5.33 (Jan 1, 2027)
 
 - The results window is one column again: points, stats, Today's board, the buttons, the rewards, then the points breakdown. It is wide enough for the Puzzle rewards and Festive Delivery envelopes to sit side by side.

@@ -9,6 +9,12 @@ import { ARCH_FAMILIES, archEnds } from './supports.js';
 import { markArch } from './stream.js';
 import { facingProblem, CLIMB_FAMILIES, LEAN_FAMILIES } from './climbs.js';
 
+// A piece placed from the Sandbox tray keeps the faces it was made with (km)
+const reopenFree = (modules) => {
+  const fresh = reopenSides(modules);
+  return modules.map((instance, index) => (instance.km ? instance : fresh[index]));
+};
+
 // Platform masks redone only beside the changed modules
 function reopenNear(modules, changed, keepIds = []) {
   const near = new Set();
@@ -18,7 +24,7 @@ function reopenNear(modules, changed, keepIds = []) {
     }
   }
   const beside = (instance) => instanceCells(instance).some(([cellX, cellY]) => SIDES.some(([stepX, stepY]) => near.has(`${cellX + stepX},${cellY + stepY},${instance.z + instance.h - 1}`)));
-  const fresh = new Map(reopenSides(modules).map((instance) => [instance.id, instance]));
+  const fresh = new Map(reopenFree(modules).map((instance) => [instance.id, instance]));
   const keep = new Set(keepIds);
   const changedIds = new Set(changed.map((instance) => instance.id));
   return modules.map((instance) => (!keep.has(instance.id) && (changedIds.has(instance.id) || beside(instance)) ? fresh.get(instance.id) : instance));
@@ -465,10 +471,10 @@ export function createBuild(initial = [], { cap = MAX_MODULES, stream = null } =
       commit(...withJoins(near(next, [current, turned]), [id], cutFor([id])));
       return { ok: true, reason: '' };
     },
-    // Swap in a whole structure as one step
-    replace(list) {
+    // Swap in a whole structure as one step; lines: its own drawn lines, else the ones that still fit
+    replace(list, lines = null) {
       const copies = list.map((instance) => ({ ...instance }));
-      commit(rules.keepMasks ? copies : reopenSides(copies), keepWiring(wiring, modules, copies, true));
+      commit(rules.keepMasks ? copies : reopenFree(copies), lines || keepWiring(wiring, modules, copies, true));
     },
     // Clears everything but locked modules
     clear() {

@@ -216,7 +216,9 @@ export const HELP_PAGES = [
     id: 'sandbox', title: 'Sandbox and printing', words: 'sandbox generate print stl export physics stands clearance plates coupon',
     sections: [
       { id: 'sandbox', heading: 'The Sandbox', text: [
-        'The Sandbox has no tray and no score. Generate pieces, stack them, save the ones you like to your [[collection|Collection]] as designs, and use those designs as [[arcology#skins|skins]].',
+        'The Sandbox has no score and no limits. Generate a structure or build your own: every Arcology Basic and Decor piece is in the tray, and so is every piece you own or have saved, as many of each as you like. Amenities have a tab of their own that fills as you collect them.',
+        'Traits of owned pieces show on the piece but do nothing here. Save the modules you like to your [[collection|Collection]] as designs, and use those designs as [[arcology#skins|skins]].',
+        'Saved builds keeps up to three structures on your account, with their lines and residents, so you can come back to them.',
       ] },
       { id: 'checks', heading: 'Will it stand?', text: [
         'The checks panel tests stability, printability and how the connectors fit. Physics drops the whole structure and lists any piece that falls.',

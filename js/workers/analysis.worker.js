@@ -59,7 +59,7 @@ const shownExtra = (want, effects) => mergeExtra(want || {}, effects);
 
 // Water, power and lines again after a wiring change, with the lights they feed
 // effects: the Arcology's perk effects by module id, or none; want: residents' extra wants by home
-function flowsReport({ modules, seed, wiring, auto = true, decor = true, effects = null, oldPower = false, oneFeed = false, want = null }) {
+function flowsReport({ modules, seed, wiring, auto = true, decor = true, effects = null, oldPower = false, oneFeed = false, want = null, lamps = null }) {
   const started = performance.now();
   const reused = lastBase.hash === structureHash(modules);
   const base = baseOf(modules);
@@ -68,7 +68,7 @@ function flowsReport({ modules, seed, wiring, auto = true, decor = true, effects
     attachFx(base.modules, effects);
   }
   const services = planServices(modules, seed, { base, wiring, auto, decor, oldPower, oneFeed, extra: shownExtra(want, effects) });
-  return { services, lights: lightPlan(modules, services), solveMs: Math.round(performance.now() - started), reused };
+  return { services, lights: lightPlan(modules, services, lamps), solveMs: Math.round(performance.now() - started), reused };
 }
 
 self.onmessage = (event) => {
@@ -116,7 +116,7 @@ self.onmessage = (event) => {
     const network = walkingNetwork(modules);
     const walking = { modules: network.modules, lines: walkingLines(network, modules), routes: plinthRoutes(network) };
     // Lit windows, outdoor lights and the cells they light
-    const lights = lightPlan(modules, services);
+    const lights = lightPlan(modules, services, event.data.lamps || null);
     self.postMessage({ id, done: true, result: { ...analyze(modules), flows, walking, lights, emitters: particleEmitters(modules) } });
   } catch (error) {
     self.postMessage({ id, error: String(error && error.message ? error.message : error) });

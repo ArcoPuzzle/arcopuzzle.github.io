@@ -123,7 +123,7 @@ function cardShell(entry) {
   if (entry.module) {
     const card = node('li', 'card');
     card.dataset.rarity = entry.rarity || 'common';
-    moduleCardBody(card, { rarity: entry.rarity || null, thumb: entry.thumb, name: pieceName(entry.variant), facts: entry.variant.fv ? null : entry.facts, size: entry.variant.fv ? footprintText(entry.variant) : '', cost: entry.cost, output: entry.output, costWords: true });
+    moduleCardBody(card, { rarity: entry.rarity || null, thumb: entry.thumb, name: pieceName(entry.variant), facts: entry.variant.fv ? null : entry.facts, size: entry.variant.fv || entry.sized ? footprintText(entry.variant) : '', cost: entry.cost, output: entry.output, costWords: true });
     return { card: dressEventCard(card, entry.variant), family: FAMILIES[entry.variant.family] };
   }
   const family = FAMILIES[entry.variant.family];

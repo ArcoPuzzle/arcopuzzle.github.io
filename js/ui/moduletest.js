@@ -165,6 +165,15 @@ export function cutOffApi(api, { frost = false } = {}) {
     const reward = testReward();
     api.reward = async (date) => (date ? { ok: false, status: 0, data: {}, error: 'offline' } : { ok: true, status: 200, data: { reward }, error: null });
   }
+  // Kept builds last until the page closes
+  const builds = new Map();
+  api.sandboxSaves = async () => ({ ok: true, status: 200, data: { slots: [...builds].map(([slot, { build, saved }]) => ({ slot, modules: build.modules.length, saved })) }, error: null });
+  api.sandboxBuild = async (slot) => ({ ok: builds.has(slot), status: 200, data: { build: (builds.get(slot) || {}).build }, error: builds.has(slot) ? null : 'no-build' });
+  api.saveSandbox = async (slot, build) => {
+    builds.set(slot, { build: JSON.parse(JSON.stringify(build)), saved: Date.now() });
+    return { ok: true, status: 200, data: { saved: builds.get(slot).saved }, error: null };
+  };
+  api.clearSandbox = async (slot) => ({ ok: true, status: 200, data: { ok: builds.delete(slot) }, error: null });
   api.saveArcologyDraft = async () => ({ ok: true, status: 200, data: { times: {}, now: Date.now() }, error: null });
   api.arcologySeen = async () => ({ ok: true, status: 200, data: {}, error: null });
   return api;
@@ -203,7 +212,7 @@ export function openModuleTest(hooks) {
   window.moduleTestPlace = (instance) => hooks.place(instance);
   const tabs = document.querySelector('input[name="arcologyTray"]');
   if (tabs && !document.querySelector(`input[name="arcologyTray"][value="${SANDBOX_TAB}"]`)) {
-    const label = node('label');
+    const label = node('label', 'arcology-only');
     const input = node('input');
     input.type = 'radio';
     input.name = 'arcologyTray';

@@ -284,6 +284,14 @@
         </div>
       </details>
 
+      <details class="panel" id="savesDrawer" data-drawer-key="arco.drawer.saves">
+        <summary data-copy="sandboxSavesTitle"></summary>
+        <div class="drawer-body">
+          <ul class="sandbox-slots" id="sandboxSlots"></ul>
+          <p class="status" id="sandboxSaveStatus" role="status"></p>
+        </div>
+      </details>
+
       <details class="panel residents-panel" id="residentsDrawer" data-drawer-key="arco.drawer.residents" data-drawer-default="open" hidden>
         <summary><span data-copy="residentsTitle"></span><span class="panel-count" id="residentsCount"></span></summary>
         <div class="drawer-body">
@@ -306,10 +314,11 @@
             <button type="button" class="plain" id="showLines" data-copy="showLines" data-copy-title="showLinesTitle" aria-pressed="false"></button>
             <button type="button" class="plain sandbox-only" id="newResident" data-copy="newResident"></button>
           </div>
-          <fieldset class="seg arcology-only" aria-label="Pieces">
+          <fieldset class="seg tray-tabs" aria-label="Pieces">
             <label><input type="radio" name="arcologyTray" value="basic" checked><span data-copy="arcologyBasicTab"></span></label>
             <label><input type="radio" name="arcologyTray" value="owned"><span data-copy="arcologyOwnedTab"></span></label>
             <label><input type="radio" name="arcologyTray" value="decor"><span data-copy="arcologyDecorTab"></span></label>
+            <label class="sandbox-only"><input type="radio" name="arcologyTray" value="amenities"><span data-copy="sandboxAmenitiesTab"></span></label>
           </fieldset>
           <div class="field-row build-filters">
             <input type="search" id="buildSearch" class="search" data-copy-placeholder="searchModules" aria-label="Search saved modules" autocomplete="off" spellcheck="false">

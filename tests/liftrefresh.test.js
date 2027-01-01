@@ -21,13 +21,12 @@ function setup() {
   document.body.append(canvas);
   const states = new Map();
   const moduleView = { setState: (id, state) => states.set(id, state), setGhost() {}, prepare: () => Promise.resolve() };
-  const collectionPanel = { listeners: [], onChange(listener) { this.listeners.push(listener); } };
   const app = { mode: 'arcology', tool: null, selection: [], modeListeners: [] };
-  const builder = setupBuild(app, canvas, moduleView, collectionPanel, { show() {}, targetAt: () => null });
+  const builder = setupBuild(app, canvas, moduleView, { show() {}, targetAt: () => null });
   builder.adopt([piece(1000, 0), piece(1001, 1)]);
   const tray = [{ key: 'tray-card', variant: piece(0, 0), count: 3 }];
   builder.setTray(tray);
-  return { builder, states, tray, collectionPanel };
+  return { builder, states, tray };
 }
 
 // Ken's playtest (Run F4C): a picked up piece went invisible until a second right-click
@@ -44,10 +43,10 @@ test('a tray refresh while a placed piece is carried keeps the pick-up, so the p
 });
 
 test('a Collection change or a new structure while a piece is carried never leaves it hidden', () => {
-  const { builder, states, collectionPanel } = setup();
+  const { builder, states } = setup();
   builder.setTray(null);
   assert.equal(builder.lift(1001), true);
-  for (const listener of collectionPanel.listeners) listener([]);
+  builder.setSandbox([], () => '');
   assert.equal(builder.holding(), true, 'still carried after the Collection changed');
   builder.adopt([piece(1000, 0), piece(1001, 1)]);
   assert.equal(builder.holding(), false);
@@ -64,7 +63,7 @@ test('a carried ghost whose mesh is not built yet gets built, then shows', async
   const built = new Set();
   const moduleView = { setState() {}, setGhost: (instance) => ghosts.push(instance ? instance.seed : null), hasPart: (variant) => built.has(variant.seed), prepare: (variants) => { for (const variant of variants) { prepared.push(variant.seed); built.add(variant.seed); } return Promise.resolve(); } };
   const app = { mode: 'arcology', tool: null, selection: [], modeListeners: [] };
-  const lifting = setupBuild(app, canvas, moduleView, { onChange() {} }, { show() {}, targetAt: () => ({ x: 3, y: 0 }) });
+  const lifting = setupBuild(app, canvas, moduleView, { show() {}, targetAt: () => ({ x: 3, y: 0 }) });
   lifting.adopt([{ ...piece(1000, 0), roof: true }]);
   canvas.dispatch('pointermove', { clientX: 10, clientY: 10 });
   ghosts.length = 0;

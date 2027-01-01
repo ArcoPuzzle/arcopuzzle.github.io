@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { ARCOLOGY_TRAY_ORDER, SANDBOX_BASIC, PIECE_ID_BASE } from '../js/config.js';
+import { ARCOLOGY_TRAY_ORDER, PIECE_ID_BASE } from '../js/config.js';
 import { basicById, coreInstance } from '../js/core/arcology.js';
 import { withLooks, savedLook } from '../js/core/basiclooks.js';
 import { canSupport } from '../js/core/catalog.js';
@@ -12,6 +12,7 @@ import { variantKey } from '../js/core/grid.js';
 import { checkPrintability } from '../js/core/printability.js';
 import { COPY } from '../js/ui/copy.js';
 import { pieceName, pieceAbout } from '../js/ui/cards.js';
+import { sandboxPieces } from '../js/core/sandboxtray.js';
 import { getSolids } from './helpers.js';
 
 // Run S1: the infill block, a plain Decor piece
@@ -22,7 +23,7 @@ test('it is a 1 Brick Decor piece with its own name, in the Sandbox tray too', (
   assert.equal(INFILL.tab, 'decor');
   assert.equal(INFILL.bricks, 1);
   assert.deepEqual([INFILL.variant.fp, INFILL.variant.h], ['1x2', 1]);
-  assert.ok(ARCOLOGY_TRAY_ORDER.includes('infill') && SANDBOX_BASIC.includes('infill'));
+  assert.ok(ARCOLOGY_TRAY_ORDER.includes('infill') && sandboxPieces().some((entry) => entry.key === INFILL.key));
   assert.equal(pieceName(INFILL.variant), 'Infill block');
   assert.equal(pieceAbout(INFILL.variant), COPY.pieceAbout.infill);
   assert.equal(pieceAbout(basicById('block').variant), '');

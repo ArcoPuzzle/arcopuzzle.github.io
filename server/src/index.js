@@ -1,3 +1,5 @@
+import { SANDBOX_SAVE_BYTES } from '../../js/config.js';
+import { slotOk, listSaves, readSlot, writeSlot, clearSlot } from './sandbox.js';
 import {
   SITE_ORIGINS, LOCAL_ORIGIN, MAX_BODY_BYTES, MAX_LAYOUT_BYTES, PASSWORD_MIN, PASSWORD_MAX,
   SESSION_DAYS, DAY_MS, LEADERBOARD_TOP, VERIFIED, RESCORE_SETTING, RESCORE_MODES, PUZZLE_CACHE_S, RENAME_WAIT_MS,
@@ -319,7 +321,7 @@ async function deleteAccount(request, env) {
   // One batch, so a failure leaves nothing half deleted
   await env.DB.batch([
     env.DB.prepare('DELETE FROM stats_overrides WHERE result_id IN (SELECT id FROM results WHERE user_id = ?1)').bind(user.id),
-    ...['sessions', 'results', 'user_stats', 'sync_items', 'user_badges', 'owned_residents', 'owned_pieces', 'deliveries', 'daily_rewards', 'reward_picks', 'arcologies', 'crop_discoveries', 'ladder_results', 'snowflakes', 'exchange_orders', 'activity_days', 'promo_claims', 'owned_core_skins', 'users'].map((table) =>
+    ...['sessions', 'results', 'user_stats', 'sync_items', 'user_badges', 'owned_residents', 'owned_pieces', 'deliveries', 'daily_rewards', 'reward_picks', 'arcologies', 'crop_discoveries', 'ladder_results', 'snowflakes', 'exchange_orders', 'activity_days', 'promo_claims', 'sandbox_saves', 'owned_core_skins', 'users'].map((table) =>
       env.DB.prepare(`DELETE FROM ${table} WHERE ${table === 'users' ? 'id' : 'user_id'} = ?1`).bind(user.id)),
     env.DB.prepare('DELETE FROM friends WHERE user_id = ?1 OR friend_id = ?1').bind(user.id),
     env.DB.prepare('DELETE FROM gifts WHERE sender_id = ?1 OR receiver_id = ?1').bind(user.id),
@@ -1430,7 +1432,41 @@ async function adminPlayer(request, env) {
   return { status: 200, body: { player: found } };
 }
 
+// Kept Sandbox builds: the slots, one build, save and clear
+const slotOf = (value) => {
+  const slot = Number(value);
+  if (!slotOk(slot)) throw new Refusal(400, 'bad-slot');
+  return slot;
+};
+async function sandboxList(request, env) {
+  const user = await needUser(request, env);
+  return { status: 200, body: { slots: await listSaves(env.DB, user.id) } };
+}
+async function sandboxRead(request, env) {
+  const user = await needUser(request, env);
+  const build = await readSlot(env.DB, user.id, slotOf(new URL(request.url).searchParams.get('slot')));
+  if (!build) throw new Refusal(404, 'no-build');
+  return { status: 200, body: { build } };
+}
+async function sandboxSave(request, env) {
+  const user = await needUser(request, env);
+  const { slot, build } = await readBody(request, SANDBOX_SAVE_BYTES + MAX_BODY_BYTES);
+  const saved = nowOf(env).getTime();
+  const problem = await writeSlot(env.DB, user.id, slotOf(slot), build, saved);
+  if (problem) throw new Refusal(400, problem);
+  return { status: 200, body: { saved } };
+}
+async function sandboxClear(request, env) {
+  const user = await needUser(request, env);
+  await clearSlot(env.DB, user.id, slotOf((await readBody(request)).slot));
+  return { status: 200, body: { ok: true } };
+}
+
 const ROUTES = {
+  'GET /sandbox': sandboxList,
+  'GET /sandbox/build': sandboxRead,
+  'POST /sandbox/save': sandboxSave,
+  'POST /sandbox/clear': sandboxClear,
   'POST /signup': signUp,
   'POST /signin': signIn,
   'POST /signout': signOut,

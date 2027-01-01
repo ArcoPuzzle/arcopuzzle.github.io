@@ -186,6 +186,11 @@ export function createApi(storage, base = apiBase(), puzzleBase = base === API_B
     reward: (date = null) => request('GET', `/rewards${date ? `?date=${encodeURIComponent(date)}` : ''}`),
     pickReward: (date, choice) => request('POST', '/rewards/pick', { date, choice }),
     openDelivery: (id) => request('POST', '/deliveries/open', { id }),
+    // Kept Sandbox builds: what each slot holds, one whole build, save over a slot, empty it
+    sandboxSaves: () => request('GET', '/sandbox'),
+    sandboxBuild: (slot) => request('GET', `/sandbox/build?slot=${slot}`),
+    saveSandbox: (slot, build) => request('POST', '/sandbox/save', { slot, build }),
+    clearSandbox: (slot) => request('POST', '/sandbox/clear', { slot }),
     // The Arcology: read (made on the first visit), save the draft, file plans, help seen
     arcology: () => request('GET', '/arcology'),
     saveArcologyDraft: (plan) => request('POST', '/arcology/draft', { plan }),

@@ -152,6 +152,8 @@ import { parseRoute, playerHash } from './core/route.js';
 import { createTutorialSession } from './tutorial/session.js';
 import { screenSteps, runListeners } from './core/screens.js';
 import { residentKey, isBasicPiece } from './core/arcology.js';
+import { setupSandboxTray } from './ui/sandboxtray.js';
+import { setupSandboxSaves } from './ui/sandboxsaves.js';
 import { TUTOR_COPY } from './ui/tutorialcopy.js';
 import { BASICS_TUTORIAL, BASICS_LESSONS, lessonTutorial } from './tutorial/basics.js';
 import { flattenChapters, chapterStarts } from './tutorial/engine.js';
@@ -298,6 +300,10 @@ const showCoreSite = () => {
 app.structureListeners.push(showCoreSite);
 app.modeListeners.push(showCoreSite);
 
+// The Sandbox's tray and its saved builds, once the account is known
+let sandboxTray = null;
+let sandboxSaves = null;
+const lampsNow = (list) => (app.mode === 'arcology' || app.puzzle || !sandboxTray ? null : sandboxTray.lamps(list));
 // Deletions are kept so they reach the account; changes go up while signed in
 const tombstones = createTombstones(browserStore);
 let syncer = null;
@@ -394,7 +400,8 @@ function showInspector() {
   query('#saveModule').disabled = !selected || !!selected.hub;
   // Arcology: Save skin and Place another are for basic pieces only
   const ownedHere = app.mode === 'arcology' && !!selected && !selected.hub && !isBasicPiece(selected);
-  query('#saveModule').hidden = ownedHere;
+  // An owned piece never becomes a design, in the Sandbox either
+  query('#saveModule').hidden = ownedHere || (app.mode === 'generate' && !!sandboxTray && sandboxTray.owns(selected));
   query('#duplicateModule').hidden = ownedHere && !builder.duplicating();
   // Puzzle anchors can be looked at but not turned or returned
   // The Arcology's Core is locked like a puzzle anchor
@@ -468,7 +475,7 @@ app.structureListeners.push(async (result, phase) => {
   drawing.setServices(null);
   for (const listener of app.analysisListeners) listener(null, result);
   const effects = arcology && app.mode === 'arcology' ? arcology.buildEffects() : null;
-  const analysis = await analyst.call({ modules: result.modules, seed: result.seed, wiring: builder.wiring(), auto: autoLines(), decor: !playing(), oldPower: oldPowerNow(), oneFeed: oneFeedNow(), effects, want: shownWant() }).catch(() => null);
+  const analysis = await analyst.call({ modules: result.modules, seed: result.seed, wiring: builder.wiring(), auto: autoLines(), decor: !playing(), oldPower: oldPowerNow(), oneFeed: oneFeedNow(), effects, want: shownWant(), lamps: lampsNow(result.modules) }).catch(() => null);
   if (app.structure !== result || !analysis) return;
   app.analysis = freezeDeep(analysis);
   const flows = app.analysis.flows;
@@ -532,6 +539,7 @@ async function generateStructure(options) {
   const token = ++generateToken;
   const result = await generator.call({ options });
   if (token !== generateToken) return null;
+  if (sandboxSaves) sandboxSaves.leave();
   app.stream = result.stream;
   builder.adopt(result.modules, streamFrom(result.stream));
   return (await showStructure(result, { follow: true })) ? result : null;
@@ -593,7 +601,7 @@ function anchorOfPieces(ids) {
   return { x: rect.left + ((point.x + 1) / 2) * rect.width, y: rect.top + ((1 - point.y) / 2) * rect.height };
 }
 
-const builder = setupBuild(app, canvas, modules, collectionPanel, {
+const builder = setupBuild(app, canvas, modules, {
   confirmRemove,
   // An owned card held in the Arcology tray previews in the inspector until placed or put down
   picked: (entry) => {
@@ -1111,7 +1119,7 @@ async function rewire() {
   const started = performance.now();
   const effects = arcology && app.mode === 'arcology' ? arcology.buildEffects() : null;
   const want = shownWant();
-  const report = await analyst.call({ kind: 'flows', modules: structure.modules, seed: structure.seed, wiring: builder.wiring(), auto: autoLines(), decor: !playing(), oldPower: oldPowerNow(), oneFeed: oneFeedNow(), effects, want }).catch(() => null);
+  const report = await analyst.call({ kind: 'flows', modules: structure.modules, seed: structure.seed, wiring: builder.wiring(), auto: autoLines(), decor: !playing(), oldPower: oldPowerNow(), oneFeed: oneFeedNow(), effects, want, lamps: lampsNow(structure.modules) }).catch(() => null);
   if (token !== rewireToken || app.structure !== structure || !report || !app.analysis) return;
   app.rewireWorkerMs = Math.round(performance.now() - started);
   app.rewireSolve = { ms: report.solveMs, reused: report.reused };
@@ -1560,6 +1568,21 @@ const board = setupBoard(api, { section: query('#resultsBoard'), openProfile: (t
   results.showReward(reward, game);
   firstDailyAsk = true;
 }, onSaved: (game) => results.askReward(game), submission: (puzzle, layout) => scorer.call({ kind: 'submission', puzzle, layout }) });
+sandboxTray = setupSandboxTray(app, { api, builder, collectionPanel, moduleView: modules, lampsChanged: () => app.mode === 'generate' && rewire() });
+sandboxSaves = setupSandboxSaves(app, {
+  api,
+  signIn: () => account.open('signin'),
+  build: () => ({ modules: app.structure && app.world === 'sandbox' ? app.structure.modules : [], wiring: builder.wiring(), stream: app.stream || null, residents: residents.list() }),
+  // As one undo step; a running generation is dropped
+  open(build) {
+    builder.cancel();
+    app.stream = build.stream;
+    builder.adopt(build.modules, streamFrom(build.stream), build.wiring);
+    select(null, false);
+    residents.setRecords(build.residents, build.modules);
+    showBuild(builder.snapshot().modules);
+  },
+});
 ownedArchive = setupOwnedArchive(app, { api, archive, showroom, moduleView: modules, hooks: { frostLive: () => frostLive(frostState()), specialNow: (fv) => ({ listed: !!arcology && arcology.onSantasList(), level: (app.arcologyLevels || {})[fv] || null }), leaveResident: () => residentArchive.leave(), changed: () => residentArchive.refresh(), openApplication: (reward) => openTenancy(reward), openFestive: (reward) => openFestiveCard(reward), reducedMotion: () => reducedMotion, goArcology: () => setMode('arcology'), received: () => arcology.ownedChanged(), gifts: { waiting: () => (frostOpen(frostState()) || frostState().test ? gifts.waiting() : []), open: (gift) => openGift(gift).finally(() => noteGifts(true)) } } });
 // Arcology tab: its own world in the puzzle machinery; the starter is laid out in the puzzle worker
 arcology = setupArcology(app, {

@@ -125,7 +125,8 @@ export function litCells(sources, topLevel) {
 }
 
 // Window shares, outdoor lights, string lights and lit cells from a services plan
-export function lightPlan(modules, services) {
+// lamps: reach by module id of lamps drawn without their trait, as the Sandbox shows them
+export function lightPlan(modules, services, lamps = null) {
   const consumers = (services && services.power && services.power.consumers) || {};
   const shares = new Map(modules.map((instance) => [instance.id, powerShare(consumers[instance.id])]));
   const perModule = {};
@@ -143,7 +144,7 @@ export function lightPlan(modules, services) {
     const radius = lightRadius(instance);
     perModule[instance.id] = { share, window: windowLight(share), radius: LIGHT_FAMILIES.includes(instance.family) ? radius : 0 };
     // A trait or function lamp (Arcology): no power needed, its reach counts from the piece's edges
-    const lamp = fxOf(instance).lamp;
+    const lamp = fxOf(instance).lamp || (lamps && lamps[instance.id]) || 0;
     if (lamp > 0) sources.push({ module: instance.id, kind: 'lamp', point: lampTop(instance), boxes: pieceBoxes(instance), base: instance.z * STORY_MM, radius: lamp, lit: true, fixture: fixtureOf(instance) });
     // Festive lights (Frost Line): string lights and floodlit festive pieces count as floodlights for glare; no power needed off a light family
     const festive = festiveModule(instance.fv);

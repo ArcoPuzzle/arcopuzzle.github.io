@@ -9,10 +9,7 @@ import { festiveFirst } from '../core/festive.js';
 import { variantKey, cellInPlinth, footprintSize, worldFromModules } from '../core/grid.js';
 import { spanHolds } from '../core/placement.js';
 import { WALL_SPAN_FAMILIES } from '../core/supports.js';
-import { sandboxPieces } from '../core/arcology.js';
-import { meshKey } from '../core/amenityfit.js';
 import { wornSkin, withLooks } from '../core/basiclooks.js';
-import { makeThumb } from './collection.js';
 import { CELL_MM, STORY_MM } from '../config.js';
 import { STATE_HIDDEN, STATE_NORMAL, STATE_SELECTED, STATE_HIGHLIGHT } from '../render/materials.js';
 
@@ -31,7 +28,7 @@ const RESTING_FLASH_MS = 1600; // how long pieces resting on a refused one glow
 
 // Hooks: show(modules, {only}), grow(modules, zone), targetAt(event), rayAt(event), surfaceAt(event), moved(id, instance),
 // confirmRemove(ids, anchor) -> Promise<bool> before pieces leave the plinth; anchorOf(ids) a screen point {x, y}
-export function setupBuild(app, canvas, moduleView, collectionPanel, hooks) {
+export function setupBuild(app, canvas, moduleView, hooks) {
   const query = (selector) => document.querySelector(selector);
   const status = query('#buildStatus');
   const palette = query('#buildPalette');
@@ -48,8 +45,7 @@ export function setupBuild(app, canvas, moduleView, collectionPanel, hooks) {
   let shiftColumn = '';
   let pointerEvent = null;
   let entries = [];
-  // Pieces the Sandbox always offers, until the same piece is saved
-  const builtIns = sandboxPieces().map((entry) => ({ ...entry, thumb: '', count: SANDBOX_COUNT, builtIn: true }));
+  let emptySandbox = () => COPY.buildEmpty;
   let tray = null;
   let growing = false;
   const growListeners = [];
@@ -60,7 +56,7 @@ export function setupBuild(app, canvas, moduleView, collectionPanel, hooks) {
 
   // The wiring tool pauses placing, moving and module keys
   const active = () => (app.mode === 'generate' || app.mode === 'puzzle' || app.mode === 'arcology') && !app.tool;
-  // Arcology tray tab: Owned or Basic; entries without a tab always show
+  // Tray tab of the Arcology and the Sandbox; entries without a tab always show
   const trayTab = () => (document.querySelector('input[name="arcologyTray"]:checked') || { value: '' }).value;
   let emptyText = '';
   const cards = () => tray || entries;
@@ -90,25 +86,8 @@ export function setupBuild(app, canvas, moduleView, collectionPanel, hooks) {
     });
   }
 
-  // Pictures of the built in cards, made the first time the Sandbox tray shows
-  let pictured = false;
-  function pictureBuiltIns() {
-    if (pictured || tray || app.mode !== 'generate') return;
-    pictured = true;
-    // Shown with a look, as they stand once placed
-    const looked = (entry) => ({ ...entry.variant, lk: entry.variant.seed });
-    moduleView.prepare(builtIns.map(looked)).then(() => {
-      for (const entry of builtIns) {
-        const part = moduleView.partOf(meshKey(looked(entry)));
-        if (part) entry.thumb = makeThumb(part, entry.variant);
-      }
-      refreshPalette();
-    }, () => {});
-  }
-
   let pickedKey = null; // last pick the picked hook heard of
   function refreshPalette() {
-    pictureBuiltIns();
     // Tell the page when the held card changes, for the owned piece preview
     const key = picked && !picked.moving ? picked.key : null;
     if (key !== pickedKey) {
@@ -117,8 +96,8 @@ export function setupBuild(app, canvas, moduleView, collectionPanel, hooks) {
     }
     const list = shown();
     const empty = query('#buildEmpty');
-    empty.hidden = (emptyText ? list : cards()).some((entry) => !entry.builtIn);
-    empty.textContent = emptyText || COPY.buildEmpty;
+    empty.hidden = (emptyText || !tray ? list : cards()).length > 0;
+    empty.textContent = tray ? emptyText || COPY.buildEmpty : emptySandbox(trayTab());
     renderBuildCards(palette, list, { onPick: (entry) => allowed({ kind: 'pick', key: entry.key }) && pick(entry), onDrag: (entry) => allowed({ kind: 'pick', key: entry.key }) && pick(entry, true), onRefuse: (entry) => {
       refuse(entry.refused);
       if (hooks.refused) hooks.refused(entry);
@@ -494,15 +473,15 @@ export function setupBuild(app, canvas, moduleView, collectionPanel, hooks) {
     refreshGhost();
     refreshPalette();
   });
-  collectionPanel.onChange((list) => {
-    // Switched off families stay out of the palette
-    entries = list.filter((entry) => !FAMILIES[entry.variant.family].disabled).map((entry) => ({ ...entry, count: SANDBOX_COUNT }));
-    entries.push(...builtIns.filter((entry) => !entries.some((saved) => saved.key === entry.key)));
+  // The Sandbox's own tray: {key, variant, tab, ...}; emptyFor(tab): words for a tab with nothing to show
+  function setSandbox(list, emptyFor) {
+    entries = list;
+    emptySandbox = emptyFor;
     // A carried placed module is never a card, so it stays carried
     if (!tray && picked && !isCopy() && moving() === null && !entries.some((entry) => entry.key === picked.key)) picked = null;
     refreshPalette();
     refreshGhost();
-  });
+  }
 
   // Puzzle tray in place of the saved modules, or null for the sandbox; empty: text for an empty tab
   function setTray(next, { empty = '' } = {}) {
@@ -535,8 +514,11 @@ export function setupBuild(app, canvas, moduleView, collectionPanel, hooks) {
     // Picks up a saved module by key, ready to place
     pickKey(key) {
       const entry = entries.find((candidate) => candidate.key === key);
-      if (entry) pick(entry, true);
-      return !!entry;
+      if (!entry) return false;
+      // Its tab opens too, so the held card shows
+      for (const input of document.querySelectorAll('input[name="arcologyTray"]')) if (entry.tab && input.value === entry.tab) input.checked = true;
+      pick(entry, true);
+      return true;
     },
     // Places a module as a press would, for the module test page timings
     placeAt(instance) {
@@ -549,11 +531,11 @@ export function setupBuild(app, canvas, moduleView, collectionPanel, hooks) {
       build.setCap(cap);
     },
     // A structure made elsewhere becomes the build
-    adopt(modules, stream = null) {
+    adopt(modules, stream = null, lines = null) {
       // A carried module is put down first, so it never stays hidden
       if (moving() !== null) pick(null);
       build.setStream(stream);
-      build.replace(modules);
+      build.replace(modules, lines);
       shownModules = build.modules;
       generated = { modules: modules.map((instance) => ({ ...instance })), stream };
       generatedButton.disabled = false;
@@ -650,6 +632,7 @@ export function setupBuild(app, canvas, moduleView, collectionPanel, hooks) {
       build.undo();
     },
     setTray,
+    setSandbox,
     // Same modules with new variants, as one undo step, for a skin change
     swap(list) {
       build.replace(list);
