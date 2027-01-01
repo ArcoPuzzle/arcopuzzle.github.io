@@ -648,7 +648,12 @@ body[data-mode='arcology'] .column-right > *, body[data-mode='arcology'] .column
   z-index: 3;
 }
 /* Laptops: the detail side is wide enough for two cards; tablets: for one */
-@media (min-width: 1240px) { .archive { grid-template-columns: minmax(0, 1fr) max(50%, 870px); } }
+/* Desktop: four resident cards a row, the rest for the showroom and the ID card */
+@media (min-width: 1240px) {
+  .archive { --room-min: 812px; grid-template-columns: min(744px, 100% - var(--room-min)) minmax(0, 1fr); }
+  .archive .archive-inventory { padding: 20px 14px; }
+  .archive .archive-resident-cards { grid-template-columns: repeat(4, minmax(0, 168px)); }
+}
 @media (min-width: 761px) and (max-width: 1000px) { .archive { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); } }
 .archive-inventory { display: grid; align-content: start; gap: 12px; padding: 20px; overflow-y: auto; border-right: 1px solid var(--hairline); scrollbar-width: thin; }
 .archive-head { display: flex; align-items: baseline; gap: 10px; }
@@ -667,7 +672,7 @@ body[data-mode='arcology'] .column-right > *, body[data-mode='arcology'] .column
 .archive-empty-title { font: 800 22px/1.1 var(--font-wordmark); letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink); }
 .archive-showroom { display: grid; grid-template-rows: auto auto auto 1fr; overflow-y: auto; scrollbar-width: thin; }
 .showroom-stage {
-  height: min(52vh, 460px);
+  height: min(43vh, 400px);
   border-bottom: 1px solid var(--hairline);
   background-color: var(--paper-deep);
   background-image: linear-gradient(var(--blueprint-line) 1px, transparent 1px), linear-gradient(90deg, var(--blueprint-line) 1px, transparent 1px);
@@ -835,13 +840,16 @@ body[data-mode='arcology'] .column-right > *, body[data-mode='arcology'] .column
 }
 
 /* ID card and File side by side, stacked when the column is narrow */
-.archive-resident { --card-width: 480px; container-type: inline-size; }
+.archive-resident { --card-width: 480px; --pair-width: 900px; container-type: inline-size; }
 .resident-pair { display: grid; grid-template-columns: minmax(0, var(--card-width)); justify-content: center; gap: 18px; align-items: start; }
-.resident-id-col { display: grid; gap: 10px; }
+.resident-id-col { display: grid; gap: 10px; container-type: inline-size; }
 /* Two cards side by side only when each keeps a card's width */
-@container (min-width: 800px) {
-  .resident-pair { grid-template-columns: repeat(2, minmax(0, var(--card-width))); }
+@container (min-width: 740px) {
+  .resident-pair { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); width: min(100%, var(--pair-width)); margin-inline: auto; }
 }
+.resident-file { container-type: inline-size; }
+/* A narrow File stacks Personality over Build */
+@container (max-width: 360px) { .resident-file .id-card-cols { grid-template-columns: minmax(0, 1fr); } }
 .resident-file .id-card-name { font-size: 22px; }
 .resident-file .rid-number { font: 12px var(--font-mono); letter-spacing: 0.08em; color: var(--ink-soft); }
 .id-card-equip.is-equipped:disabled { opacity: 1; background: transparent; color: var(--ink); border: 1px solid var(--ink-soft); }
@@ -917,6 +925,7 @@ body[data-mode='arcology'] .column-right > *, body[data-mode='arcology'] .column
 
 /* Resident ID: a citizen card in paper and ink */
 .resident-id {
+  --newyear-ink: #7a2f86; /* the paper plum, in the dark Collection too */
   --ink: #1d1e20;
   --ink-soft: #5f5d58;
   --hairline: rgba(29, 30, 32, 0.18);
@@ -932,8 +941,10 @@ body[data-mode='arcology'] .column-right > *, body[data-mode='arcology'] .column
   container-type: inline-size;
   position: relative;
   display: grid;
-  gap: 10px;
-  padding: 12px var(--rid-pad) 0;
+  grid-template-rows: auto 1fr auto;
+  gap: 7px;
+  min-height: calc(100cqw / 1.586); /* an ID-1 card, 85.6 by 54 mm */
+  padding: 11px var(--rid-pad) 0;
   overflow: hidden;
   border: 1px solid rgba(29, 30, 32, 0.45);
   border-radius: 10px;
@@ -977,8 +988,8 @@ body[data-mode='arcology'] .column-right > *, body[data-mode='arcology'] .column
 .rid-stamp circle, .rid-stamp path { stroke: currentColor; }
 .rid-stamp-ring { fill: currentColor; font: 600 12px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; }
 .rid-stamp-centre { fill: currentColor; font: 800 15px var(--font-wordmark); letter-spacing: 0.1em; text-transform: uppercase; }
-.rid-side { display: grid; gap: 8px; align-content: start; min-width: 0; }
-.rid-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 12px; margin: 0; }
+.rid-side { display: grid; gap: 5px; align-content: start; min-width: 0; }
+.rid-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 3px 12px; margin: 0; }
 /* A festive kind's own line on the ID card (Run FL1) */
 .rid-note { margin: 0; font: 12px/1.35 var(--font-mono); color: var(--ink-soft); }
 .rid-field { min-width: 0; }
@@ -988,6 +999,9 @@ body[data-mode='arcology'] .column-right > *, body[data-mode='arcology'] .column
 .rid-name dd { --rid-name-max: 21px; --rid-name-em: 0.44; height: var(--rid-name-max); font: 800 min(var(--rid-name-max), (100cqi - var(--rid-pad) * 2 - var(--rid-photo) - 28px) / (var(--rid-name-chars, 12) * var(--rid-name-em)))/var(--rid-name-max) var(--font-wordmark); letter-spacing: 0.03em; text-transform: uppercase; white-space: nowrap; overflow: hidden; }
 .rid-label { display: block; font: 12px/1.4 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
 .rid-sign { display: grid; gap: 2px; }
+/* A full card: closer lines and a smaller signature */
+.rid-side.is-crowded { gap: 3px; }
+.rid-side.is-crowded :is(.rid-label, .rid-note, .rid-field:not(.rid-name) dd) { line-height: 1.15; }
 .rid-sign-line { display: flex; align-items: flex-end; box-sizing: content-box; width: min(100% - var(--stamp-size) - var(--stamp-slack), 170px); height: var(--rid-sign-height, 58px); padding-bottom: 2px; overflow: hidden; border-bottom: 1px solid var(--ink-soft); }
 .rid-signature { display: block; max-width: 100%; max-height: 100%; height: auto; overflow: visible; }
 /* Machine line as fine print in an OCR face; 36 characters always fit one line */
@@ -1407,7 +1421,7 @@ body[data-mode='arcology'] :is(#buildReturn, #duplicateModule, #saveModule) { di
 .happy-help:hover, .happy-help[aria-expanded='true'] { border-color: var(--ink); color: var(--ink); }
 .happy-pop { position: fixed; z-index: 60; max-width: 280px; margin: 0; padding: 8px 10px; list-style: none; border: 1px solid var(--ink); background: var(--paper); color: var(--ink); font: 400 12px/1.4 var(--font-mono); box-shadow: 2px 2px 0 var(--hairline); pointer-events: none; }
 .resident-rarity { justify-self: start; margin: 2px 0 4px; }
-.rid-perks { margin: 4px 0 0; }
+.rid-perks { margin: 2px 0 0; }
 .skin-pick { display: grid; gap: 6px; margin-top: 8px; }
 .archive-offers[hidden] { display: none; }
 .archive-section { display: grid; gap: 10px; padding-top: 8px; border-top: 1px solid var(--hairline); }
@@ -1571,7 +1585,7 @@ body.has-reveal > :not(.reveal-page):not(.toast):not(.debug-page):not(.reveal-co
 /* Extra stamps: pressed by hand under the photo, clear of the signature, each with its note on hover, focus or tap */
 .rid-extras {
   position: absolute;
-  top: calc(44px + var(--rid-photo));
+  top: calc(40px + var(--rid-photo));
   bottom: calc(var(--rid-mrz-height) + 6px);
   left: var(--rid-pad);
   z-index: 3;
