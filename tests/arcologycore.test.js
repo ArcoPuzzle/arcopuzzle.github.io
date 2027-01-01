@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  ARCOLOGY_CORE, ARCOLOGY_CORE_SUPPLY, ARCOLOGY_WATER_SUPPLY, ARCOLOGY_POWER_SUPPLY, ARCOLOGY_HIGH_SUPPLY, ARCOLOGY_SLOT_DEMAND, POWER_SUPPLY, POWER_DEMAND, WATER_SOURCES,
+  ARCOLOGY_CORE, ARCOLOGY_CORE_SUPPLY, ARCOLOGY_POWER_SUPPLY, ARCOLOGY_HIGH_SUPPLY, ARCOLOGY_SLOT_DEMAND, POWER_SUPPLY, POWER_DEMAND, WATER_SOURCES,
   DEMAND_PER_MODULE, PIECE_ID_BASE, HOME_DEMAND_FLOOR, SPECIAL_MODULES,
 } from '../js/config.js';
 import {
@@ -242,7 +242,7 @@ test('sources: a rain catcher capping a Home and a wind turbine each serve it wi
   for (const type of ['water', 'power']) assert.ok(wires.connections.some((line) => line.type === type), `${type} line drawn`);
   const services = servicesOf(modules, wires);
   for (const need of ['water', 'power']) assert.equal(services[need].consumers[1000].status, 'full', need);
-  assert.equal(services.water.sources[1002].supply, ARCOLOGY_WATER_SUPPLY.rain);
+  assert.equal(services.water.sources[1002].supply, 3.25, '3 and the height bonus of one floor up');
   assert.equal(services.power.sources[1001].supply, ARCOLOGY_POWER_SUPPLY.turbine);
   // An owned Rare turbine that rolled the twin special adds its own units on top
   const info = (id) => (id === 1001 ? { owned: true, rarity: 'rare', seed: 11, special: 'twinturbine' } : { owned: false });
