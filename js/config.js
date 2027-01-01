@@ -559,6 +559,7 @@ export const FROST_LINE_AUTO = 'auto'; // the setting value that waits for the s
 export const CORE_SKINS = { frostline: { event: 'frostline' } }; // Arcology Core skins by id, each kept for good once given
 // New Year 2027: one code, a reveller, a stall skin and a badge; nothing else opens or closes with it
 export const NEW_YEAR = { id: 'newyear27', edition: 'newyear27', code: 'HNY2027', badge: 'new-year-27', skin: 'newyear27', lastDay: '2027-01-03' }; // event id, card edition, draft code, badge id, stall skin id, last Eastern day of the code
+export const PROMO_BADGES = [NEW_YEAR.badge]; // badges a code may give
 export const STALL_SKINS = { newyear27: { event: NEW_YEAR.id, family: 'market' } }; // market stall skins by id, a look only, each kept for good once given
 export const FROST_TEST_HASH = '#winter26-test'; // the one route to the event test page, linked from nowhere
 export const DESK_ITEMS = ['ladder', 'badge', 'gifts', 'exchange', 'contact', 'tin']; // things on the Frost Line desk, wrapped until first opened (Run FL2)

@@ -2,11 +2,14 @@ import { COPY } from './copy.js';
 import { whatsNewCard } from './whatsnew.js';
 import { ARCOLOGY_CORE, ARCOLOGY_PLAN_PORTS, DELIVERY_FAMILIES, RESIDENT_RARITIES, MODULE_TEST_SEED, MODULE_TEST_SIZES, MODULE_TEST_STREAM, CELL_MM } from '../config.js';
 import { FAMILIES } from '../core/catalog.js';
+import { fill } from './svgkit.js';
 import { CROP_IDS, WINTER_CROP_IDS, isStarter } from '../core/crops.js';
 import { emptyWiring } from '../core/wiring.js';
-import { FESTIVE_MODULES, FESTIVE_RESIDENTS, CORE_SKINS } from '../config.js';
+import { FESTIVE_MODULES, FESTIVE_RESIDENTS, CORE_SKINS, STALL_SKINS, NEW_YEAR, NEW_YEAR_RESIDENTS } from '../config.js';
+import { NEW_BADGES } from './copy.js';
+import { setupBadgeViewer } from './badgeviewer.js';
 import { FESTIVE_MODULE_IDS } from '../core/festive.js';
-import { rollFestiveResident, rollCategory, withFestivePerk, neverPerks } from '../core/festiveresidents.js';
+import { rollFestiveResident, rollReveller, rollCategory, withFestivePerk, neverPerks } from '../core/festiveresidents.js';
 import { rollPerks } from '../core/perks.js';
 
 const RARITY_SEED_STEP = 101; // seed gap between rarities, so each tier is its own piece
@@ -15,6 +18,10 @@ const KEEP_CALLS = ['onChange', 'onRecoveryTicket']; // api calls that never rea
 const SANDBOX_TAB = 'sandbox'; // tray tab for the Sandbox families
 const FESTIVE_PIECE_BASE = 9000; // ids of the winter test page's festive pieces
 const FESTIVE_RESIDENT_BASE = 9100; // ids of its festive residents
+const NEW_YEAR_RESIDENT_BASE = 9200; // ids of its New Year residents
+const NEW_YEAR_COPIES = 2; // New Year residents shown per rarity
+const NEW_YEAR_SEED_STEP = 77; // seed gap between them
+const GHOST_KIND = 'snowman'; // the test resident wearing the Ghost dog stamp
 const FESTIVE_SEED_SEARCH = 5000; // seeds tried to find one per category
 const FOLD_KEY = 'arco.moduleTest.folded'; // session key for the folded test box
 
@@ -48,15 +55,23 @@ export const festivePieces = () => FESTIVE_MODULE_IDS.map((fv, index) => ({ id: 
 export function festiveTestResidents(now = Date.now()) {
   const rows = [];
   let id = FESTIVE_RESIDENT_BASE;
+  const add = (record, rarity, source) => {
+    const perks = withFestivePerk(rollPerks(record.looks, rarity, null, { never: neverPerks(record.festive) }), { ...record, rarity }, record.looks);
+    rows.push({ id, record: { ...record, rarity, source, collected: now }, rarity, source, perk: null, perks, status: 'collection', acquired: now, left: null, legacy: false, notice: null, leaves: null, grace: false, warned: false, likes: null });
+    id++;
+  };
   for (const festive of Object.keys(FESTIVE_RESIDENTS)) {
     for (const rarity of FESTIVE_RESIDENTS[festive].rarities) {
       const seed = firstSeedOf(festive);
       const record = { ...rollFestiveResident(seed, `frost${id}`), festive, rarity };
-      const perks = withFestivePerk(rollPerks(record.looks, rarity, null, { never: neverPerks(festive) }), record, record.looks);
-      rows.push({ id, record: { ...record, source: 'daily', collected: now }, rarity, source: 'daily', perk: null, perks, status: 'collection', acquired: now, left: null, legacy: false, notice: null, leaves: null, grace: false, warned: false, likes: null });
-      id++;
+      add(festive === GHOST_KIND ? { ...record, ghostDog: true } : record, rarity, 'daily');
     }
   }
+  // New Year residents; the last one also wears the Ghost dog stamp, to show two stamps overlapping
+  id = NEW_YEAR_RESIDENT_BASE;
+  const { rarities } = NEW_YEAR_RESIDENTS.reveller;
+  const revellers = rarities.length * NEW_YEAR_COPIES;
+  for (let index = 0; index < revellers; index++) add({ ...rollReveller(1000 + index * NEW_YEAR_SEED_STEP, `newyear${id}`), ...(index === revellers - 1 ? { ghostDog: true } : {}) }, rarities[index % rarities.length], 'promo');
   return rows;
 }
 
@@ -85,9 +100,15 @@ export function testArcology(now = Date.now(), { frost = false } = {}) {
     // The winter test page knows every winter seed too
     crops: { found: [...CROP_IDS, ...(frost ? WINTER_CROP_IDS : [])].filter((crop) => !isStarter(crop)).map((crop) => ({ crop, at: now })), tries: {} },
     legacy: true, // the page shows the legacy Studio and Home looks
-    coreSkins: Object.keys(CORE_SKINS).map((skin) => ({ skin, acquired: now })), // and every Core skin
+    coreSkins: [...Object.keys(CORE_SKINS), ...Object.keys(STALL_SKINS)].map((skin) => ({ skin, acquired: now })), // and every Core and market stall skin
     now,
   };
+}
+
+// The winter test page's Collection: the same residents, pieces and skins, held by nobody
+export function testCollection(now = Date.now()) {
+  const { residents, pieces, coreSkins } = testArcology(now, { frost: true });
+  return { residents, former: [], pieces, deliveries: [], coreSkins: coreSkins.map((entry) => ({ ...entry, from: 'promo' })), caps: null };
 }
 
 // A local Arcology for timing, put on the page by the test driver as window.moduleTestFixture
@@ -104,6 +125,10 @@ export function cutOffApi(api, { frost = false } = {}) {
   }
   api.user = () => TEST_PLAYER;
   api.arcology = async () => ({ ok: true, status: 200, data: withFixture(testArcology(Date.now(), { frost })), error: null });
+  if (frost) {
+    const collection = testCollection();
+    api.owned = async () => ({ ok: true, status: 200, data: collection, error: null });
+  }
   api.saveArcologyDraft = async () => ({ ok: true, status: 200, data: { times: {}, now: Date.now() }, error: null });
   api.arcologySeen = async () => ({ ok: true, status: 200, data: {}, error: null });
   return api;
@@ -202,6 +227,18 @@ export function openModuleTest(hooks) {
       document.body.append(card);
     });
     panel.append(news);
+    // The New Year code's rewards, then each new badge in the viewer
+    const code = node('button', 'plain debug-button', fill(COPY.moduleTestCode, { code: NEW_YEAR.code }));
+    code.type = 'button';
+    code.addEventListener('click', () => hooks.redeem(NEW_YEAR.code));
+    panel.append(code);
+    const viewer = setupBadgeViewer();
+    for (const badge of NEW_BADGES) {
+      const show = node('button', 'plain debug-button', fill(COPY.moduleTestBadge, { name: badge.name }));
+      show.type = 'button';
+      show.addEventListener('click', () => viewer.open({ ...badge, granted: Date.now() }, TEST_PLAYER.playerId, show));
+      panel.append(show);
+    }
   }
   document.body.append(panel);
   return panel;

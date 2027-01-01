@@ -2078,9 +2078,10 @@ const openGift = (gift) => playGift({
 const frostBadge = createFrostBadge({ api, test: frostTestRoute });
 // Promotional codes (Run FL3), opened from the account menu
 const promo = createPromo({ api, test: frostTestRoute });
-function redeemCode() {
+function redeemCode(typed = '') {
   openRedeem({
     promo,
+    typed: typeof typed === 'string' ? typed : '',
     signIn: () => account.open('signin'),
     received: () => {
       ownedArchive.load();
@@ -2417,7 +2418,9 @@ if (debugRoute) import('./ui/debugpage.js').then(({ openDebugPage }) => openDebu
 else if (moduleTestRoute) import('./ui/moduletest.js').then(({ openModuleTest }) => {
   // The last time the scene finished showing a structure, for timings
   app.structureListeners.push((result, phase) => { if (phase === 'ready') window.moduleTestReady = { at: performance.now(), modules: result.modules.length }; });
-  openModuleTest({ frost: frostTestRoute, shelf: () => frostShelf.open(), options: moduleTestOptions, reset: (plan) => arcology.testReset(plan), changed: () => arcology.testChanged(), select: (id) => select(id, false), place: (instance) => builder.placeAt(instance), frame: (id) => { const box = modules.boxOf(id); if (box) rig.frame(box); return !!box; } });
+  // The winter test page's stand-in Collection
+  if (frostTestRoute) ownedArchive.load();
+  openModuleTest({ frost: frostTestRoute, shelf: () => frostShelf.open(), redeem: redeemCode, options: moduleTestOptions, reset: (plan) => arcology.testReset(plan), changed: () => arcology.testChanged(), select: (id) => select(id, false), place: (instance) => builder.placeAt(instance), frame: (id) => { const box = modules.boxOf(id); if (box) rig.frame(box); return !!box; } });
   setMode('arcology');
 });
 else if (!parseRoute(location.hash)) titleScreen.show({ animate: true });

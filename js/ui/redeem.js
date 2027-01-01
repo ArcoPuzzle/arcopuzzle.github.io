@@ -1,7 +1,9 @@
 import { COPY } from './copy.js';
-import { RESIDENT_RARITIES, FROST_LINE } from '../config.js';
+import { RESIDENT_RARITIES, FROST_LINE, NEW_YEAR } from '../config.js';
 import { isStallSkin, eventOfSkin } from '../core/events.js';
-import { eventLine } from './eventcard.js';
+import { eventLine, skinMark } from './eventcard.js';
+import { eventOf } from '../core/events.js';
+import { badgeSvg } from './badgeart.js';
 import { CODE_INPUT_MAX, normalizeCode } from '../core/promo.js';
 import { stampTilt } from '../core/reveal.js';
 import { openPaperPop } from './paperpop.js';
@@ -16,20 +18,22 @@ const CARD_STEP_MS = 420; // each reward lands this long after the one before
 
 const errorText = (code) => COPY.codeErrors[code] || COPY.accountErrors[code] || COPY.accountErrors.server;
 
-// One reward: picture, what it is, its name, rarity stamp, Frost Line tag
-function rewardCard({ picture, kind, name, rarity = null, frost = false }, index) {
+// One reward: picture, what it is, its name, rarity stamp, its event's tag
+function rewardCard({ picture, kind, name, event, rarity = null, mark = '' }, index) {
   const card = node('li', 'redeem-card');
   card.style.setProperty('--land', `${index * CARD_STEP_MS}ms`);
   const frame = node('div', 'redeem-picture');
   frame.append(picture);
-  card.append(frame, node('span', 'redeem-kind', kind), node('strong', `redeem-name${frost ? ' frost-mark' : ''}`, name));
+  card.append(frame, node('span', 'redeem-kind', kind), node('strong', `redeem-name ${mark}`.trim(), name));
   if (rarity) {
     const stamp = node('span', 'reveal-stamp redeem-stamp', COPY.rarityNames[rarity] || rarity);
     stamp.dataset.rarity = rarity;
     stamp.style.setProperty('--tilt', `${stampTilt(index + 1)}deg`);
     card.append(stamp);
   }
-  card.append(node('span', 'frost-tag', COPY.frostTag));
+  const tag = node('span', 'frost-tag', event === FROST_LINE.id ? COPY.frostTag : eventLine(event));
+  tag.dataset.event = event;
+  card.append(tag);
   return card;
 }
 
@@ -65,9 +69,10 @@ export function openRedeem(hooks) {
       return picture;
     };
     const pictures = hooks.pictureOf(data);
-    if (data.piece) cards.push({ picture: image(pictures.piece), kind: COPY.codeModule, name: COPY.festiveModuleNames[data.piece.fv], rarity: data.piece.rarity });
-    if (data.resident) cards.push({ picture: avatarFigureEl({ ...data.resident.record, rarity: data.resident.rarity }, `redeem:${data.resident.record.looks}`, PORTRAIT_PX, idPhotoFigure(data.resident.record, data.resident.rarity)), kind: COPY.codeResident, name: data.resident.record.name, rarity: data.resident.rarity });
-    if (data.skin) cards.push({ picture: image(pictures.skin), kind: COPY.coreSkinKind, name: COPY.coreSkinNames[data.skin], frost: true });
+    if (data.piece) cards.push({ picture: image(pictures.piece), kind: COPY.codeModule, name: COPY.festiveModuleNames[data.piece.fv], rarity: data.piece.rarity, event: FROST_LINE.id });
+    if (data.resident) cards.push({ picture: avatarFigureEl({ ...data.resident.record, rarity: data.resident.rarity }, `redeem:${data.resident.record.looks}`, PORTRAIT_PX, idPhotoFigure(data.resident.record, data.resident.rarity)), kind: eventOf(data.resident.record) === NEW_YEAR.id ? COPY.codeNewYearResident : COPY.codeResident, name: data.resident.record.name, rarity: data.resident.rarity, event: eventOf(data.resident.record) || FROST_LINE.id });
+    if (data.skin) cards.push({ picture: image(pictures.skin), kind: skinKind(data.skin), name: COPY.coreSkinNames[data.skin], event: eventOfSkin(data.skin), mark: skinMark(data.skin) });
+    if (data.badge) cards.push({ picture: badgeSvg(data.badge, { size: PORTRAIT_PX, key: 'redeem' }), kind: COPY.codeBadge, name: data.badge.name, event: NEW_YEAR.id });
     const list = node('ul', 'redeem-cards');
     list.append(...cards.map(rewardCard));
     const actions = node('div', 'redeem-actions');
@@ -77,7 +82,7 @@ export function openRedeem(hooks) {
     };
     const first = pressButton('primary', COPY.revealCollection, leave(hooks.goCollection));
     actions.append(first, pressButton('plain', COPY.revealArcology, leave(hooks.goArcology)));
-    pop.body.replaceChildren(node('h2', 'paper-pop-title', COPY.codeDoneTitle), node('p', 'paper-pop-text', sample ? COPY.codeSample : COPY.codeDone), list, actions);
+    pop.body.replaceChildren(node('h2', 'paper-pop-title', COPY.codeDoneTitle), node('p', 'paper-pop-text', sample ? COPY.codeSample : data.badge ? COPY.codeDoneBadge : COPY.codeDone), list, actions);
     pop.sheet.classList.add('is-done');
     const best = RESIDENT_RARITIES[Math.max(0, ...cards.map((card) => RESIDENT_RARITIES.indexOf(card.rarity)))];
     if (!hooks.reducedMotion()) pop.page.append(burst(best, data.piece ? data.piece.seed : 1));
@@ -104,6 +109,7 @@ export function openRedeem(hooks) {
     if (pop.isOpen()) show(result.data, !!result.test);
   });
   pop.body.append(title, node('p', 'paper-pop-text', COPY.codeIntro), form, status);
+  if (hooks.typed) input.value = hooks.typed;
   input.focus();
   return pop;
 }

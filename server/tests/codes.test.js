@@ -2,12 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import worker from '../src/index.js';
 import { createD1 } from './d1shim.js';
-import { FROST_LINE, FROST_LINE_SETTING, OWNED_CAPS } from '../../js/config.js';
-import { RATE_LIMITS } from '../src/config.js';
+import { FROST_LINE, FROST_LINE_SETTING, OWNED_CAPS, NEW_YEAR } from '../../js/config.js';
+import { RATE_LIMITS, EXCLUSIVE_BADGES } from '../src/config.js';
 import { parsePlayerId } from '../../js/core/playerid.js';
 import { TRAY_FESTIVE_IDS } from '../../js/core/festive.js';
 import { cleanPlan } from '../../js/core/arcology.js';
 import { planOf } from '../../tools/codes.js';
+import { AWARDS, grantSql, awardProblem } from '../../tools/first-landmark.js';
+import { NEW_BADGES } from '../../js/ui/copy.js';
+import { normalizeVariant } from '../../js/core/catalog.js';
+import { variantKey } from '../../js/core/grid.js';
+import { badgeAllowed } from '../src/stats.js';
 
 const PEPPER = 'local test pepper'; // never the production secret
 const PASSWORD = 'concrete slab 9'; // shared test password
@@ -143,4 +148,93 @@ test('deleting an account takes its claims and Core skins with it', async () => 
   await redeem(env, who, CODE);
   assert.equal((await call(env, 'POST', '/account/delete', { token: who.token, body: { password: PASSWORD } })).status, 200);
   assert.deepEqual(held(env, who.id), [0, 0, 0, 0]);
+});
+
+const NEW_YEAR_ADD = [NEW_YEAR.code, '--reward', `badge:${NEW_YEAR.badge},skin:${NEW_YEAR.skin},newyear-resident`, '--to', NEW_YEAR.lastDay];
+const badgesOf = (env, id) => env.DB.db.prepare('SELECT badge_id FROM user_badges WHERE user_id = ? ORDER BY badge_id').all(id).map((row) => row.badge_id);
+
+test('the New Year code gives the ticket, the stall skin and a Reveller, once, with no event needed', async () => {
+  const env = makeEnv('2027-01-02', { on: false });
+  const who = await player(env);
+  assert.deepEqual(await refused(env, who, NEW_YEAR.code), [404, 'code-wrong'], 'not before Ken adds it');
+  addCode(env, ...NEW_YEAR_ADD);
+  const { status, body } = await redeem(env, who, 'hny2027');
+  assert.equal(status, 200, JSON.stringify(body));
+  assert.equal(body.piece, undefined);
+  assert.deepEqual([body.badge.id, body.badge.style, body.skin], [NEW_YEAR.badge, 'ticket', NEW_YEAR.skin]);
+  const { record, perks } = body.resident;
+  assert.deepEqual([record.festive, record.event, record.edition, record.source], ['reveller', NEW_YEAR.id, NEW_YEAR.edition, 'promo']);
+  assert.match(record.name, /^Reveller /);
+  assert.ok(perks.perks.some((perk) => perk.id === 'freshstart'));
+  assert.deepEqual(badgesOf(env, who.id), [NEW_YEAR.badge]);
+  assert.deepEqual(await refused(env, who, NEW_YEAR.code), [409, 'code-used']);
+  assert.deepEqual(held(env, who.id), [0, 1, 1, 1]);
+});
+
+test('the New Year code is open to the end of Jan 3 and no longer', async () => {
+  for (const [date, expected] of [['2027-01-01', null], ['2027-01-03', null], ['2027-01-04', 'code-ended']]) {
+    const env = makeEnv(date);
+    addCode(env, ...NEW_YEAR_ADD);
+    assert.equal((await redeem(env, await player(env), NEW_YEAR.code)).body.error ?? null, expected, date);
+  }
+});
+
+test('the ticket goes only to a player who used the code', async () => {
+  const env = makeEnv('2027-01-02');
+  const who = await player(env);
+  addCode(env, ...NEW_YEAR_ADD);
+  const give = () => env.DB.db.prepare('INSERT INTO user_badges (user_id, badge_id, granted) VALUES (?, ?, 1)').run(who.id, NEW_YEAR.badge);
+  assert.throws(give, /exclusive-badge/);
+});
+
+test('each First Landmark plaque goes to its own player only', async () => {
+  const env = makeEnv();
+  const people = [];
+  for (let step = 0; step < 6; step++) people.push((await player(env)).id);
+  for (const [badge, [owner]] of ['first-landmark-module', 'first-landmark-resident'].map((id) => [id, EXCLUSIVE_BADGES[id]])) {
+    for (const id of people) {
+      const give = () => env.DB.db.prepare(grantSql(badge, id, 5)).all();
+      if (id === owner) assert.equal(give().length, 1);
+      else assert.throws(give, /exclusive-badge/);
+      assert.equal(badgeAllowed(badge, id), id === owner);
+    }
+    assert.deepEqual(env.DB.db.prepare(grantSql(badge, owner, 9)).all(), [], 'a second award changes nothing');
+  }
+});
+
+test('the earliest Landmark record decides, former residents included, and the tool refuses anyone else', async () => {
+  const env = makeEnv();
+  const [first, second] = [await player(env), await player(env)];
+  const piece = env.DB.db.prepare("INSERT INTO owned_pieces (user_id, family, fp, rarity, seed, acquired) VALUES (?, 'studio', '1x1', ?, 1, ?)");
+  piece.run(first.id, 'rare', 1);
+  piece.run(first.id, 'landmark', 9);
+  piece.run(second.id, 'landmark', 4);
+  const rows = env.DB.db.prepare(AWARDS.module.sql).all();
+  assert.deepEqual(rows.map((row) => row.user_id), [second.id, first.id]);
+  assert.match(awardProblem('module', rows[0], { 'first-landmark-module': [first.id] }), /not #000-002/);
+  assert.equal(awardProblem('module', rows[0], { 'first-landmark-module': [second.id] }), null);
+  assert.match(awardProblem('resident', undefined), /No Landmark resident/);
+  assert.doesNotMatch(AWARDS.resident.sql, /status/);
+});
+
+test('the badges table says the same as the drafts the test page shows', () => {
+  const rows = makeEnv().DB.db.prepare('SELECT id, name, description, art, colour, style FROM badges').all();
+  for (const badge of NEW_BADGES) assert.deepEqual({ ...rows.find((row) => row.id === badge.id) }, badge);
+});
+
+test('a market stall skin stays in a plan only while the account owns it', async () => {
+  const env = makeEnv('2027-01-02');
+  const who = await player(env);
+  await call(env, 'GET', '/arcology', { token: who.token });
+  const stall = normalizeVariant({ family: 'market', fp: '1x1', h: 1, seed: 5, mask: 15, roof: false });
+  const plan = { pieces: [{ key: variantKey(stall), cell: [2, 2, 0], rot: 0, es: NEW_YEAR.skin }], residents: {}, core: [0, 0], ports: 3 };
+  const save = async () => {
+    const answer = await call(env, 'POST', '/arcology/draft', { token: who.token, body: { plan } });
+    assert.equal(answer.status, 200, JSON.stringify(answer.body));
+    return JSON.parse(env.DB.db.prepare('SELECT draft FROM arcologies WHERE user_id = ?').get(who.id).draft).pieces[0].es;
+  };
+  assert.equal(await save(), undefined);
+  addCode(env, ...NEW_YEAR_ADD);
+  await redeem(env, who, NEW_YEAR.code);
+  assert.equal(await save(), NEW_YEAR.skin);
 });

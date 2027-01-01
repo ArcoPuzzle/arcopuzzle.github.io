@@ -2,11 +2,12 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { FROST_LINE } from '../js/config.js';
-import { normalizeCode, rewardOk, dateOk, CODE_TEXT } from '../js/core/promo.js';
+import { normalizeCode, rewardsOk, REWARD_HELP, dateOk, CODE_TEXT } from '../js/core/promo.js';
 
 // Promotional codes on the live database (Run FL3)
 const USAGE = `node tools/codes.js list
 node tools/codes.js add CODE --reward festive-module,festive-resident,skin:frostline [--event frostline] [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--dry]
+Rewards: ${REWARD_HELP}
 node tools/codes.js off CODE [--dry]
 node tools/codes.js on CODE [--dry]
 Dates are Eastern and both days count. --local uses the dev database.`;
@@ -38,7 +39,7 @@ export function planOf(args, now = Date.now()) {
   if (!CODE_TEXT.test(code)) return { error: 'A code is 4 to 24 letters, digits and dashes' };
   if (action !== 'add') return { ...shared, code, sql: `UPDATE promo_codes SET active = ${action === 'on' ? 1 : 0} WHERE code = ${quoted(code)} RETURNING code, active` };
   const rewards = (flags['--reward'] || '').split(',').map((part) => part.trim()).filter(Boolean);
-  if (rewards.length === 0 || !rewards.every(rewardOk) || new Set(rewards).size !== rewards.length) return { error: '--reward takes festive-module, festive-resident and skin:frostline, each once' };
+  if (!rewardsOk(rewards)) return { error: `--reward takes ${REWARD_HELP}, each once, with one resident, one skin and one badge at most` };
   const event = flags['--event'] ?? null;
   if (event !== null && !EVENTS.includes(event)) return { error: `--event takes ${EVENTS.join(', ')}` };
   const [from, to] = [flags['--from'] ?? null, flags['--to'] ?? null];

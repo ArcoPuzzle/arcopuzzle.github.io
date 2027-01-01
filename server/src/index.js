@@ -800,6 +800,9 @@ async function redeemCode(request, env) {
   const given = rollPromo(rewards, rewardSeed(env));
   const have = counts.results[0];
   if ((given.piece && have.pieces >= OWNED_CAPS.pieces) || (given.resident && have.residents >= OWNED_CAPS.residents)) throw new Refusal(409, 'code-full');
+  // A badge missing from the table stops here, before anything is claimed
+  const badge = given.badge ? await env.DB.prepare(BADGE_ROW_SQL).bind(given.badge).first() : null;
+  if (given.badge && !badge) throw new Refusal(500, 'server');
   const now = nowOf(env).getTime();
   const origin = promoOrigin(code);
   // The claim comes first, so a repeat grants nothing
@@ -809,6 +812,7 @@ async function redeemCode(request, env) {
   if (given.piece) grant('piece', env.DB.prepare(PROMO_PIECE_SQL).bind(user.id, given.piece.family, given.piece.fp, given.piece.rarity, given.piece.seed, now, given.piece.fv, origin));
   if (given.resident) grant('resident', env.DB.prepare(INSERT_RESIDENT_SQL).bind(...frostResidentRow(user.id, given.resident, now, origin, neighbourPool(mine.results), SOURCE_PROMO)));
   if (given.skin) grant('skin', env.DB.prepare(CORE_SKIN_SQL).bind(user.id, given.skin, origin, now));
+  if (given.badge) grant('badge', env.DB.prepare(GRANT_BADGE_SQL).bind(user.id, now, given.badge));
   let made;
   try {
     made = await env.DB.batch(statements);
@@ -820,9 +824,10 @@ async function redeemCode(request, env) {
     ...(given.piece ? { piece: pieceView(made[at.piece].results[0]) } : {}),
     ...(given.resident ? { resident: ownedResidentView(made[at.resident].results[0]) } : {}),
     ...(given.skin ? { skin: given.skin } : {}),
+    ...(given.badge ? { badge: { ...badge, granted: now } } : {}),
   };
   // A note for support only; the rewards are already granted
-  await env.DB.prepare(CLAIM_RESULT_SQL).bind(user.id, code, JSON.stringify({ piece: result.piece ? result.piece.id : null, resident: result.resident ? result.resident.id : null, skin: given.skin || null })).run().catch((error) => console.error(error));
+  await env.DB.prepare(CLAIM_RESULT_SQL).bind(user.id, code, JSON.stringify({ piece: result.piece ? result.piece.id : null, resident: result.resident ? result.resident.id : null, skin: given.skin || null, badge: given.badge || null })).run().catch((error) => console.error(error));
   return { status: 200, body: { code, ...result } };
 }
 
