@@ -2,6 +2,15 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.5.32 (Jan 1, 2027)
+
+- Event residents, from the Frost Line and the New Year, now have F or M on their ID card to match their first name. They all read X before. Residents you already own are put right too.
+- Stamps on a resident's ID card barely overlap now, and each one leaves a little ink splatter around its edge.
+- Fresh start, the perk only New Year residents have, is marked as a New Year special.
+- The stall from the New Year code is named Market stall, New Year, and counts as a market stall like any other.
+- The two stall skins are named New Year, with sign and New Year, without sign.
+- In the Collection, owned pieces show newest first. Saved designs start that way too, unless you picked another order.
+
 ## 0.5.31 (Jan 1, 2027)
 
 - Every stamp on a resident's ID card, such as Ghost dog and New Year 2027, now sits in the bottom-right corner, piled up with the Admitted stamp. The signature moved to the bottom left, under the photo.

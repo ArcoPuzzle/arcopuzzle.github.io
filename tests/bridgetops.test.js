@@ -24,6 +24,7 @@ test('a market on the resting end of a bridge is in that tower only', () => {
   const modules = [...TOWERS, part(4, 'market', '1x1', 0, 0, 3)];
   assert.equal(dreamMet(modules, { id: 'market' }), true);
   assert.equal(dreamMet(modules, { id: 'market' }, 2), false, 'the other tower stays its own building');
+  assert.equal(dreamMet([...TOWERS, { ...modules[modules.length - 1], es: 'newyear27' }], { id: 'market' }), true, 'the New Year market stall counts');
   assert.equal(dreamMet(modules, { id: 'market' }, 1, { buildingRule: BUILDING_RULES.mass }), false, 'older Dailies keep the old count');
 });
 

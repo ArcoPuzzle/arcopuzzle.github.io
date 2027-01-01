@@ -10,16 +10,22 @@ export const ID_HOLO_RARITIES = ['landmark', 'exotic']; // later: holographic sh
 export const STAMP_TURN_DEG = [-12, 12]; // stamp rotation range
 export const STAMP_SPOT_X = [0, 1]; // stamp offset across the corner's slack, share
 export const STAMP_SPOT_Y = [0, 1]; // stamp offset up the corner's slack, share
-export const EXTRA_AREA = [220, 76]; // stamp area in the card's bottom-right corner, px at full size
+export const EXTRA_AREA = [236, 76]; // stamp area in the card's bottom-right corner, px at full size
 export const OFFICE_STAMP = 74; // office stamp, px at full size
 export const OFFICE_SLACK = [12, 2]; // office stamp wanders this far in from the corner, across and up, px
-export const EXTRA_OVERLAP = 0.33; // most of a stamp another may lie over, share of the smaller
-const EXTRA_TOUCH = 0.06; // least an extra stamp lies over the pile, so they crowd together
+export const EXTRA_OVERLAP = 0.12; // most of a stamp another may lie over, share of the smaller
+const EXTRA_TOUCH = 0.02; // least an extra stamp lies over the pile, so they crowd together
 const EXTRA_TURN_GAP = 5; // degrees two extra stamps differ by at least
 const EXTRA_TWIN_TURN = 0.15; // how much a near equal turn counts against a spot, as overlap
-const EXTRA_TRIES = 400; // spots tried before the least crowded one is taken
+const EXTRA_TRIES = 1500; // spots tried before the least crowded one is taken
 const EXTRA_FADED = [2, 4]; // worn patches per stamp
 const EXTRA_DOTS = [3, 5]; // stray ink dots per stamp
+export const SPLAT_COUNT = [7, 12]; // ink drops thrown outside each stamp
+export const SPLAT_OUT = [1.5, 8]; // how far past the edge a drop lands, px
+const SPLAT_SIZE = [0.4, 1.5]; // drop radius, px; smaller further out
+const SPLAT_STRETCH = [1, 1.9]; // drop length along its throw, in radii
+const SPLAT_TRIES = 12; // spots tried per drop before it is left out
+const SPLAT_SPILL = 2; // drops may leave the stamp area by this much, px
 export const NOTICE_OVERLAP = 0.2; // share of the office stamp's width the notice lies over
 export const NOTICE_SIZE = [1.9, 0.62]; // notice width and height, in office stamp sizes
 export const NOTICE_TURN_DEG = [-15, -8]; // notice slam angle range
@@ -83,11 +89,45 @@ function turnedRoom([width, height], turn) {
   return width === height ? [0, 0] : [(width * Math.cos(angle) + height * Math.sin(angle) - width) / 2, (width * Math.sin(angle) + height * Math.cos(angle) - height) / 2];
 }
 
+// Ink drops just outside a stamp, in its own px; none strays from the stamp area onto the card's text
+function splatter(rng, { at, size, turn }, round) {
+  const [width, height] = size;
+  const angle = (turn * Math.PI) / 180;
+  const half = [width / 2, height / 2];
+  const onArea = ([x, y]) => {
+    const [dx, dy] = [x - half[0], y - half[1]];
+    const spot = [at[0] + half[0] + dx * Math.cos(angle) - dy * Math.sin(angle), at[1] + half[1] + dx * Math.sin(angle) + dy * Math.cos(angle)];
+    return spot.every((value, axis) => value >= -SPLAT_SPILL && value <= EXTRA_AREA[axis] + SPLAT_SPILL);
+  };
+  const drop = () => {
+    const far = rng.next() ** 2;
+    const out = SPLAT_OUT[0] + far * (SPLAT_OUT[1] - SPLAT_OUT[0]);
+    const r = two((SPLAT_SIZE[1] - far * (SPLAT_SIZE[1] - SPLAT_SIZE[0])) * rng.range(0.5, 1));
+    const way = rng.range(0, Math.PI * 2);
+    const [dx, dy] = [Math.cos(way), Math.sin(way)];
+    const reach = round ? half[0] : Math.min(half[0] / Math.max(1e-6, Math.abs(dx)), half[1] / Math.max(1e-6, Math.abs(dy)));
+    return { x: two(half[0] + dx * (reach + out)), y: two(half[1] + dy * (reach + out)), r, long: two(r * rng.range(...SPLAT_STRETCH)), way: Math.round((way * 180) / Math.PI) };
+  };
+  const drops = [];
+  for (let left = rng.int(...SPLAT_COUNT); left > 0; left--) {
+    for (let tries = 0; tries < SPLAT_TRIES; tries++) {
+      const found = drop();
+      if (!onArea([found.x, found.y])) continue;
+      drops.push(found);
+      break;
+    }
+  }
+  return drops;
+}
+
+// The office stamp's ink drops, in px at full size
+export const officeSplats = (looks) => splatter(rngFor(`stamp-splat:${looks}`), officeSpot(looks), true);
+
 // Extra stamps, pressed by hand onto the office stamp's pile: each its own spot, turn and ink, the same on every load
 export function extraSpots(looks, stamps) {
   const office = officeSpot(looks);
   const placed = [];
-  for (const { id, size } of stamps) {
+  for (const { id, size, round = false } of stamps) {
     const rng = rngFor(`extra-stamp:${id}:${looks}`);
     let best = null;
     for (let tries = 0; tries < EXTRA_TRIES; tries++) {
@@ -111,6 +151,7 @@ export function extraSpots(looks, stamps) {
       slip: near(0, Math.PI * 2),
       faded: Array.from({ length: ink.int(...EXTRA_FADED) }, () => ({ x: near(0.05, 0.95), y: near(0.05, 0.95), rx: near(0.1, 0.24), ry: near(0.06, 0.18), lost: near(0.25, 0.5) })),
       dots: Array.from({ length: ink.int(...EXTRA_DOTS) }, () => ({ x: near(0, 1), y: near(0, 1), r: near(0.5, 1.2) })),
+      splats: splatter(rngFor(`extra-splat:${id}:${looks}`), best, round),
     });
   }
   return placed;

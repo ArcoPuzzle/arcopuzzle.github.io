@@ -858,6 +858,7 @@ body[data-mode='arcology'] .column-right > *, body[data-mode='arcology'] .column
 /* The permit grows with its perks, never shorter than an ID card */
 .resident-id-col.has-permit { grid-template-rows: auto auto auto; }
 .resident-permit {
+  --newyear-ink: #7a2f86; /* the paper plum, in the dark Collection too */
   --permit-ink: #10292a;
   --permit-soft: #4b6362;
   --permit-band: #1f4f4d;
@@ -935,12 +936,12 @@ body[data-mode='arcology'] .column-right > *, body[data-mode='arcology'] .column
   --rid-photo: 112px;
   --stamp-ink: #2346c7;
   --stamp-ink-visitor: #1f7a43; /* green stamp for Infinite residents */
-  --stamp-fit: calc((100cqi - 166px) / 220); /* widest the stamp area gets beside the signature */
+  --stamp-fit: calc((100cqi - 166px) / 236); /* widest the stamp area gets beside the signature */
   --stamp-unit: min(1px, var(--stamp-fit)); /* one px of the stamp area; smaller on a full or narrow card */
   --stamp-size: calc(74 * var(--stamp-unit)); /* office stamp, OFFICE_STAMP in residentid.js */
   --stamp-slack: calc(12 * var(--stamp-unit)); /* office stamp wanders this far in from the edge, OFFICE_SLACK */
   --stamp-rise: calc(2 * var(--stamp-unit)); /* and this far up */
-  --stamp-area-w: calc(220 * var(--stamp-unit)); /* stamp area, EXTRA_AREA */
+  --stamp-area-w: calc(236 * var(--stamp-unit)); /* stamp area, EXTRA_AREA */
   --stamp-area-h: calc(76 * var(--stamp-unit));
   --rid-mrz-height: 24px; /* machine line strip under the body */
   container-type: inline-size;
@@ -1614,6 +1615,7 @@ body.has-reveal > :not(.reveal-page):not(.toast):not(.debug-page):not(.reveal-co
 .rid-extra-ink text { fill: currentColor; stroke: none; font-family: var(--font-wordmark); font-weight: 800; text-transform: uppercase; }
 .rid-extra-ink .is-solid { fill: currentColor; stroke: none; }
 .rid-extra-press { opacity: 0.24; }
+.rid-splat { fill: currentColor; stroke: none; } /* ink drops outside a stamp */
 .rid-extra-tip {
   position: absolute;
   right: 0;
@@ -1871,6 +1873,10 @@ body.has-reveal > :not(.reveal-page):not(.toast):not(.debug-page):not(.reveal-co
 .resident-card > .trait-home { position: absolute; z-index: 1; top: 5px; right: 5px; width: 14px; height: 14px; }
 .archive-view { margin-left: auto; }
 .perk-cards { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+/* A perk only an event's residents bring: its drawing, colour and a small tag */
+.perk-special .event-stamp { display: inline-flex; margin-right: 4px; vertical-align: -1px; }
+.perk-tag.perk-special { border: 1px solid currentColor; color: var(--newyear-ink); }
+.perk-special-tag { display: inline-block; margin-left: 6px; padding: 0 4px; border: 1px solid currentColor; font: 400 12px/1.3 var(--font-mono); letter-spacing: 0; text-transform: none; white-space: nowrap; }
 .perk-card { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 2px 8px; padding: 10px; text-align: left; }
 .perk-card .trait-icon { width: 20px; height: 20px; grid-row: span 2; }
 .perk-card-value { font: 400 12px/1.3 var(--font-mono); color: var(--ink); }

@@ -1,6 +1,6 @@
 import { showPicture } from './portrait.js';
 import { COPY } from './copy.js';
-import { dressEventCard } from './eventcard.js';
+import { dressEventCard, markPerk } from './eventcard.js';
 import { happyHelp } from './happyhelp.js';
 import { HAPPY_SEGMENTS, HAPPY_SCORE_START, HAPPY_BONUS_PIPS, PERKS, EXOTIC_DREAM_RULES, OUTWARD_REACH_CELLS, AMENITY_NEAR_CELLS, LIGHT_RADIUS_CELLS, CABLE_CLUTTER_CELLS, CABLE_CLUTTER_RENT, GLARE_LEVELS, SERVICE_CATEGORIES } from '../config.js';
 import { COMMUNITY_NEIGHBOURS, unitsText } from '../core/residents.js';
@@ -225,7 +225,7 @@ export function renderPerkCards(list, rows, { onPress }) {
     card.tabIndex = 0;
     card.setAttribute('role', 'button');
     const icon = perkIcon({ ...perk, active: true });
-    card.append(icon, node('strong', 'card-name', perkName(perk.id)), node('span', 'perk-card-value', perkValue(perk.id, perk.values)), node('small', 'perk-card-owner', record.name));
+    card.append(icon, markPerk(node('strong', 'card-name', perkName(perk.id)), perk.id), node('span', 'perk-card-value', perkValue(perk.id, perk.values)), node('small', 'perk-card-owner', record.name));
     card.addEventListener('click', () => onPress(record));
     card.addEventListener('keydown', (event) => {
       if (event.key !== 'Enter' && event.key !== ' ') return;
@@ -436,7 +436,7 @@ export function perkDetail(perks, rarity) {
     item.dataset.kind = 'perk';
     item.dataset.perk = perk.id;
     const name = perkName(perk.id);
-    item.append(perkIcon(perk), node('span', 'trait-label', name), node('span', `chip ${perk.active ? 'chip-full' : 'chip-partial'}`, perk.active ? COPY.perkActive : COPY.perkOff));
+    item.append(perkIcon(perk), markPerk(node('span', 'trait-label', name), perk.id, true), node('span', `chip ${perk.active ? 'chip-full' : 'chip-partial'}`, perk.active ? COPY.perkActive : COPY.perkOff));
     const gives = perkLine(perk.id, perk.values, rarity);
     if (gives) item.append(node('p', 'perk-detail-gives', gives));
     const costs = perkDownside(perk.id);

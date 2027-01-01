@@ -831,7 +831,9 @@ export const COPY = {
   codeNewYearModule: 'New Year module', // New Year 2027, draft
   stallSkinKind: 'Market stall skin', // New Year 2027, draft
   stallSkinNote: 'Changes the look of this stall only. Its size, ports and traits stay.', // New Year 2027, draft: under a market stall's skin cards
-  stallNames: { newyear27: 'New Year stall' }, // New Year 2027, draft: an owned market stall in an event's look
+  perkEventTags: { newyear27: 'New Year special' }, // New Year 2027, draft: beside a perk only its residents bring
+  perkEventTips: { newyear27: 'A special perk. Only New Year residents have it.' }, // New Year 2027, draft
+  stallNames: { newyear27: 'Market stall, New Year' }, // New Year 2027, draft: an owned market stall in an event's look
   codeResident: 'Festive resident', // draft
   codeNewYearResident: 'New Year resident', // New Year 2027, draft
   codeErrors: { // draft: why a code gave nothing
@@ -843,7 +845,7 @@ export const COPY = {
     'code-full': 'Your Collection is full. Make room, then redeem the code. It is still unused.',
   },
   coreSkinKind: 'Core skin', // draft: a skin for the Arcology Core
-  coreSkinNames: { frostline: 'Frost Line', newyear27: 'New Year 2027', newyear: 'New Year' }, // draft: shown bold in the event's blue
+  coreSkinNames: { frostline: 'Frost Line', newyear27: 'New Year, with sign', newyear: 'New Year, without sign' }, // draft: shown bold in the event's blue
   coreSkinAbout: {
     newyear27: 'A skin for a market stall you own, any size: crates of rockets, sparklers, bunting, paper lanterns and a 2027 sign. Select the stall in your Arcology to put it on.',
     newyear: 'A skin for a market stall you own, any size: crates of rockets, sparklers, bunting and paper lanterns, for any year. Select the stall in your Arcology to put it on.',

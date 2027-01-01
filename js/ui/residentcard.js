@@ -5,15 +5,15 @@ import { frostLive } from '../core/frostline.js';
 import { frostState } from './frostevent.js';
 import { isWeirdo } from '../core/wantpairs.js';
 import { COPY } from './copy.js';
-import { eventLine } from './eventcard.js';
-import { extraStamps } from './cardstamps.js';
+import { eventLine, markPerk } from './eventcard.js';
+import { extraStamps, splatEls } from './cardstamps.js';
 import { PERKS } from '../config.js';
 import { traitText, traitDetail, traitIcon, perkTier, withReason, preferenceLine } from './residentview.js';
 import { residentOrigin } from '../core/roster.js';
 import { residentSpec, collectedText } from '../core/residentcard.js';
-import { residentId, noticeSpot, SIGN_INKS, NOTICE_OVERLAP, NOTICE_SIZE, NOTICE_VIEW } from '../core/residentid.js';
+import { residentId, officeSplats, OFFICE_STAMP, noticeSpot, SIGN_INKS, NOTICE_OVERLAP, NOTICE_SIZE, NOTICE_VIEW } from '../core/residentid.js';
 import { perkName, perkLine, perkDownside, perkRolls } from './perktext.js';
-import { sexOfName } from '../core/names.js';
+import { sexFor } from '../core/roster.js';
 import { avatarFigureEl } from './profilepage.js';
 import { makeResidentFigure, figureKey } from '../core/figure.js';
 
@@ -163,7 +163,7 @@ function stampSvg(spot, key, visitor) {
   ring.append(along);
   const centre = svgNode('text', { class: 'rid-stamp-centre', x: half, y: half + 4, 'text-anchor': 'middle' });
   centre.textContent = visitor ? COPY.idStampVisitor : COPY.idStampCentre;
-  svg.append(ring, centre, svgNode('path', { d: `M${half - 20} ${half - 10}h40M${half - 20} ${half + 10}h40`, fill: 'none', 'stroke-width': 1.2 }));
+  svg.append(ring, centre, svgNode('path', { d: `M${half - 20} ${half - 10}h40M${half - 20} ${half + 10}h40`, fill: 'none', 'stroke-width': 1.2 }), ...splatEls(officeSplats(key), STAMP_VIEW / OFFICE_STAMP));
   return svg;
 }
 
@@ -280,7 +280,7 @@ function residentIdCard(record, origin, id, notice = false, perks = null) {
   field(fields, COPY.idIssued, collectedText(origin.collected));
   field(fields, COPY.idSource, nameIn(COPY.residentSources, origin.source));
   field(fields, COPY.idClass, COPY.rarityNames[origin.rarity] || origin.rarity);
-  field(fields, COPY.idSex, record.sex || sexOfName(record.name), 'rid-sex');
+  field(fields, COPY.idSex, sexFor(record), 'rid-sex');
   const side = node('div', 'rid-side');
   side.append(fields);
   // A festive kind's own line, the Humbug's (Run FL1)
@@ -291,7 +291,7 @@ function residentIdCard(record, origin, id, notice = false, perks = null) {
   if (perkIds.length > 0) {
     const tags = node('p', 'perk-tags rid-perks');
     tags.setAttribute('aria-label', COPY.idPerks);
-    for (const perkId of perkIds) tags.append(node('span', 'perk-tag', perkName(perkId)));
+    for (const perkId of perkIds) tags.append(markPerk(node('span', 'perk-tag', perkName(perkId)), perkId));
     side.append(tags);
   }
   // A full card sets its lines closer, so it keeps the card shape
@@ -418,7 +418,7 @@ function permitCard(record, origin, id, perks) {
     const icon = traitIcon('perk', true, perkName(perk.id));
     icon.dataset.tier = perkTier(perk);
     const text = node('div', 'permit-perk-text');
-    text.append(node('strong', 'permit-perk-name', perkName(perk.id)), node('p', 'permit-perk-up', perkLine(perk.id, perk.values, origin.rarity)));
+    text.append(markPerk(node('strong', 'permit-perk-name', perkName(perk.id)), perk.id, true), node('p', 'permit-perk-up', perkLine(perk.id, perk.values, origin.rarity)));
     if (perkDownside(perk.id)) text.append(node('p', 'permit-perk-down', fill(COPY.permitRestriction, { text: perkDownside(perk.id) })));
     for (const roll of perkRolls(perk, origin.rarity)) text.append(rollMeter(roll));
     item.append(icon, text);

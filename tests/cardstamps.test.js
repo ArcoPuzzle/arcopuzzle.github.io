@@ -5,7 +5,7 @@ import { installFakeDom } from './fakedom.js';
 
 installFakeDom();
 
-const { extraSpots, officeSpot, stampOverlap, EXTRA_AREA, EXTRA_OVERLAP, OFFICE_STAMP, OFFICE_SLACK, STAMP_TURN_DEG } = await import('../js/core/residentid.js');
+const { extraSpots, officeSpot, officeSplats, stampOverlap, EXTRA_AREA, EXTRA_OVERLAP, OFFICE_STAMP, OFFICE_SLACK, STAMP_TURN_DEG } = await import('../js/core/residentid.js');
 const { extraStamps, EXTRA_STAMPS } = await import('../js/ui/cardstamps.js');
 const { COPY } = await import('../js/ui/copy.js');
 const { NEW_YEAR } = await import('../js/config.js');
@@ -13,7 +13,7 @@ const { NEW_YEAR } = await import('../js/config.js');
 const LOOKS = Array.from({ length: 400 }, (unused, index) => index * 104729 + 3);
 const THREE = [...EXTRA_STAMPS, { id: 'later', size: [66, 44] }];
 
-test('extra stamps stay in their area, turned apart, and overlap by a third at most', () => {
+test('extra stamps stay in their area, turned apart, and barely overlap', () => {
   for (const looks of LOOKS) {
     const spots = extraSpots(looks, EXTRA_STAMPS);
     for (const spot of spots) {
@@ -39,6 +39,18 @@ test('a card shows its own stamps with their notes, and none without', () => {
   assert.deepEqual(both.children.map((stamp) => stamp.dataset.extra), ['ghostdog', 'newyear27']);
   assert.equal(both.children[1].querySelector('.rid-extra-tip').textContent, 'Issued during the New Year festivities of 2027.');
   assert.equal(both.children[0].querySelector('.rid-extra-tip').textContent, COPY.ghostDogTip);
+});
+
+// Ken, 0.5.32: ink splatter outside each stamp, and less overlap
+test('every stamp throws ink outside its own edge, the same on every load', () => {
+  const past = ({ x, y }, [width, height], round) => (round ? Math.hypot(x - width / 2, y - height / 2) > width / 2 : x < 0 || y < 0 || x > width || y > height);
+  assert.ok(EXTRA_OVERLAP <= 0.15);
+  for (const looks of LOOKS) {
+    const drops = officeSplats(looks);
+    assert.ok(drops.length >= 3 && drops.every((drop) => past(drop, [OFFICE_STAMP, OFFICE_STAMP], true)));
+    extraSpots(looks, EXTRA_STAMPS).forEach((spot, index) => assert.ok(spot.splats.length >= 3 && spot.splats.every((drop) => past(drop, spot.size, EXTRA_STAMPS[index].round))));
+  }
+  assert.deepEqual(officeSplats(77), officeSplats(77));
 });
 
 // Ken, 0.5.31: all stamps in the bottom-right corner, the signature under the photo

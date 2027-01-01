@@ -75,6 +75,6 @@ test('the claim window shows a card for every reward, the module and both skins 
   for (const { handler } of form.listeners.submit) await handler({ preventDefault() {} });
   const names = [...pop.body.querySelector('.redeem-cards').children].map((card) => card.querySelector('.redeem-name').textContent);
   assert.equal(names.length, 5);
-  for (const name of ['New Year stall', 'New Year 2027', 'New Year']) assert.ok(names.includes(name), name);
+  for (const name of ['Market stall, New Year', 'New Year, with sign', 'New Year, without sign']) assert.ok(names.includes(name), name);
   assert.deepEqual(asked, ['module', ...NEW_YEAR.skins]);
 });

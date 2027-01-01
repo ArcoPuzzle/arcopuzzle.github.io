@@ -2,6 +2,7 @@ import { COPY } from './copy.js';
 import { FAMILIES } from '../core/catalog.js';
 import { PERKS } from '../config.js';
 import { perkName, perkValue } from './perktext.js';
+import { markPerk } from './eventcard.js';
 import { readSetting, writeSetting } from './legend.js';
 import { PREFERENCE_PERK } from '../core/perkeffects.js';
 
@@ -86,7 +87,7 @@ function groupRows(group, { pick = null, open = false, onToggle = null }) {
   const text = node('span', 'perk-line-text');
   const value = perkValue(group.id, group.values);
   const rest = fill(COPY.perkGroupLine, { perk: '', names: group.members.map((member) => member.name).join(', ') }) + (value ? `, ${value}` : '');
-  text.append(node('strong', 'perk-line-name', perkName(group.id)), node('span', 'perk-line-from', rest));
+  text.append(markPerk(node('strong', 'perk-line-name', perkName(group.id)), group.id), node('span', 'perk-line-from', rest));
   item.append(text);
   if (notes.length === 1 && notes[0]) item.append(node('span', 'perk-line-note', notes[0]));
   if (single) return [item];

@@ -9,6 +9,7 @@ import { createInspector } from './inspector.js';
 import { showToast } from './toast.js';
 
 const SORT_KEY = 'arco.collectionSort'; // remembered sort order
+const SORT_FIRST = 'saved'; // newest first until another order is picked
 const EXPORT_SPACING_CELLS = 8; // gap between exported parts, so no pegs join them
 
 const fill = (template, values) => template.replace(/\{(\w+)\}/g, (match, name) => String(values[name]));
@@ -45,7 +46,7 @@ export function setupArchive(app, { collectionPanel, moduleView, showroom, expor
   setEmpty(true);
   let selected = new Set();
 
-  sort.value = SORTS[readSetting(SORT_KEY, 'category')] ? readSetting(SORT_KEY, 'category') : 'category';
+  sort.value = SORTS[readSetting(SORT_KEY, SORT_FIRST)] ? readSetting(SORT_KEY, SORT_FIRST) : SORT_FIRST;
   const shownEntry = () => entries.find((entry) => entry.key === shownKey) || null;
 
   function visible() {

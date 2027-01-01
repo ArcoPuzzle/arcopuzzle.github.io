@@ -50,6 +50,8 @@ export function emptyNote(list, text, empty) {
   note.textContent = text;
   note.hidden = !empty;
 }
+// Newest owned piece first
+export const newestFirst = (pieces) => [...pieces].sort((first, second) => (second.acquired || 0) - (first.acquired || 0) || second.id - first.id);
 const countText = (count, cap) => (cap ? fill(COPY.sectionCount, { count, cap }) : '');
 export const pieceName = (piece) => (piece.fv && COPY.festiveModuleNames[piece.fv]) || COPY.stallNames[piece.es] || (FAMILIES[piece.family] ? FAMILIES[piece.family].label : piece.family);
 
@@ -365,7 +367,7 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
       wrapped = [];
     } else {
       const [owned, reward] = await Promise.all([api.owned(), api.reward(), loadGifts()]);
-      state = owned.ok ? { ...owned.data, reward: reward.ok ? reward.data.reward : null } : { ...state, reward: reward.ok ? reward.data.reward : state.reward };
+      state = owned.ok ? { ...owned.data, pieces: newestFirst(owned.data.pieces || []), reward: reward.ok ? reward.data.reward : null } : { ...state, reward: reward.ok ? reward.data.reward : state.reward };
     }
     render();
     hooks.changed();

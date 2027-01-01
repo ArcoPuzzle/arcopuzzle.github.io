@@ -45,13 +45,16 @@ function drawGhostDog() {
 // Every extra stamp: when it is on a card, its size in px, view box, drawing and note
 export const EXTRA_STAMPS = [
   { id: 'ghostdog', on: (record) => !!record.ghostDog, size: [84, 44], view: GHOST_BOX, draw: drawGhostDog, name: () => COPY.ghostDogStamp, tip: () => COPY.ghostDogTip },
-  { id: 'newyear27', on: (record) => record.edition === NEW_YEAR.edition, size: [66, 66], view: [ROUND, ROUND], draw: drawNewYear, name: () => COPY.newYearStamp.join(' '), tip: () => COPY.newYearStampTip },
+  { id: 'newyear27', on: (record) => record.edition === NEW_YEAR.edition, size: [66, 66], round: true, view: [ROUND, ROUND], draw: drawNewYear, name: () => COPY.newYearStamp.join(' '), tip: () => COPY.newYearStampTip },
 ];
 
 // A length as a share of the stamp area, so stamps shrink with it
 const shareOf = (lengths, axis) => `${two((lengths[axis] / EXTRA_AREA[axis]) * 100)}%`;
 
-// One stamp: a faint second press, the ink with worn patches, a few stray dots
+// Ink drops outside a stamp's edge; scale: view units per px
+export const splatEls = (splats, scale) => splats.map(({ x, y, r, long, way }) => svgNode('ellipse', { class: 'rid-splat', cx: two(x * scale), cy: two(y * scale), rx: two(long * scale), ry: two(r * scale), transform: `rotate(${way} ${two(x * scale)} ${two(y * scale)})` }));
+
+// One stamp: a faint second press, the ink with worn patches, stray dots and drops round it
 function stampEl(stamp, spot, key) {
   const [width, height] = stamp.view;
   const holder = node('span', 'rid-extra');
@@ -73,6 +76,7 @@ function stampEl(stamp, spot, key) {
   ink.append(...stamp.draw());
   svg.append(defs, ghost, ink);
   for (const dot of spot.dots) svg.append(svgNode('circle', { class: 'is-solid', cx: two(dot.x * width), cy: two(dot.y * height), r: dot.r }));
+  svg.append(...splatEls(spot.splats, width / stamp.size[0]));
   holder.append(svg, node('span', 'rid-extra-tip', stamp.tip()));
   return holder;
 }

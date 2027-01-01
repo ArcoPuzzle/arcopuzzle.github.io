@@ -46,7 +46,7 @@ test('an owned New Year stall keeps its look, its name and its event', () => {
   const variant = pieceVariant(owned);
   assert.equal(variant.es, NEW_YEAR.skin);
   assert.equal(pieceVariant({ ...owned, es: undefined }).es, undefined);
-  assert.equal(pieceName(variant), 'New Year stall');
+  assert.equal(pieceName(variant), 'Market stall, New Year');
   assert.equal(eventOf(owned), NEW_YEAR.id);
   assert.ok(matchesEvent(owned, NEW_YEAR.id) && !matchesEvent(owned, 'frostline'));
 });
