@@ -2,6 +2,17 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.5.36 (Jan 1, 2027)
+
+- Santa can now join you on any Frost Line rung you finish for the first time. His chance is worked out from your filed Arcology: festive residents, festive modules, festive perks and Santa's Workshop. Each step shows on the Tenancy Application, and he does not use up your one signing. Once he lives with you, the Humbug may come instead.
+- A paper tag on the Ladder's clip shows the chance for your next rung. Press it to see how to raise it.
+- Rungs pay more snowflakes: 2 at par, 3 at 125% and 4 at 150%. Players who already finished rungs get the difference.
+- Everything in the Exchange costs less. The Snow machine is 25 snowflakes, Santa's Workshop 30.
+- Santa's Workshop runs with an elf or an Elf bunkhouse nearby. Elves living in it or beside it raise its bonuses. At Full it keeps your Holiday spirit after the Frost Line ends, and nothing else.
+- Rewards are never lost. A Permit Delivery or resident that finds your Collection full waits in it under Waiting for room, and moves in when there is room. Wrapped gifts can be opened after the event.
+- Frost Line tags stay awake until the Exchange closes, and say what they give in numbers.
+- A rung's Tenancy Application shows its rung number and date. It read NaN before.
+
 ## 0.5.35 (Jan 1, 2027)
 
 - On the player sheet, the numbers in the Record boxes now sit on one line, with labels at the top and captions at the bottom, however long each one is.
