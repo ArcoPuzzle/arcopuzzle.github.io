@@ -7,7 +7,7 @@ import { RATE_LIMITS, EXCLUSIVE_BADGES } from '../src/config.js';
 import { parsePlayerId } from '../../js/core/playerid.js';
 import { TRAY_FESTIVE_IDS } from '../../js/core/festive.js';
 import { cleanPlan } from '../../js/core/arcology.js';
-import { planOf } from '../../tools/codes.js';
+import { planOf, skinsOwed, giveSkinsSql } from '../../tools/codes.js';
 import { AWARDS, grantSql, awardProblem } from '../../tools/first-landmark.js';
 import { NEW_BADGES } from '../../js/ui/copy.js';
 import { pieceVariant } from '../../js/core/owned.js';
@@ -150,10 +150,12 @@ test('deleting an account takes its claims and Core skins with it', async () => 
   assert.deepEqual(held(env, who.id), [0, 0, 0, 0]);
 });
 
-const NEW_YEAR_ADD = [NEW_YEAR.code, '--reward', `badge:${NEW_YEAR.badge},newyear-stall,newyear-resident`, '--to', NEW_YEAR.lastDay];
+const NEW_YEAR_OLD = `badge:${NEW_YEAR.badge},newyear-stall,newyear-resident`; // before its skins
+const NEW_YEAR_NOW = `badge:${NEW_YEAR.badge},newyear-stall,skin:newyear27,skin:newyear,newyear-resident`;
+const NEW_YEAR_ADD = [NEW_YEAR.code, '--reward', NEW_YEAR_NOW, '--to', NEW_YEAR.lastDay];
 const badgesOf = (env, id) => env.DB.db.prepare('SELECT badge_id FROM user_badges WHERE user_id = ? ORDER BY badge_id').all(id).map((row) => row.badge_id);
 
-test('the New Year code gives the ticket, a New Year market stall and a Reveller, once, with no event needed', async () => {
+test('the New Year code gives the ticket, a New Year market stall, two stall skins and a Reveller, once, with no event needed', async () => {
   const env = makeEnv('2027-01-02', { on: false });
   const who = await player(env);
   assert.deepEqual(await refused(env, who, NEW_YEAR.code), [404, 'code-wrong'], 'not before Ken adds it');
@@ -168,7 +170,8 @@ test('the New Year code gives the ticket, a New Year market stall and a Reveller
   assert.ok(perks.perks.some((perk) => perk.id === 'freshstart'));
   assert.deepEqual(badgesOf(env, who.id), [NEW_YEAR.badge]);
   assert.deepEqual(await refused(env, who, NEW_YEAR.code), [409, 'code-used']);
-  assert.deepEqual(held(env, who.id), [1, 1, 0, 1]);
+  assert.deepEqual(body.skins, NEW_YEAR.skins);
+  assert.deepEqual(held(env, who.id), [1, 1, 2, 1]);
   assert.deepEqual(env.DB.db.prepare('SELECT family, look, festive FROM owned_pieces').all().map((row) => ({ ...row })), [{ family: 'market', look: NEW_YEAR.skin, festive: null }]);
 });
 
@@ -233,4 +236,38 @@ test('the New Year stall stays in the Collection with its look, and its plan sav
   const plan = { pieces: [{ key: variantKey(pieceVariant(piece)), cell: [2, 2, 0], rot: 0 }], residents: {}, core: [0, 0], ports: 3 };
   const answer = await call(env, 'POST', '/arcology/draft', { token: who.token, body: { plan } });
   assert.equal(answer.status, 200, JSON.stringify(answer.body));
+});
+
+test('players who used the code before its skins get both, once; others get nothing', async () => {
+  const env = makeEnv('2027-01-02');
+  const [early, late, never] = [await player(env), await player(env), await player(env)];
+  addCode(env, NEW_YEAR.code, '--reward', NEW_YEAR_OLD, '--to', NEW_YEAR.lastDay);
+  assert.equal((await redeem(env, early, NEW_YEAR.code)).body.skins, undefined);
+  const run = (sql) => env.DB.db.prepare(sql).all();
+  const owed = () => skinsOwed(run(planOf(['skins', NEW_YEAR.code]).sql));
+  assert.deepEqual(owed(), [], 'the code gives no skins yet');
+  assert.equal(run(planOf(['reward', NEW_YEAR.code, '--reward', NEW_YEAR_NOW]).sql).length, 1);
+  assert.equal((await redeem(env, late, NEW_YEAR.code)).status, 200);
+  assert.deepEqual(owed(), NEW_YEAR.skins.map((skin) => ({ userId: early.id, skin })));
+  assert.equal(run(giveSkinsSql(NEW_YEAR.code, owed())).length, 2);
+  assert.deepEqual(owed(), []);
+  assert.deepEqual([early, late, never].map((who) => held(env, who.id)[2]), [2, 2, 0]);
+  const { body } = await call(env, 'GET', '/owned', { token: early.token });
+  assert.deepEqual(body.coreSkins.map((entry) => [entry.skin, entry.from]).sort(), [['newyear', 'promo'], ['newyear27', 'promo']]);
+});
+
+test('a plan keeps a stall skin only while the account owns it', async () => {
+  const env = makeEnv('2027-01-02');
+  const who = await player(env);
+  addCode(env, ...NEW_YEAR_ADD);
+  const { piece } = (await redeem(env, who, NEW_YEAR.code)).body;
+  const save = async () => {
+    const plan = { pieces: [{ key: variantKey(pieceVariant(piece)), cell: [2, 2, 0], rot: 0, ek: 'newyear' }], residents: {}, core: [0, 0], ports: 3 };
+    assert.equal((await call(env, 'POST', '/arcology/draft', { token: who.token, body: { plan } })).status, 200);
+    return (await call(env, 'GET', '/arcology', { token: who.token })).body.arcology.draft.pieces[0].ek;
+  };
+  await call(env, 'GET', '/arcology', { token: who.token });
+  assert.equal(await save(), 'newyear');
+  env.DB.db.prepare("DELETE FROM owned_core_skins WHERE skin = 'newyear'").run();
+  assert.equal(await save(), undefined);
 });

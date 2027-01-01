@@ -558,9 +558,9 @@ export const FROST_LINE_ON = 'on'; // the setting value that means on
 export const FROST_LINE_AUTO = 'auto'; // the setting value that waits for the start day; MAKEOVER_BADGE closes on it
 export const CORE_SKINS = { frostline: { event: 'frostline' } }; // Arcology Core skins by id, each kept for good once given
 // New Year 2027: one code, a reveller, a stall skin and a badge; nothing else opens or closes with it
-export const NEW_YEAR = { id: 'newyear27', edition: 'newyear27', code: 'HNY2027', badge: 'new-year-27', skin: 'newyear27', lastDay: '2027-01-03' }; // event id, card edition, draft code, badge id, stall skin id, last Eastern day of the code
+export const NEW_YEAR = { id: 'newyear27', edition: 'newyear27', code: 'HNY2027', badge: 'new-year-27', skin: 'newyear27', skins: ['newyear27', 'newyear'], lastDay: '2027-01-03' }; // event id, card edition, draft code, badge id, built-in stall look, stall skins it gives, last Eastern day of the code
 export const PROMO_BADGES = [NEW_YEAR.badge]; // badges a code may give
-export const STALL_SKINS = { newyear27: { event: NEW_YEAR.id, family: 'market' } }; // event looks of an owned market stall by id, drawn only, part of the piece for good
+export const STALL_SKINS = { newyear27: { event: NEW_YEAR.id, family: 'market' }, newyear: { event: NEW_YEAR.id, family: 'market' } }; // market stall looks by id, drawn only: built into a piece (es) or worn as a skin (ek)
 export const FROST_TEST_HASH = '#winter26-test'; // the one route to the event test page, linked from nowhere
 export const DESK_ITEMS = ['ladder', 'badge', 'gifts', 'exchange', 'contact', 'tin']; // things on the Frost Line desk, wrapped until first opened (Run FL2)
 export const deskSetting = (id) => `desk.${id}`; // account setting that keeps an item unwrapped
@@ -1631,7 +1631,7 @@ export const SERVICE_NEEDS = {
 
 // Release
 export const ARCH_TRIES = { unit: [0, 0, 0], block: [2, 3, 4], mega: [1, 1, 2] }; // draft: arches the generator adds across gaps, by scale and density
-export const VERSION = "0.5.30"; // shown on the title stamp and the profile menu
+export const VERSION = "0.5.31"; // shown on the title stamp and the profile menu
 export const FEEDBACK_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSdRv6_DM6RO6fGZY2v8I9CXF0UzFmWZWSX6ucmEwkdcC7Fi_g/viewform?usp=pp_url&entry.1080053549=PLAYER&entry.431350980=VERSION'; // feedback form; PLAYER and VERSION are filled in (js/ui/feedback.js)
 export const SITE_URL = 'https://arcopuzzle.github.io/'; // public address; share tags in index.html follow it (tools/site-address.js)
 export const MOVED_NOTE_UNTIL = '2027-03-01'; // draft: the sign-in form mentions the new address before this day

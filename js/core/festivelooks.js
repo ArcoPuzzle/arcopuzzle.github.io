@@ -1,5 +1,7 @@
 import { makeRng, mixSeed } from './rng.js';
 import { STROKES } from './strokes.js';
+import { starCorners } from './figuremesh.js';
+import { DEFAULT_RESIDENT_RARITY } from '../config.js';
 
 // Frost Line resident looks: each festive category's design over the seeded peg figure, in metres
 const LOOK_SALT = 0xf1c5; // keeps outfit rolls apart from the resident's own
@@ -42,8 +44,10 @@ const TICKING = 0x6f8fb5; // its stripes
 const BOOKS = [0x7a2a2a, 0x2f4a7a, 0x2f5a3a, 0x5a3a6a]; // songbook covers
 
 const PARTY_SUITS = [[0xc23a2e, WHITE], [0x2f4a7a, GOLD], [0x6a3f78, GOLD], [0x1f6f78, WHITE], [0xd4688a, WHITE], [0x2a5aa0, WHITE], [0x2a2a2c, GOLD], [0xe0b030, COAL], [0x2e5a46, GOLD], [0xf0efe8, RED]]; // a reveller's one colour, and the lettering on it
-const STAR_FRAMES = [0xe0b030, 0xd4688a, 0x2fb4e0, 0x63cc4e, 0xf0762a]; // star glasses
 const ROCKETS = [[0xc23a2e, GOLD], [0x2a5aa0, WHITE], [0x6a3f78, GOLD], [0x2f7a50, WHITE]]; // firework paper and its band
+const STAR_FRAMES = [0, 1, 2, 3, 4]; // no longer drawn, still rolled so later rolls hold
+const STAR_LENSES = { common: [0x93a9bb, 0x66727c], rare: [0x3f7df0, 0x2c5fcb], landmark: [0xf59a00, 0xb97a0c], exotic: [0xf08a72, 0xc4513a] }; // star lens and rim by rarity, after the rarity colours
+const STAR_LENS = { at: [0.46, -0.94, 0.15], axis: [0.28, -0.96, 0.05], r: 0.47, inner: 0.245 }; // a lens in head radii: middle, facing, point and notch reach
 const WIRE = 0x8a8d91; // sparkler wire
 const ASH = 0x3a3936; // burnt part of a sparkler
 const SPARK_HOT = 0xfff3c4; // the burning tip
@@ -628,17 +632,20 @@ export function festiveParts(params, joints, body) {
   if (festive === 'reveller') {
     const [cloth, ink] = own.suit;
     mouth('smile', MOUTH, -0.34, 0.3);
-    cheeks(-0.12);
-    // Star glasses: five points round each lens, lying on the face
-    const onFace = (x, z, lift) => at(x, -Math.sqrt(Math.max(0.05, (1 + lift) ** 2 - x * x - z * z)), z);
+    cheeks(-0.3);
+    // Star glasses: one see-through star a lens in a round rim, a bridge and two arms; no eyes behind them
+    const [lensHex, rimHex] = STAR_LENSES[(params.tier && params.tier.rarity) || DEFAULT_RESIDENT_RARITY];
+    const rim = { hex: rimHex, gloss: true, ...ACCENT };
     for (const sign of SIDES) {
-      const [cx, cz] = [sign * 0.4, 0.16];
-      for (let point = 0; point < 5; point++) {
-        const angle = Math.PI / 2 + (point / 5) * Math.PI * 2;
-        put('head', { kind: 'cone', a: onFace(cx, cz, 0.07), b: onFace(cx + Math.cos(angle) * 0.42, cz + Math.sin(angle) * 0.42, 0.07), r1: R * 0.16, r2: R * 0.02 }, { hex: own.frame, gloss: true, ...ACCENT });
-      }
-      put('head', { kind: 'sphere', c: onFace(cx, cz, 0.17), r: R * 0.15, squash: [1, 0.55, 1] }, { hex: COAL, gloss: true });
-      put('head', { kind: 'capsule', a: onFace(sign * 0.72, 0.24, 0.05), b: at(sign * 1.03, 0.02, 0.2), r: R * 0.04 }, { hex: own.frame, gloss: true, ...ACCENT });
+      const plate = { kind: 'star', c: at(...STAR_LENS.at.map((value, axis) => (axis === 0 ? sign * value : value))), r: R * STAR_LENS.r, inner: R * STAR_LENS.inner, depth: R * 0.02, bulge: R * 0.07, axis: [sign * STAR_LENS.axis[0], ...STAR_LENS.axis.slice(1)] };
+      put('head', plate, { hex: lensHex, glass: true });
+      const corners = starCorners(plate);
+      corners.forEach((corner, step) => put('head', { kind: 'capsule', a: corner, b: corners[(step + 1) % corners.length], r: R * 0.04 }, rim));
+      // The arm runs from the outer point over the ear
+      const hinge = corners.reduce((most, corner) => (sign * corner[0] > sign * most[0] ? corner : most));
+      put('head', { kind: 'capsule', a: hinge, b: at(sign * 1.07, -0.25, 0.24), r: R * 0.042 }, rim);
+      put('head', { kind: 'capsule', a: at(sign * 1.07, -0.25, 0.24), b: at(sign * 1.03, 0.16, 0.18), r: R * 0.042 }, rim);
+      put('head', { kind: 'capsule', a: at(0, -1.1, 0.23), b: at(sign * 0.17, -1.08, 0.15), r: R * 0.05 }, rim);
     }
     // HNY over 2027, each stroke following the chest
     const [tall, gap, pen] = [0.088, 0.034, 0.0095];

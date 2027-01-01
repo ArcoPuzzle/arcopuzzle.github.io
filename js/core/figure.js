@@ -267,8 +267,8 @@ function partsInMetres(params, joints) {
   return parts;
 }
 
-const PART_POINTS = { capsule: ['a', 'b'], sphere: ['c'], dome: ['c'], bowl: ['c'], box: ['c'], cone: ['a', 'b'], ring: ['c'] }; // point fields per part kind
-const PART_SIZES = { capsule: ['r'], sphere: ['r'], dome: ['r', 'h'], bowl: ['r', 'h'], box: [], cone: ['r1', 'r2'], ring: ['r', 'tube'] }; // length fields per part kind
+const PART_POINTS = { capsule: ['a', 'b'], sphere: ['c'], dome: ['c'], bowl: ['c'], box: ['c'], cone: ['a', 'b'], ring: ['c'], star: ['c'] }; // point fields per part kind
+const PART_SIZES = { capsule: ['r'], sphere: ['r'], dome: ['r', 'h'], bowl: ['r', 'h'], box: [], cone: ['r1', 'r2'], ring: ['r', 'tube'], star: ['r', 'inner', 'depth', 'bulge'] }; // length fields per part kind
 
 // A whole figure in model mm: params, joints and parts
 export const makeFigure = (looks) => figureOf(figureParams(looks));

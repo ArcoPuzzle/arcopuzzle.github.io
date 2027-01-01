@@ -829,6 +829,8 @@ export const COPY = {
   codeSample: 'A sample from the test page. Nothing is saved.', // draft
   codeModule: 'Festive module', // draft
   codeNewYearModule: 'New Year module', // New Year 2027, draft
+  stallSkinKind: 'Market stall skin', // New Year 2027, draft
+  stallSkinNote: 'Changes the look of this stall only. Its size, ports and traits stay.', // New Year 2027, draft: under a market stall's skin cards
   stallNames: { newyear27: 'New Year stall' }, // New Year 2027, draft: an owned market stall in an event's look
   codeResident: 'Festive resident', // draft
   codeNewYearResident: 'New Year resident', // New Year 2027, draft
@@ -841,8 +843,11 @@ export const COPY = {
     'code-full': 'Your Collection is full. Make room, then redeem the code. It is still unused.',
   },
   coreSkinKind: 'Core skin', // draft: a skin for the Arcology Core
-  coreSkinNames: { frostline: 'Frost Line' }, // draft: shown bold in the event's blue
-  coreSkinAbout: { frostline: 'A skin for your Arcology Core: string lights, a wreath over the door, a little snow and a small tree beside it. Select the Core in your Arcology to put it on.' }, // draft
+  coreSkinNames: { frostline: 'Frost Line', newyear27: 'New Year 2027', newyear: 'New Year' }, // draft: shown bold in the event's blue
+  coreSkinAbout: {
+    newyear27: 'A skin for a market stall you own, any size: crates of rockets, sparklers, bunting, paper lanterns and a 2027 sign. Select the stall in your Arcology to put it on.',
+    newyear: 'A skin for a market stall you own, any size: crates of rockets, sparklers, bunting and paper lanterns, for any year. Select the stall in your Arcology to put it on.',
+    frostline: 'A skin for your Arcology Core: string lights, a wreath over the door, a little snow and a small tree beside it. Select the Core in your Arcology to put it on.' }, // draft
   coreSkinNote: 'Changes the look of the Core only; its ports and supply stay.', // draft: under the Core's skin cards
   fromLine: 'From a {source}', // draft: where a piece or skin came from
   sourceNames: { promo: 'promotional code' }, // draft

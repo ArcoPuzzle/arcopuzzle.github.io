@@ -10,11 +10,14 @@ export const ID_HOLO_RARITIES = ['landmark', 'exotic']; // later: holographic sh
 export const STAMP_TURN_DEG = [-12, 12]; // stamp rotation range
 export const STAMP_SPOT_X = [0, 1]; // stamp offset across the corner's slack, share
 export const STAMP_SPOT_Y = [0, 1]; // stamp offset up the corner's slack, share
-export const EXTRA_AREA = [134, 84]; // extra stamps' area under the photo, px, at its smallest
+export const EXTRA_AREA = [220, 76]; // stamp area in the card's bottom-right corner, px at full size
+export const OFFICE_STAMP = 74; // office stamp, px at full size
+export const OFFICE_SLACK = [12, 2]; // office stamp wanders this far in from the corner, across and up, px
 export const EXTRA_OVERLAP = 0.33; // most of a stamp another may lie over, share of the smaller
-const EXTRA_EDGE = 0.1; // the first stamp lands this near an edge each way, leaving room for the next
+const EXTRA_TOUCH = 0.06; // least an extra stamp lies over the pile, so they crowd together
 const EXTRA_TURN_GAP = 5; // degrees two extra stamps differ by at least
-const EXTRA_TRIES = 120; // spots tried before the least crowded one is taken
+const EXTRA_TWIN_TURN = 0.15; // how much a near equal turn counts against a spot, as overlap
+const EXTRA_TRIES = 400; // spots tried before the least crowded one is taken
 const EXTRA_FADED = [2, 4]; // worn patches per stamp
 const EXTRA_DOTS = [3, 5]; // stray ink dots per stamp
 export const NOTICE_OVERLAP = 0.2; // share of the office stamp's width the notice lies over
@@ -68,21 +71,36 @@ export function stampOverlap(first, second) {
   return (across(0) * across(1)) / Math.min(first.size[0] * first.size[1], second.size[0] * second.size[1]);
 }
 
-// Extra stamps, pressed by hand: each its own spot, turn and ink, the same on every load
+// The office stamp's place in the stamp area, as the extra stamps see it
+export function officeSpot(looks) {
+  const { turn, x, y } = stampSpot(looks);
+  return { turn, size: [OFFICE_STAMP, OFFICE_STAMP], at: [EXTRA_AREA[0] - OFFICE_STAMP - x * OFFICE_SLACK[0], EXTRA_AREA[1] - OFFICE_STAMP - y * OFFICE_SLACK[1]] };
+}
+
+// Room a turned stamp takes past its own box, each way
+function turnedRoom([width, height], turn) {
+  const angle = (Math.abs(turn) * Math.PI) / 180;
+  return width === height ? [0, 0] : [(width * Math.cos(angle) + height * Math.sin(angle) - width) / 2, (width * Math.sin(angle) + height * Math.cos(angle) - height) / 2];
+}
+
+// Extra stamps, pressed by hand onto the office stamp's pile: each its own spot, turn and ink, the same on every load
 export function extraSpots(looks, stamps) {
+  const office = officeSpot(looks);
   const placed = [];
   for (const { id, size } of stamps) {
     const rng = rngFor(`extra-stamp:${id}:${looks}`);
-    const share = () => (placed.length > 0 ? rng.next() : rng.chance(0.5) ? rng.range(0, EXTRA_EDGE) : rng.range(1 - EXTRA_EDGE, 1));
     let best = null;
     for (let tries = 0; tries < EXTRA_TRIES; tries++) {
-      const spot = { id, size, x: two(share()), y: two(share()), turn: Math.round(rng.range(...STAMP_TURN_DEG)) };
-      spot.at = size.map((length, axis) => (EXTRA_AREA[axis] - length) * [spot.x, spot.y][axis]);
-      const over = placed.reduce((most, other) => Math.max(most, stampOverlap(spot, other)), 0);
-      const free = placed.every((other) => Math.abs(other.turn - spot.turn) >= EXTRA_TURN_GAP);
-      if (!best || (free && !best.free) || (free === best.free && over < best.over)) best = { ...spot, over, free };
-      if (free && over <= EXTRA_OVERLAP) {
-        best = { ...spot, over, free };
+      const turn = Math.round(rng.range(...STAMP_TURN_DEG));
+      const room = turnedRoom(size, turn);
+      const spot = { id, size, turn, at: size.map((length, axis) => two(rng.range(room[axis], EXTRA_AREA[axis] - length - room[axis]))) };
+      const overs = [office, ...placed].map((other) => stampOverlap(spot, other));
+      const over = Math.max(...overs);
+      const free = [office, ...placed].every((other) => Math.abs(other.turn - turn) >= EXTRA_TURN_GAP);
+      const crowd = over + (free ? 0 : EXTRA_TWIN_TURN);
+      if (!best || crowd < best.crowd) best = { ...spot, over, free, crowd };
+      if (free && over <= EXTRA_OVERLAP && over >= EXTRA_TOUCH) {
+        best = { ...spot, over, free, crowd };
         break;
       }
     }

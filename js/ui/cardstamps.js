@@ -2,7 +2,7 @@ import { COPY } from './copy.js';
 import { NEW_YEAR } from '../config.js';
 import { node, svgNode } from './svgkit.js';
 import { burstShape } from './burst.js';
-import { extraSpots } from '../core/residentid.js';
+import { extraSpots, EXTRA_AREA } from '../core/residentid.js';
 
 // Extra passport stamps on the ID card: placement and ink rules are in CODEMAP.md, STAMPS
 const GHOST_DOG_PATH = 'M4 18V11L2 6.5L5.5 9H14L16 3L18.5 4.5L22 5L24.5 8L22.5 10H19L17.5 12.5V18H15V14H7V18Z'; // a small dog in outline, units
@@ -48,12 +48,15 @@ export const EXTRA_STAMPS = [
   { id: 'newyear27', on: (record) => record.edition === NEW_YEAR.edition, size: [66, 66], view: [ROUND, ROUND], draw: drawNewYear, name: () => COPY.newYearStamp.join(' '), tip: () => COPY.newYearStampTip },
 ];
 
+// A length as a share of the stamp area, so stamps shrink with it
+const shareOf = (lengths, axis) => `${two((lengths[axis] / EXTRA_AREA[axis]) * 100)}%`;
+
 // One stamp: a faint second press, the ink with worn patches, a few stray dots
 function stampEl(stamp, spot, key) {
   const [width, height] = stamp.view;
   const holder = node('span', 'rid-extra');
   holder.dataset.extra = stamp.id;
-  for (const [name, value] of Object.entries({ '--at-x': spot.x, '--at-y': spot.y, '--turn': `${spot.turn}deg`, '--wide': `${stamp.size[0]}px`, '--tall': `${stamp.size[1]}px` })) holder.style.setProperty(name, String(value));
+  for (const [name, value] of Object.entries({ '--at-x': shareOf(spot.at, 0), '--at-y': shareOf(spot.at, 1), '--turn': `${spot.turn}deg`, '--wide': shareOf(stamp.size, 0), '--tall': shareOf(stamp.size, 1) })) holder.style.setProperty(name, String(value));
   holder.tabIndex = 0;
   holder.setAttribute('role', 'note');
   holder.setAttribute('aria-label', `${stamp.name()}. ${stamp.tip()}`);
@@ -74,7 +77,7 @@ function stampEl(stamp, spot, key) {
   return holder;
 }
 
-// The card's extra stamps in their own area under the photo, or null
+// The card's extra stamps, piled on the office stamp in the bottom-right corner, or null
 export function extraStamps(record) {
   const worn = EXTRA_STAMPS.filter((stamp) => stamp.on(record));
   if (worn.length === 0) return null;

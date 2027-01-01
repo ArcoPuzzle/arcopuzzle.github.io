@@ -13,6 +13,7 @@ import { normalizeVariant } from '../js/core/catalog.js';
 import { residentSpec } from '../js/core/residentcard.js';
 import { perkLine, perkName } from '../js/ui/perktext.js';
 import { COPY } from '../js/ui/copy.js';
+import { starCorners } from '../js/core/figuremesh.js';
 
 const ROLLS = Array.from({ length: 300 }, (unused, index) => rollReveller(index * 7919 + 1, `ny-${index}`));
 
@@ -71,4 +72,25 @@ test('Fresh start: others within 2 cells ignore one hate, never more than a Medi
   assert.deepEqual(ignores('freshstart'), [0, 1, 0]);
   assert.deepEqual(ignores('mediator'), [1, 1, 0]);
   assert.equal(PERKS.freshstart.reach, PERKS.mediator.reach);
+});
+
+const HELD_BEFORE = [['sparkler', 0x2a5aa0], ['sparkler', 0x2f4a7a], ['sparkler', 0x2a2a2c], ['sparkler', 0xe0b030], ['rocket', 0x2f4a7a], ['sparkler', 0xd4688a], ['sparkler', 0xf0efe8], ['sparkler', 0x2e5a46]]; // rolled by 0.5.30
+
+test('star glasses: two see-through lenses in the rarity colour, clear of the face, with no dark eyes', () => {
+  const lenses = new Set();
+  for (const rarity of ['common', 'rare', 'landmark']) for (const record of ROLLS.slice(0, 20)) {
+    const { parts } = makeResidentFigure({ ...record, rarity });
+    const head = parts.find((part) => part.name === 'head');
+    const stars = parts.filter((part) => part.kind === 'star');
+    assert.equal(stars.length, 2);
+    assert.ok(stars.every((star) => star.glass));
+    lenses.add(stars[0].hex);
+    assert.ok(!parts.some((part) => part.bone === 'head' && part.kind === 'sphere' && part.hex === 0x2a2a2c), 'no bead eyes');
+    for (const star of stars) for (const corner of starCorners(star)) assert.ok(Math.hypot(...corner.map((value, axis) => value - head.c[axis])) > head.r);
+  }
+  assert.equal(lenses.size, 3);
+});
+
+test('new glasses change nothing else a Reveller holds or wears', () => {
+  assert.deepEqual(ROLLS.slice(0, 8).map((record) => [festiveOutfit('reveller', record.looks).other, festiveOutfit('reveller', record.looks).suit[0]]), HELD_BEFORE);
 });

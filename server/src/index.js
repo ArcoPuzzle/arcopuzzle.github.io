@@ -14,7 +14,7 @@ import { layoutHomeFamily } from '../../js/core/puzzlehome.js';
 import { neighbourPool } from '../../js/core/nextto.js';
 import { newSalt, newToken, hashPassword, checkPassword, tokenKey, passwordTicket, ticketOk, newRecoveryCode, recoverTicket, recoverTicketOk } from './auth.js';
 import { normalizeRecovery, groupRecovery } from '../../js/core/recovery.js';
-import { cleanPlan, cleanFacts, planProblems, filingOutcome, capacityOf, basicPieces, skinsOk, pieceSkinsOk, planSkinIds, ownedGroups, withoutCoreSkin, makeoverPlaced, withoutLegacy, newLooksKept } from '../../js/core/arcology.js';
+import { cleanPlan, cleanFacts, planProblems, filingOutcome, capacityOf, basicPieces, skinsOk, pieceSkinsOk, planSkinIds, ownedGroups, keptSkins, wearsKeptSkin, makeoverPlaced, withoutLegacy, newLooksKept } from '../../js/core/arcology.js';
 import { oldPorts } from '../../js/core/portmigrate.js';
 import { ARCOLOGY_SQL, NEW_ARCOLOGY_SQL, LEAVING_SQL, LIVE_RESIDENTS_SQL, DESIGNS_SQL, parsed, newArcology, arcologyView, designsOf, filingContext, tidiedOf, idsOf, arcologyLuck, planBonuses, onSantasList, skinIdsOf, coreKept } from './arcology.js';
 import { DISCOVERIES_SQL, FOUND_SQL, MISSED_SQL, cropsView, gardenCheck, storedPlan, claimOutcome, lockSeedlings } from './farming.js';
@@ -34,7 +34,7 @@ import { lineOf, orderProblem, orderContents, balanceOf } from '../../js/core/ex
 import { giftTagCount, wrapperTags, postOfficePlaced, sendProblem, giftRoll, giftOrigin } from '../../js/core/gifts.js';
 import { perksOfRow } from '../../js/core/perks.js';
 import { ORDER_SQL, SPEND_SQL, ORDER_PIECE_SQL, ORDER_SEED_SQL, ORDER_OF_SQL, TAGS_BOUGHT_SQL, SNOW_MACHINE_OWNED_SQL, SEEDS_KNOWN_SQL, GIFT_SEND_SQL, GIFTS_SENT_SQL, GIFTS_RECEIVED_SQL, GIFT_ROW_SQL, GIFT_OPENED_SQL, GIFTS_NOTED_SQL, USER_BY_ID_SQL, USER_BY_NAME_SQL, receivedView, sentView } from './exchange.js';
-import { normalizeCode, codeProblem, rewardsOf, rollPromo, promoOrigin, CODE_TEXT, SOURCE_PROMO } from '../../js/core/promo.js';
+import { normalizeCode, codeProblem, rewardsOf, rollPromo, promoOrigin, isCoreSkin, CODE_TEXT, SOURCE_PROMO } from '../../js/core/promo.js';
 import { CODE_ROW_SQL, CLAIMED_SQL, CLAIM_SQL, CLAIM_RESULT_SQL, PROMO_PIECE_SQL, CORE_SKIN_SQL, CORE_SKINS_SQL, coreSkinView } from './promo.js';
 import { floorRuleOn } from '../../js/core/residents.js';
 import { usernameProblem, newNameProblem, usernameKey } from '../../js/core/username.js';
@@ -811,7 +811,7 @@ async function redeemCode(request, env) {
   const grant = (name, statement) => { at[name] = statements.push(statement) - 1; };
   if (given.piece) grant('piece', env.DB.prepare(PROMO_PIECE_SQL).bind(user.id, given.piece.family, given.piece.fp, given.piece.rarity, given.piece.seed, now, given.piece.fv || null, origin, given.piece.es || null));
   if (given.resident) grant('resident', env.DB.prepare(INSERT_RESIDENT_SQL).bind(...frostResidentRow(user.id, given.resident, now, origin, neighbourPool(mine.results), SOURCE_PROMO)));
-  if (given.skin) grant('skin', env.DB.prepare(CORE_SKIN_SQL).bind(user.id, given.skin, origin, now));
+  for (const skin of given.skins || []) grant(`skin:${skin}`, env.DB.prepare(CORE_SKIN_SQL).bind(user.id, skin, origin, now));
   if (given.badge) grant('badge', env.DB.prepare(GRANT_BADGE_SQL).bind(user.id, now, given.badge));
   let made;
   try {
@@ -823,11 +823,12 @@ async function redeemCode(request, env) {
   const result = {
     ...(given.piece ? { piece: pieceView(made[at.piece].results[0]) } : {}),
     ...(given.resident ? { resident: ownedResidentView(made[at.resident].results[0]) } : {}),
-    ...(given.skin ? { skin: given.skin } : {}),
+    // skin: the Core skin alone, for pages from before a code could give several
+    ...(given.skins ? { skins: given.skins, ...(given.skins.some(isCoreSkin) ? { skin: given.skins.find(isCoreSkin) } : {}) } : {}),
     ...(given.badge ? { badge: { ...badge, granted: now } } : {}),
   };
   // A note for support only; the rewards are already granted
-  await env.DB.prepare(CLAIM_RESULT_SQL).bind(user.id, code, JSON.stringify({ piece: result.piece ? result.piece.id : null, resident: result.resident ? result.resident.id : null, skin: given.skin || null, badge: given.badge || null })).run().catch((error) => console.error(error));
+  await env.DB.prepare(CLAIM_RESULT_SQL).bind(user.id, code, JSON.stringify({ piece: result.piece ? result.piece.id : null, resident: result.resident ? result.resident.id : null, skins: given.skins || [], badge: given.badge || null })).run().catch((error) => console.error(error));
   return { status: 200, body: { code, ...result } };
 }
 
@@ -1243,12 +1244,12 @@ const legacyKept = (plan, makeover) => (makeover.earned ? newLooksKept(plan) : m
 
 // Core skins an account keeps; a failed read hides them and nothing else
 const coreSkinsOf = (env, userId) => env.DB.prepare(CORE_SKINS_SQL).bind(userId).all().then((rows) => rows.results.map(coreSkinView), () => []);
-// A Core skin stays in a plan only while the account owns it
+// A Core or stall skin stays in a plan only while the account owns it
 async function coreSkinKept(env, userId, plan) {
-  if (!plan.coreSkin) return plan;
+  if (!wearsKeptSkin(plan)) return plan;
   // A failed read fails the save, so a skin never comes off by accident
   const owned = await env.DB.prepare(CORE_SKINS_SQL).bind(userId).all();
-  return owned.results.some((row) => row.skin === plan.coreSkin) ? plan : withoutCoreSkin(plan);
+  return keptSkins(plan, owned.results.map((row) => row.skin));
 }
 
 // A plan from a body, or a refusal

@@ -1,6 +1,7 @@
 import { CORE_SKINS, PROMO_BADGES, NEW_YEAR, STALL_SKINS, DELIVERY_RARITY_ODDS } from '../config.js';
 import { FAMILIES } from './catalog.js';
 import { rollRarity } from './rarity.js';
+import { isStallSkin } from './events.js';
 import { makeRng, mixSeed } from './rng.js';
 import { rollFestiveModule } from './festive.js';
 import { rollFestiveResident, rollReveller, UNIQUE_KINDS } from './festiveresidents.js';
@@ -10,9 +11,9 @@ export const CODE_TEXT = /^[A-Z0-9-]{4,24}$/; // a stored code: capitals, digits
 export const CODE_INPUT_MAX = 48; // longest typed code read, spaces included
 export const SOURCE_PROMO = 'promo'; // source of a resident or piece a code gave
 export const PROMO_RESIDENT_ID = 'promo'; // roll id of a code's resident
-const SKIN_REWARD = /^skin:([a-z0-9]+)$/; // a Core skin reward names its skin
+const SKIN_REWARD = /^skin:([a-z0-9]+)$/; // a skin reward names its skin, the Core's or a market stall's
 const BADGE_REWARD = /^badge:([a-z0-9-]+)$/; // a badge reward names its badge
-export const REWARD_HELP = 'festive-module, festive-resident, newyear-resident, newyear-stall, skin:frostline and badge:new-year-27'; // for tools/codes.js
+export const REWARD_HELP = 'festive-module, festive-resident, newyear-resident, newyear-stall, skin:frostline, skin:newyear27, skin:newyear and badge:new-year-27'; // for tools/codes.js
 const LOOK_SEED_MAX = 0x7fffffff; // highest look seed, as in Deliveries
 const MODULE_SALT = 0x4c1d95; // module roll stream
 const RESIDENT_SALT = 0x7e3a11; // resident roll stream
@@ -24,9 +25,9 @@ export const badgeOfReward = (reward) => (BADGE_REWARD.exec(reward) || [])[1] ||
 const PIECE_REWARDS = ['festive-module', 'newyear-stall'];
 const RESIDENT_REWARDS = ['festive-resident', 'newyear-resident'];
 const PLAIN_REWARDS = [...PIECE_REWARDS, ...RESIDENT_REWARDS];
-export const rewardOk = (reward) => PLAIN_REWARDS.includes(reward) || isCoreSkin(skinOfReward(reward)) || PROMO_BADGES.includes(badgeOfReward(reward));
-// A list a code can carry: known rewards, none twice, one module, one resident and one skin at most
-export const rewardsOk = (list) => list.length > 0 && list.every(rewardOk) && new Set(list).size === list.length && [(reward) => PIECE_REWARDS.includes(reward), (reward) => RESIDENT_REWARDS.includes(reward), skinOfReward, badgeOfReward].every((kind) => list.filter(kind).length <= 1);
+export const rewardOk = (reward) => PLAIN_REWARDS.includes(reward) || isCoreSkin(skinOfReward(reward)) || isStallSkin(skinOfReward(reward)) || PROMO_BADGES.includes(badgeOfReward(reward));
+// A list a code can carry: known rewards, none twice, one module, one resident and one badge at most
+export const rewardsOk = (list) => list.length > 0 && list.every(rewardOk) && new Set(list).size === list.length && [(reward) => PIECE_REWARDS.includes(reward), (reward) => RESIDENT_REWARDS.includes(reward), badgeOfReward].every((kind) => list.filter(kind).length <= 1);
 export const dateOk = (text) => DATE_TEXT.test(text) && !Number.isNaN(Date.parse(`${text}T12:00:00Z`)) && new Date(`${text}T12:00:00Z`).toISOString().slice(0, 10) === text;
 export const promoOrigin = (code) => `${SOURCE_PROMO}:${code}`;
 export const isPromoOrigin = (origin) => typeof origin === 'string' && origin.startsWith(`${SOURCE_PROMO}:`);
@@ -70,7 +71,7 @@ export function rollPromo(rewards, seed) {
     else if (reward === 'festive-resident') given.resident = rollFestiveResident(mixSeed(seed >>> 0, RESIDENT_SALT) >>> 0, PROMO_RESIDENT_ID, { santaOwned: true, owned: UNIQUE_KINDS });
     else if (reward === 'newyear-resident') given.resident = rollReveller(mixSeed(seed >>> 0, RESIDENT_SALT) >>> 0, PROMO_RESIDENT_ID);
     else if (badgeOfReward(reward)) given.badge = badgeOfReward(reward);
-    else given.skin = skinOfReward(reward);
+    else given.skins = [...(given.skins || []), skinOfReward(reward)];
   }
   return given;
 }

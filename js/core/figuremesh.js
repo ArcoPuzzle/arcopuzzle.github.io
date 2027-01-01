@@ -10,7 +10,8 @@ const STRIPES = 6; // stripe bands along a patterned part
 const DOTS_AROUND = 9; // dot columns around a patterned part
 const DOT_ROWS = 4; // dot rows along a patterned part
 const DOT_RADIUS = 0.28; // dot radius, share of a cell
-const BATCHES = ['matte', 'gloss', 'pattern', 'finish', 'glow']; // material groups per bone
+const BATCHES = ['matte', 'gloss', 'pattern', 'finish', 'glow', 'glass']; // material groups per bone
+export const GLASS_OPACITY = 0.8; // how much a tinted lens covers what is behind it
 const PATCH_COLS = 5; // patchwork patches around a cloak
 const PATCH_ROWS = 4; // patchwork patches along a cloak
 const PATCH_SEAM = 0.08; // dark seam width, share of a patch
@@ -84,6 +85,18 @@ const unit = (a) => {
   const length = Math.hypot(a[0], a[1], a[2]) || 1;
   return [a[0] / length, a[1] / length, a[2] / length];
 };
+
+// Ten corners of a star part round its middle, point and notch by turns
+export function starCorners(part) {
+  const out = unit(part.axis);
+  const across = unit(cross([0, 0, 1], out));
+  const up = cross(out, across);
+  return Array.from({ length: 10 }, (unused, step) => {
+    const angle = Math.PI / 2 + (step / 10) * Math.PI * 2;
+    const reach = step % 2 === 0 ? part.r : part.inner;
+    return part.c.map((value, axis) => value + (across[axis] * Math.cos(angle) + up[axis] * Math.sin(angle)) * reach);
+  });
+}
 
 // Two unit vectors square to an axis
 function basis(axis) {
@@ -197,6 +210,32 @@ function box(batch, part, color) {
   }
 }
 
+// Five-pointed plate facing along an axis, one point up, its front raised to the middle
+function starPlate(batch, part, color) {
+  const out = unit(part.axis);
+  const corners = starCorners(part);
+  const corner = (step, lift) => corners[step % corners.length].map((value, axis) => value + out[axis] * lift);
+  const face = (points, normals) => {
+    const start = batch.positions.length / 3;
+    points.forEach((point, index) => {
+      batch.positions.push(...point);
+      batch.normals.push(...normals[index]);
+      batch.colors.push(...color);
+      batch.uvs.push(0.5, 0.5);
+    });
+    batch.index.push(start, start + 1, start + 2);
+  };
+  const middle = part.c.map((value, axis) => value + out[axis] * (part.depth + part.bulge));
+  for (let step = 0; step < corners.length; step++) {
+    const [low, lowNext, high, highNext] = [corner(step, 0), corner(step + 1, 0), corner(step, part.depth), corner(step + 1, part.depth)];
+    const slope = unit(cross(sub(highNext, high), sub(middle, high)));
+    face([high, highNext, middle], [slope, slope, slope]);
+    const side = unit(cross(sub(lowNext, low), sub(highNext, low)));
+    face([low, lowNext, highNext], [side, side, side]);
+    face([low, highNext, high], [side, side, side]);
+  }
+}
+
 // Adds one part's triangles to a batch
 function tessellate(batch, part, color) {
   if (part.kind === 'sphere') {
@@ -209,13 +248,14 @@ function tessellate(batch, part, color) {
     cone(batch, part.a, part.b, part.r, part.r, color, ROUND.capsule[0]);
     for (const end of [part.a, part.b]) ellipsoid(batch, end, [part.r, part.r, part.r], ROUND.capsule, color);
   } else if (part.kind === 'ring') ring(batch, part, color);
+  else if (part.kind === 'star') starPlate(batch, part, color);
   else box(batch, part, color);
 }
 
 // Batch a part belongs to
-const batchOf = (part) => (part.glow ? 'glow' : part.finish ? 'finish' : part.pattern ? 'pattern' : part.gloss ? 'gloss' : 'matte');
+const batchOf = (part) => (part.glow ? 'glow' : part.glass ? 'glass' : part.finish ? 'finish' : part.pattern ? 'pattern' : part.gloss ? 'gloss' : 'matte');
 
-// Triangles per bone and material: {bones: {head: {matte, gloss, pattern, finish, glow}}, pattern, finish}
+// Triangles per bone and material: {bones: {head: {matte, gloss, pattern, finish, glow, glass}}, pattern, finish}
 export function figureBatches(figure) {
   const palette = figureColors(figure.params);
   const bones = {};
@@ -233,7 +273,8 @@ export function figureBatches(figure) {
 // Every batch in one list with per vertex sheen and sampler codes, for thumbnails
 export function figureSurface(figure, keep = () => true) {
   const { bones, pattern, finish } = figureBatches(figure);
-  const sheenOf = { matte: 0, gloss: SHEEN.gloss, pattern: 0, finish: finish ? FINISH_SHEEN[ACCENT_MATERIALS[finish].sheen] : 0, glow: SHEEN.glow };
+  const sheenOf = { matte: 0, gloss: SHEEN.gloss, pattern: 0, finish: finish ? FINISH_SHEEN[ACCENT_MATERIALS[finish].sheen] : 0, glow: SHEEN.glow, glass: SHEEN.enamel };
+  const behind = linearColor(figure.params.skin || FIGURE_BODY_COLOR);
   const out = { positions: [], normals: [], colors: [], uvs: [], gloss: [], mask: [], index: [] };
   for (const [bone, batches] of Object.entries(bones)) {
     if (!keep(bone)) continue;
@@ -241,7 +282,8 @@ export function figureSurface(figure, keep = () => true) {
       const offset = out.positions.length / 3;
       out.positions.push(...batch.positions);
       out.normals.push(...batch.normals);
-      out.colors.push(...batch.colors);
+      // Pictures have no see-through parts: a lens takes some of the head's colour instead
+      out.colors.push(...(key === 'glass' ? batch.colors.map((value, at) => value * GLASS_OPACITY + behind[at % 3] * (1 - GLASS_OPACITY)) : batch.colors));
       out.uvs.push(...batch.uvs);
       for (let vertex = 0; vertex < batch.positions.length / 3; vertex++) {
         out.gloss.push(sheenOf[key]);

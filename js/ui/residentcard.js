@@ -25,7 +25,6 @@ const STAMP_RING_WIDTHS = [3, 1.4]; // stamp ring line weights, units
 const STAMP_TEXT_RADIUS = 33; // ring lettering path radius, units
 const SIGN_PX = 1.25; // signature px per unit at hand size 1
 const SIGN_AREA_PX = 46; // signature area height; taller hands are drawn smaller
-const SIGN_AREA_CROWDED_PX = 26; // the same on a card with a note or many perks
 const CROWDED_PERKS = 3; // perk tags from here on fill two lines
 const VISITOR_SOURCES = ['infinite']; // sources stamped Visitor in green
 const NOTICE_FRAMES = [[4, 4.5], [10, 1.4]]; // notice frame inset and line weight, units
@@ -229,12 +228,12 @@ function frostStamp() {
 }
 
 // Signature in the resident's own hand over a line, its small label below
-function signatureEl(signature, area = SIGN_AREA_PX) {
+function signatureEl(signature) {
   const { box, hand } = signature;
   const wrap = node('div', 'rid-sign');
-  wrap.style.setProperty('--rid-sign-height', `${area}px`);
+  wrap.style.setProperty('--rid-sign-height', `${SIGN_AREA_PX}px`);
   // Never taller than the fixed area
-  const scale = Math.min(SIGN_PX * hand.size, area / box[3]);
+  const scale = Math.min(SIGN_PX * hand.size, SIGN_AREA_PX / box[3]);
   const svg = svgNode('svg', { class: 'rid-signature', viewBox: box.join(' '), width: Math.round(box[2] * scale), height: Math.round(box[3] * scale), 'aria-hidden': 'true' });
   svg.dataset.ink = hand.ink;
   svg.append(svgNode('path', { d: signature.d, fill: 'none', stroke: SIGN_INKS[hand.ink], 'stroke-width': hand.pen, 'stroke-linecap': 'round', 'stroke-linejoin': hand.angular ? 'miter' : 'round' }));
@@ -297,10 +296,10 @@ function residentIdCard(record, origin, id, notice = false, perks = null) {
   }
   // A full card sets its lines closer, so it keeps the card shape
   const crowded = Boolean(note) || perkIds.length >= CROWDED_PERKS;
-  if (crowded) side.classList.add('is-crowded');
-  side.append(signatureEl(id.signature, crowded ? SIGN_AREA_CROWDED_PX : SIGN_AREA_PX));
+  if (crowded) card.classList.add('is-crowded');
+  // Signature under the photo; the corner under the fields is the stamps'
   const body = node('div', 'rid-body');
-  body.append(photo, side);
+  body.append(photo, side, signatureEl(id.signature));
   const machine = node('p', 'rid-mrz', id.machine);
   machine.setAttribute('aria-hidden', 'true');
   card.append(head, band, body, machine, stampSvg(id.stamp, record.looks, VISITOR_SOURCES.includes(origin.source)));

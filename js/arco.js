@@ -253,8 +253,8 @@ const RIGHT_TAP_MS = 200; // a right press released sooner, unmoved, is a click
 
 const generator = createWorkerClient(new URL('./workers/generate.worker.js', import.meta.url));
 const solids = createWorkerClient(new URL('./workers/solids.worker.js', import.meta.url));
-const modules = createModuleView(view, (variants, onPart) =>
-  solids.call({ variants, clearance: CONNECTOR_CLEARANCE_MM }, onPart)
+const modules = createModuleView(view, (variants, onPart, first = false) =>
+  solids.call({ variants, clearance: CONNECTOR_CLEARANCE_MM, first }, onPart)
 );
 
 const checker = createWorkerClient(new URL('./workers/checks.worker.js', import.meta.url));
@@ -2087,7 +2087,7 @@ function redeemCode(typed = '') {
       ownedArchive.load();
       arcology.ownedChanged();
     },
-    pictureOf: ({ piece, skin }) => ({ piece: piece ? ownedArchive.piecePicture(piece) : null, skin: skin ? ownedArchive.coreSkinThumb(skin) : null }),
+    pictureOf: ({ piece, skin, skins = [skin].filter(Boolean) }) => ({ piece: piece ? ownedArchive.piecePicture(piece) : null, skins: Object.fromEntries(skins.map((id) => [id, ownedArchive.skinPicture(id)])) }),
     // From the main menu the title has to go first
     goCollection: () => (titleScreen.isOpen() ? goTo('collection') : setMode('collection')),
     goArcology: () => (titleScreen.isOpen() ? goTo('arcology') : setMode('arcology')),

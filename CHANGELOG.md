@@ -2,6 +2,13 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.5.31 (Jan 1, 2027)
+
+- Every stamp on a resident's ID card, such as Ghost dog and New Year 2027, now sits in the bottom-right corner, piled up with the Admitted stamp. The signature moved to the bottom left, under the photo.
+- The New Year 2027 code also gives two market stall skins, New Year 2027 and New Year, the second without the 2027 sign. They fit a market stall of any size. Players who used the code earlier get both.
+- After a code is claimed, its window shows every reward, and the pictures come first instead of waiting behind the Collection's.
+- Revellers have new star glasses: see-through star lenses in the colour of their rarity.
+
 ## 0.5.30 (Jan 1, 2027)
 
 - A New Year 2027 code, once per account, until the end of Jan 3 (US Eastern). It gives a party ticket badge, a New Year market stall with a random size, rarity and traits, and a New Year resident.

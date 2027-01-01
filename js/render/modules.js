@@ -228,13 +228,13 @@ export function createModuleView(view, requestGeometry) {
     await requestGeometry(missing, (part) => {
       storePart(part);
       if (token === generation && byKey.has(part.key) && !batches.has(part.key)) addBatch(part.key, byKey.get(part.key));
-    });
+    }, true);
   }
 
-  // Builds geometry ahead of a placement
-  async function prepare(variants) {
+  // Builds geometry ahead of a placement; first: before every build still waiting
+  async function prepare(variants, { first = false } = {}) {
     const missing = variants.filter((variant) => !cache.has(meshKey(variant)));
-    if (missing.length > 0) await requestGeometry(missing, storePart);
+    if (missing.length > 0) await requestGeometry(missing, storePart, first);
   }
 
   function dropGhost(slot) {

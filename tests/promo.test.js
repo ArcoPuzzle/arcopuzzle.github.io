@@ -38,11 +38,11 @@ test('case and spaces never matter in a typed code', () => {
 test('a reward is always valid: a Delivery module, a festive resident, never Santa or the Humbug', () => {
   const kinds = new Set();
   for (let seed = 1; seed <= SEEDS; seed++) {
-    const { piece, resident, skin } = rollPromo(REWARDS, seed);
+    const { piece, resident, skins } = rollPromo(REWARDS, seed);
     assert.ok(TRAY_FESTIVE_IDS.includes(piece.fv) && festiveFits(piece.fv, piece.family) && piece.rarity === FESTIVE_MODULES[piece.fv].rarity);
     assert.ok(!UNIQUE_KINDS.includes(resident.festive), resident.festive);
     assert.equal(resident.event, FROST_LINE.id);
-    assert.ok(Object.hasOwn(CORE_SKINS, skin));
+    assert.ok(skins.length === 1 && Object.hasOwn(CORE_SKINS, skins[0]));
     kinds.add(resident.festive);
   }
   assert.ok(kinds.size > 5, 'every other category can come');

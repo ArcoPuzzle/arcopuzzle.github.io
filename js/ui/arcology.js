@@ -16,6 +16,9 @@ import {
   arcologyPuzzle, ownedGroups, basicPieces, basicByKey, bricksOfKey, capacityOf, rentOf, planProblems, planServiceRent, planLayout, residentFacts, residentKey, cleanPlan, servedBy,
   coreDressed, coreVariant, isCore, planEffects, bricksBreakdown, effectsSpec, dreamRentOf, tidyHome, payerRent, coreCellOf, knownPart, skinTargetsOf, liftBasicSkins, skinRole, arcologyPlinth, sceneProblem, workingAmenities, paidPercent,
 } from '../core/arcology.js';
+import { isCoreSkin } from '../core/promo.js';
+import { isStallSkin, stallSkinFits } from '../core/events.js';
+import { skinMark } from './eventcard.js';
 import { liveWants } from '../core/nextto.js';
 import { homeFits } from '../core/perkeffects.js';
 import { streamFrom } from '../core/stream.js';
@@ -394,6 +397,8 @@ export function setupArcology(app, hooks) {
     }
     // The basic slab's built-in skin (Run M8)
     if ((slabBasic(instance) || infillBasic(instance) || stairBasic(instance) || relayBasic(instance)) && Number.isInteger(piece.lg)) looked.lg = piece.lg;
+    // A kept stall skin, only while the account holds it
+    if (piece.ek && stallSkinsFor(instance).includes(piece.ek)) return stallDressed(looked, piece.ek);
     return piece.skin && !designGone(piece.skin) ? dressed(looked, piece.skin) : looked;
   });
   const legacyHeld = () => !!(data && data.legacy);
@@ -403,7 +408,11 @@ export function setupArcology(app, hooks) {
   const withDefaultLook = (instance, designKey) => (!designKey && (HOME_LOOK_FAMILIES.includes(instance.family) || slabBasic(instance) || infillBasic(instance) || stairBasic(instance)) && skinRole(instance, groups) === 'basic' ? { ...instance, lg: 0 } : instance);
 
   // Core skins the account keeps; the Core wears one only while it is owned (Run FL3)
-  const coreSkinsHeld = () => ((data && data.coreSkins) || []).map((entry) => entry.skin).filter((skin) => COPY.coreSkinNames[skin]);
+  const skinsHeld = () => ((data && data.coreSkins) || []).map((entry) => entry.skin).filter((skin) => COPY.coreSkinNames[skin]);
+  const coreSkinsHeld = () => skinsHeld().filter(isCoreSkin);
+  // Stall skins for an owned market stall of any size
+  const stallSkinsFor = (selected) => (selected && skinRole(selected, groups) === 'owned' ? skinsHeld().filter((skin) => stallSkinFits(skin, selected.family)) : []);
+  const stallDressed = (instance, skin) => ({ ...dressed(instance, null), ek: skin });
   const withCoreSkin = (modules, skin) => modules.map((instance) => (isCore(instance) ? coreDressed(instance, coreSkinsHeld().includes(skin) ? skin : null) : instance));
 
   // The Arcology's basic slab, the piece with built-in skins
@@ -417,7 +426,7 @@ export function setupArcology(app, hooks) {
 
   // A piece wearing a saved design: its id, and its seed for the look while the design is still saved
   const dressed = (instance, designKey) => {
-    const { skin, ws, wm, wd, ...plain } = instance;
+    const { skin, ws, wm, wd, ek, ...plain } = instance;
     if (!designKey) return plain;
     const design = designs()[designKey];
     const faces = wornMask(plain, design);
@@ -477,6 +486,7 @@ export function setupArcology(app, hooks) {
       if (Number.isInteger(instance.look)) piece.look = instance.look;
       if (Number.isInteger(instance.lg)) piece.lg = instance.lg;
       if (instance.skin) piece.skin = instance.skin;
+      if (isStallSkin(instance.ek)) piece.ek = instance.ek;
       // Plots carry their id, slots and pause
       Object.assign(piece, farm.pieceFields(instance));
     }
@@ -940,7 +950,7 @@ export function setupArcology(app, hooks) {
       query('#skinNote').hidden = false;
       list.replaceChildren(card(COPY.arcologySkinDefault, lookThumb(coreVariant()), !selected.cs, () => wearCoreSkin(null)), ...coreSkinsHeld().map((skin) => {
         const item = card('', lookThumb(coreVariant(skin)), selected.cs === skin, () => wearCoreSkin(skin), 'card-core');
-        item.querySelector('.card-size').append(node('b', 'frost-mark', COPY.coreSkinNames[skin]));
+        item.querySelector('.card-size').append(node('b', skinMark(skin), COPY.coreSkinNames[skin]));
         return item;
       }));
       return;
@@ -951,8 +961,10 @@ export function setupArcology(app, hooks) {
     const designsFit = skinShows(selected);
     const relayLook = relayBasic(selected);
     const offer = drawerOffer({ designsFit, slab: slabLook || relayLook });
-    query('#skinNote').hidden = offer === 'none';
-    if (offer === 'none') {
+    const stalls = stallSkinsFor(selected);
+    query('#skinNote').hidden = offer === 'none' && stalls.length === 0;
+    if (stalls.length > 0) query('#skinNote').textContent = COPY.stallSkinNote;
+    if (offer === 'none' && stalls.length === 0) {
       list.replaceChildren(node('li', 'hint', COPY.arcologySkinNoneHere));
       return;
     }
@@ -965,7 +977,7 @@ export function setupArcology(app, hooks) {
     const worn = !selected.skin && homeLook ? legacyIndexOf(shown) : slabPick;
     const defaultThumb = homeLook ? lookThumb(lookOf(0)) : infillBasic(selected) || stairBasic(selected) ? lookThumb({ ...group.plain, lk: shown.lk, le: shown.le }) : plainPart ? makeThumb(plainPart, group.plain) : '';
     // Only the selected piece changes; others of its kind keep their own look
-    const items = relayLook ? [] : [card(COPY.arcologySkinDefault, defaultThumb, !selected.skin && worn === 0, () => wear(selected.id, null), defaultThumb ? '' : 'card-default')];
+    const items = relayLook ? [] : [card(COPY.arcologySkinDefault, defaultThumb, !selected.skin && !selected.ek && worn === 0, () => wear(selected.id, null), defaultThumb ? '' : 'card-default')];
     // The relay's two built-in skins, free for everyone; no pick wears the tower it always had
     RELAY_SKINS.forEach((name, index) => {
       const chosen = !selected.skin && (relayLookOf(selected) === null ? name === 'tower' : relayLookOf(selected) === index);
@@ -974,6 +986,12 @@ export function setupArcology(app, hooks) {
     blockSkins.forEach((name, index) => {
       items.push(card(COPY.arcologySlabSkins[name], lookThumb({ ...group.plain, lk: shown.lk, le: shown.le, lg: index + 1 }), slabPick === index + 1, () => wearLegacy(selected.id, index + 1)));
     });
+    // Event skins for a market stall, named in the event's own colour
+    for (const skin of stalls) {
+      const item = card('', lookThumb({ ...group.plain, lk: shown.lk, le: shown.le, ek: skin }), selected.ek === skin, () => wearStallSkin(selected.id, skin), 'card-core');
+      item.querySelector('.card-size').append(node('b', skinMark(skin), COPY.coreSkinNames[skin]));
+      items.push(item);
+    }
     if (designsFit) choices.forEach((entry, index) => items.push(card(fill(COPY.arcologySkinDesign, { number: index + 1 }), wornThumb(selected, entry), selected.skin === entry.key, () => wear(selected.id, entry.key))));
     const legacy = homeLook && legacyHeld() ? legacyCards({ count: LEGACY_STYLES[selected.family].length, open: legacyOpen, chosen: worn }) : [];
     for (const entry of legacy) {
@@ -995,7 +1013,7 @@ export function setupArcology(app, hooks) {
       items.push(item);
     }
     list.replaceChildren(...items);
-    if (designsFit && choices.length === 0) list.append(node('li', 'hint', COPY.arcologySkinNone));
+    if (designsFit && choices.length === 0 && stalls.length === 0) list.append(node('li', 'hint', COPY.arcologySkinNone));
   }
 
   // A stair design's card shows the tower wearing it, since its windows come from its seed
@@ -1016,7 +1034,7 @@ export function setupArcology(app, hooks) {
       return lookThumbs.get(key);
     }
     lookThumbs.set(key, '');
-    hooks.moduleView.prepare([variant]).then(() => {
+    hooks.moduleView.prepare([variant], { first: true }).then(() => {
       lookThumbs.delete(key);
       if (here()) renderSkins();
     }, () => {});
@@ -1027,6 +1045,14 @@ export function setupArcology(app, hooks) {
   function wearCoreSkin(skin) {
     const { id } = modulesNow().find(isCore);
     hooks.builder.swap(withCoreSkin(modulesNow().map((instance) => ({ ...instance })), skin));
+    hooks.select(id);
+    renderSkins();
+    queueSave();
+  }
+
+  // Only this market stall puts on an event skin; a worn design comes off
+  function wearStallSkin(id, skin) {
+    hooks.builder.swap(modulesNow().map((instance) => (instance.id === id ? stallDressed(instance, skin) : { ...instance })));
     hooks.select(id);
     renderSkins();
     queueSave();

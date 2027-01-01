@@ -935,8 +935,13 @@ body[data-mode='arcology'] .column-right > *, body[data-mode='arcology'] .column
   --rid-photo: 112px;
   --stamp-ink: #2346c7;
   --stamp-ink-visitor: #1f7a43; /* green stamp for Infinite residents */
-  --stamp-size: 78px; /* office stamp, 25% over the old 62 px */
-  --stamp-slack: 10px; /* stamp wanders this far inside its corner */
+  --stamp-fit: calc((100cqi - 166px) / 220); /* widest the stamp area gets beside the signature */
+  --stamp-unit: min(1px, var(--stamp-fit)); /* one px of the stamp area; smaller on a full or narrow card */
+  --stamp-size: calc(74 * var(--stamp-unit)); /* office stamp, OFFICE_STAMP in residentid.js */
+  --stamp-slack: calc(12 * var(--stamp-unit)); /* office stamp wanders this far in from the edge, OFFICE_SLACK */
+  --stamp-rise: calc(2 * var(--stamp-unit)); /* and this far up */
+  --stamp-area-w: calc(220 * var(--stamp-unit)); /* stamp area, EXTRA_AREA */
+  --stamp-area-h: calc(76 * var(--stamp-unit));
   --rid-mrz-height: 24px; /* machine line strip under the body */
   container-type: inline-size;
   position: relative;
@@ -967,14 +972,14 @@ body[data-mode='arcology'] .column-right > *, body[data-mode='arcology'] .column
 .rid-title { display: inline-flex; align-items: center; gap: 8px; }
 .rid-title .rarity-tag { padding: 1px 5px; font-size: 12px; }
 .rid-band-holo { position: absolute; inset: 0; display: none; }
-.rid-body { display: grid; grid-template-columns: var(--rid-photo) minmax(0, 1fr); gap: 4px 28px; align-items: start; }
+.rid-body { display: grid; grid-template-columns: var(--rid-photo) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 8px 28px; align-items: start; }
 .rid-photo { position: relative; width: var(--rid-photo); height: var(--rid-photo); }
 .rid-photo .sheet-portrait { width: 100%; height: 100%; }
 /* Office stamp in the card's empty bottom-right corner */
 .rid-stamp {
   position: absolute;
   right: calc(var(--rid-pad) + var(--stamp-x) * var(--stamp-slack));
-  bottom: calc(var(--rid-mrz-height) + 4px + var(--stamp-y) * var(--stamp-slack));
+  bottom: calc(var(--rid-mrz-height) + 3px + var(--stamp-y) * var(--stamp-rise));
   width: var(--stamp-size);
   height: var(--stamp-size);
   overflow: visible;
@@ -988,7 +993,7 @@ body[data-mode='arcology'] .column-right > *, body[data-mode='arcology'] .column
 .rid-stamp circle, .rid-stamp path { stroke: currentColor; }
 .rid-stamp-ring { fill: currentColor; font: 600 12px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; }
 .rid-stamp-centre { fill: currentColor; font: 800 15px var(--font-wordmark); letter-spacing: 0.1em; text-transform: uppercase; }
-.rid-side { display: grid; gap: 5px; align-content: start; min-width: 0; }
+.rid-side { display: grid; grid-area: 1 / 2 / 3; gap: 4px; align-content: start; min-width: 0; padding-bottom: calc(var(--stamp-area-h) - 2px); } /* room kept for the stamps, so none covers a field or perk */
 .rid-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 3px 12px; margin: 0; }
 /* A festive kind's own line on the ID card (Run FL1) */
 .rid-note { margin: 0; font: 12px/1.35 var(--font-mono); color: var(--ink-soft); }
@@ -998,11 +1003,13 @@ body[data-mode='arcology'] .column-right > *, body[data-mode='arcology'] .column
 /* Long names shrink to one line so the card keeps its height */
 .rid-name dd { --rid-name-max: 21px; --rid-name-em: 0.44; height: var(--rid-name-max); font: 800 min(var(--rid-name-max), (100cqi - var(--rid-pad) * 2 - var(--rid-photo) - 28px) / (var(--rid-name-chars, 12) * var(--rid-name-em)))/var(--rid-name-max) var(--font-wordmark); letter-spacing: 0.03em; text-transform: uppercase; white-space: nowrap; overflow: hidden; }
 .rid-label { display: block; font: 12px/1.4 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
-.rid-sign { display: grid; gap: 2px; }
-/* A full card: closer lines and a smaller signature */
-.rid-side.is-crowded { gap: 3px; }
-.rid-side.is-crowded :is(.rid-label, .rid-note, .rid-field:not(.rid-name) dd) { line-height: 1.15; }
-.rid-sign-line { display: flex; align-items: flex-end; box-sizing: content-box; width: min(100% - var(--stamp-size) - var(--stamp-slack), 170px); height: var(--rid-sign-height, 58px); padding-bottom: 2px; overflow: hidden; border-bottom: 1px solid var(--ink-soft); }
+/* Signature under the photo, a little wider than it */
+.rid-sign { display: grid; grid-template-columns: minmax(0, 1fr); grid-column: 1; align-self: end; gap: 2px; width: calc(100% + 20px); padding-bottom: 2px; }
+/* A full card: closer lines and smaller stamps */
+.resident-id.is-crowded { --stamp-unit: min(0.7px, var(--stamp-fit)); }
+.is-crowded .rid-side { gap: 3px; }
+.is-crowded .rid-side :is(.rid-label, .rid-note, .rid-field:not(.rid-name) dd) { line-height: 1.15; }
+.rid-sign-line { display: flex; align-items: flex-end; box-sizing: content-box; width: 100%; height: var(--rid-sign-height, 46px); padding-bottom: 2px; overflow: hidden; border-bottom: 1px solid var(--ink-soft); }
 .rid-signature { display: block; max-width: 100%; max-height: 100%; height: auto; overflow: visible; }
 /* Machine line as fine print in an OCR face; 36 characters always fit one line */
 .rid-mrz {
@@ -1017,7 +1024,7 @@ body[data-mode='arcology'] .column-right > *, body[data-mode='arcology'] .column
   overflow: hidden;
 }
 @container (max-width: 330px) {
-  .resident-id { --rid-photo: 92px; --rid-pad: 12px; --stamp-size: 66px; }
+  .resident-id { --rid-photo: 92px; --rid-pad: 12px; }
   .rid-body { column-gap: 24px; }
   .rid-name dd { --rid-name-max: 18px; }
 }
@@ -1548,7 +1555,7 @@ body.has-reveal > :not(.reveal-page):not(.toast):not(.debug-page):not(.reveal-co
   --stamp-ink-notice: #b3261e;
   position: absolute;
   right: calc(var(--rid-pad) + var(--stamp-x) * var(--stamp-slack) + var(--stamp-size) * (1 - var(--notice-overlap)));
-  bottom: calc(var(--rid-mrz-height) + 4px + var(--stamp-y) * var(--stamp-slack) + var(--stamp-size) * ((1 - var(--notice-height)) / 2 + var(--notice-rise)));
+  bottom: calc(var(--rid-mrz-height) + 3px + var(--stamp-y) * var(--stamp-rise) + var(--stamp-size) * ((1 - var(--notice-height)) / 2 + var(--notice-rise)));
   width: calc(var(--stamp-size) * var(--notice-width));
   height: calc(var(--stamp-size) * var(--notice-height));
   overflow: visible;
@@ -1582,20 +1589,20 @@ body.has-reveal > :not(.reveal-page):not(.toast):not(.debug-page):not(.reveal-co
   cursor: help;
 }
 .rid-weirdo:focus-visible { outline: 2px solid var(--ink); }
-/* Extra stamps: pressed by hand under the photo, clear of the signature, each with its note on hover, focus or tap */
+/* Extra stamps: pressed by hand onto the office stamp's corner, each with its note on hover, focus or tap */
 .rid-extras {
   position: absolute;
-  top: calc(40px + var(--rid-photo));
-  bottom: calc(var(--rid-mrz-height) + 6px);
-  left: var(--rid-pad);
+  right: var(--rid-pad);
+  bottom: calc(var(--rid-mrz-height) + 3px);
   z-index: 3;
-  width: calc(var(--rid-photo) + 22px);
+  width: var(--stamp-area-w);
+  height: var(--stamp-area-h);
   pointer-events: none;
 }
 .rid-extra {
   position: absolute;
-  left: calc((100% - var(--wide)) * var(--at-x));
-  top: calc((100% - var(--tall)) * var(--at-y));
+  left: var(--at-x);
+  top: var(--at-y);
   width: var(--wide);
   height: var(--tall);
   color: #5b6472;
@@ -1609,7 +1616,7 @@ body.has-reveal > :not(.reveal-page):not(.toast):not(.debug-page):not(.reveal-co
 .rid-extra-press { opacity: 0.24; }
 .rid-extra-tip {
   position: absolute;
-  left: 0;
+  right: 0;
   bottom: calc(100% + 6px);
   z-index: 1;
   width: 216px;

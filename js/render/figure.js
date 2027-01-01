@@ -1,5 +1,5 @@
 import * as THREE from '../../vendor/three/three.module.min.js';
-import { figureBatches, patternAt, finishAt } from '../core/figuremesh.js';
+import { figureBatches, patternAt, finishAt, GLASS_OPACITY } from '../core/figuremesh.js';
 import { ACCENT_MATERIALS } from '../core/figuretier.js';
 
 const MATTE_ROUGHNESS = 0.85; // painted wood body
@@ -110,6 +110,8 @@ function finishMaterial(kind) {
   const options = { map: finishTexture(kind), vertexColors: true, roughness: ACCENT_MATERIALS[kind].rough ?? look.roughness, metalness: look.metalness, ...(look.env > 0 ? { envMap: accentEnvironment(), envMapIntensity: look.env } : {}) };
   return look.clearcoat ? new THREE.MeshPhysicalMaterial({ ...options, clearcoat: look.clearcoat, clearcoatRoughness: look.clearcoatRoughness, ...(look.iridescence ? { iridescence: look.iridescence, iridescenceIOR: look.iridescenceIOR } : {}) }) : new THREE.MeshStandardMaterial(options);
 }
+// A tinted lens: see-through with a soft shine
+const glassMaterial = () => new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: GLASS_OPACITY, depthWrite: false, roughness: 0.18, metalness: 0, envMap: accentEnvironment(), envMapIntensity: 0.6 });
 const glowMaterial = () => new THREE.MeshBasicMaterial({ vertexColors: true });
 
 // Sparks off a lit sparkler: one shared set of points, moved in the shader so nothing is rebuilt
@@ -180,6 +182,7 @@ export function figureBones(figure, materials = figureMaterials()) {
     pattern: pattern ? new THREE.MeshStandardMaterial({ map: patternTexture(pattern), vertexColors: true, roughness: MATTE_ROUGHNESS, metalness: 0 }) : null,
     finish: finish ? finishMaterial(finish) : null,
     glow: Object.values(bones).some((batches) => batches.glow.index.length > 0) ? glowMaterial() : null,
+    glass: Object.values(bones).some((batches) => batches.glass.index.length > 0) ? glassMaterial() : null,
   };
   for (const material of Object.values(own)) if (material) material.userData.own = true;
   const groups = {};
