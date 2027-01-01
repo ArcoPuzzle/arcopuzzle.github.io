@@ -97,6 +97,8 @@ export function figureJoints(params) {
     const name = params.side > 0 ? 'handR' : 'handL';
     joints[name] = [params.side * handX * 0.95, -0.1, (HAND_Z + 0.14) * H];
   }
+  // Both hands up, a sparkler in each
+  if (params.hold === 'both') for (const sign of SIDES) joints[sign < 0 ? 'handL' : 'handR'] = [sign * (handX + 0.05), -0.12, (HAND_Z + 0.15) * H];
   return { ...joints, headR };
 }
 

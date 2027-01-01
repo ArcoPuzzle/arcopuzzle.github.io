@@ -14,7 +14,7 @@ import { warmthPlan, isWarm } from './warmth.js';
 import { isPlot, plotTypeOf, PLANTER_BOX } from './plots.js';
 import { isSnowy, machinesOn, snowNear } from './snow.js';
 import { extraBunks } from './specialeffects.js';
-import { amenityTypeOf, festiveOf, festiveModule, frostTagLuck, isCleanFestive } from './festive.js';
+import { amenityTypeOf, festiveOf, festiveModule, frostTagLuck, isCleanFestive, festiveKindOf } from './festive.js';
 
 const PERCENT = 100; // perk shares are stored in percent
 const CROWD_REACH = 2; // cells a crowd hate or company want counts residents in
@@ -67,7 +67,7 @@ const isFestivePiece = (instance) => !!festiveOf(instance);
 const isStable = (instance) => festiveOf(instance) === 'reindeerstable';
 const amenityKind = (instance) => amenityTypeOf(instance, FAMILIES[instance.family].amenity);
 const isFestiveHolder = (resident) => ((resident.perks && resident.perks.perks) || []).some((perk) => PERKS[perk.id] && PERKS[perk.id].tier === 'festive');
-const isFestiveResident = (resident) => !!resident.festive || isFestiveHolder(resident);
+const isFestiveResident = (resident) => !!festiveKindOf(resident) || isFestiveHolder(resident);
 // Perks that make decor pieces in their reach count twice for a Mason
 const SCULPTOR_PERKS = ['icesculptor', 'stonecarver'];
 
@@ -77,7 +77,7 @@ const SCULPTOR_PERKS = ['icesculptor', 'stonecarver'];
 const PERK_REACH = {
   plumber: { pieces: isPump }, mason: { pieces: isStructural }, gardener: { pieces: isFarm }, greenthumb: { pieces: isFarm }, siphon: { pieces: isIndustry }, alchemist: { pieces: isFarm, touch: isWaterSource },
   electrician: { pieces: isRelay }, eggnog: { pieces: isFood }, tinkerer: { touch: isRelay }, overclocker: { touch: isPump }, hydrologist: { touch: isWaterSource },
-  neighbour: { residents: 'others' }, storyteller: { residents: 'commons' }, host: { residents: 'nearest' }, dogowner: { residents: 'others' }, mediator: { residents: 'self' },
+  neighbour: { residents: 'others' }, storyteller: { residents: 'commons' }, host: { residents: 'nearest' }, dogowner: { residents: 'others' }, mediator: { residents: 'self' }, freshstart: { residents: 'others' },
   landlord: { residents: 'others' }, patron: { residents: 'self' }, nightshift: { residents: 'others' }, recluse: { residents: 'others' }, chatterbox: { residents: 'others' },
   musician: { residents: 'others' }, ratking: { residents: 'others' }, nightmayor: { residents: 'others' }, mentor: { residents: 'others' }, sleighbells: { residents: 'others' }, celebrity: { residents: 'others', cells: CROWD_REACH },
   shopkeeper: { touch: isAmenity }, florist: { pieces: isPlot }, draughtproofer: { touch: isHomePiece }, leakfixer: { touch: isHomePiece }, bookkeeper: { residents: 'nearest', count: 'collects' }, bookclub: { residents: 'others' }, towncrier: { residents: 'others' },
@@ -449,6 +449,7 @@ export function computeEffects({ modules, residents = [], info = () => ({}), pre
       case 'dogowner': for (const other of near(resident, reach)) entry(other.key).serves.push('park'); break;
       case 'foreman': out.bricks.share += values.share; break;
       case 'mediator': for (const other of near(resident, reach, true)) entry(other.key).ignore += wholeOf(values.ignore); break;
+      case 'freshstart': for (const other of near(resident, reach)) entry(other.key).ignore += wholeOf(values.ignore); break;
       case 'landlord': own.rent.flat += wholeOf(values.perResident) * near(resident, reach).length; break;
       case 'hydrologist': for (const source of touchingOf(resident, isWaterSource)) fxOf(source.id).lift = true; break;
       case 'retired': fxOf(home.id).nolimit = true; break;

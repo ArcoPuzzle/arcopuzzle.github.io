@@ -1627,8 +1627,8 @@ export const COPY = {
   cardItemColour: 'Item colour',
   cardAccessory: 'Accessory',
   cardHeld: 'Held item',
-  cardFeatures: { none: 'None', glasses: 'Glasses', sunglasses: 'Sunglasses', cap: 'Cap', beanie: 'Beanie', bun: 'Bun', ponytail: 'Ponytail', headphones: 'Headphones', tophat: 'Top hat', buckethat: 'Bucket hat', muffs: 'Earmuffs', bobble: 'Bobble hat', gumdrops: 'Gumdrop buttons', swirl: 'Icing swirl', hairbow: 'Hair bow', elfhat: 'Pointed hat', shako: 'Shako', bearskin: 'Bearskin', crown: 'Crown', santahat: 'Santa hat' },
-  cardCarried: { none: 'Nothing', bag: 'Bag', backpack: 'Backpack', briefcase: 'Briefcase', umbrella: 'Umbrella', book: 'Book', coffee: 'Coffee', shopping: 'Shopping', newspaper: 'Newspaper', plant: 'Plant', dog: 'Dog', guitar: 'Guitar', bicycle: 'Bicycle', balloon: 'Balloon', scarf: 'Scarf', toolbox: 'Toolbox', broom: 'Broom', cane: 'Candy cane', lantern: 'Lantern', lollipop: 'Lollipop', songbook: 'Songbook', skates: 'Ice skates', present: 'Present', hammer: 'Toy hammer', sabre: 'Sabre', staff: 'Staff', eggnog: 'Eggnog', bauble: 'Bauble', handbell: 'Hand bell and sack' },
+  cardFeatures: { none: 'None', glasses: 'Glasses', sunglasses: 'Sunglasses', cap: 'Cap', beanie: 'Beanie', bun: 'Bun', ponytail: 'Ponytail', headphones: 'Headphones', tophat: 'Top hat', buckethat: 'Bucket hat', muffs: 'Earmuffs', bobble: 'Bobble hat', gumdrops: 'Gumdrop buttons', swirl: 'Icing swirl', hairbow: 'Hair bow', elfhat: 'Pointed hat', shako: 'Shako', bearskin: 'Bearskin', crown: 'Crown', santahat: 'Santa hat', starglasses: 'Star glasses' },
+  cardCarried: { none: 'Nothing', bag: 'Bag', backpack: 'Backpack', briefcase: 'Briefcase', umbrella: 'Umbrella', book: 'Book', coffee: 'Coffee', shopping: 'Shopping', newspaper: 'Newspaper', plant: 'Plant', dog: 'Dog', guitar: 'Guitar', bicycle: 'Bicycle', balloon: 'Balloon', scarf: 'Scarf', toolbox: 'Toolbox', broom: 'Broom', cane: 'Candy cane', lantern: 'Lantern', lollipop: 'Lollipop', songbook: 'Songbook', skates: 'Ice skates', present: 'Present', hammer: 'Toy hammer', sabre: 'Sabre', staff: 'Staff', eggnog: 'Eggnog', bauble: 'Bauble', handbell: 'Hand bell and sack', sparklers: 'Two lit sparklers', sparklerrocket: 'Lit sparkler and a firework rocket' },
   // Festive looks in the File (draft)
   cardGarment: '{colour} {garment}',
   cardGarments: { scarf: 'scarf', bow: 'bow tie', icing: 'icing', coat: 'coat', jacket: 'jacket', tunic: 'tunic', suit: 'suit', fur: 'fur' },
@@ -1638,7 +1638,7 @@ export const COPY = {
     '#3F9F8A': 'Sea green', '#D9583A': 'Coral', '#F0EFE8': 'White',
     '#A82C34': 'Crimson', '#2A5AA0': 'Royal blue', '#2F7A50': 'Green', '#7A3A80': 'Purple', '#1F6F78': 'Dark teal', '#B5662A': 'Copper',
     '#2F6B46': 'Dark green', '#A52F3A': 'Crimson', '#6FAE4A': 'Light green', '#D0503A': 'Coral',
-    '#B5605A': 'Faded red', '#7A2C3C': 'Maroon', '#D48F8C': 'Faded pink', '#7FAE3E': 'Green', '#FBF7EF': 'White',
+    '#B5605A': 'Faded red', '#7A2C3C': 'Maroon', '#D48F8C': 'Faded pink', '#7FAE3E': 'Green', '#FBF7EF': 'White', '#2A2A2C': 'Black',
   },
   cardShape: 'Shape',
   cardShapes: { shoulders: 'Broad shoulders', base: 'Wide base', straight: 'Straight' },
@@ -1738,10 +1738,11 @@ export const COPY = {
   // Frost Line (Run E1): all draft
   ghostDogStamp: 'Ghost dog', // draft
   ghostDogTip: 'Filed with a dog that was never there. A clerical error from the first Frost Line, kept on record.', // draft
+  newYearEditionTip: 'Arrived with the New Year 2027 code.', // New Year 2027, draft
   editionTip: 'First edition: found during the first Frost Line.',
   frostTag: 'Frost Line', // the tag on festive residents, modules and crops
-  eventNames: { frostline: 'Frost Line' }, // draft (Run FL5): events by id, on cards and in the Collection filter
-  eventEditions: { frostline: 'Winter 26' }, // draft (Run FL5): follows the name on cards and the ID
+  eventNames: { frostline: 'Frost Line', newyear27: 'New Year' }, // draft (Run FL5): events by id, on cards and in the Collection filter
+  eventEditions: { frostline: 'Winter 26', newyear27: '2027' }, // draft (Run FL5): follows the name on cards and the ID
   // Frost Line shelf and desk (Run E1, draft)
   fanResident: 'RESIDENT', // draft (Run FL2): lettering on the menu's fanned cards
   fanModule: 'MODULE',
@@ -2014,6 +2015,7 @@ export const COPY = {
     carols: 'Carols', warmhands: 'Warm hands', hotcocoa: 'Hot cocoa', chimneysweep: 'Chimney sweep', bellringer: 'Bell ringer', snowangel: 'Snow angel',
     icesculptor: 'Ice sculptor', giftwrapper: 'Gift wrapper', toymaker: 'Toymaker', reindeerwhisperer: 'Reindeer whisperer', eggnog: 'Smells of eggnog',
     heist: 'Holiday heist', sleighbells: 'Sleigh bells',
+    freshstart: 'Fresh start', // New Year 2027, draft
     // Run B2, draft
     cheerful: 'Cheerful', stargazer: 'Stargazer', doorkeeper: 'Doorkeeper', shopkeeper: 'Shopkeeper', florist: 'Florist', draughtproofer: 'Draughtproofer', leakfixer: 'Leak Fixer',
     bookkeeper: 'Bookkeeper', bookclub: 'Book Club', towncrier: 'Town Crier', quartermaster: 'Quartermaster', mistletoe: 'Mistletoe', snowshoveller: 'Snow shoveller',
@@ -2034,7 +2036,9 @@ export const COPY = {
     nightowl: '+{rent}% rent.', chatterbox: 'Residents within 2 cells are happier (+{happy}).', musician: 'Counts as a leisure amenity for neighbours within 2 cells.',
     guardian: 'Their home holds one more Common (a ward).', dogowner: 'Counts as a small park for neighbours within 2 cells.',
     foreman: 'Basic pieces cost {share}% less (taken off their total, rounded down).', engineer: '+{head} head on every pump.',
-    mediator: 'Residents within 2 cells ignore one triggered hate.', landlord: 'Their own rent +{perResident} {perResident|Brick|Bricks} for each resident within 2 cells.',
+    mediator: 'Residents within 2 cells ignore one triggered hate.',
+    freshstart: 'Other residents within 2 cells ignore one of their triggered hates.', // New Year 2027, draft
+    landlord: 'Their own rent +{perResident} {perResident|Brick|Bricks} for each resident within 2 cells.',
     hydrologist: 'Gravity water from sources touching their home can climb 1 story.', retired: 'Wires ending at their home have no bend limit.',
     patron: 'Residents within 3 cells reach amenities {amenity} {amenity|cell|cells} further.', benefactor: 'Every resident pays +{rentAll}% rent, at least +1 Brick each (at most +{limit} {limit|Brick|Bricks} in all).',
     superintendent: 'Each filing, one Common or Rare who would get a notice gets a warning instead.', chiefengineer: 'Every relay reaches +{reach} {reach|cell|cells} further.',

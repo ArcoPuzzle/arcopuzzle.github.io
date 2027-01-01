@@ -1,4 +1,4 @@
-import { FROST_LINE } from '../config.js';
+import { FROST_LINE, NEW_YEAR } from '../config.js';
 import { isFestiveResident } from '../core/festive.js';
 import { snowflakeIcon } from './snowflake.js';
 import { frostLive } from '../core/frostline.js';
@@ -204,12 +204,14 @@ export function weirdoStamp() {
   return stamp;
 }
 
-// Winter 26: the first-edition stamp on a festive resident found this year
-export function editionStamp() {
-  const stamp = node('span', 'rid-edition', eventLine(FROST_LINE.id));
-  stamp.title = COPY.editionTip;
+// The edition tag on an event resident: Winter 26 or New Year 2027
+export function editionStamp(event = FROST_LINE.id) {
+  const tip = event === NEW_YEAR.id ? COPY.newYearEditionTip : COPY.editionTip;
+  const stamp = node('span', 'rid-edition', eventLine(event));
+  stamp.dataset.edition = event;
+  stamp.title = tip;
   stamp.tabIndex = 0;
-  stamp.setAttribute('aria-label', `${eventLine(FROST_LINE.id)}. ${COPY.editionTip}`);
+  stamp.setAttribute('aria-label', `${eventLine(event)}. ${tip}`);
   return stamp;
 }
 
@@ -314,6 +316,7 @@ function residentIdCard(record, origin, id, notice = false, perks = null) {
   }
   if (isWeirdo(record)) photo.append(weirdoStamp());
   if (record.edition === FROST_LINE.edition) photo.append(editionStamp());
+  if (record.edition === NEW_YEAR.edition) photo.append(editionStamp(NEW_YEAR.id));
   // Frost Line tag: a small snowflake stamp, its note on hover (Run FL1)
   if (isFestiveResident(record)) photo.append(frostStamp());
   if (record.ghostDog) photo.append(ghostDogStamp());

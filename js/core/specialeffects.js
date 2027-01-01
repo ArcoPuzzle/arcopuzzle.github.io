@@ -1,5 +1,5 @@
 import { SPECIAL_EFFECTS, SPECIAL_GROUPS, SPECIAL_NEAR_CELLS, SPECIAL_KIND_CELLS, SPECIAL_RESIDENTS, WORKSHOP_COMPANIONS, FIRST_FLOOR } from '../config.js';
-import { festiveOf } from './festive.js';
+import { festiveOf, festiveKindOf } from './festive.js';
 import { isWinterCrop } from './crops.js';
 import { snowNear, isSnowMachine, voxelGap } from './snow.js';
 import { residentPoints } from './scoring.js';
@@ -45,7 +45,7 @@ export function hateSetAside(modules, home, festive, hate) {
 // specials: judged levels; residents: records with id and festive; assignments: resident id to home id; machines: running Snow machines
 export function specialBonuses({ specials, modules, residents = [], assignments = {}, crops = null, machines = new Set() }) {
   const byId = new Map(modules.map((instance) => [instance.id, instance]));
-  const people = residents.filter((resident) => byId.has(assignments[resident.id])).map((resident) => ({ key: resident.id, festive: resident.festive || null, at: byId.get(assignments[resident.id]) }));
+  const people = residents.filter((resident) => byId.has(assignments[resident.id])).map((resident) => ({ key: resident.id, festive: festiveKindOf(resident), at: byId.get(assignments[resident.id]) }));
   const out = { rent: 0, byId: {}, boosts: {}, served: {}, calmed: [], calm: [], companions: {}, santasList: false };
   const lift = (key, source, by, value) => (out.boosts[key] = out.boosts[key] || []).push({ source, by, value });
   const within = (instance, cells) => people.map((person) => ({ ...person, gap: voxelGap(person.at, instance) })).filter((person) => person.gap <= cells).sort(inOrder);

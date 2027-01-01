@@ -1,4 +1,4 @@
-import { FESTIVE_RESIDENTS, FESTIVE_RARITY_WEIGHTS, FESTIVE_AMENITY_POOL, FESTIVE_PERK_POOL, FESTIVE_PERKS, FESTIVE_NEVER, FROST_LINE, AMENITY_NEAR_CELLS } from '../config.js';
+import { FESTIVE_RESIDENTS, FESTIVE_RARITY_WEIGHTS, FESTIVE_AMENITY_POOL, FESTIVE_PERK_POOL, FESTIVE_PERKS, FESTIVE_NEVER, FROST_LINE, NEW_YEAR, NEW_YEAR_RESIDENTS, PERKS, AMENITY_NEAR_CELLS } from '../config.js';
 import { makeRng, mixSeed } from './rng.js';
 import { rollResident, fitTraits, barred } from './residents.js';
 import { givenOf } from './names.js';
@@ -50,6 +50,14 @@ export function rollFestiveResident(seed, id, { santaOwned = false, owned = [] }
   return { ...base, rarity, name, ...festiveTraits(festive, base), festive, event: FROST_LINE.id, edition: FROST_LINE.edition };
 }
 
+// A New Year resident from the code: rolled like any resident, with a fixed look and its own name form
+export function rollReveller(seed, id, kind = 'reveller') {
+  const spec = NEW_YEAR_RESIDENTS[kind];
+  const rarity = makeRng(mixSeed(seed >>> 0, RARITY_SALT)).weighted(spec.rarities.map((tier) => [tier, FESTIVE_RARITY_WEIGHTS[tier]]));
+  const base = rollResident(seed, id, { rarity, amenities: FESTIVE_AMENITY_POOL, others: [] });
+  return { ...base, rarity, name: `${spec.label} ${givenOf(base.name)}`, festive: kind, event: NEW_YEAR.id, edition: NEW_YEAR.edition };
+}
+
 // A rung's resident as it signs: anything out of character is swapped, the rung itself stays as it was made
 export function fitFestive(record) {
   const never = neverOf(record.festive);
@@ -73,7 +81,8 @@ export function festivePerk(seed, festive, rarity) {
 
 // Rolled perks with the festive one added, and Santa's own; a normal perk stays beside them
 export function withFestivePerk(rolled, record, seed) {
-  if (!record || !FESTIVE_RESIDENTS[record.festive]) return rolled;
-  const extra = festivePerk(seed, record.festive, record.rarity);
+  const newYear = record ? NEW_YEAR_RESIDENTS[record.festive] : null;
+  if (!record || !(newYear || FESTIVE_RESIDENTS[record.festive])) return rolled;
+  const extra = newYear ? { id: newYear.perk, values: Object.fromEntries(Object.entries(PERKS[newYear.perk].up).map(([stat, [low]]) => [stat, low])) } : festivePerk(seed, record.festive, record.rarity);
   return withSignaturePerk({ ...rolled, perks: [...rolled.perks.filter((perk) => perk.id !== extra.id), extra] }, record.festive);
 }

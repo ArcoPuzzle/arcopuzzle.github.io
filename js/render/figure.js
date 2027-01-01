@@ -112,6 +112,62 @@ function finishMaterial(kind) {
 }
 const glowMaterial = () => new THREE.MeshBasicMaterial({ vertexColors: true });
 
+// Sparks off a lit sparkler: one shared set of points, moved in the shader so nothing is rebuilt
+const SPARK_COUNT = 34; // sparks in the air at once per sparkler
+const SPARK_REACH_MM = 15; // furthest a spark flies, mm
+const SPARK_FALL_MM = 7; // drop over a spark's life, mm
+const SPARK_RATE = 1.5; // lives a second
+const SPARK_PX = 3.2; // spark size, px
+let sparks = null;
+function sparkParts() {
+  if (sparks) return sparks;
+  const geometry = new THREE.BufferGeometry();
+  const spread = new Float32Array(SPARK_COUNT * 3);
+  const phase = new Float32Array(SPARK_COUNT);
+  for (let index = 0; index < SPARK_COUNT; index++) {
+    const turn = index * 2.39996;
+    const rise = 1 - ((index + 0.5) / SPARK_COUNT) * 2;
+    const flat = Math.sqrt(1 - rise * rise);
+    spread.set([Math.cos(turn) * flat, Math.sin(turn) * flat, rise], index * 3);
+    phase[index] = (index * 0.61803) % 1;
+  }
+  geometry.setAttribute('position', new THREE.BufferAttribute(spread, 3));
+  geometry.setAttribute('phase', new THREE.BufferAttribute(phase, 1));
+  const material = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: { uTime: { value: 0 }, uSize: { value: SPARK_PX * Math.min(2, globalThis.devicePixelRatio || 1) } },
+    vertexShader: `attribute float phase; uniform float uTime; uniform float uSize; varying float vLife;
+      void main() {
+        float turn = uTime * ${SPARK_RATE.toFixed(2)} + phase;
+        vLife = fract(turn);
+        float far = 0.55 + 0.45 * fract(sin((phase + floor(turn)) * 91.7) * 437.5);
+        vec3 at = position * ${SPARK_REACH_MM.toFixed(1)} * far * sqrt(vLife);
+        at.z -= ${SPARK_FALL_MM.toFixed(1)} * vLife * vLife;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(at, 1.0);
+        gl_PointSize = uSize * (1.0 - vLife * 0.6);
+      }`,
+    fragmentShader: `varying float vLife;
+      void main() {
+        if (length(gl_PointCoord - 0.5) > 0.5) discard;
+        gl_FragColor = vec4(mix(vec3(1.0, 0.95, 0.75), vec3(1.0, 0.62, 0.12), vLife), 1.0 - vLife * vLife);
+      }`,
+  });
+  sparks = { geometry, material, still: typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches };
+  return sparks;
+}
+function sparkPoints(tip) {
+  const { geometry, material, still } = sparkParts();
+  const points = new THREE.Points(geometry, material);
+  points.position.set(...tip);
+  points.frustumCulled = false;
+  if (!still) points.onBeforeRender = () => {
+    material.uniforms.uTime.value = performance.now() / 1000;
+    material.uniformsNeedUpdate = true;
+  };
+  return points;
+}
+
 export const figureMaterials = () => ({
   matte: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: MATTE_ROUGHNESS, metalness: 0 }),
   gloss: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: GLOSS_ROUGHNESS, metalness: 0 }),
@@ -135,6 +191,7 @@ export function figureBones(figure, materials = figureMaterials()) {
       mesh.castShadow = true;
       group.add(mesh);
     }
+    for (const part of figure.parts) if (part.spark && part.bone === bone) group.add(sparkPoints(part.c));
     groups[bone] = group;
   }
   return groups;

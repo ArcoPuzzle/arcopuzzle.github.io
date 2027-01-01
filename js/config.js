@@ -557,6 +557,9 @@ export const FROST_PREVIEW_SETTING = 'FROST_LINE_PREVIEW'; // Worker setting: pl
 export const FROST_LINE_ON = 'on'; // the setting value that means on
 export const FROST_LINE_AUTO = 'auto'; // the setting value that waits for the start day; MAKEOVER_BADGE closes on it
 export const CORE_SKINS = { frostline: { event: 'frostline' } }; // Arcology Core skins by id, each kept for good once given
+// New Year 2027: one code, a reveller, a stall skin and a badge; nothing else opens or closes with it
+export const NEW_YEAR = { id: 'newyear27', edition: 'newyear27', code: 'HNY2027', badge: 'new-year-27', skin: 'newyear27', lastDay: '2027-01-03' }; // event id, card edition, draft code, badge id, stall skin id, last Eastern day of the code
+export const STALL_SKINS = { newyear27: { event: NEW_YEAR.id, family: 'market' } }; // market stall skins by id, a look only, each kept for good once given
 export const FROST_TEST_HASH = '#winter26-test'; // the one route to the event test page, linked from nowhere
 export const DESK_ITEMS = ['ladder', 'badge', 'gifts', 'exchange', 'contact', 'tin']; // things on the Frost Line desk, wrapped until first opened (Run FL2)
 export const deskSetting = (id) => `desk.${id}`; // account setting that keeps an item unwrapped
@@ -1081,6 +1084,8 @@ export const FESTIVE_PERKS = {
   wreathmaker: { tier: 'festive', kind: 'economy', up: { pays: [1, 1, 1] }, most: 3, reach: 3 }, // rent for each festive piece near, up to most
   partyhost: { tier: 'festive', kind: 'social', up: { happy: [0.25, 0.25, 0.25] }, reach: 3 }, // festive residents in range a little happier
 }; // draft values, Common strength; festive perks never scale with rarity
+// New Year perk (draft), only on a reveller: a Mediator for everyone but themselves
+export const NEW_YEAR_PERKS = { freshstart: { tier: 'newyear', kind: 'social', up: { ignore: [1, 1, 1] }, reach: 2 } };
 export const SIGNATURE_FESTIVE_PERK = { santa: 'sleighbells' }; // a kind's own festive perk, on top of its rolls
 export const FESTIVE_PERK_POOL = ['carols', 'warmhands', 'hotcocoa', 'chimneysweep', 'bellringer', 'snowangel', 'icesculptor', 'giftwrapper', 'toymaker', 'reindeerwhisperer', 'mistletoe', 'snowshoveller', 'wreathmaker', 'partyhost']; // festive perks a festive resident may roll
 // Perk catalogue at Common strength: tier, kind, upside ranges [low, high, step], downsides, reach in cells
@@ -1152,6 +1157,7 @@ export const PERKS = {
   ratking: { tier: 'exotic', kind: 'unique', up: { bricks: [1, 1, 1] }, down: { rentShare: 0, happy: -1 }, reach: 1 },
   cartographer: { tier: 'exotic', kind: 'unique', up: { trade: [2, 2, 1] } },
   ...FESTIVE_PERKS,
+  ...NEW_YEAR_PERKS,
 };
 export const PERK_CAPPED_STATS = ['offer', 'delivery', 'odds', 'offerAll']; // luck values; never boosted by Library or Mentor
 export const MENTOR_LIMIT = 0.35; // most Mentor and Library add to a perk's upsides together
@@ -1223,6 +1229,10 @@ export const FESTIVE_RESIDENTS = {
   humbug: { label: 'The Humbug', rarities: ['landmark'], weight: 0.5, unique: true },
   santa: { label: 'Santa', rarities: ['exotic'], weight: 0.1, unique: true },
 }; // draft: labels are copy; Santa is one of a kind per account
+// New Year residents: only from the code, never part of the Frost Line's own lists
+export const NEW_YEAR_RESIDENTS = {
+  reveller: { label: 'Reveller', rarities: ['common', 'rare', 'landmark'], perk: 'freshstart' },
+}; // draft: label is copy; an Exotic is always a named character, so never one
 // What each festive kind never rolls, because it would not fit the character: want, hate or perk by id, amenities by type
 export const FESTIVE_NEVER = {
   snowman: ['want:amenity:bathhouse', 'want:amenity:teahouse'], // hot steam and hot tea

@@ -8,7 +8,7 @@ import {
 import { rollRewards, rewardView, cleanHappiness, DELIVERY_CHOICE } from '../../js/core/rewards.js';
 import { NEIGHBOUR_POOL_SQL, OWNED_RESIDENTS_SQL, OWNED_PIECES_SQL, OPEN_DELIVERIES_SQL, OWNED_COUNTS_SQL, INSERT_RESIDENT_SQL, GRANT_DELIVERY_SQL, DELIVERY_OF_SQL, INSERT_PIECE_SQL, ownedResidentView, pieceView, deliveryView, offerRecords, offerRow, rewardOrigin, frostOrigin, frostResidentRow, UNIQUE_OWNED_SQL, uniqueOwned, FROST_RESIDENT_OF_SQL, SEED_PACKET_SQL, SEED_KNOWN_SQL } from './owned.js';
 import { withFestivePiece, festivePlaced, frostRolls, rollingTreat, treatNeedsSupply } from '../../js/core/festivedaily.js';
-import { festiveFits, festiveModule, festiveKindOf } from '../../js/core/festive.js';
+import { festiveFits, festiveModule, eventKindOf } from '../../js/core/festive.js';
 import { WINTER_SEED_IDS } from '../../js/core/crops.js';
 import { layoutHomeFamily } from '../../js/core/puzzlehome.js';
 import { neighbourPool } from '../../js/core/nextto.js';
@@ -974,7 +974,7 @@ async function setAvatar(request, env) {
       if (FRAMED_RARITIES.includes(row.rarity)) rarity = row.rarity;
       if (rarity === 'exotic' && typeof data.exotic === 'string') look.exotic = data.exotic;
       if (typeof data.event === 'string' && data.event) look.event = data.event;
-      if (festiveKindOf(data)) look.festive = data.festive;
+      if (eventKindOf(data)) look.festive = data.festive;
     }
   }
   const stored = { looks: avatar.looks, name, ...(rarity ? { rarity } : {}), ...look };

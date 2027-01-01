@@ -1,4 +1,4 @@
-import { FESTIVE_MODULES, FESTIVE_MODULE_ODDS, FESTIVE_RESIDENTS, FROST_TAG, WARMTH_SOURCES } from '../config.js';
+import { FESTIVE_MODULES, FESTIVE_MODULE_ODDS, FESTIVE_RESIDENTS, NEW_YEAR_RESIDENTS, FROST_TAG, WARMTH_SOURCES } from '../config.js';
 
 // Festive pieces (Frost Line, Run E1): lookups shared by the browser and the Worker; no other game module imported
 export const FESTIVE_IDS = Object.keys(FESTIVE_RESIDENTS);
@@ -29,7 +29,11 @@ export function amenityTypeOf(instance, familyAmenity) {
 }
 // Heat radius in cells: festive heat sources, then the generator room and bathhouse
 export const warmthOf = (instance) => (festiveModule(instance.fv) ? festiveModule(instance.fv).warmth || 0 : WARMTH_SOURCES[instance.family] || 0);
-// A resident's festive kind, or null
+// Kinds a resident record may carry: the Frost Line's and the New Year's
+export const isEventKind = (kind) => typeof kind === 'string' && (Object.hasOwn(FESTIVE_RESIDENTS, kind) || Object.hasOwn(NEW_YEAR_RESIDENTS, kind));
+// A resident's event kind, or null
+export const eventKindOf = (record) => (record && isEventKind(record.festive) ? record.festive : null);
+// A resident's Frost Line kind, or null
 export const festiveKindOf = (record) => (isFestiveResident(record) ? record.festive : null);
 export const isFestiveResident = (record) => !!record && Object.hasOwn(FESTIVE_RESIDENTS, record.festive);
 

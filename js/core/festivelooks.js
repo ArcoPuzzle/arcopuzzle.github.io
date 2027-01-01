@@ -40,6 +40,24 @@ const PILLOW = 0xefe9da; // the pillow under his jacket
 const TICKING = 0x6f8fb5; // its stripes
 const BOOKS = [0x7a2a2a, 0x2f4a7a, 0x2f5a3a, 0x5a3a6a]; // songbook covers
 
+const PARTY_SUITS = [[0xc23a2e, WHITE], [0x2f4a7a, GOLD], [0x6a3f78, GOLD], [0x1f6f78, WHITE], [0xd4688a, WHITE], [0x2a5aa0, WHITE], [0x2a2a2c, GOLD], [0xe0b030, COAL], [0x2e5a46, GOLD], [0xf0efe8, RED]]; // a reveller's one colour, and the lettering on it
+const STAR_FRAMES = [0xe0b030, 0xd4688a, 0x2fb4e0, 0x63cc4e, 0xf0762a]; // star glasses
+const ROCKETS = [[0xc23a2e, GOLD], [0x2a5aa0, WHITE], [0x6a3f78, GOLD], [0x2f7a50, WHITE]]; // firework paper and its band
+const WIRE = 0x8a8d91; // sparkler wire
+const ASH = 0x3a3936; // burnt part of a sparkler
+const SPARK_HOT = 0xfff3c4; // the burning tip
+const SPARK_GOLD = 0xffc23d; // its short rays
+// Shirt lettering as strokes on a unit box, two lines
+const SHIRT_LINES = ['HNY', '2027'];
+const STROKES = {
+  H: [[[0, 0], [0, 1]], [[1, 0], [1, 1]], [[0, 0.5], [1, 0.5]]],
+  N: [[[0, 0], [0, 1]], [[0, 1], [1, 0]], [[1, 0], [1, 1]]],
+  Y: [[[0, 1], [0.5, 0.5]], [[1, 1], [0.5, 0.5]], [[0.5, 0.5], [0.5, 0]]],
+  2: [[[0, 1], [1, 1]], [[1, 1], [1, 0.5]], [[1, 0.5], [0, 0.5]], [[0, 0.5], [0, 0]], [[0, 0], [1, 0]]],
+  0: [[[0, 0], [0, 1]], [[0, 1], [1, 1]], [[1, 1], [1, 0]], [[1, 0], [0, 0]]],
+  7: [[[0, 1], [1, 1]], [[1, 1], [0.35, 0]]],
+};
+
 // Outfit choices rolled per category; every pick shows in the figure
 const OUTFITS = {
   snowman: { scarf: SCARVES, hat: ['tophat', 'beanie', 'pail', 'muffs', 'cap'], hatHex: [0x2a2a2c, 0x3a4a6a, 0x7a2f3a, 0x2f5a46], held: ['broom', 'cane', 'none', 'lantern'], wave: [0, 1, 2], buttons: [2, 3] },
@@ -51,6 +69,7 @@ const OUTFITS = {
   mallsanta: { prop: ['shades', 'coffee', 'eggnog'], suit: DULL_SUITS, askew: [-1, 1], shoes: SNEAKERS, label: [0x3f6f4a, 0x3f5f8a, 0xb5772e] },
   humbug: {},
   santa: {},
+  reveller: { suit: PARTY_SUITS, frame: STAR_FRAMES, other: ['sparkler', 'rocket'], rocket: ROCKETS },
 };
 
 // One outfit from the looks seed
@@ -72,6 +91,7 @@ export const FESTIVE_LOOKS = {
   nutcracker: (own) => ({ ...PLAIN, height: 1.8, profile: 'shoulders', build: 'medium', headSize: 1.02, headShape: NUT_HEAD, accent: own.coat, bottom: own.trousers, skin: PAINTED, side: 1 }),
   humbug: () => ({ ...PLAIN, height: 1.65, profile: 'base', build: 'medium', headSize: 1, headShape: [1.04, 1, 0.98], accent: HUMBUG_GREEN, bottom: HUMBUG_GREEN, skin: HUMBUG_GREEN, side: 1 }),
   santa: () => ({ ...PLAIN, height: 1.9, profile: 'base', build: 'stout', width: 1.2, headSize: 0.96, accent: RED, bottom: RED, hold: 'raised', side: 1 }),
+  reveller: (own) => ({ ...PLAIN, accent: own.suit[0], bottom: own.suit[0], hold: 'both' }),
 };
 
 // A category's params for one resident: its design in the outfit their seed rolled
@@ -92,6 +112,7 @@ const WEARS = {
   mallsanta: (own) => ({ garment: 'suit', hex: own.suit, accessory: own.prop === 'shades' ? 'sunglasses' : 'santahat', held: own.prop === 'shades' ? NOTHING : own.prop }),
   humbug: () => ({ garment: 'fur', hex: HUMBUG_GREEN, accessory: NOTHING, held: 'bauble' }),
   santa: () => ({ garment: 'suit', hex: RED, accessory: 'santahat', held: 'handbell' }),
+  reveller: (own) => ({ garment: 'suit', hex: own.suit[0], accessory: 'starglasses', held: own.other === 'rocket' ? 'sparklerrocket' : 'sparklers' }),
 };
 export const festiveWear = (festive, looks) => WEARS[festive](festiveOutfit(festive, looks));
 
@@ -608,6 +629,66 @@ export function festiveParts(params, joints, body) {
       put('hips', { kind: 'sphere', c: [x, y, 0.03], r: 0.15, squash: [0.92, 1.42, 0.24] }, { hex: WHITE });
       put('hips', { kind: 'sphere', c: [x, y - 0.13, 0.065], r: 0.08, squash: [1.1, 1, 0.65] }, { hex: WHITE });
       for (const lace of [0, 0.045]) put('hips', { kind: 'capsule', a: [x - 0.05, y - 0.03 + lace, 0.158], b: [x + 0.05, y - 0.03 + lace, 0.158], r: 0.012 }, { hex: WHITE });
+    }
+  }
+
+  if (festive === 'reveller') {
+    const [cloth, ink] = own.suit;
+    mouth('smile', MOUTH, -0.34, 0.3);
+    cheeks(-0.12);
+    // Star glasses: five points round each lens, lying on the face
+    const onFace = (x, z, lift) => at(x, -Math.sqrt(Math.max(0.05, (1 + lift) ** 2 - x * x - z * z)), z);
+    for (const sign of SIDES) {
+      const [cx, cz] = [sign * 0.4, 0.16];
+      for (let point = 0; point < 5; point++) {
+        const angle = Math.PI / 2 + (point / 5) * Math.PI * 2;
+        put('head', { kind: 'cone', a: onFace(cx, cz, 0.07), b: onFace(cx + Math.cos(angle) * 0.42, cz + Math.sin(angle) * 0.42, 0.07), r1: R * 0.16, r2: R * 0.02 }, { hex: own.frame, gloss: true, ...ACCENT });
+      }
+      put('head', { kind: 'sphere', c: onFace(cx, cz, 0.17), r: R * 0.15, squash: [1, 0.55, 1] }, { hex: COAL, gloss: true });
+      put('head', { kind: 'capsule', a: onFace(sign * 0.72, 0.24, 0.05), b: at(sign * 1.03, 0.02, 0.2), r: R * 0.04 }, { hex: own.frame, gloss: true, ...ACCENT });
+    }
+    // HNY over 2027, each stroke following the chest
+    const [tall, gap, pen] = [0.088, 0.034, 0.0095];
+    SHIRT_LINES.forEach((word, line) => {
+      const wide = word.length === 3 ? 0.062 : 0.05;
+      const step = wide + 0.024;
+      const low = neck[2] - 0.05 - tall - line * (tall + gap);
+      [...word].forEach((letter, index) => {
+        const left = (index - (word.length - 1) / 2) * step - wide / 2;
+        for (const [[ax, az], [bx, bz]] of STROKES[letter]) {
+          const spot = (share) => front(low + (az + (bz - az) * share) * tall, 0.003, left + (ax + (bx - ax) * share) * wide);
+          for (const from of [0, 0.5]) put('torso', { kind: 'capsule', a: spot(from), b: spot(from + 0.5), r: pen }, { hex: ink });
+        }
+      });
+    });
+    put('torso', { kind: 'ring', c: add(neck, [0, 0, 0.005]), r: body.topR * 0.72, tube: 0.022, axis: UP }, { hex: cloth });
+    // A lit sparkler: wire, burnt end, hot tip and short rays; the moving sparks are added in 3D views
+    const sparkler = (bone, sign) => {
+      const hand = joints[bone];
+      const foot = add(hand, [0, -0.04, -0.07]);
+      const lean = (reach) => add(foot, [sign * reach * 0.34, -reach * 0.1, reach]);
+      const tip = lean(0.44);
+      put(bone, { kind: 'capsule', a: foot, b: lean(0.3), r: 0.008 }, { hex: WIRE });
+      put(bone, { kind: 'capsule', a: lean(0.3), b: tip, r: 0.013 }, { hex: ASH });
+      put(bone, { kind: 'sphere', c: tip, r: 0.03 }, { hex: SPARK_HOT, glow: true, spark: true });
+      for (let ray = 0; ray < 11; ray++) {
+        const [turn, rise] = [ray * 2.4, Math.sin(ray * 1.7) * 1.1];
+        const reach = 0.085 + (ray % 3) * 0.03;
+        const dir = [Math.cos(turn) * Math.cos(rise), Math.sin(turn) * Math.cos(rise), Math.sin(rise)];
+        put(bone, { kind: 'cone', a: tip, b: add(tip, dir.map((value) => value * reach)), r1: 0.009, r2: 0.002 }, { hex: SPARK_GOLD, glow: true });
+      }
+    };
+    sparkler(holdName, side);
+    const otherName = side > 0 ? 'handL' : 'handR';
+    if (own.other === 'sparkler') sparkler(otherName, -side);
+    else {
+      const stick = (reach) => add(joints[otherName], [-side * reach * 0.2, -0.045, reach]);
+      const [paper, band] = own.rocket;
+      put(otherName, { kind: 'capsule', a: stick(-0.22), b: stick(0.2), r: 0.012 }, { hex: TWIG });
+      put(otherName, { kind: 'cone', a: stick(0.1), b: stick(0.34), r1: 0.05, r2: 0.05 }, { hex: paper });
+      for (const from of [0.13, 0.28]) put(otherName, { kind: 'cone', a: stick(from), b: stick(from + 0.03), r1: 0.054, r2: 0.054 }, { hex: band });
+      put(otherName, { kind: 'cone', a: stick(0.34), b: stick(0.47), r1: 0.066, r2: 0.004 }, { hex: band });
+      put(otherName, { kind: 'capsule', a: stick(0.1), b: add(stick(0.05), [0.02, -0.02, 0]), r: 0.007 }, { hex: COAL });
     }
   }
 
