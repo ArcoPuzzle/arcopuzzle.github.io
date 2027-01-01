@@ -346,6 +346,8 @@ export function createInspector(body, prefix = 'arco.inspector', { fresh = () =>
       if (line.amenity) body.append(amenityBlock(line.amenity, hover, rangeHover));
       if (line.traits) body.append(traitsBlock(line.traits));
       if (line.needs) body.append(needsBlock(line.needs));
+      // What a kept skin is, where it goes and where it came from
+      if (line.skin) body.querySelector('.inspector-head').append(node('p', 'inspector-about', line.text));
     }
   }
   // Facts on one line, output chips, then what else the piece does

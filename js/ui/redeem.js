@@ -117,4 +117,8 @@ export function openRedeem(hooks) {
 // What a kept skin is for
 export const skinKind = (skin) => (isStallSkin(skin) ? COPY.stallSkinKind : COPY.coreSkinKind);
 // The words a kept skin's card gives in the Collection
-export const coreSkinLines = (entry) => [{ text: COPY.coreSkinAbout[entry.skin] }, eventOfSkin(entry.skin) === FROST_LINE.id ? { text: COPY.frostTag, frost: true } : { text: eventLine(eventOfSkin(entry.skin)), event: eventOfSkin(entry.skin) }, ...(entry.from ? [{ text: fill(COPY.fromLine, { source: COPY.sourceNames[entry.from] }) }] : [])];
+export const coreSkinLines = (entry) => [
+  { text: COPY.coreSkinAbout[entry.skin] },
+  eventOfSkin(entry.skin) === FROST_LINE.id ? { text: COPY.frostTag, frost: true } : { text: eventLine(eventOfSkin(entry.skin)), event: eventOfSkin(entry.skin) },
+  ...(entry.from ? [{ text: fill(COPY.fromLine, { source: COPY.sourceNames[entry.from] }) }] : []),
+].map((line) => ({ ...line, skin: true }));

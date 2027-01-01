@@ -10,6 +10,9 @@ import { variantMounts } from '../js/core/mounts.js';
 import { wornSkin } from '../js/core/basiclooks.js';
 import { normalizeVariant } from '../js/core/catalog.js';
 import { COPY } from '../js/ui/copy.js';
+import { coreSkinLines } from '../js/ui/redeem.js';
+import { createInspector } from '../js/ui/inspector.js';
+import { installFakeDom } from './fakedom.js';
 
 const stall = (fp, seed = 5) => normalizeVariant({ family: 'market', fp, h: 1, seed, mask: 15, roof: false });
 const plan = (pieces) => ({ pieces, residents: {}, core: [0, 0], ports: 3 });
@@ -44,4 +47,13 @@ test('a plan keeps a stall skin only while the account owns it', () => {
 
 test('another copy of a dressed stall keeps the skin', () => {
   assert.deepEqual(wornSkin({ ...stallVariant('newyear27') }), { es: 'newyear27' });
+});
+
+test('the Collection panel says what each kept skin is and where it goes', () => {
+  installFakeDom();
+  for (const skin of ['newyear27', 'frostline']) {
+    const body = document.createElement('div');
+    createInspector(body, 'test.skin').render({ printOf: () => null, socketsOf: () => null, pieceLines: coreSkinLines({ skin, from: 'promo' }) }, skinVariantOf(skin));
+    assert.ok(body.textContent.includes(COPY.coreSkinAbout[skin]), skin);
+  }
 });
