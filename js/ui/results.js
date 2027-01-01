@@ -160,8 +160,9 @@ export function setupResults(app, hooks) {
     if (dry) frostNote.textContent = COPY.festiveDry[dry];
     renderFestive(reward);
     const own = reward && reward.festive;
-    if (frost && own) frostNote.textContent = festiveWaiting(reward) ? COPY.festiveWaitingNote : own.delivery !== undefined ? COPY.festiveOpenedDelivery : fill(COPY.festiveArrival, { name: frost.name });
-    else if (frost) frostNote.textContent = frost.full ? COPY.frostRewardFull : frost.delivery ? COPY.frostRewardMilk : fill(COPY.frostRewardCookies, { name: frost.name });
+    if (frost && frost.held) frostNote.textContent = frost.delivery ? COPY.frostRewardHeld : fill(COPY.frostRewardHeldResident, { name: frost.name });
+    else if (frost && own) frostNote.textContent = festiveWaiting(reward) ? COPY.festiveWaitingNote : own.delivery !== undefined ? COPY.festiveOpenedDelivery : fill(COPY.festiveArrival, { name: frost.name });
+    else if (frost) frostNote.textContent = frost.full ? COPY.frostRewardHeld : frost.delivery ? COPY.frostRewardMilk : fill(COPY.frostRewardCookies, { name: frost.name });
   }
 
   // The rewards strip of a finished rung; null clears it

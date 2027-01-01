@@ -122,7 +122,7 @@ import { createDeskPictures } from './ui/deskpictures.js';
 import { createLadder, openWeatherCard } from './ui/ladderplay.js';
 import { createExchange, createFrostBadge, createGifts } from './ui/exchangeplay.js';
 import { snowyLayout, machinesOn } from './core/snow.js';
-import { frostOpen, frostLive } from './core/frostline.js';
+import { frostOpen, frostLive, giftsKept } from './core/frostline.js';
 import { createErrorReporter, browserOf } from './core/errorreport.js';
 import { setupRecoveryCodes, copyText } from './ui/recoverycode.js';
 import { openFeedback } from './ui/feedback.js';
@@ -1583,7 +1583,7 @@ sandboxSaves = setupSandboxSaves(app, {
     showBuild(builder.snapshot().modules);
   },
 });
-ownedArchive = setupOwnedArchive(app, { api, archive, showroom, moduleView: modules, hooks: { frostLive: () => frostLive(frostState()), specialNow: (fv) => ({ listed: !!arcology && arcology.onSantasList(), level: (app.arcologyLevels || {})[fv] || null }), leaveResident: () => residentArchive.leave(), changed: () => residentArchive.refresh(), openApplication: (reward) => openTenancy(reward), openFestive: (reward) => openFestiveCard(reward), reducedMotion: () => reducedMotion, goArcology: () => setMode('arcology'), received: () => arcology.ownedChanged(), gifts: { waiting: () => (frostOpen(frostState()) || frostState().test ? gifts.waiting() : []), open: (gift) => openGift(gift).finally(() => noteGifts(true)) } } });
+ownedArchive = setupOwnedArchive(app, { api, archive, showroom, moduleView: modules, hooks: { frostLive: () => frostLive(frostState()), specialNow: (fv) => ({ listed: !!arcology && arcology.onSantasList(), level: (app.arcologyLevels || {})[fv] || null }), leaveResident: () => residentArchive.leave(), changed: () => residentArchive.refresh(), openApplication: (reward) => openTenancy(reward), openFestive: (reward) => openFestiveCard(reward), reducedMotion: () => reducedMotion, goArcology: () => setMode('arcology'), received: () => arcology.ownedChanged(), gifts: { waiting: () => (giftsKept(frostState()) ? gifts.waiting() : []), open: (gift) => openGift(gift).finally(() => noteGifts(true)) } } });
 // Arcology tab: its own world in the puzzle machinery; the starter is laid out in the puzzle worker
 arcology = setupArcology(app, {
   flagLine,
@@ -2196,15 +2196,16 @@ const frostShelf = setupFrostShelf({
 let giftsChecked = null;
 async function noteGifts(again = false) {
   const user = api.user();
-  const open = frostOpen(frostState()) || frostState().test;
-  if (!user || !open) {
+  if (!user || !giftsKept(frostState())) {
     giftsChecked = null;
     titleScreen.setGiftWaiting(false);
     return;
   }
   if (!again && giftsChecked === user.playerId) return;
   giftsChecked = user.playerId;
-  titleScreen.setGiftWaiting((await ownedArchive.refreshGifts().catch(() => 0)) > 0);
+  const wrapped = await ownedArchive.refreshGifts().catch(() => 0);
+  // After the event the desk takes no visits, so its dot stays off
+  titleScreen.setGiftWaiting(wrapped > 0 && (frostOpen(frostState()) || frostState().test));
 }
 api.onChange(() => noteGifts());
 // Ask again on sign in or out: a preview account, or one that took part, sees the event when others do not

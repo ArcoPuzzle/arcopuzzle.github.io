@@ -8,7 +8,7 @@ import {
   FEEDBACK_MAX, FEEDBACK_KINDS, FEEDBACK_TAB, FEEDBACK_VERSION, ERROR_KIND, OWNED_CAPS, ARCOLOGY_PLAN_BYTES, ARCOLOGY_OWNED_PRICE,
 } from './config.js';
 import { rollRewards, rewardView, cleanHappiness, DELIVERY_CHOICE } from '../../js/core/rewards.js';
-import { NEIGHBOUR_POOL_SQL, OWNED_RESIDENTS_SQL, OWNED_PIECES_SQL, OPEN_DELIVERIES_SQL, OWNED_COUNTS_SQL, INSERT_RESIDENT_SQL, GRANT_DELIVERY_SQL, DELIVERY_OF_SQL, INSERT_PIECE_SQL, ownedResidentView, pieceView, deliveryView, offerRecords, offerRow, rewardOrigin, frostOrigin, frostResidentRow, UNIQUE_OWNED_SQL, uniqueOwned, FROST_RESIDENT_OF_SQL, SEED_PACKET_SQL, SEED_KNOWN_SQL } from './owned.js';
+import { NEIGHBOUR_POOL_SQL, OWNED_RESIDENTS_SQL, OWNED_PIECES_SQL, OPEN_DELIVERIES_SQL, OWNED_COUNTS_SQL, INSERT_RESIDENT_SQL, GRANT_DELIVERY_SQL, DELIVERY_OF_SQL, DELIVERY_ROW_SQL, MOVE_IN_SQL, HELD, INSERT_PIECE_SQL, ownedResidentView, pieceView, deliveryView, offerRecords, offerRow, rewardOrigin, frostOrigin, frostResidentRow, UNIQUE_OWNED_SQL, uniqueOwned, FROST_RESIDENT_OF_SQL, SEED_PACKET_SQL, SEED_KNOWN_SQL } from './owned.js';
 import { withFestivePiece, festivePlaced, frostRolls, rollingTreat, treatNeedsSupply } from '../../js/core/festivedaily.js';
 import { festiveFits, festiveModule, eventKindOf } from '../../js/core/festive.js';
 import { WINTER_SEED_IDS } from '../../js/core/crops.js';
@@ -501,6 +501,8 @@ const TOOK_PART_SQL = `SELECT EXISTS (SELECT 1 FROM user_badges WHERE user_id = 
   (EXISTS (SELECT 1 FROM ladder_results WHERE user_id = ?1 AND event = ?3) OR EXISTS (SELECT 1 FROM results WHERE user_id = ?1 AND ranked = 1 AND puzzle_date BETWEEN ?4 AND ?5)) AS played`;
 const tookPart = (env, userId) => env.DB.prepare(TOOK_PART_SQL).bind(userId, FROST_BADGE, LADDER.event, FROST_LINE.start, FROST_LINE.end).first();
 const ladderOpenNow = (env) => [PHASES.live, PHASES.grace].includes(phaseNow(env));
+// Wrapped gifts are kept and opened after the event too, whatever the switch says
+const giftsReadable = (env) => ladderOpenNow(env) || frostStarted(today(env));
 
 // The pool from its index and this account's rungs
 async function ladderOf(env, request, userId) {
@@ -698,11 +700,11 @@ async function tagsOf(env, userId) {
   return { total: giftTagCount(parts), used: used.results[0].used, parts };
 }
 
-// Gift tags, gifts sent and gifts received; the roll of an unopened gift stays hidden
+// Gift tags, gifts sent and gifts received, after the event too; the roll of an unopened gift stays hidden
 async function readGifts(request, env) {
   const user = await needUser(request, env);
   env = eventEnv(env, user);
-  if (!ladderOpenNow(env)) throw new Refusal(403, 'event-closed');
+  if (!giftsReadable(env)) throw new Refusal(403, 'event-closed');
   const [tags, sent, received] = await Promise.all([
     tagsOf(env, user.id),
     env.DB.prepare(GIFTS_SENT_SQL).bind(LADDER.event, user.id).all(),
@@ -737,19 +739,21 @@ async function sendGift(request, env) {
 async function giftsNoted(request, env) {
   const user = await needUser(request, env);
   env = eventEnv(env, user);
-  if (!ladderOpenNow(env)) throw new Refusal(403, 'event-closed');
+  if (!giftsReadable(env)) throw new Refusal(403, 'event-closed');
   await env.DB.prepare(GIFTS_NOTED_SQL).bind(LADDER.event, user.id, nowOf(env).getTime()).run();
   return { status: 200, body: { ok: true } };
 }
 
+// Opened at any time, after the event too
 // Opening a gift rolls it from its stored seed and grants it once: a festive resident, or a festive Delivery
 async function openGift(request, env) {
   const user = await needUser(request, env);
   env = eventEnv(env, user);
-  if (!ladderOpenNow(env)) throw new Refusal(403, 'event-closed');
+  if (!giftsReadable(env)) throw new Refusal(403, 'event-closed');
   const body = await readBody(request);
   if (!Number.isInteger(body.id)) throw new Refusal(400, 'bad-gift');
-  const [found, counts, santa, mine] = await env.DB.batch([
+  const [, found, counts, santa, mine] = await env.DB.batch([
+    env.DB.prepare(MOVE_IN_SQL).bind(user.id),
     env.DB.prepare(GIFT_ROW_SQL).bind(body.id, user.id),
     env.DB.prepare(OWNED_COUNTS_SQL).bind(user.id),
     env.DB.prepare(UNIQUE_OWNED_SQL).bind(user.id),
@@ -771,7 +775,7 @@ async function openGift(request, env) {
   } else {
     if (counts.results[0].deliveries >= OWNED_CAPS.deliveries) throw new Refusal(409, 'collection-full');
     const [, delivered] = await env.DB.batch([
-      env.DB.prepare(GRANT_DELIVERY_SQL).bind(user.id, JSON.stringify(roll.delivery), now, origin, OWNED_CAPS.deliveries),
+      env.DB.prepare(GRANT_DELIVERY_SQL).bind(user.id, JSON.stringify(roll.delivery), now, origin),
       env.DB.prepare(DELIVERY_OF_SQL).bind(user.id, origin),
     ]);
     if (!delivered.results[0]) throw new Refusal(409, 'collection-full');
@@ -791,7 +795,8 @@ async function redeemCode(request, env) {
   if (!(await allowAttempt(env.DB, 'code', user.id))) throw new Refusal(429, 'code-slow');
   const code = normalizeCode(typeof body.code === 'string' ? body.code : '');
   if (!CODE_TEXT.test(code)) throw new Refusal(404, 'code-wrong');
-  const [found, claimed, counts, mine] = await env.DB.batch([
+  const [, found, claimed, counts, mine] = await env.DB.batch([
+    env.DB.prepare(MOVE_IN_SQL).bind(user.id),
     env.DB.prepare(CODE_ROW_SQL).bind(code),
     env.DB.prepare(CLAIMED_SQL).bind(user.id, code),
     env.DB.prepare(OWNED_COUNTS_SQL).bind(user.id),
@@ -979,7 +984,7 @@ async function setAvatar(request, env) {
   let rarity = null;
   const look = {};
   if (Number.isInteger(avatar.owned)) {
-    const row = await env.DB.prepare("SELECT rarity, data FROM owned_residents WHERE id = ?1 AND user_id = ?2 AND status <> 'former'").bind(avatar.owned, user.id).first();
+    const row = await env.DB.prepare("SELECT rarity, data FROM owned_residents WHERE id = ?1 AND user_id = ?2 AND status NOT IN ('former', 'held')").bind(avatar.owned, user.id).first();
     const data = row ? JSON.parse(row.data) : null;
     if (data && data.looks === avatar.looks) {
       if (FRAMED_RARITIES.includes(row.rarity)) rarity = row.rarity;
@@ -1042,44 +1047,43 @@ async function grantDelivery(env, userId, date, rolls, now) {
   if (!rolls.delivery.won) return null;
   const origin = rewardOrigin(date);
   const [, found] = await env.DB.batch([
-    env.DB.prepare(GRANT_DELIVERY_SQL).bind(userId, JSON.stringify(rolls.delivery.contents), now, origin, OWNED_CAPS.deliveries),
+    env.DB.prepare(GRANT_DELIVERY_SQL).bind(userId, JSON.stringify(rolls.delivery.contents), now, origin),
     env.DB.prepare(DELIVERY_OF_SQL).bind(userId, origin),
   ]);
   return found.results[0] || null;
 }
 
-// Milk's festive Delivery or the cookies' festive resident, once per Daily, while there is room; what was granted
+// Milk's festive Delivery or the cookies' festive resident, once per Daily; held: it waits for room
 async function grantFrost(env, userId, date, rolls, now) {
   if (!rolls.frost) return null;
   const origin = frostOrigin(date);
   if (rolls.frost.delivery) {
     const [, found] = await env.DB.batch([
-      env.DB.prepare(GRANT_DELIVERY_SQL).bind(userId, JSON.stringify(rolls.frost.delivery), now, origin, OWNED_CAPS.deliveries),
+      env.DB.prepare(GRANT_DELIVERY_SQL).bind(userId, JSON.stringify(rolls.frost.delivery), now, origin),
       env.DB.prepare(DELIVERY_OF_SQL).bind(userId, origin),
     ]);
     return festiveRow(found.results[0]);
   }
-  const [counts, mine, had] = await env.DB.batch([
-    env.DB.prepare(OWNED_COUNTS_SQL).bind(userId),
+  return residentGranted(env, userId, rolls.frost.resident, now, origin, (owned) => frostRolls('cookies', rolls.seed, { owned }).resident);
+}
+
+// A rolled resident granted once by its origin; held: it waits for room
+// again(owned): another roll for a kind of one that has joined since
+async function residentGranted(env, userId, rolled, now, origin, again) {
+  const [, mine, had, unique] = await env.DB.batch([
+    env.DB.prepare(MOVE_IN_SQL).bind(userId),
     env.DB.prepare(NEIGHBOUR_POOL_SQL).bind(userId),
     env.DB.prepare(FROST_RESIDENT_OF_SQL).bind(userId, origin),
+    env.DB.prepare(UNIQUE_OWNED_SQL).bind(userId),
   ]);
-  if (had.results[0]) return { resident: had.results[0].id };
-  if (counts.results[0].residents >= OWNED_CAPS.residents) return { full: true };
-  const made = await env.DB.prepare(INSERT_RESIDENT_SQL).bind(...frostResidentRow(userId, rolls.frost.resident, now, origin, neighbourPool(mine.results))).first();
-  return { resident: made.id };
+  if (had.results[0]) return residentRow(had.results[0]);
+  const resident = uniqueOwned(unique).includes(rolled.festive) ? again(uniqueOwned(unique)) : rolled;
+  return residentRow(await env.DB.prepare(INSERT_RESIDENT_SQL).bind(...frostResidentRow(userId, resident, now, origin, neighbourPool(mine.results))).first());
 }
+const residentRow = (row) => ({ resident: row.id, ...(row.status === HELD ? { held: true } : {}) });
 
 // A festive Delivery's id and whether it was opened
-const festiveRow = (row) => (row ? { delivery: row.id, opened: !!row.opened } : { full: true });
-
-// What milk or cookies granted at the submit; looks only, never grants
-async function frostGranted(env, userId, date, rolls) {
-  if (!rolls.frost) return null;
-  const row = await env.DB.prepare(rolls.frost.delivery ? DELIVERY_OF_SQL : FROST_RESIDENT_OF_SQL).bind(userId, frostOrigin(date)).first();
-  if (rolls.frost.delivery) return festiveRow(row);
-  return row ? { resident: row.id } : { full: true };
-}
+const festiveRow = (row) => (row ? { delivery: row.id, opened: !!row.opened, ...(row.held ? { held: true } : {}) } : null);
 
 // Newest reward with its pick, or null; a date asks for that day
 async function readReward(request, env) {
@@ -1089,10 +1093,11 @@ async function readReward(request, env) {
     WHERE daily_rewards.user_id = ?1 ${date ? 'AND daily_rewards.puzzle_date = ?2' : `AND daily_rewards.puzzle_date NOT LIKE '${LADDER_KEY}%'`} ORDER BY daily_rewards.puzzle_date DESC LIMIT 1`).bind(...(date ? [user.id, date] : [user.id])).first();
   if (!row) return { status: 200, body: { reward: null } };
   const rolls = JSON.parse(row.rolls);
-  // Rewards rolled before the bonus rule get their Delivery here
+  // Rewards that found no room before, or rolled before the bonus rule, arrive here
   const granted = await grantDelivery(env, user.id, row.puzzle_date, rolls, nowOf(env).getTime());
-  const frost = await frostGranted(env, user.id, row.puzzle_date, rolls);
-  return { status: 200, body: { reward: rewardView(rolls, { date: row.puzzle_date, expires: row.expires, picked: row.choice || null, now: nowOf(env).getTime(), granted, frost }) } };
+  const frost = await grantFrost(env, user.id, row.puzzle_date, rolls, nowOf(env).getTime());
+  const signed = row.choice && !isSpecialChoice(row.choice) ? await env.DB.prepare(FROST_RESIDENT_OF_SQL).bind(user.id, rewardOrigin(row.puzzle_date)).first() : null;
+  return { status: 200, body: { reward: rewardView(rolls, { date: row.puzzle_date, expires: row.expires, picked: row.choice || null, pickedHeld: !!signed && signed.status === HELD, now: nowOf(env).getTime(), granted, frost }) } };
 }
 
 // Puzzle home for an offer stored before it was kept: the filed layout and the Daily file
@@ -1113,7 +1118,8 @@ async function pickReward(request, env) {
   const date = typeof body.date === 'string' ? body.date : '';
   const choice = typeof body.choice === 'string' ? body.choice : '';
   const now = nowOf(env).getTime();
-  const [rewards, picks, counts, mine] = await env.DB.batch([
+  const [, rewards, picks, counts, mine] = await env.DB.batch([
+    env.DB.prepare(MOVE_IN_SQL).bind(user.id),
     env.DB.prepare('SELECT * FROM daily_rewards WHERE user_id = ?1 AND puzzle_date = ?2').bind(user.id, date),
     env.DB.prepare('SELECT choice FROM reward_picks WHERE user_id = ?1 AND puzzle_date = ?2').bind(user.id, date),
     env.DB.prepare(OWNED_COUNTS_SQL).bind(user.id),
@@ -1126,7 +1132,7 @@ async function pickReward(request, env) {
   const rolls = JSON.parse(row.rolls);
   if (choice === DELIVERY_CHOICE || !rolls.choices.includes(choice)) throw new Refusal(400, 'bad-choice');
   if (isSpecialChoice(choice)) return pickSpecial(env, user, date, rolls, choice, counts.results[0], now);
-  if (counts.results[0].residents >= OWNED_CAPS.residents) throw new Refusal(409, 'collection-full');
+  // A full Collection never refuses a signing: the resident waits for room
   const offers = JSON.parse(row.offers);
   const lived = 'homeFamily' in (offers[choice] || {}) ? null : await livedIn(env, request, user.id, date, choice);
   const grant = env.DB.prepare(INSERT_RESIDENT_SQL).bind(...offerRow(user.id, rolls, offers, choice, now, rewardOrigin(date), lived, neighbourPool(mine.results)));
@@ -1145,10 +1151,19 @@ async function pickReward(request, env) {
 async function pickSpecial(env, user, date, rolls, choice, counts, now) {
   const row = (rolls.specials || []).find((entry) => entry.id === choice && entry.offered);
   if (!row) throw new Refusal(400, 'bad-choice');
-  if (counts.pieces + (row.kit.fv ? 2 : 1) > OWNED_CAPS.pieces) throw new Refusal(409, 'collection-full');
   const own = festiveModule(row.fv);
   const kitOwn = row.kit.fv ? festiveModule(row.kit.fv) : null;
+  const packed = (fv, piece, seed, part) => env.DB.prepare(GRANT_DELIVERY_SQL).bind(user.id, JSON.stringify({ family: piece.family, fp: piece.fp, rarity: piece.rarity, seed, fv }), now, `${part}:${date}`);
   try {
+    // No room for the pieces: they wait as Deliveries, which never lapse
+    if (counts.pieces + (kitOwn ? 2 : 1) > OWNED_CAPS.pieces) {
+      await env.DB.batch([
+        env.DB.prepare('INSERT INTO reward_picks (user_id, puzzle_date, choice, picked) VALUES (?1, ?2, ?3, ?4)').bind(user.id, date, choice, now),
+        packed(row.fv, own, row.seed, 'special'),
+        kitOwn ? packed(row.kit.fv, kitOwn, row.kit.seed, 'kit') : env.DB.prepare(SEED_PACKET_SQL).bind(user.id, row.kit.crop, now),
+      ]);
+      return { status: 201, body: { packed: true } };
+    }
     const [, piece, kit] = await env.DB.batch([
       env.DB.prepare('INSERT INTO reward_picks (user_id, puzzle_date, choice, picked) VALUES (?1, ?2, ?3, ?4)').bind(user.id, date, choice, now),
       env.DB.prepare(INSERT_PIECE_SQL).bind(user.id, own.family, own.fp, own.rarity, row.seed, null, now, null, row.fv),
@@ -1164,8 +1179,9 @@ async function pickSpecial(env, user, date, rolls, choice, counts, now) {
 async function ownedList(request, env) {
   const user = await needUser(request, env);
   const skins = coreSkinsOf(env, user.id);
-  const [, residents, pieces, deliveries] = await env.DB.batch([
+  const [, , residents, pieces, deliveries] = await env.DB.batch([
     env.DB.prepare(LEAVING_SQL).bind(user.id, nowOf(env).getTime()),
+    env.DB.prepare(MOVE_IN_SQL).bind(user.id),
     env.DB.prepare(OWNED_RESIDENTS_SQL).bind(user.id),
     env.DB.prepare(OWNED_PIECES_SQL).bind(user.id),
     env.DB.prepare(OPEN_DELIVERIES_SQL).bind(user.id),
@@ -1173,7 +1189,7 @@ async function ownedList(request, env) {
   const all = residents.results.map(ownedResidentView);
   return {
     status: 200,
-    body: { residents: all.filter((entry) => entry.status !== 'former'), former: all.filter((entry) => entry.status === 'former'), pieces: pieces.results.map(pieceView), deliveries: deliveries.results.map(deliveryView), coreSkins: await skins, caps: OWNED_CAPS },
+    body: { residents: all.filter((entry) => !['former', HELD].includes(entry.status)), held: all.filter((entry) => entry.status === HELD), former: all.filter((entry) => entry.status === 'former'), pieces: pieces.results.map(pieceView), deliveries: deliveries.results.map(deliveryView), coreSkins: await skins, caps: OWNED_CAPS },
   };
 }
 
@@ -1183,12 +1199,13 @@ async function openDelivery(request, env) {
   const body = await readBody(request);
   if (!Number.isInteger(body.id)) throw new Refusal(400, 'bad-delivery');
   const [found, counts] = await env.DB.batch([
-    env.DB.prepare('SELECT * FROM deliveries WHERE id = ?1 AND user_id = ?2').bind(body.id, user.id),
+    env.DB.prepare(DELIVERY_ROW_SQL).bind(body.id, user.id),
     env.DB.prepare(OWNED_COUNTS_SQL).bind(user.id),
   ]);
   const row = found.results[0];
   if (!row) throw new Refusal(404, 'no-delivery');
   if (row.opened) throw new Refusal(409, 'already-opened');
+  if (row.held) throw new Refusal(409, 'delivery-held');
   if (counts.results[0].pieces >= OWNED_CAPS.pieces) throw new Refusal(409, 'collection-full');
   const contents = JSON.parse(row.contents);
   const now = nowOf(env).getTime();
@@ -1213,8 +1230,9 @@ async function readArcology(request, env) {
   const user = await needUser(request, env);
   const now = nowOf(env);
   const skins = coreSkinsOf(env, user.id);
-  const [, , found, residents, pieces, crops, held] = await env.DB.batch([
+  const [, , , found, residents, pieces, crops, held] = await env.DB.batch([
     env.DB.prepare(LEAVING_SQL).bind(user.id, now.getTime()),
+    env.DB.prepare(MOVE_IN_SQL).bind(user.id),
     env.DB.prepare(NEW_ARCOLOGY_SQL).bind(...newArcology(user.id, today(env), now.getTime())),
     env.DB.prepare(ARCOLOGY_SQL).bind(user.id),
     env.DB.prepare(LIVE_RESIDENTS_SQL).bind(user.id),
@@ -1378,7 +1396,7 @@ async function filePlans(request, env) {
   const inList = (keys) => idsOf(keys).join(',') || 'NULL';
   const statements = [
     env.DB.prepare('UPDATE arcologies SET filed = ?1, facts = ?2, filed_at = ?3, verified = 0, draft = ?1, draft_saved = ?3 WHERE user_id = ?4').bind(JSON.stringify(plan), JSON.stringify(facts), now, user.id),
-    env.DB.prepare(`UPDATE owned_residents SET status = CASE WHEN id IN (${deployedIds.join(',') || 'NULL'}) THEN 'arcology' ELSE 'collection' END WHERE user_id = ?1 AND status <> 'former'`).bind(user.id),
+    env.DB.prepare(`UPDATE owned_residents SET status = CASE WHEN id IN (${deployedIds.join(',') || 'NULL'}) THEN 'arcology' ELSE 'collection' END WHERE user_id = ?1 AND status NOT IN ('former', '${HELD}')`).bind(user.id),
   ];
   if (deployedIds.length > 0) {
     statements.push(env.DB.prepare(`UPDATE owned_residents SET

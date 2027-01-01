@@ -108,20 +108,20 @@ const frostView = (roll, granted) => ({
   piece: roll.piece,
   ...(roll.resident ? { name: roll.resident.name, rarity: roll.resident.rarity, festive: roll.resident.festive } : {}),
   ...(roll.delivery ? { delivery: true } : {}),
-  ...(granted ? { granted: !granted.full, full: !!granted.full } : {}),
+  ...(granted ? { granted: !granted.full, full: !!granted.full, ...(granted.held ? { held: true } : {}) } : {}),
 });
 
 // What the browser may see: no temperaments, no Delivery contents
 // The Permit Delivery is a bonus granted on its own; choices are residents only
-// granted: the Delivery row {id, opened} once it is in the Collection
-// frost: what milk or cookies granted: {delivery, opened} or {resident}, or {full}
-export function rewardView(rolls, { date, expires, picked = null, now = Date.now(), granted = null, frost = null }) {
+// granted: the Delivery row {id, opened, held}; held: it waits for room in the Collection
+// frost: what milk or cookies granted: {delivery, opened, held} or {resident, held}; pickedHeld: the signed resident waits for room
+export function rewardView(rolls, { date, expires, picked = null, now = Date.now(), granted = null, frost = null, pickedHeld = false }) {
   return {
-    date, expires, picked, expired: !picked && now >= expires, percent: rolls.percent,
+    date, expires, picked, ...(pickedHeld ? { pickedHeld: true } : {}), expired: !picked && now >= expires, percent: rolls.percent,
     residents: rolls.residents.map(({ temperament, ...row }) => row),
     // Special modules on a rung's form, after the residents; the piece and kit seeds stay here (Run E3)
     ...(rolls.specials ? { specials: rolls.specials.map(({ seed, kit, ...row }) => ({ ...row, kit: kit.fv ? { fv: kit.fv } : { crop: kit.crop } })) } : {}),
-    delivery: { ...(({ contents, ...rest }) => rest)(rolls.delivery), ...(granted ? { id: granted.id, opened: !!granted.opened } : {}) },
+    delivery: { ...(({ contents, ...rest }) => rest)(rolls.delivery), ...(granted ? { id: granted.id, opened: !!granted.opened, ...(granted.held ? { held: true } : {}) } : {}) },
     choices: rolls.choices.filter((choice) => choice !== DELIVERY_CHOICE),
     // Santa's list helped these chances (Run B1)
     ...(rolls.santasList ? { santasList: true } : {}),

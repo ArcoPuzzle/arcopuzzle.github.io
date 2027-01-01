@@ -9,22 +9,33 @@ import { layoutHomeFamily, puzzleHomeOf } from '../../js/core/puzzlehome.js';
 import { aimNextTo } from '../../js/core/nextto.js';
 import { isLadderKey } from '../../js/core/ladderrewards.js';
 import { isPromoOrigin, SOURCE_PROMO } from '../../js/core/promo.js';
+import { OWNED_CAPS } from '../../js/config.js';
+
+export const HELD = 'held'; // owned status of a resident waiting for room
+// Unopened Deliveries ahead of this one; past the cap it waits for room
+const DELIVERY_HELD = `(SELECT COUNT(*) FROM deliveries AS ahead WHERE ahead.user_id = deliveries.user_id AND ahead.opened IS NULL
+  AND (ahead.granted < deliveries.granted OR (ahead.granted = deliveries.granted AND ahead.id < deliveries.id))) >= ${OWNED_CAPS.deliveries}`;
+const LIVING = `SELECT COUNT(*) FROM owned_residents WHERE user_id = ?1 AND status NOT IN ('former', '${HELD}')`; // residents who count against the cap
+// Waiting residents join the Collection, oldest first, as far as there is room
+export const MOVE_IN_SQL = `UPDATE owned_residents SET status = 'collection' WHERE id IN (
+  SELECT id FROM owned_residents WHERE user_id = ?1 AND status = '${HELD}' ORDER BY acquired, id LIMIT MAX(0, ${OWNED_CAPS.residents} - (${LIVING})))`;
 
 export const OWNED_RESIDENTS_SQL = 'SELECT * FROM owned_residents WHERE user_id = ?1 ORDER BY acquired, id';
 export const NEIGHBOUR_POOL_SQL = 'SELECT id, status FROM owned_residents WHERE user_id = ?1 ORDER BY id'; // residents a next-to want may name
 export const OWNED_PIECES_SQL = 'SELECT * FROM owned_pieces WHERE user_id = ?1 ORDER BY acquired, id';
-export const OPEN_DELIVERIES_SQL = 'SELECT id, granted, origin FROM deliveries WHERE user_id = ?1 AND opened IS NULL ORDER BY granted, id';
-// Live counts against the caps: residents not yet former, unopened Deliveries, pieces
+export const OPEN_DELIVERIES_SQL = `SELECT id, granted, origin, ${DELIVERY_HELD} AS held FROM deliveries WHERE user_id = ?1 AND opened IS NULL ORDER BY granted, id`;
+// Live counts against the caps: residents living here, unopened Deliveries, pieces
 export const OWNED_COUNTS_SQL = `SELECT
-  (SELECT COUNT(*) FROM owned_residents WHERE user_id = ?1 AND status <> 'former') AS residents,
+  (${LIVING}) AS residents,
   (SELECT COUNT(*) FROM deliveries WHERE user_id = ?1 AND opened IS NULL) AS deliveries,
   (SELECT COUNT(*) FROM owned_pieces WHERE user_id = ?1) AS pieces`;
+// A resident won at a full Collection waits for room
 export const INSERT_RESIDENT_SQL = `INSERT INTO owned_residents (user_id, data, seed, rarity, source, perk, temperament, status, acquired, origin, perks, home_family, likes)
-  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'collection', ?8, ?9, ?10, ?11, ?12) RETURNING *`;
-// A won Permit Delivery joins the Collection once per Daily, while there is room
-export const GRANT_DELIVERY_SQL = `INSERT OR IGNORE INTO deliveries (user_id, contents, granted, origin)
-  SELECT ?1, ?2, ?3, ?4 WHERE (SELECT COUNT(*) FROM deliveries WHERE user_id = ?1 AND opened IS NULL) < ?5`;
-export const DELIVERY_OF_SQL = 'SELECT id, opened FROM deliveries WHERE user_id = ?1 AND origin = ?2';
+  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, CASE WHEN (${LIVING}) < ${OWNED_CAPS.residents} THEN 'collection' ELSE '${HELD}' END, ?8, ?9, ?10, ?11, ?12) RETURNING *`;
+// A won Delivery is stored once per origin, always; past the cap it waits for room
+export const GRANT_DELIVERY_SQL = 'INSERT OR IGNORE INTO deliveries (user_id, contents, granted, origin) VALUES (?1, ?2, ?3, ?4)';
+export const DELIVERY_OF_SQL = `SELECT id, opened, opened IS NULL AND ${DELIVERY_HELD} AS held FROM deliveries WHERE user_id = ?1 AND origin = ?2`;
+export const DELIVERY_ROW_SQL = `SELECT *, opened IS NULL AND ${DELIVERY_HELD} AS held FROM deliveries WHERE id = ?1 AND user_id = ?2`;
 export const INSERT_DELIVERY_SQL = 'INSERT INTO deliveries (user_id, contents, granted, origin) VALUES (?1, ?2, ?3, ?4) RETURNING id, granted';
 export const INSERT_PIECE_SQL = `INSERT INTO owned_pieces (user_id, family, fp, rarity, seed, quirk, acquired, delivery_id, festive)
   VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9) RETURNING *`;
@@ -39,7 +50,7 @@ export const uniqueOwned = (result) => result.results.map((row) => row.festive);
 // A winter seed packet makes its crop known; an earlier find keeps its date
 export const SEED_PACKET_SQL = 'INSERT INTO crop_discoveries (user_id, crop, found_at, tries, last_try) VALUES (?1, ?2, ?3, 0, NULL) ON CONFLICT(user_id, crop) DO UPDATE SET found_at = COALESCE(found_at, excluded.found_at)';
 export const SEED_KNOWN_SQL = 'SELECT 1 AS known FROM crop_discoveries WHERE user_id = ?1 AND crop = ?2 AND found_at IS NOT NULL';
-export const FROST_RESIDENT_OF_SQL = 'SELECT id FROM owned_residents WHERE user_id = ?1 AND origin = ?2';
+export const FROST_RESIDENT_OF_SQL = 'SELECT id, status FROM owned_residents WHERE user_id = ?1 AND origin = ?2';
 const FROST_TRAIT_SALT = 0x2b7d41; // perk placeholder and temperament of the cookies resident
 
 // Bind values for INSERT_RESIDENT_SQL from the cookies' festive resident, granted on its own like the Permit Delivery
@@ -66,7 +77,7 @@ export function ownedResidentView(row) {
 export const pieceView = (row) => ({ id: row.id, family: row.family, fp: row.fp, rarity: row.rarity, seed: row.seed, quirk: row.quirk ?? null, skin: row.skin_id ?? null, acquired: row.acquired, ...(row.festive ? { fv: row.festive } : {}), ...(row.look ? { es: row.look } : {}), ...(isPromoOrigin(row.origin) ? { from: SOURCE_PROMO } : {}) });
 
 // Unopened Delivery: its id, date and where it came from, never its contents
-export const deliveryView = (row) => ({ id: row.id, granted: row.granted, ...(row.origin ? { origin: row.origin } : {}) });
+export const deliveryView = (row) => ({ id: row.id, granted: row.granted, ...(row.origin ? { origin: row.origin } : {}), ...(row.held ? { held: true } : {}) });
 
 // Records of the residents a reward offers, kept with it for the pick, with the kind of home each lived in
 export function offerRecords(puzzle, rolls, layout = null) {

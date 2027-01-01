@@ -52,7 +52,7 @@ export function applicationRows(reward) {
   const people = reward.residents.map((row) => ({ kind: 'resident', id: row.id, name: row.name, looks: row.looks, ...(row.festive ? { festive: row.festive } : {}), rarity: row.rarity, terms: residentTerms(row), approved: !!row.offered }));
   const specials = (reward.specials || []).map((row) => ({ kind: 'special', id: row.id, fv: row.fv, rarity: row.rarity, level: row.level, kit: row.kit, terms: specialTerms(row), approved: !!row.offered }));
   const residents = [...people, ...specials];
-  return { residents, delivery: { kind: 'delivery', terms: deliveryTerms(reward.delivery), approved: !!reward.delivery.won, id: reward.delivery.id ?? null, opened: !!reward.delivery.opened } };
+  return { residents, delivery: { kind: 'delivery', terms: deliveryTerms(reward.delivery), approved: !!reward.delivery.won, id: reward.delivery.id ?? null, opened: !!reward.delivery.opened, held: !!reward.delivery.held } };
 }
 
 // When each term lands and each verdict shows, in ms from the start
@@ -84,10 +84,10 @@ export function pickState(reward, now = Date.now()) {
   return { picked: reward.picked || null, expired, acceptable: open ? reward.choices.filter((id) => rows.some((row) => row.id === id && row.offered)) : [] };
 }
 
-// The application waits while a resident can still be accepted or the slip is unopened
+// The application waits while a resident can still be accepted or the slip can be opened
 export function applicationWaiting(reward, now = Date.now()) {
   if (!reward) return false;
-  return pickState(reward, now).acceptable.length > 0 || (!!reward.delivery.won && Number.isInteger(reward.delivery.id) && !reward.delivery.opened);
+  return pickState(reward, now).acceptable.length > 0 || (!!reward.delivery.won && Number.isInteger(reward.delivery.id) && !reward.delivery.opened && !reward.delivery.held);
 }
 
 // Form number from the Daily and the player

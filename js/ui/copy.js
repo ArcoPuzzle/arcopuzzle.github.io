@@ -740,7 +740,8 @@ export const COPY = {
   festiveWaitingNote: `Your ${FESTIVE_DELIVERY} is waiting, unopened, in your Collection.`, // draft
   festiveOpenedDelivery: `${FESTIVE_DELIVERY} opened. The piece is in your Collection.`, // draft
   festiveArrival: '{name} came for the cookies and has joined your Collection.', // draft
-  frostRewardFull: 'Your Collection was full, so the festive extra could not be added.',
+  frostRewardHeld: 'Your Collection is full, so the festive extra is held for you. It moves in when there is room.', // draft
+  frostRewardHeldResident: '{name} came for the cookies. Your Collection is full, so they are held for you until there is room.', // draft
   // Frost Line special modules (Run E3, draft)
   specialTitle: 'Special module', // draft
   specialLevels: { placed: 'Placed', running: 'Running', full: 'Full' }, // draft
@@ -1745,11 +1746,12 @@ export const COPY = {
   rewardTake: 'Take {name}',
   rewardTakeDelivery: `Take the ${DELIVERY}`,
   rewardTaken: '{name} joined your Collection.',
+  rewardTakenHeld: '{name} signed. Your Collection is full, so they are held for you until there is room.', // draft
   rewardTakenDelivery: `The ${DELIVERY} is in your Collection.`,
   rewardPicked: 'Picked: {name}.',
   rewardExpired: 'These offers expired at midnight Eastern.',
   rewardWorking: 'Sending...',
-  rewardErrors: { 'already-picked': 'A pick was already made for this Daily.', 'reward-expired': 'These offers expired at midnight Eastern.', 'collection-full': 'Your Collection is full.', 'bad-choice': 'That offer is not open.', offline: 'The server is not answering. Try again in a moment.', server: 'Something went wrong. Try again.' },
+  rewardErrors: { 'already-picked': 'A pick was already made for this Daily.', 'reward-expired': 'These offers expired at midnight Eastern.', 'collection-full': 'Your Collection is full.', 'delivery-held': 'This one is waiting for room. Open another first.', 'bad-choice': 'That offer is not open.', offline: 'The server is not answering. Try again in a moment.', server: 'Something went wrong. Try again.' },
   sectionResidents: 'Residents',
   sectionDeliveries: `${DELIVERIES} and Packages`,
   sectionPieces: 'Owned pieces',
@@ -1760,6 +1762,9 @@ export const COPY = {
   sectionEmpty: 'None yet.',
   emptyResidents: 'No residents yet. Finish a Daily and sign one from the application.', // draft
   emptyResidentsFiltered: 'No residents match these filters.', // draft
+  waitingRoom: 'Waiting for room', // draft
+  waitingRoomDeliveries: `Open a ${DELIVERY} to make room. They never lapse, and the oldest moves in first.`, // draft
+  waitingRoomResidents: 'Residents move in by themselves, oldest first, when someone leaves your Collection.', // draft
   emptyDeliveries: `No ${DELIVERIES} waiting. A scored Daily can bring one.`, // draft
   emptyPieces: `No owned pieces yet. Open a ${DELIVERY} to get one.`, // draft
   emptyFormer: 'No former residents. Residents who leave are listed here.', // draft
@@ -2390,6 +2395,8 @@ export const COPY = {
   applicationOpenNow: 'Open now', // draft
   applicationKeep: 'Keep for later', // draft
   applicationKept: 'In your Collection, unopened', // draft
+  applicationHeld: 'Held: your Collection is full', // draft
+  specialPacked: `{name} and its starter kit: {kit}. Your Collection is full, so the pieces wait as ${DELIVERIES}.`, // draft
   applicationOpened: 'Opened', // draft
   applicationExpiry: `Approved residents you do not accept lapse at midnight Eastern. A ${DELIVERY} never lapses.`, // draft
   applicationOpen: 'Open your Tenancy Application', // draft

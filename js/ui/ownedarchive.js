@@ -19,7 +19,8 @@ import { cardVariant, pieceFunction, pieceExtras, pieceRolls, pieceTraits } from
 import { cardFacts, amenityInfo, ownDetails } from './functiontext.js';
 import { showNote } from './toast.js';
 import { cropName } from './garden.js';
-import { signingSheet, deliveryEnvelope, cookieEnvelope, giftPresent } from './waitingart.js';
+import { signingSheet, deliveryEnvelope, cookieEnvelope, giftPresent, deliveryFrom } from './waitingart.js';
+import { deliverySource } from '../core/waiting.js';
 import { giftText } from './frostforms.js';
 import { createGiftGreeting } from './giftgreeting.js';
 import { coreSkinLines, skinKind } from './redeem.js';
@@ -102,7 +103,7 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
   const query = (selector) => document.querySelector(selector);
   const stage = query('#showroomStage');
   const note = query('#ownedNote');
-  const empty = () => ({ residents: [], former: [], pieces: [], deliveries: [], coreSkins: [], caps: null, reward: null });
+  const empty = () => ({ residents: [], held: [], former: [], pieces: [], deliveries: [], waiting: [], coreSkins: [], caps: null, reward: null });
   let state = empty();
   let shownPiece = null;
   let revealing = null;
@@ -338,6 +339,21 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
     section.append(card);
   }
 
+  // Rewards won at a full Collection, oldest first; they move in by themselves
+  function renderWaitingRoom() {
+    const box = query('#waitingRoom');
+    const residents = state.held || [];
+    const count = state.waiting.length + residents.length;
+    box.hidden = count === 0;
+    if (count === 0) return box.replaceChildren();
+    const head = node('p', 'waiting-room-head');
+    head.append(node('strong', '', COPY.waitingRoom), node('span', 'archive-count', String(count)));
+    const list = node('ul', 'waiting-room-list');
+    for (const delivery of state.waiting) list.append(node('li', '', [deliveryFrom(deliverySource(delivery.origin)) || COPY.deliveryName, dateText(delivery.granted)].join(', ')));
+    for (const entry of residents) list.append(node('li', '', `${entry.record.name}, ${dateText(entry.acquired)}`));
+    return box.replaceChildren(head, ...(state.waiting.length > 0 ? [node('p', 'hint', COPY.waitingRoomDeliveries)] : []), ...(residents.length > 0 ? [node('p', 'hint', COPY.waitingRoomResidents)] : []), list);
+  }
+
   function render() {
     const caps = state.caps;
     note.hidden = !!api.user();
@@ -355,6 +371,7 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
       return card;
     }));
     emptyNote(query('#pieceList'), state.pieces.length === 0 ? COPY.emptyPieces : COPY.emptyPiecesFiltered, !!api.user() && pieces.length === 0);
+    renderWaitingRoom();
     renderOffers();
     renderCoreSkins();
     fillThumbs();
@@ -367,7 +384,7 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
       wrapped = [];
     } else {
       const [owned, reward] = await Promise.all([api.owned(), api.reward(), loadGifts()]);
-      state = owned.ok ? { ...owned.data, pieces: newestFirst(owned.data.pieces || []), reward: reward.ok ? reward.data.reward : null } : { ...state, reward: reward.ok ? reward.data.reward : state.reward };
+      state = owned.ok ? { ...owned.data, deliveries: (owned.data.deliveries || []).filter((entry) => !entry.held), waiting: (owned.data.deliveries || []).filter((entry) => entry.held), pieces: newestFirst(owned.data.pieces || []), reward: reward.ok ? reward.data.reward : null } : { ...state, reward: reward.ok ? reward.data.reward : state.reward };
     }
     render();
     hooks.changed();

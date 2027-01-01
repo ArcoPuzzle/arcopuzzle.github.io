@@ -47,14 +47,14 @@ test('every price comes from the one config table', () => {
   assert.deepEqual(doubled.map((line) => line.price), lines.map((line) => line.price * 2));
 });
 
-test('with the switch off the Exchange and gifts are closed and nothing is stored', async () => {
+test('with the switch off the Exchange and sending gifts are closed and nothing is stored', async () => {
   const env = makeEnv(LIVE, false);
   const one = await player(env, 60);
   const two = await player(env);
   assert.equal((await call(env, 'GET', '/exchange', { token: one.token })).status, 403);
   const order = await call(env, 'POST', '/exchange/order', { token: one.token, body: { item: SNOW_MACHINE.fv } });
   assert.deepEqual([order.status, order.body.error], [403, 'event-closed']);
-  assert.equal((await call(env, 'GET', '/gifts', { token: one.token })).status, 403);
+  assert.equal((await call(env, 'GET', '/gifts', { token: one.token })).status, 200, 'wrapped gifts stay readable');
   assert.equal((await call(env, 'POST', '/gifts/send', { token: one.token, body: { to: two.name, kind: 'resident' } })).status, 403);
   assert.equal(countOf(env, 'SELECT COUNT(*) FROM exchange_orders'), 0);
   assert.equal(countOf(env, 'SELECT COUNT(*) FROM gifts'), 0);

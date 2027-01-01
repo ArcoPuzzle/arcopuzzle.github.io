@@ -39,7 +39,7 @@ function markOpened(resident) {
 // An unopened festive envelope of a reward; a Delivery knows from the server, a resident from this device
 export function festiveWaiting(reward) {
   const own = reward && reward.festive;
-  if (!own || own.opened) return false;
+  if (!own || own.opened || own.held) return false;
   return own.delivery !== undefined || reward.test || !openedResidents().has(own.resident);
 }
 

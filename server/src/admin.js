@@ -106,7 +106,7 @@ const PLAYER_SQL = {
   residents: "SELECT rarity, status = 'former' AS gone, COUNT(*) AS n FROM owned_residents WHERE user_id = ?1 GROUP BY rarity, gone",
   pieces: 'SELECT rarity, COUNT(*) AS n FROM owned_pieces WHERE user_id = ?1 GROUP BY rarity',
   arcology: 'SELECT filed, facts, filed_at, draft_saved FROM arcologies WHERE user_id = ?1',
-  live: "SELECT id, rarity, perk FROM owned_residents WHERE user_id = ?1 AND status <> 'former'",
+  live: "SELECT id, rarity, perk FROM owned_residents WHERE user_id = ?1 AND status NOT IN ('former', 'held')",
   badges: 'SELECT badges.id, badges.name, user_badges.granted FROM user_badges JOIN badges ON badges.id = user_badges.badge_id WHERE user_badges.user_id = ?1 ORDER BY user_badges.granted',
   ladder: 'SELECT rung, percent, points, flakes, finished FROM ladder_results WHERE user_id = ?1 AND event = ?2 ORDER BY finished',
   flakes: 'SELECT earned, spent FROM snowflakes WHERE user_id = ?1 AND event = ?2',

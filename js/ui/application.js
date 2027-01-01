@@ -165,7 +165,7 @@ export function openApplication(reward, { points = null, hooks, envelope = null 
     box.style.setProperty('--at', `${at}ms`);
     if (!row.approved) return box;
     if (state.picked === row.id) {
-      box.append(signLine(row, { open: false, signed: true }), node('span', 'app-moved', row.kind === 'special' ? COPY.specialDelivered : COPY.applicationMovedIn));
+      box.append(signLine(row, { open: false, signed: true }), node('span', 'app-moved', row.kind === 'special' ? COPY.specialDelivered : reward.pickedHeld ? COPY.applicationHeld : COPY.applicationMovedIn));
       return box;
     }
     const open = state.acceptable.includes(row.id);
@@ -191,13 +191,14 @@ export function openApplication(reward, { points = null, hooks, envelope = null 
         greyOthers(line);
         // A special module arrives with its starter kit; no move-in moment
         if (row.kind === 'special') {
-          status.textContent = fill(COPY.specialSigned, { name: COPY.festiveModuleNames[row.fv] || row.fv, kit: kitName(row.kit) });
+          status.textContent = fill(result.data && result.data.packed ? COPY.specialPacked : COPY.specialSigned, { name: COPY.festiveModuleNames[row.fv] || row.fv, kit: kitName(row.kit) });
           box.append(node('span', 'app-moved', COPY.specialDelivered));
           return;
         }
-        status.textContent = fill(COPY.rewardTaken, { name: row.name });
+        const held = !!result.data && !!result.data.resident && result.data.resident.status === 'held';
+        status.textContent = fill(held ? COPY.rewardTakenHeld : COPY.rewardTaken, { name: row.name });
         await hooks.moveIn(row);
-        box.append(node('span', 'app-moved', COPY.applicationMovedIn));
+        box.append(node('span', 'app-moved', held ? COPY.applicationHeld : COPY.applicationMovedIn));
       });
     }
     box.append(line);
@@ -242,7 +243,7 @@ export function openApplication(reward, { points = null, hooks, envelope = null 
   slipLine.append(parts.terms, parts.result);
   const slipActions = node('span', 'app-actions');
   slipActions.style.setProperty('--at', `${times.delivery.done}ms`);
-  if (rows.delivery.approved && rows.delivery.id !== null && !rows.delivery.opened) {
+  if (rows.delivery.approved && rows.delivery.id !== null && !rows.delivery.opened && !rows.delivery.held) {
     const openNow = node('button', 'primary', COPY.applicationOpenNow);
     openNow.type = 'button';
     const later = node('button', 'plain', COPY.applicationKeep);
@@ -250,7 +251,8 @@ export function openApplication(reward, { points = null, hooks, envelope = null 
     openNow.addEventListener('click', () => hooks.openDelivery(rows.delivery.id, () => pop.close()));
     later.addEventListener('click', () => slipActions.replaceChildren(node('span', 'app-moved', COPY.applicationKept)));
     slipActions.append(openNow, later);
-  } else if (rows.delivery.approved && rows.delivery.opened) slipActions.append(node('span', 'app-moved', COPY.applicationOpened));
+  } else if (rows.delivery.approved && rows.delivery.held) slipActions.append(node('span', 'app-moved app-held', COPY.applicationHeld));
+  else if (rows.delivery.approved && rows.delivery.opened) slipActions.append(node('span', 'app-moved', COPY.applicationOpened));
   else if (rows.delivery.approved) slipActions.append(node('span', 'app-moved', COPY.applicationKept));
   slipLine.append(slipActions);
   slip.append(clipBack, slipHead, slipLine, clipFront);

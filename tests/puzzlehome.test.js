@@ -92,7 +92,7 @@ test('signing stores the puzzle home in its own column, never in the record', ()
   assert.equal(offers.r1.homeFamily, 'studio');
   assert.equal(offers.r2.homeFamily, null);
   const bound = offerRow(4, rolls, offers, 'r1', 10, 'daily:2026-12-17');
-  assert.equal(INSERT_RESIDENT_SQL.match(/\?\d+/g).length, bound.length);
+  assert.equal(new Set(INSERT_RESIDENT_SQL.match(/\?\d+/g)).size, bound.length);
   assert.match(INSERT_RESIDENT_SQL, /perks, home_family, likes\)/);
   assert.equal(bound[FAMILY_AT], 'studio');
   assert.equal(JSON.parse(bound[1]).homeFamily, undefined);

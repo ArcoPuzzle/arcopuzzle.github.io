@@ -47,5 +47,7 @@ export const testState = () => ({ id: FROST_LINE.id, on: true, phase: PHASES.liv
 export const frostLive = (state) => !!state && state.phase === PHASES.live;
 // The shelf, desk and unfinished things stay open through the grace week
 export const frostOpen = (state) => !!state && (state.phase === PHASES.live || state.phase === PHASES.grace);
+// Wrapped gifts can be opened from the event's start on, after its end too
+export const giftsKept = (state) => frostOpen(state) || (!!state && (!!state.test || frostStarted(state.day)));
 // The shelf on the menu: while open, and after the event for anyone who took part
 export const frostShelfShown = (state) => frostOpen(state) || (!!state && state.phase === PHASES.ended && !!state.tookPart);
