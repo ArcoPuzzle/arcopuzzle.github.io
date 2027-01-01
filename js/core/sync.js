@@ -24,7 +24,10 @@ function tombstoneItems(deleted, live) {
   return Object.entries(deleted).filter(([id]) => !live.has(id)).map(([id, updated]) => ({ id, updated, deleted: true }));
 }
 
+const isLive = (item) => !!item && !item.deleted;
+
 // Newest wins per item; account wins ties
+// over: ids of new live items the account has no room for; they stay on the device
 export function mergeItems(device, account, cap) {
   const merged = new Map(account.map((item) => [item.id, item]));
   for (const item of device) {
@@ -32,13 +35,15 @@ export function mergeItems(device, account, cap) {
     if (!other || item.updated > other.updated) merged.set(item.id, item);
   }
   const all = [...merged.values()];
-  const kept = new Set(all.filter((item) => !item.deleted).sort((first, second) => second.updated - first.updated).slice(0, cap).map((item) => item.id));
   const accountById = new Map(account.map((item) => [item.id, item]));
+  const fresh = all.filter((item) => !item.deleted && !isLive(accountById.get(item.id)));
+  const room = Math.max(0, cap - (all.filter((item) => !item.deleted).length - fresh.length));
+  const over = new Set(fresh.sort((first, second) => second.updated - first.updated).slice(room).map((item) => item.id));
   const push = all.filter((item) => {
     const other = accountById.get(item.id);
-    return (!other || other.updated < item.updated) && (item.deleted || kept.has(item.id));
+    return (!other || other.updated < item.updated) && !over.has(item.id);
   });
-  return { merged: all, push };
+  return { merged: all, push, over: [...over] };
 }
 
 // Merged items back as collection entries (thumbnails kept) and deletions

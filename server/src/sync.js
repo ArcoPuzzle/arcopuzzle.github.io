@@ -36,6 +36,7 @@ export function cleanItem(kind, item, now) {
 
 // Writes that win (newer than stored), or the problem; existing rows are {item_id, updated, deleted, owned}
 // Owned rows (legacy Daily residents) are never written, deleted or counted
+// Past the cap only new items are refused, newest kept first; deletions and changes always go through
 export function planSync(kind, existing, incoming, now) {
   if (!Array.isArray(incoming)) return { problem: 'bad-item' };
   const owned = new Set(existing.filter((row) => row.owned).map((row) => row.item_id));
@@ -49,11 +50,13 @@ export function planSync(kind, existing, incoming, now) {
     if (current && current.updated >= item.updated) continue;
     writes.set(item.id, item);
   }
+  const stays = (id) => stored.has(id) && !stored.get(id).deleted;
   let live = 0;
-  for (const [id, row] of stored) if (!writes.has(id) && !row.deleted) live++;
-  for (const item of writes.values()) if (!item.deleted) live++;
-  if (live > SYNC_KINDS[kind].cap) return { problem: 'over-cap' };
-  return { writes: [...writes.values()], live };
+  for (const [id, row] of stored) if (!row.deleted && !(writes.has(id) && writes.get(id).deleted)) live++;
+  const fresh = [...writes.values()].filter((item) => !item.deleted && !stays(item.id)).sort((first, second) => second.updated - first.updated);
+  const refused = fresh.slice(Math.max(0, SYNC_KINDS[kind].cap - live)).map((item) => item.id);
+  for (const id of refused) writes.delete(id);
+  return { writes: [...writes.values()], live: live + fresh.length - refused.length, refused };
 }
 
 // Account copy as sent to the browser

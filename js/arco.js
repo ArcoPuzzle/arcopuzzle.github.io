@@ -1775,6 +1775,7 @@ syncer = setupSync(api, {
     collectionPanel.render();
     residentArchive.refresh();
   },
+  onOver: (kind) => showToast(kind === 'residents' ? COPY.residentStoreCapped : COPY.collectionCapped),
 });
 
 // Submit records the result and opens the results sheet for a valid layout

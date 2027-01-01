@@ -172,7 +172,8 @@ test('sync: newest wins per item, deletions carry, caps and sizes hold, resident
   await call(env, 'POST', '/sync', { token, body: { residents: [{ id: '7:Ada', updated: base + 3, data: { name: 'Ada', looks: 7, source: 'infinite', rarity: 'legendary', event: 'launch', heldItem: 'crown' } }] } });
   assert.deepEqual((await call(env, 'GET', '/sync', { token })).body.residents[0].data, { name: 'Ada', looks: 7, source: 'infinite', rarity: 'common', event: null, heldItem: null });
   const many = Array.from({ length: SYNC_KINDS.residents.cap }, (unused, index) => ({ id: `r${index}`, updated: base + 1, data: { n: index, source: 'infinite' } }));
-  assert.equal((await call(env, 'POST', '/sync', { token, body: { residents: many } })).body.error, 'over-cap', '100 new plus Ada');
+  const over = await call(env, 'POST', '/sync', { token, body: { residents: many } });
+  assert.deepEqual([over.status, over.body.residents.written, over.body.residents.refused.length], [200, many.length - 1, 1], '100 new plus Ada: only the one past the cap is refused');
   assert.equal((await call(env, 'POST', '/sync', { token, body: { residents: [...many.slice(1), { id: '7:Ada', updated: base + 4, deleted: true }] } })).status, 200, 'room after a deletion');
   assert.equal((await call(env, 'POST', '/sync', { token, body: { collection: [module('big', 30, { pad: 'x'.repeat(SYNC_KINDS.collection.itemBytes) })] } })).body.error, 'item-too-large');
   assert.equal((await call(env, 'POST', '/sync', { token, body: { collection: [{ id: '', updated: 1, data: {} }] } })).body.error, 'bad-item');

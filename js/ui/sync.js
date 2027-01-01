@@ -9,11 +9,19 @@ function inOrder(list, current, idOf) {
 }
 
 // Collection and saved residents follow the account; each player has their own device copy
-// hooks: collection and residentStore (with replaceAll), tombstones, onApplied()
-export function setupSync(api, { collection, residentStore, tombstones, onApplied }) {
+// hooks: collection and residentStore (with replaceAll), tombstones, onApplied(), onOver(kind) when a new item has no room on the account
+export function setupSync(api, { collection, residentStore, tombstones, onApplied, onOver = () => {} }) {
   let running = null;
   let again = false;
   let timer = 0;
+  const told = new Set(); // items already named as over the cap on this page
+
+  // One message per kind, and only for items not named before
+  function tell(kind, ids) {
+    const fresh = ids.filter((id) => !told.has(`${kind}:${id}`));
+    for (const id of fresh) told.add(`${kind}:${id}`);
+    if (fresh.length > 0) onOver(kind);
+  }
 
   // Pull, merge newest per item, write the merge here, push what the account lacks
   async function syncNow() {
@@ -31,7 +39,11 @@ export function setupSync(api, { collection, residentStore, tombstones, onApplie
     tombstones.replace('collection', shownModules.deleted);
     tombstones.replace('residents', shownPeople.deleted);
     onApplied();
-    if (modules.push.length > 0 || people.push.length > 0) await api.writeSync({ collection: modules.push, residents: people.push });
+    const sent = modules.push.length > 0 || people.push.length > 0 ? await api.writeSync({ collection: modules.push, residents: people.push }) : null;
+    // The server has the last word when another device filled the room meanwhile
+    const refused = (kind) => (sent && sent.ok && sent.data[kind] && sent.data[kind].refused) || [];
+    tell('collection', [...modules.over, ...refused('collection')]);
+    tell('residents', [...people.over, ...refused('residents')]);
   }
 
   // One run at a time; a change during a run runs once more after it

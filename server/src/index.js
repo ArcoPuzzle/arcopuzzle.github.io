@@ -8,7 +8,7 @@ import {
   FEEDBACK_MAX, FEEDBACK_KINDS, FEEDBACK_TAB, FEEDBACK_VERSION, ERROR_KIND, OWNED_CAPS, ARCOLOGY_PLAN_BYTES, ARCOLOGY_OWNED_PRICE,
 } from './config.js';
 import { rollRewards, rewardView, cleanHappiness, DELIVERY_CHOICE } from '../../js/core/rewards.js';
-import { NEIGHBOUR_POOL_SQL, OWNED_RESIDENTS_SQL, OWNED_PIECES_SQL, OPEN_DELIVERIES_SQL, OWNED_COUNTS_SQL, INSERT_RESIDENT_SQL, GRANT_DELIVERY_SQL, DELIVERY_OF_SQL, DELIVERY_ROW_SQL, MOVE_IN_SQL, HELD, INSERT_PIECE_SQL, ownedResidentView, pieceView, deliveryView, offerRecords, offerRow, rewardOrigin, frostOrigin, frostResidentRow, UNIQUE_OWNED_SQL, uniqueOwned, FROST_RESIDENT_OF_SQL, SEED_PACKET_SQL, SEED_KNOWN_SQL } from './owned.js';
+import { SHORT_RESIDENTS_SQL, SHORT_UNHOUSED_SQL, HOUSED_RESIDENTS_SQL, FORMER_COUNT_SQL, FORMER_PAGE_SQL, WRAPPERS_SQL, residentsByIdSql, byAge, shortResidentView, NEIGHBOUR_POOL_SQL, OWNED_RESIDENTS_SQL, OWNED_PIECES_SQL, OPEN_DELIVERIES_SQL, OWNED_COUNTS_SQL, INSERT_RESIDENT_SQL, GRANT_DELIVERY_SQL, DELIVERY_OF_SQL, DELIVERY_ROW_SQL, MOVE_IN_SQL, HELD, INSERT_PIECE_SQL, ownedResidentView, pieceView, deliveryView, offerRecords, offerRow, rewardOrigin, frostOrigin, frostResidentRow, UNIQUE_OWNED_SQL, uniqueOwned, FROST_RESIDENT_OF_SQL, SEED_PACKET_SQL, SEED_KNOWN_SQL } from './owned.js';
 import { withFestivePiece, festivePlaced, frostRolls, rollingTreat, treatNeedsSupply } from '../../js/core/festivedaily.js';
 import { festiveFits, festiveModule, eventKindOf } from '../../js/core/festive.js';
 import { WINTER_SEED_IDS } from '../../js/core/crops.js';
@@ -16,7 +16,7 @@ import { layoutHomeFamily } from '../../js/core/puzzlehome.js';
 import { neighbourPool } from '../../js/core/nextto.js';
 import { newSalt, newToken, hashPassword, checkPassword, tokenKey, passwordTicket, ticketOk, newRecoveryCode, recoverTicket, recoverTicketOk } from './auth.js';
 import { normalizeRecovery, groupRecovery } from '../../js/core/recovery.js';
-import { cleanPlan, cleanFacts, planProblems, filingOutcome, capacityOf, basicPieces, skinsOk, pieceSkinsOk, planSkinIds, ownedGroups, keptSkins, wearsKeptSkin, makeoverPlaced, withoutLegacy, newLooksKept } from '../../js/core/arcology.js';
+import { residentKey, cleanPlan, cleanFacts, planProblems, filingOutcome, capacityOf, basicPieces, skinsOk, pieceSkinsOk, planSkinIds, ownedGroups, keptSkins, wearsKeptSkin, makeoverPlaced, withoutLegacy, newLooksKept } from '../../js/core/arcology.js';
 import { oldPorts } from '../../js/core/portmigrate.js';
 import { ARCOLOGY_SQL, NEW_ARCOLOGY_SQL, LEAVING_SQL, LIVE_RESIDENTS_SQL, DESIGNS_SQL, parsed, newArcology, arcologyView, designsOf, filingContext, tidiedOf, idsOf, arcologyLuck, planBonuses, onSantasList, visitNow, skinIdsOf, coreKept } from './arcology.js';
 import { DISCOVERIES_SQL, FOUND_SQL, MISSED_SQL, cropsView, gardenCheck, storedPlan, claimOutcome, lockSeedlings } from './farming.js';
@@ -27,7 +27,7 @@ import { planSync, itemView, SYNCED_ROW_SQL } from './sync.js';
 import { ADD_RESULT_SQL, rebuildStatsSql, STATS_SQL, RECENT_SQL, BADGES_SQL, badgesJsonSql, boardStatements, BOARD_TOP, statsView, orderBadges, firstBadge, showcaseBadges, avatarOf, badgeStyle, boardView, releaseOpen, GRANT_BADGE_SQL, badgeAllowed } from './stats.js';
 import { formatPlayerId, parsePlayerId } from '../../js/core/playerid.js';
 import { isAdmin, seenDue, SEEN_SQL, ACTIVE_DAY_SQL, overview, players, player } from './admin.js';
-import { PUZZLE_BASE_HEADER, OLD_FLOOR_SETTING, FROST_LINE_SETTING, FROST_PREVIEW_SETTING, FROST_LINE_ON, FROST_LINE_AUTO, FROST_LINE, LADDER, SNOW_MACHINE, DESK_ITEMS, HOLIDAY_SPIRIT, deskSetting } from '../../js/config.js';
+import { PUZZLE_BASE_HEADER, OLD_FLOOR_SETTING, FROST_LINE_SETTING, FROST_PREVIEW_SETTING, FROST_LINE_ON, FROST_LINE_AUTO, FROST_LINE, LADDER, SNOW_MACHINE, DESK_ITEMS, HOLIDAY_SPIRIT, OWNED_PAGE, deskSetting } from '../../js/config.js';
 import { ladderRolls, ladderKey, isLadderKey, LADDER_KEY, isSpecialChoice } from '../../js/core/ladderrewards.js';
 import { VISIT_ORIGIN } from '../../js/core/santavisit.js';
 import { withoutWeather, rungFlakes, coverLocked } from '../../js/core/ladder.js';
@@ -458,7 +458,7 @@ async function submit(request, env) {
   // Arcology luck perks join the offer maths; the Daily's score is untouched
   const [arcologyRow, arcologyResidents, arcologyPieces, santa] = await env.DB.batch([
     env.DB.prepare(ARCOLOGY_SQL).bind(user.id),
-    env.DB.prepare(LIVE_RESIDENTS_SQL).bind(user.id),
+    env.DB.prepare(HOUSED_RESIDENTS_SQL).bind(user.id),
     env.DB.prepare(OWNED_PIECES_SQL).bind(user.id),
     env.DB.prepare(UNIQUE_OWNED_SQL).bind(user.id),
   ]);
@@ -585,10 +585,11 @@ function rescoredRung(env, user, puzzle, layout, claimed) {
 }
 
 // The filed Arcology as the chances read it, and the kinds of one the account has
+// Only residents living in the filed plan count, so only they are read
 async function filedNow(env, userId, now) {
   const [row, residents, pieces, unique] = await env.DB.batch([
     env.DB.prepare(ARCOLOGY_SQL).bind(userId),
-    env.DB.prepare(LIVE_RESIDENTS_SQL).bind(userId),
+    env.DB.prepare(HOUSED_RESIDENTS_SQL).bind(userId),
     env.DB.prepare(OWNED_PIECES_SQL).bind(userId),
     env.DB.prepare(UNIQUE_OWNED_SQL).bind(userId),
   ]);
@@ -699,15 +700,15 @@ async function orderItem(request, env) {
 
 // Every gift tag of a player and how many are used
 async function tagsOf(env, userId) {
-  const [santa, residents, arcology, bought, used] = await env.DB.batch([
+  const [santa, wrappers, arcology, bought, used] = await env.DB.batch([
     env.DB.prepare(UNIQUE_OWNED_SQL).bind(userId),
-    env.DB.prepare(LIVE_RESIDENTS_SQL).bind(userId),
+    env.DB.prepare(WRAPPERS_SQL).bind(userId),
     env.DB.prepare(ARCOLOGY_SQL).bind(userId),
     env.DB.prepare(TAGS_BOUGHT_SQL).bind(userId, LADDER.event),
     env.DB.prepare('SELECT COUNT(*) AS used FROM gifts WHERE event = ?1 AND sender_id = ?2').bind(LADDER.event, userId),
   ]);
   const filed = arcology.results[0] ? cleanPlan(parsed(arcology.results[0].filed)) : null;
-  const parts = { santa: uniqueOwned(santa).includes('santa'), wrappers: residents.results.reduce((sum, row) => sum + wrapperTags(perksOfRow(row)), 0), postOffice: postOfficePlaced(filed), bought: bought.results[0].bought };
+  const parts = { santa: uniqueOwned(santa).includes('santa'), wrappers: wrappers.results.reduce((sum, row) => sum + wrapperTags(perksOfRow(row)), 0), postOffice: postOfficePlaced(filed), bought: bought.results[0].bought };
   return { total: giftTagCount(parts), used: used.results[0].used, parts };
 }
 
@@ -959,14 +960,14 @@ async function syncWrite(request, env) {
   const { results } = await env.DB.prepare(`SELECT kind, item_id, updated, deleted, NOT ${SYNCED_ROW_SQL} AS owned FROM sync_items WHERE user_id = ?1`).bind(user.id).all();
   const plans = kinds.map((kind) => [kind, planSync(kind, results.filter((row) => row.kind === kind), body[kind], now)]);
   const refused = plans.find(([, plan]) => plan.problem);
-  if (refused) throw new Refusal(refused[1].problem === 'over-cap' ? 409 : 400, refused[1].problem);
+  if (refused) throw new Refusal(400, refused[1].problem);
   const statements = plans.flatMap(([kind, plan]) => plan.writes.map((item) => env.DB.prepare(
     `INSERT INTO sync_items (user_id, kind, item_id, updated, deleted, data) VALUES (?1, ?2, ?3, ?4, ?5, ?6)
      ON CONFLICT (user_id, kind, item_id) DO UPDATE SET updated = excluded.updated, deleted = excluded.deleted, data = excluded.data WHERE excluded.updated > sync_items.updated`,
   ).bind(user.id, kind, item.id, item.updated, item.deleted, item.text)));
   statements.push(env.DB.prepare('DELETE FROM sync_items WHERE user_id = ?1 AND deleted = 1 AND updated < ?2').bind(user.id, now - SYNC_TOMBSTONE_DAYS * DAY_MS));
   await env.DB.batch(statements);
-  return { status: 200, body: { ok: true, ...Object.fromEntries(plans.map(([kind, plan]) => [kind, { written: plan.writes.length, live: plan.live }])) } };
+  return { status: 200, body: { ok: true, ...Object.fromEntries(plans.map(([kind, plan]) => [kind, { written: plan.writes.length, live: plan.live, refused: plan.refused }])) } };
 }
 
 // Pins up to three owned badges; an empty list goes back to the newest three
@@ -1213,6 +1214,43 @@ async function ownedList(request, env) {
   };
 }
 
+// The Collection's first request: everything owned in short, former residents as a count only
+async function ownedSummary(request, env) {
+  const user = await needUser(request, env);
+  const skins = coreSkinsOf(env, user.id);
+  const [, , residents, pieces, deliveries, former] = await env.DB.batch([
+    env.DB.prepare(LEAVING_SQL).bind(user.id, nowOf(env).getTime()),
+    env.DB.prepare(MOVE_IN_SQL).bind(user.id),
+    env.DB.prepare(SHORT_RESIDENTS_SQL).bind(user.id),
+    env.DB.prepare(OWNED_PIECES_SQL).bind(user.id),
+    env.DB.prepare(OPEN_DELIVERIES_SQL).bind(user.id),
+    env.DB.prepare(FORMER_COUNT_SQL).bind(user.id),
+  ]);
+  const all = residents.results.sort(byAge).map(shortResidentView);
+  return {
+    status: 200,
+    body: { residents: all.filter((entry) => entry.status !== HELD), held: all.filter((entry) => entry.status === HELD), formerCount: former.results[0].former, pieces: pieces.results.map(pieceView), deliveries: deliveries.results.map(deliveryView), coreSkins: await skins, caps: OWNED_CAPS },
+  };
+}
+
+// Full records for the cards on screen, asked by id; someone else's id simply does not come back
+async function ownedPage(request, env) {
+  const user = await needUser(request, env);
+  const ids = [...new Set((new URL(request.url).searchParams.get('ids') || '').split(',').map(Number))];
+  if (ids.length > OWNED_PAGE || !ids.every((id) => Number.isInteger(id) && id > 0)) throw new Refusal(400, 'bad-page');
+  const { results } = await env.DB.prepare(residentsByIdSql(ids.length)).bind(user.id, ...ids).all();
+  return { status: 200, body: { residents: results.map(ownedResidentView) } };
+}
+
+// Former residents a page at a time, after the last one shown
+async function ownedFormer(request, env) {
+  const user = await needUser(request, env);
+  const after = Number(new URL(request.url).searchParams.get('after') || 0);
+  if (!Number.isInteger(after) || after < 0) throw new Refusal(400, 'bad-page');
+  const { results } = await env.DB.prepare(FORMER_PAGE_SQL).bind(user.id, after).all();
+  return { status: 200, body: { former: results.slice(0, OWNED_PAGE).map(ownedResidentView), more: results.length > OWNED_PAGE } };
+}
+
 // Opens a Delivery: the contents rolled at grant become an owned piece
 async function openDelivery(request, env) {
   const user = await needUser(request, env);
@@ -1245,26 +1283,45 @@ async function openDelivery(request, env) {
 // Rules the Arcology screen shows: base allowance, rent by rarity, Bricks per basic piece, owned piece prices
 const arcologyRules = () => ({ base: capacityOf([]).base, rent: Object.fromEntries(['common', 'rare', 'landmark', 'exotic'].map((rarity) => [rarity, capacityOf([rarity]).rent])), bricks: Object.fromEntries(basicPieces().map((entry) => [entry.id, entry.bricks])), owned: ARCOLOGY_OWNED_PRICE });
 
+// Unhoused residents the draft houses, or on notice: their full rows, a batch of ids at a time
+async function fullAmong(env, userId, found, shorts) {
+  const drafted = new Set(['draft', 'filed'].flatMap((name) => Object.keys((cleanPlan(parsed(found[name])) || {}).residents || {})));
+  const ids = shorts.filter((row) => row.notice_at || drafted.has(residentKey(row.id))).map((row) => row.id);
+  if (ids.length === 0) return [];
+  const pages = Array.from({ length: Math.ceil(ids.length / OWNED_PAGE) }, (_, index) => ids.slice(index * OWNED_PAGE, (index + 1) * OWNED_PAGE));
+  const results = await env.DB.batch(pages.map((page) => env.DB.prepare(residentsByIdSql(page.length)).bind(userId, ...page)));
+  return results.flatMap((result) => result.results);
+}
+
 // The player's Arcology, made on the first visit; residents whose notice ran out leave first
+// ?list=short sends unhoused residents in short; pages from before it get everyone in full
 async function readArcology(request, env) {
   const user = await needUser(request, env);
+  const inShort = new URL(request.url).searchParams.get('list') === 'short';
   const now = nowOf(env);
   const skins = coreSkinsOf(env, user.id);
-  const [, , , found, residents, pieces, crops, held] = await env.DB.batch([
+  const [, , , found, residents, pieces, crops, held, unhoused] = await env.DB.batch([
     env.DB.prepare(LEAVING_SQL).bind(user.id, now.getTime()),
     env.DB.prepare(MOVE_IN_SQL).bind(user.id),
     env.DB.prepare(NEW_ARCOLOGY_SQL).bind(...newArcology(user.id, today(env), now.getTime())),
     env.DB.prepare(ARCOLOGY_SQL).bind(user.id),
-    env.DB.prepare(LIVE_RESIDENTS_SQL).bind(user.id),
+    env.DB.prepare(inShort ? HOUSED_RESIDENTS_SQL : LIVE_RESIDENTS_SQL).bind(user.id),
     env.DB.prepare(OWNED_PIECES_SQL).bind(user.id),
     env.DB.prepare(DISCOVERIES_SQL).bind(user.id),
     env.DB.prepare(MAKEOVER_HELD_SQL).bind(user.id, MAKEOVER_BADGE),
+    ...(inShort ? [env.DB.prepare(SHORT_UNHOUSED_SQL).bind(user.id)] : []),
   ]);
+  const shorts = inShort ? unhoused.results : [];
+  const drafted = await fullAmong(env, user.id, found.results[0], shorts);
+  const inFull = new Set(drafted.map((row) => row.id));
+  // One list, oldest first, as the full request sends it
+  const people = [...[...residents.results, ...drafted].map((row) => [row, ownedResidentView]), ...shorts.filter((row) => !inFull.has(row.id)).map((row) => [row, shortResidentView])]
+    .sort(([first], [second]) => byAge(first, second));
   // Santa's list from the filed plan; designs are read only for a player who owns the Workshop
   const skinIds = pieces.results.some((piece) => piece.festive === 'workshop') ? skinIdsOf(found.results[0]) : [];
   const designRows = skinIds.length > 0 ? (await env.DB.prepare(DESIGNS_SQL).bind(user.id, JSON.stringify(skinIds)).all()).results : [];
   const listed = onSantasList(found.results[0], residents.results, pieces.results, designsOf(designRows), now.getTime(), arcologyFloorRule(env, user.id));
-  return { status: 200, body: { arcology: arcologyView(found.results[0], residents.results, listed), residents: residents.results.map(ownedResidentView), pieces: pieces.results.map(pieceView), rules: arcologyRules(), crops: cropsView(crops.results), now: now.getTime(), legacy: held.results.length > 0, coreSkins: await skins } };
+  return { status: 200, body: { arcology: arcologyView(found.results[0], people.map(([row]) => row), listed), residents: people.map(([row, view]) => view(row)), pieces: pieces.results.map(pieceView), rules: arcologyRules(), crops: cropsView(crops.results), now: now.getTime(), legacy: held.results.length > 0, coreSkins: await skins } };
 }
 
 // Home Makeover (Run M7): held, or earned now by a placed made-over Studio or Home while grants are open
@@ -1523,6 +1580,9 @@ const ROUTES = {
   'POST /account/avatar': setAvatar,
   'GET /sync': syncRead,
   'GET /owned': ownedList,
+  'GET /owned/list': ownedSummary,
+  'GET /owned/page': ownedPage,
+  'GET /owned/former': ownedFormer,
   'GET /rewards': readReward,
   'POST /rewards/pick': pickReward,
   'POST /deliveries/open': openDelivery,

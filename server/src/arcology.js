@@ -12,7 +12,7 @@ export const ARCOLOGY_SQL = 'SELECT * FROM arcologies WHERE user_id = ?1';
 export const NEW_ARCOLOGY_SQL = 'INSERT OR IGNORE INTO arcologies (user_id, seed, started, created) VALUES (?1, ?2, ?3, ?4)';
 // Residents whose notice ran out leave at that midnight; run before any read, so status is never stale
 export const LEAVING_SQL = "UPDATE owned_residents SET status = 'former', left_at = leaves_at WHERE user_id = ?1 AND leaves_at IS NOT NULL AND leaves_at <= ?2 AND status <> 'former'";
-export const LIVE_RESIDENTS_SQL = "SELECT * FROM owned_residents WHERE user_id = ?1 AND status NOT IN ('former', 'held') ORDER BY acquired, id";
+export const LIVE_RESIDENTS_SQL = "SELECT * FROM owned_residents WHERE user_id = ?1 AND status IN ('collection', 'arcology') ORDER BY acquired, id";
 export const DESIGNS_SQL = "SELECT item_id, data FROM sync_items WHERE user_id = ?1 AND kind = 'collection' AND deleted = 0 AND item_id IN (SELECT value FROM json_each(?2))";
 
 // New row values: seed from the player id and today's Eastern date

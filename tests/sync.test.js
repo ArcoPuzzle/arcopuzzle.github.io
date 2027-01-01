@@ -34,6 +34,15 @@ test('merge: the account gets at most the cap of live items, newest first; the r
   assert.deepEqual(push.map((item) => item.id), ['d4']);
 });
 
+test('merge: at the cap, changes and deletions still go up and the item without room is named', () => {
+  const account = Array.from({ length: 4 }, (unused, index) => ({ id: `a${index}`, updated: 20, data: {} }));
+  const device = [{ id: 'new', updated: 99, data: {} }, { id: 'a0', updated: 30, data: { v: 2 } }];
+  const full = mergeItems(device, account, 4);
+  assert.deepEqual([full.push.map((item) => item.id), full.over], [['a0'], ['new']]);
+  const freed = mergeItems([...device, { id: 'a1', updated: 40, deleted: true }], account, 4);
+  assert.deepEqual([freed.push.map((item) => item.id).sort(), freed.over], [['a0', 'a1', 'new'], []], 'a removal makes room in the same sync');
+});
+
 test('device lists become sync items and come back the same, thumbnails kept here only', () => {
   const entries = [makeEntry({ ...housing, updated: 50 }, '', 40), makeEntry(tank, 'data:image/png;base64,AAAA', 30)];
   const items = collectionItems(entries, { 'gone:key': 60, [entries[0].key]: 1 });

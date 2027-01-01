@@ -103,7 +103,15 @@ export function cleanPerks(raw) {
 // Stored perks of a row; none until rolled (at acquisition, or by tools/roll-perks.js for older rows)
 export function perksOfRow(row) {
   try {
-    return withSignaturePerk(row.perks ? cleanPerks(JSON.parse(row.perks)) : null, signatureKind(row.data));
+    return perksFrom(row.perks, signatureKind(row.data));
+  } catch {
+    return null;
+  }
+}
+// The same from the stored text and a kind already known
+export function perksFrom(text, festive) {
+  try {
+    return withSignaturePerk(text ? cleanPerks(JSON.parse(text)) : null, festive);
   } catch {
     return null;
   }

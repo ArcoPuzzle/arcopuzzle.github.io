@@ -745,7 +745,8 @@ export const DELIVERY_FAMILIES = [
 ]; // draft: families a Delivery may hold, equal odds; stream parts and supports left out
 export const PIECE_QUIRKS = ['weathered', 'patched', 'stained']; // placeholders: piece quirks, none rolled yet
 export const PIECE_QUIRK_CHANCE = 0; // draft: share of Delivery pieces with a quirk
-export const OWNED_CAPS = { residents: 100, pieces: 200, deliveries: 30, former: 100 }; // draft: Collection caps; saved designs and visitors use SYNC_CAPS
+export const OWNED_CAPS = { residents: 300, pieces: 200, deliveries: 30 }; // Collection caps; former residents have none, designs and visitors use SYNC_CAPS
+export const OWNED_PAGE = 60; // full resident records in one request
 export const OWNED_SOURCE_DAILY = 'daily'; // owned resident source for a Daily offer
 export const REWARD_SEED_MAX = 4294967295; // reward seeds are 32 bit
 

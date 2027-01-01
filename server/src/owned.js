@@ -1,5 +1,5 @@
 import { OWNED_SOURCE_DAILY, TEMPERAMENTS, DEFAULT_RESIDENT_RARITY } from './config.js';
-import { rollPerks, perksOfRow } from '../../js/core/perks.js';
+import { rollPerks, perksOfRow, perksFrom } from '../../js/core/perks.js';
 import { withFestivePerk, neverPerks, fitFestive, UNIQUE_KINDS } from '../../js/core/festiveresidents.js';
 import { freshRng, makeRng, mixSeed } from '../../js/core/rng.js';
 import { rollPerk, rollTemperament } from '../../js/core/rewards.js';
@@ -9,18 +9,32 @@ import { layoutHomeFamily, puzzleHomeOf } from '../../js/core/puzzlehome.js';
 import { aimNextTo } from '../../js/core/nextto.js';
 import { isLadderKey } from '../../js/core/ladderrewards.js';
 import { isPromoOrigin, SOURCE_PROMO } from '../../js/core/promo.js';
-import { OWNED_CAPS } from '../../js/config.js';
+import { OWNED_CAPS, OWNED_PAGE } from '../../js/config.js';
 
 export const HELD = 'held'; // owned status of a resident waiting for room
 // Unopened Deliveries ahead of this one; past the cap it waits for room
 const DELIVERY_HELD = `(SELECT COUNT(*) FROM deliveries AS ahead WHERE ahead.user_id = deliveries.user_id AND ahead.opened IS NULL
   AND (ahead.granted < deliveries.granted OR (ahead.granted = deliveries.granted AND ahead.id < deliveries.id))) >= ${OWNED_CAPS.deliveries}`;
-const LIVING = `SELECT COUNT(*) FROM owned_residents WHERE user_id = ?1 AND status NOT IN ('former', '${HELD}')`; // residents who count against the cap
+const LIVING_STATUS = "status IN ('collection', 'arcology')"; // named, so the index skips former residents
+const LIVING = `SELECT COUNT(*) FROM owned_residents WHERE user_id = ?1 AND ${LIVING_STATUS}`; // residents who count against the cap
 // Waiting residents join the Collection, oldest first, as far as there is room
 export const MOVE_IN_SQL = `UPDATE owned_residents SET status = 'collection' WHERE id IN (
-  SELECT id FROM owned_residents WHERE user_id = ?1 AND status = '${HELD}' ORDER BY acquired, id LIMIT MAX(0, ${OWNED_CAPS.residents} - (${LIVING})))`;
+  SELECT id FROM owned_residents WHERE user_id = ?1 AND status = '${HELD}' ORDER BY acquired, id
+  LIMIT CASE WHEN EXISTS (SELECT 1 FROM owned_residents WHERE user_id = ?1 AND status = '${HELD}') THEN MAX(0, ${OWNED_CAPS.residents} - (${LIVING})) ELSE 0 END)`;
 
 export const OWNED_RESIDENTS_SQL = 'SELECT * FROM owned_residents WHERE user_id = ?1 ORDER BY acquired, id';
+// What a card, the filters and the counts need of a resident, without its traits; sorted after, since a sort reads every row again
+const SHORT_COLUMNS = `id, seed, rarity, source, status, acquired, likes, perks, notice_at, json_extract(data, '$.name') AS name, json_extract(data, '$.looks') AS looks,
+  json_extract(data, '$.exotic') AS exotic, json_extract(data, '$.event') AS event, json_extract(data, '$.festive') AS festive`;
+export const SHORT_RESIDENTS_SQL = `SELECT ${SHORT_COLUMNS} FROM owned_residents WHERE user_id = ?1 AND status IN ('collection', 'arcology', '${HELD}')`;
+// The Arcology screen: everyone outside the filed plan in short, the filed ones in full
+export const SHORT_UNHOUSED_SQL = `SELECT ${SHORT_COLUMNS} FROM owned_residents WHERE user_id = ?1 AND status = 'collection'`;
+export const HOUSED_RESIDENTS_SQL = "SELECT * FROM owned_residents WHERE user_id = ?1 AND status = 'arcology' ORDER BY acquired, id";
+export const FORMER_COUNT_SQL = "SELECT COUNT(*) AS former FROM owned_residents WHERE user_id = ?1 AND status = 'former'";
+// Former residents oldest first, a page after the last id shown
+export const FORMER_PAGE_SQL = `SELECT * FROM owned_residents WHERE user_id = ?1 AND status = 'former' AND id > ?2 ORDER BY id LIMIT ${OWNED_PAGE + 1}`;
+// Full rows by id; only the account's own come back
+export const residentsByIdSql = (count) => `SELECT * FROM owned_residents WHERE +user_id = ?1 AND id IN (${Array.from({ length: count }, (_, index) => `?${index + 2}`).join(', ')}) ORDER BY acquired, id`;
 export const NEIGHBOUR_POOL_SQL = 'SELECT id, status FROM owned_residents WHERE user_id = ?1 ORDER BY id'; // residents a next-to want may name
 export const OWNED_PIECES_SQL = 'SELECT * FROM owned_pieces WHERE user_id = ?1 ORDER BY acquired, id';
 export const OPEN_DELIVERIES_SQL = `SELECT id, granted, origin, ${DELIVERY_HELD} AS held FROM deliveries WHERE user_id = ?1 AND opened IS NULL ORDER BY granted, id`;
@@ -46,6 +60,8 @@ export const rewardOrigin = (date) => (isLadderKey(date) ? date : `daily:${date}
 export const frostOrigin = (date) => `frost:${date}`;
 // Kinds of one an account already has (Santa, the Humbug): never rolled again (Run FL1)
 export const UNIQUE_OWNED_SQL = `SELECT DISTINCT json_extract(data, '$.festive') AS festive FROM owned_residents WHERE user_id = ?1 AND json_extract(data, '$.festive') IN (${UNIQUE_KINDS.map((kind) => `'${kind}'`).join(', ')})`;
+// Perks of the living Gift Wrappers only; the words match the index in 0029
+export const WRAPPERS_SQL = `SELECT perks FROM owned_residents WHERE user_id = ?1 AND (instr(perks, '"giftwrapper"') > 0) = 1 AND +${LIVING_STATUS}`;
 export const uniqueOwned = (result) => result.results.map((row) => row.festive);
 // A winter seed packet makes its crop known; an earlier find keeps its date
 export const SEED_PACKET_SQL = 'INSERT INTO crop_discoveries (user_id, crop, found_at, tries, last_try) VALUES (?1, ?2, ?3, 0, NULL) ON CONFLICT(user_id, crop) DO UPDATE SET found_at = COALESCE(found_at, excluded.found_at)';
@@ -73,6 +89,15 @@ export function ownedResidentView(row) {
     ...(word ? { temperament: row.temperament, revealed: !!row.revealed } : {}),
   };
 }
+
+// Oldest first, the order the full lists come in
+export const byAge = (first, second) => first.acquired - second.acquired || first.id - second.id;
+
+// The same resident in short: no traits, rule or temperament; the browser asks for the rest as cards come into view
+export const shortResidentView = (row) => ({
+  id: row.id, name: row.name, looks: row.looks, rarity: row.rarity, source: row.source, status: row.status, acquired: row.acquired, perks: perksFrom(row.perks, row.festive), likes: likeOf(row.likes), notice: row.notice_at ?? null,
+  ...Object.fromEntries(['exotic', 'event', 'festive'].filter((field) => row[field] !== null && row[field] !== undefined).map((field) => [field, row[field]])),
+});
 
 export const pieceView = (row) => ({ id: row.id, family: row.family, fp: row.fp, rarity: row.rarity, seed: row.seed, quirk: row.quirk ?? null, skin: row.skin_id ?? null, acquired: row.acquired, ...(row.festive ? { fv: row.festive } : {}), ...(row.look ? { es: row.look } : {}), ...(isPromoOrigin(row.origin) ? { from: SOURCE_PROMO } : {}) });
 
