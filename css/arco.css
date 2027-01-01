@@ -1568,48 +1568,48 @@ body.has-reveal > :not(.reveal-page):not(.toast):not(.debug-page):not(.reveal-co
   cursor: help;
 }
 .rid-weirdo:focus-visible { outline: 2px solid var(--ink); }
-/* Ghost dog: a clerical stamp under the photo, its note on hover, focus or tap */
-.rid-ghost {
-  --ghost-ink: #5b6472;
+/* Extra stamps: pressed by hand under the photo, clear of the signature, each with its note on hover, focus or tap */
+.rid-extras {
   position: absolute;
-  top: calc(100% + 18px);
-  left: 2px;
+  top: calc(44px + var(--rid-photo));
+  bottom: calc(var(--rid-mrz-height) + 6px);
+  left: var(--rid-pad);
   z-index: 3;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 6px 1px 5px;
-  border: 2px solid var(--ghost-ink);
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--ghost-ink) 8%, #fff);
-  color: var(--ghost-ink);
-  font: 800 12px/1.3 var(--font-wordmark);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  transform: rotate(-5deg);
+  width: calc(var(--rid-photo) + 16px);
+  pointer-events: none;
+}
+.rid-extra {
+  position: absolute;
+  left: calc((100% - var(--wide)) * var(--at-x));
+  top: calc((100% - var(--tall)) * var(--at-y));
+  width: var(--wide);
+  height: var(--tall);
+  color: #5b6472;
+  pointer-events: auto;
   cursor: help;
 }
-.rid-ghost-dog { width: 23px; height: 18px; stroke: currentColor; }
-.rid-ghost-dog circle { fill: currentColor; stroke: none; }
-.rid-ghost-tip {
+.rid-extra[data-extra='newyear27'] { color: #a3257f; }
+.rid-extra-ink { display: block; width: 100%; height: 100%; overflow: visible; stroke: currentColor; opacity: 0.84; mix-blend-mode: multiply; transform: rotate(var(--turn)); }
+.rid-extra-ink text { fill: currentColor; stroke: none; font-family: var(--font-wordmark); font-weight: 800; text-transform: uppercase; }
+.rid-extra-ink .is-solid { fill: currentColor; stroke: none; }
+.rid-extra-press { opacity: 0.24; }
+.rid-extra-tip {
   position: absolute;
   left: 0;
-  bottom: calc(100% + 8px);
+  bottom: calc(100% + 6px);
+  z-index: 1;
   width: 216px;
   padding: 7px 9px;
   background: #1d1e20;
   color: #f4f1e8;
   font: 400 12px/1.4 var(--font-ui);
-  letter-spacing: 0;
-  text-transform: none;
-  white-space: normal;
-  transform: rotate(5deg);
-  transform-origin: left bottom;
   visibility: hidden;
+  pointer-events: none;
 }
-.rid-ghost:hover .rid-ghost-tip, .rid-ghost:focus .rid-ghost-tip { visibility: visible; }
-.rid-ghost:focus-visible { outline: 2px solid var(--ink); }
+.rid-extra:hover, .rid-extra:focus { z-index: 2; }
+.rid-extra:hover .rid-extra-tip, .rid-extra:focus .rid-extra-tip { visibility: visible; }
+.rid-extra:focus { outline: none; }
+.rid-extra:focus-visible .rid-extra-ink { outline: 2px solid var(--ink); }
 /* Winter 26 first-edition stamp (Frost Line) */
 .rid-edition {
   --edition-ink: #2f6fa8;

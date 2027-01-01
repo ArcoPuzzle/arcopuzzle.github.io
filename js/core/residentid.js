@@ -10,6 +10,13 @@ export const ID_HOLO_RARITIES = ['landmark', 'exotic']; // later: holographic sh
 export const STAMP_TURN_DEG = [-12, 12]; // stamp rotation range
 export const STAMP_SPOT_X = [0, 1]; // stamp offset across the corner's slack, share
 export const STAMP_SPOT_Y = [0, 1]; // stamp offset up the corner's slack, share
+export const EXTRA_AREA = [128, 84]; // extra stamps' area under the photo, px, at its smallest
+export const EXTRA_OVERLAP = 0.33; // most of a stamp another may lie over, share of the smaller
+const EXTRA_EDGE = 0.2; // the first stamp lands this near an edge each way, leaving room for the next
+const EXTRA_TURN_GAP = 5; // degrees two extra stamps differ by at least
+const EXTRA_TRIES = 120; // spots tried before the least crowded one is taken
+const EXTRA_FADED = [2, 4]; // worn patches per stamp
+const EXTRA_DOTS = [3, 5]; // stray ink dots per stamp
 export const NOTICE_OVERLAP = 0.2; // share of the office stamp's width the notice lies over
 export const NOTICE_SIZE = [1.9, 0.62]; // notice width and height, in office stamp sizes
 export const NOTICE_TURN_DEG = [-15, -8]; // notice slam angle range
@@ -53,6 +60,42 @@ export function stampSpot(looks) {
   const rng = rngFor(`stamp:${looks}`);
   const share = (range) => two(rng.range(...range));
   return { turn: Math.round(rng.range(...STAMP_TURN_DEG)), x: share(STAMP_SPOT_X), y: share(STAMP_SPOT_Y) };
+}
+
+// Share of the smaller of two placed stamps that lies under the other
+export function stampOverlap(first, second) {
+  const across = (axis) => Math.max(0, Math.min(first.at[axis] + first.size[axis], second.at[axis] + second.size[axis]) - Math.max(first.at[axis], second.at[axis]));
+  return (across(0) * across(1)) / Math.min(first.size[0] * first.size[1], second.size[0] * second.size[1]);
+}
+
+// Extra stamps, pressed by hand: each its own spot, turn and ink, the same on every load
+export function extraSpots(looks, stamps) {
+  const placed = [];
+  for (const { id, size } of stamps) {
+    const rng = rngFor(`extra-stamp:${id}:${looks}`);
+    const share = () => (placed.length > 0 ? rng.next() : rng.chance(0.5) ? rng.range(0, EXTRA_EDGE) : rng.range(1 - EXTRA_EDGE, 1));
+    let best = null;
+    for (let tries = 0; tries < EXTRA_TRIES; tries++) {
+      const spot = { id, size, x: two(share()), y: two(share()), turn: Math.round(rng.range(...STAMP_TURN_DEG)) };
+      spot.at = size.map((length, axis) => (EXTRA_AREA[axis] - length) * [spot.x, spot.y][axis]);
+      const over = placed.reduce((most, other) => Math.max(most, stampOverlap(spot, other)), 0);
+      const free = placed.every((other) => Math.abs(other.turn - spot.turn) >= EXTRA_TURN_GAP);
+      if (!best || (free && !best.free) || (free === best.free && over < best.over)) best = { ...spot, over, free };
+      if (free && over <= EXTRA_OVERLAP) {
+        best = { ...spot, over, free };
+        break;
+      }
+    }
+    const ink = rngFor(`extra-ink:${id}:${looks}`);
+    const near = (low, high) => two(ink.range(low, high));
+    placed.push({
+      ...best,
+      slip: near(0, Math.PI * 2),
+      faded: Array.from({ length: ink.int(...EXTRA_FADED) }, () => ({ x: near(0.05, 0.95), y: near(0.05, 0.95), rx: near(0.1, 0.24), ry: near(0.06, 0.18), lost: near(0.25, 0.5) })),
+      dots: Array.from({ length: ink.int(...EXTRA_DOTS) }, () => ({ x: near(0, 1), y: near(0, 1), r: near(0.5, 1.2) })),
+    });
+  }
+  return placed;
 }
 
 // Notice to vacate: slam angle, rise, ink drops and pools, the same on every load

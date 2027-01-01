@@ -1736,6 +1736,8 @@ export const COPY = {
   weirdoStamp: 'Weirdo',
   weirdoTip: "Issued before a rule change. Their wants and hates can't all be met, so they will never leave over it.",
   // Frost Line (Run E1): all draft
+  newYearStamp: ['New Year', '2027'], // New Year 2027, draft: two lines inside the round stamp
+  newYearStampTip: 'Issued during the New Year festivities of 2027.', // New Year 2027, draft
   ghostDogStamp: 'Ghost dog', // draft
   ghostDogTip: 'Filed with a dog that was never there. A clerical error from the first Frost Line, kept on record.', // draft
   newYearEditionTip: 'Arrived with the New Year 2027 code.', // New Year 2027, draft

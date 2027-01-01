@@ -50,13 +50,13 @@ test('an ordinary resident keeps the File they had', () => {
 test('the ID card shows a Ghost dog stamp only on a stamped record', () => {
   const body = document.createElement('div');
   renderResidentCard(body, record('snowman', 11, { ghostDog: true }), options);
-  const stamp = body.querySelector('.rid-ghost');
-  assert.equal(stamp.querySelector('.rid-ghost-name').textContent, COPY.ghostDogStamp);
-  assert.equal(stamp.querySelector('.rid-ghost-tip').textContent, COPY.ghostDogTip);
+  const stamp = body.querySelector('.rid-extra');
+  assert.equal(stamp.dataset.extra, 'ghostdog');
+  assert.equal(stamp.querySelector('.rid-extra-tip').textContent, COPY.ghostDogTip);
   assert.equal(stamp.tabIndex, 0, 'a tap focuses it');
   const plain = document.createElement('div');
   renderResidentCard(plain, record('snowman', 11), options);
-  assert.equal(plain.querySelector('.rid-ghost'), null);
+  assert.equal(plain.querySelector('.rid-extra'), null);
   // A newly signed record never carries the mark
   assert.equal(residentRecord(record('snowman', 11, { ghostDog: true })).ghostDog, undefined);
 });
