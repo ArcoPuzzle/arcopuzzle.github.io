@@ -103,6 +103,10 @@ body.has-sheet > :not(.sheet-page):not(.toast):not(.badge-viewer):not(.movein-pa
 .badge-art.is-sticker { mix-blend-mode: normal; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.3)); }
 .badge-art.is-seal { mix-blend-mode: normal; filter: drop-shadow(0 1px 1px rgba(40, 8, 12, 0.35)); }
 .badge-art.is-pin { mix-blend-mode: normal; filter: drop-shadow(0 1.5px 1.2px rgba(60, 38, 4, 0.4)); }
+.badge-art:is(.is-ticket, .is-plaque) { mix-blend-mode: normal; filter: drop-shadow(0 1.5px 1.2px rgba(40, 26, 10, 0.4)); }
+.keepsake-words { font-family: var(--font-wordmark); font-weight: 800; }
+.badge-scrap:is(.is-ticket, .is-plaque) .badge-scrap-art .badge-art { width: 78%; }
+.sheet-stamp-card span, .badge-earned-line { white-space: pre-line; }
 .badge-art.is-bag { mix-blend-mode: normal; filter: drop-shadow(0 1px 1.5px rgba(30, 45, 55, 0.25)); }
 .badge-ring-text, .badge-letter { font-family: var(--font-wordmark); font-weight: 800; letter-spacing: 0.08em; stroke: none; }
 .badge-ring-text.is-frost { letter-spacing: 0.04em; }
@@ -326,7 +330,7 @@ body.has-sheet > :not(.sheet-page):not(.toast):not(.badge-viewer):not(.movein-pa
 .badge-viewer-words { position: relative; z-index: 1; display: grid; gap: 4px; justify-items: center; max-width: 420px; text-align: center; }
 .badge-viewer-name { margin: 0; font: 800 30px/1 var(--font-wordmark); letter-spacing: 0.04em; text-transform: uppercase; }
 .badge-viewer-date { margin: 0; font: 12px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: #b9b2a4; }
-.badge-viewer-text { display: -webkit-box; margin: 4px 0 0; overflow: hidden; font-size: 15px; line-height: 1.45; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.badge-viewer-text { display: -webkit-box; margin: 4px 0 0; overflow: hidden; font-size: 15px; line-height: 1.45; white-space: pre-line; -webkit-line-clamp: 5; -webkit-box-orient: vertical; }
 .badge-viewer-close { position: absolute; top: 14px; right: var(--gap); z-index: 1; padding: 5px 12px; border: 1px solid rgba(242, 237, 226, 0.6); background: none; color: #f2ede2; font: 12px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
 .badge-viewer-close:focus-visible { outline: 2px solid #f2ede2; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
@@ -407,6 +411,7 @@ body.has-movein > :not(.movein-page):not(.toast):not(.debug-page) { filter: blur
 .redeem-kind { font: 12px/1.3 var(--font-mono); color: var(--ink-soft); }
 .redeem-name { font: 700 15px/1.25 var(--font-ui); overflow-wrap: anywhere; }
 .redeem-stamp { padding: 3px 8px; border-width: 2.5px; font-size: 19px; animation-delay: calc(var(--land) + 260ms); animation-fill-mode: backwards; }
+.frost-tag[data-event='newyear27'] { border-color: #7a2f86; color: #7a2f86; }
 .frost-tag { padding: 2px 7px; border: 1px solid #2f6fa8; color: #2f6fa8; font: 600 12px/1.3 var(--font-ui); }
 .redeem-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .paper-pop-page > .reveal-confetti { position: fixed; }

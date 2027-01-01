@@ -1,5 +1,6 @@
 import { sketchRng, inkCircle, sketchWeight } from '../core/sketch.js';
 import { bagSvg } from './bagart.js';
+import { KEEPSAKE_ART } from './keepsakeart.js';
 import { snowflakePath } from './snowflake.js';
 import { JELLY_TENTACLES, JELLY_FRILLS, JELLY_BELL, JELLY_HEART, JELLY_RIBS, JELLY_DOTS, JELLY_SHINES, JELLY_EDGE, JELLY_LINE, JELLY_RIB, JELLY_RIB_OPACITY, JELLY_ENAMELS, JELLY_SPECKLE } from './jellyfishart.js';
 
@@ -445,7 +446,9 @@ function homeMakeoverArt(group, defs, small) {
 
 const ART = { creator: creatorArt, groundbreaker: groundbreakerArt, 'home-makeover': homeMakeoverArt }; // badge art id to its drawing
 
-// Badge as stamp, sticker, wax seal, pin or bag
+const KEEPSAKE_STYLES = ['ticket', 'plaque']; // drawn whole in keepsakeart.js
+
+// Badge as stamp, sticker, wax seal, pin, bag, ticket or plaque
 export function badgeSvg(badge, { size = 96, key = badge.id } = {}) {
   // The bag is the badge itself: no paper, no ink
   if (badge.style === 'bag') return bagSvg({ size });
@@ -454,13 +457,21 @@ export function badgeSvg(badge, { size = 96, key = badge.id } = {}) {
   const sticker = badge.style === 'sticker';
   const seal = badge.style === 'seal';
   const pin = badge.style === 'pin';
-  const svg = svgNode('svg', { class: `badge-art${sticker ? ' is-sticker' : ''}${seal ? ' is-seal' : ''}${pin ? ' is-pin' : ''}`, viewBox: `0 0 ${VIEW} ${VIEW}`, width: size, height: size, 'aria-hidden': 'true' });
+  const keepsake = KEEPSAKE_STYLES.includes(badge.style) && Object.hasOwn(KEEPSAKE_ART, badge.art);
+  const svg = svgNode('svg', { class: `badge-art${sticker ? ' is-sticker' : ''}${seal ? ' is-seal' : ''}${pin ? ' is-pin' : ''}${keepsake ? ` is-${badge.style}` : ''}`, viewBox: `0 0 ${VIEW} ${VIEW}`, width: size, height: size, 'aria-hidden': 'true' });
   const defs = svgNode('defs');
   svg.append(defs);
   const ink = badge.colour && /^#[0-9a-f]{6}$/i.test(badge.colour) ? badge.colour : 'currentColor';
   const tilt = rng.range(-STAMP_TILT_DEG, STAMP_TILT_DEG);
   const draw = ART[badge.art] || ((target, holder, tiny) => plainSeal(target, holder, badge, tiny));
   const group = svgNode('g', { stroke: ink, fill: ink, transform: `rotate(${tilt.toFixed(1)} ${CENTRE} ${CENTRE})` });
+  // A ticket stub lies askew; a plaque is screwed on nearly level
+  if (keepsake) {
+    group.setAttribute('transform', `rotate(${(tilt * (badge.style === 'plaque' ? PIN_HANG_SHARE : 1)).toFixed(1)} ${CENTRE} ${CENTRE})`);
+    KEEPSAKE_ART[badge.art](group, defs, small);
+    svg.append(group);
+    return svg;
+  }
   if (pin) {
     group.setAttribute('transform', `rotate(${(tilt * PIN_HANG_SHARE).toFixed(1)} ${CENTRE} ${CENTRE})`);
     (PIN_ART[badge.art] || ((target, holder, tiny) => plainPin(target, holder, badge, tiny)))(group, defs, small);

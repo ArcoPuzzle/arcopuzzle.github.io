@@ -3,6 +3,13 @@ const DELIVERY = 'Permit Delivery'; // draft name of a reward parcel; rename her
 const DELIVERIES = 'Permit Deliveries'; // its plural
 const FESTIVE_DELIVERY = DELIVERY.replace(/^\S+/, 'Festive'); // the milk and cookies envelope
 
+// Badges added with the New Year, draft: the badges table holds the same words (migration 0027)
+export const NEW_BADGES = [
+  { id: 'new-year-27', name: 'New Year 2027', description: 'Was here for the first days of 2027.', art: 'new-year-27', colour: '#7a2f86', style: 'ticket' },
+  { id: 'first-landmark-module', name: 'First Landmark, Module', description: 'The first player ever to receive a Landmark module.', art: 'first-landmark-module', colour: '#c08a1e', style: 'plaque' },
+  { id: 'first-landmark-resident', name: 'First Landmark, Resident', description: 'The first player ever to receive a Landmark resident.\nMay you find it in your heart to one day stop hating carolers.', art: 'first-landmark-resident', colour: '#c08a1e', style: 'plaque' },
+];
+
 export const COPY = {
   wordmark: 'Arco',
   tabGenerate: 'Sandbox',
@@ -817,9 +824,12 @@ export const COPY = {
   codeSignIn: 'Sign in first. What a code gives is kept on your account.', // draft
   codeDoneTitle: 'Code redeemed', // draft
   codeDone: 'These are yours to keep.', // draft
+  codeDoneBadge: 'These are yours to keep. Happy New Year.', // New Year 2027, draft
+  codeBadge: 'Badge', // New Year 2027, draft
   codeSample: 'A sample from the test page. Nothing is saved.', // draft
   codeModule: 'Festive module', // draft
   codeResident: 'Festive resident', // draft
+  codeNewYearResident: 'New Year resident', // New Year 2027, draft
   codeErrors: { // draft: why a code gave nothing
     'code-wrong': 'That code does not match any we know. Check the spelling and try again.',
     'code-used': 'You have already redeemed this code. Each one works once per account.',
@@ -2001,6 +2011,8 @@ export const COPY = {
   frostBack: 'Back to the shelf',
   frostClose: 'Close',
   moduleTestWhatsNew: "Show the What's new card", // draft (Run L1B)
+  moduleTestCode: 'Try the code {code}', // New Year 2027, draft
+  moduleTestBadge: 'Badge: {name}', // New Year 2027, draft
   moduleTestShelf: 'Open the Frost Line shelf',
   frostTagLive: 'Frost Line: a small bonus while the event runs',
   frostTagDormant: 'Frost Line, returns next winter',
