@@ -1,27 +1,30 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { STALL_SKINS } from '../js/config.js';
-import { cleanPlan, keptSkins, wornKeptSkins, stallVariant, skinVariantOf } from '../js/core/arcology.js';
-import { stallSkinFits, eventOfSkin } from '../js/core/events.js';
+import { STALL_SKINS, NEW_YEAR } from '../js/config.js';
+import { ownedGroups, arcologyPuzzle, planLayout, cleanPlan } from '../js/core/arcology.js';
+import { layoutModules } from '../js/core/puzzle.js';
+import { stallSkinFits, eventOf } from '../js/core/events.js';
+import { matchesEvent } from '../js/ui/collectionfilter.js';
 import { buildRecipe } from '../js/core/recipes.js';
 import { meshKey } from '../js/core/amenityfit.js';
 import { variantKey } from '../js/core/grid.js';
 import { variantMounts } from '../js/core/mounts.js';
-import { wornSkin } from '../js/core/basiclooks.js';
 import { normalizeVariant } from '../js/core/catalog.js';
+import { pieceVariant } from '../js/core/owned.js';
 import { COPY } from '../js/ui/copy.js';
+import { pieceName } from '../js/ui/cards.js';
 import { coreSkinLines } from '../js/ui/redeem.js';
 import { createInspector } from '../js/ui/inspector.js';
+import { coreVariant } from '../js/core/arcology.js';
 import { installFakeDom } from './fakedom.js';
 
 const stall = (fp, seed = 5) => normalizeVariant({ family: 'market', fp, h: 1, seed, mask: 15, roof: false });
-const plan = (pieces) => ({ pieces, residents: {}, core: [0, 0], ports: 3 });
-const piece = { key: variantKey(stall('1x1')), cell: [1, 1, 0], rot: 0 };
+const owned = { id: 7, family: 'market', fp: '1x2', rarity: 'rare', seed: 77, es: NEW_YEAR.skin };
 
-test('the New Year skin has its words and fits market stalls only', () => {
-  for (const id of Object.keys(STALL_SKINS)) assert.ok(COPY.coreSkinNames[id] && COPY.coreSkinAbout[id] && eventOfSkin(id));
+test('the New Year look fits market stalls only', () => {
+  for (const id of Object.keys(STALL_SKINS)) assert.ok(COPY.stallNames[id]);
   assert.ok(stallSkinFits('newyear27', 'market') && !stallSkinFits('newyear27', 'shop') && !stallSkinFits('frostline', 'market'));
-  assert.equal(skinVariantOf('newyear27').family, 'market');
+  assert.equal(normalizeVariant({ ...stall('1x1'), family: 'shop', es: 'newyear27' }).es, undefined);
 });
 
 test('a look only: same key, ports and printed shape; drawn builds change', () => {
@@ -37,23 +40,27 @@ test('a look only: same key, ports and printed shape; drawn builds change', () =
   }
 });
 
-test('a plan keeps a stall skin only while the account owns it', () => {
-  const worn = cleanPlan(plan([{ ...piece, es: 'newyear27' }, { ...piece, cell: [3, 1, 0], es: 'constructor' }]));
-  assert.deepEqual(worn.pieces.map((entry) => entry.es), ['newyear27', undefined]);
-  assert.deepEqual(wornKeptSkins(worn), ['newyear27']);
-  assert.equal(keptSkins(worn, ['newyear27']).pieces[0].es, 'newyear27');
-  assert.ok(!('es' in keptSkins(worn, ['frostline']).pieces[0]));
+test('an owned New Year stall keeps its look, its name and its event', () => {
+  const variant = pieceVariant(owned);
+  assert.equal(variant.es, NEW_YEAR.skin);
+  assert.equal(pieceVariant({ ...owned, es: undefined }).es, undefined);
+  assert.equal(pieceName(variant), 'New Year stall');
+  assert.equal(eventOf(owned), NEW_YEAR.id);
+  assert.ok(matchesEvent(owned, NEW_YEAR.id) && !matchesEvent(owned, 'frostline'));
 });
 
-test('another copy of a dressed stall keeps the skin', () => {
-  assert.deepEqual(wornSkin({ ...stallVariant('newyear27') }), { es: 'newyear27' });
+test('the look comes with the piece onto the plinth, with nothing extra in the plan', () => {
+  const groups = ownedGroups([owned]);
+  const puzzle = arcologyPuzzle({ seed: 1, groups, residents: [] });
+  const plan = cleanPlan({ pieces: [{ key: groups[0].key, cell: [2, 2, 0], rot: 0, es: 'newyear27' }], residents: {}, core: [0, 0], ports: 3 });
+  assert.ok(!('es' in plan.pieces[0]));
+  assert.ok(puzzle.tray.some((entry) => entry.variant.es === NEW_YEAR.skin));
+  assert.ok(layoutModules(puzzle, planLayout(plan)).some((instance) => instance.family === 'market' && instance.es === NEW_YEAR.skin));
 });
 
-test('the Collection panel says what each kept skin is and where it goes', () => {
+test('the Collection panel says what a Core skin is and where it goes', () => {
   installFakeDom();
-  for (const skin of ['newyear27', 'frostline']) {
-    const body = document.createElement('div');
-    createInspector(body, 'test.skin').render({ printOf: () => null, socketsOf: () => null, pieceLines: coreSkinLines({ skin, from: 'promo' }) }, skinVariantOf(skin));
-    assert.ok(body.textContent.includes(COPY.coreSkinAbout[skin]), skin);
-  }
+  const panel = document.createElement('div');
+  createInspector(panel, 'test.skin').render({ printOf: () => null, socketsOf: () => null, pieceLines: coreSkinLines({ skin: 'frostline', from: 'promo' }) }, coreVariant('frostline'));
+  assert.ok(panel.textContent.includes(COPY.coreSkinAbout.frostline));
 });

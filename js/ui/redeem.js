@@ -1,13 +1,13 @@
 import { COPY } from './copy.js';
 import { RESIDENT_RARITIES, FROST_LINE, NEW_YEAR } from '../config.js';
-import { isStallSkin, eventOfSkin } from '../core/events.js';
-import { eventLine, skinMark } from './eventcard.js';
+import { eventLine } from './eventcard.js';
 import { eventOf } from '../core/events.js';
 import { badgeSvg } from './badgeart.js';
 import { CODE_INPUT_MAX, normalizeCode } from '../core/promo.js';
 import { stampTilt } from '../core/reveal.js';
 import { openPaperPop } from './paperpop.js';
 import { burst } from './revealview.js';
+import { pieceName } from './cards.js';
 import { avatarFigureEl } from './profilepage.js';
 import { idPhotoFigure } from './residentcard.js';
 import { node, pressButton, fill } from './svgkit.js';
@@ -69,9 +69,9 @@ export function openRedeem(hooks) {
       return picture;
     };
     const pictures = hooks.pictureOf(data);
-    if (data.piece) cards.push({ picture: image(pictures.piece), kind: COPY.codeModule, name: COPY.festiveModuleNames[data.piece.fv], rarity: data.piece.rarity, event: FROST_LINE.id });
+    if (data.piece) cards.push({ picture: image(pictures.piece), kind: eventOf(data.piece) === NEW_YEAR.id ? COPY.codeNewYearModule : COPY.codeModule, name: pieceName(data.piece), rarity: data.piece.rarity, event: eventOf(data.piece) || FROST_LINE.id, mark: eventOf(data.piece) === NEW_YEAR.id ? 'newyear-mark' : '' });
     if (data.resident) cards.push({ picture: avatarFigureEl({ ...data.resident.record, rarity: data.resident.rarity }, `redeem:${data.resident.record.looks}`, PORTRAIT_PX, idPhotoFigure(data.resident.record, data.resident.rarity)), kind: eventOf(data.resident.record) === NEW_YEAR.id ? COPY.codeNewYearResident : COPY.codeResident, name: data.resident.record.name, rarity: data.resident.rarity, event: eventOf(data.resident.record) || FROST_LINE.id });
-    if (data.skin) cards.push({ picture: image(pictures.skin), kind: skinKind(data.skin), name: COPY.coreSkinNames[data.skin], event: eventOfSkin(data.skin), mark: skinMark(data.skin) });
+    if (data.skin) cards.push({ picture: image(pictures.skin), kind: COPY.coreSkinKind, name: COPY.coreSkinNames[data.skin], event: FROST_LINE.id, mark: 'frost-mark' });
     if (data.badge) cards.push({ picture: badgeSvg(data.badge, { size: PORTRAIT_PX, key: 'redeem' }), kind: COPY.codeBadge, name: data.badge.name, event: NEW_YEAR.id });
     const list = node('ul', 'redeem-cards');
     list.append(...cards.map(rewardCard));
@@ -114,11 +114,9 @@ export function openRedeem(hooks) {
   return pop;
 }
 
-// What a kept skin is for
-export const skinKind = (skin) => (isStallSkin(skin) ? COPY.stallSkinKind : COPY.coreSkinKind);
-// The words a kept skin's card gives in the Collection
+// The words a Core skin's card gives in the Collection
 export const coreSkinLines = (entry) => [
   { text: COPY.coreSkinAbout[entry.skin] },
-  eventOfSkin(entry.skin) === FROST_LINE.id ? { text: COPY.frostTag, frost: true } : { text: eventLine(eventOfSkin(entry.skin)), event: eventOfSkin(entry.skin) },
+  { text: COPY.frostTag, frost: true },
   ...(entry.from ? [{ text: fill(COPY.fromLine, { source: COPY.sourceNames[entry.from] }) }] : []),
 ].map((line) => ({ ...line, skin: true }));

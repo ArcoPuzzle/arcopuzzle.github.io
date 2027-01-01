@@ -5,7 +5,7 @@ import { FAMILIES } from '../core/catalog.js';
 import { fill } from './svgkit.js';
 import { CROP_IDS, WINTER_CROP_IDS, isStarter } from '../core/crops.js';
 import { emptyWiring } from '../core/wiring.js';
-import { FESTIVE_MODULES, FESTIVE_RESIDENTS, CORE_SKINS, STALL_SKINS, NEW_YEAR, NEW_YEAR_RESIDENTS } from '../config.js';
+import { FESTIVE_MODULES, FESTIVE_RESIDENTS, CORE_SKINS, NEW_YEAR, NEW_YEAR_RESIDENTS } from '../config.js';
 import { NEW_BADGES } from './copy.js';
 import { setupBadgeViewer } from './badgeviewer.js';
 import { FESTIVE_MODULE_IDS } from '../core/festive.js';
@@ -19,6 +19,7 @@ const SANDBOX_TAB = 'sandbox'; // tray tab for the Sandbox families
 const FESTIVE_PIECE_BASE = 9000; // ids of the winter test page's festive pieces
 const FESTIVE_RESIDENT_BASE = 9100; // ids of its festive residents
 const NEW_YEAR_RESIDENT_BASE = 9200; // ids of its New Year residents
+const NEW_YEAR_PIECE_BASE = 9300; // ids of its New Year market stalls
 const NEW_YEAR_COPIES = 2; // New Year residents shown per rarity
 const NEW_YEAR_SEED_STEP = 77; // seed gap between them
 const GHOST_KIND = 'snowman'; // the test resident wearing the Ghost dog stamp
@@ -50,6 +51,9 @@ export function testPieces() {
 
 // Winter test page: every festive module, festive ones first in the tray
 export const festivePieces = () => FESTIVE_MODULE_IDS.map((fv, index) => ({ id: FESTIVE_PIECE_BASE + index, family: FESTIVE_MODULES[fv].family, fp: FESTIVE_MODULES[fv].fp, seed: MODULE_TEST_SEED + index, rarity: FESTIVE_MODULES[fv].rarity, fv }));
+
+// The New Year code's market stall, one at each rarity, its sizes in turn
+export const newYearStalls = () => RESIDENT_RARITIES.map((rarity, index) => ({ id: NEW_YEAR_PIECE_BASE + index, family: 'market', fp: FAMILIES.market.footprints[index % FAMILIES.market.footprints.length], seed: MODULE_TEST_SEED + index * RARITY_SEED_STEP + 1, rarity, es: NEW_YEAR.skin, from: 'promo' }));
 
 // One festive resident of each category, at each rarity it may roll, as owned rows the Arcology reads
 export function festiveTestResidents(now = Date.now()) {
@@ -95,12 +99,12 @@ export const emptyTestPlan = () => ({ pieces: [], residents: {}, wires: emptyWir
 export function testArcology(now = Date.now(), { frost = false } = {}) {
   return {
     arcology: { seed: MODULE_TEST_SEED, draft: emptyTestPlan(), filed: null, filedAt: null, helpSeen: true, wantsMet: [], scores: {} },
-    pieces: frost ? [...festivePieces(), ...testPieces()] : testPieces(),
+    pieces: frost ? [...newYearStalls(), ...festivePieces(), ...testPieces()] : testPieces(),
     residents: frost ? festiveTestResidents(now) : [],
     // The winter test page knows every winter seed too
     crops: { found: [...CROP_IDS, ...(frost ? WINTER_CROP_IDS : [])].filter((crop) => !isStarter(crop)).map((crop) => ({ crop, at: now })), tries: {} },
     legacy: true, // the page shows the legacy Studio and Home looks
-    coreSkins: [...Object.keys(CORE_SKINS), ...Object.keys(STALL_SKINS)].map((skin) => ({ skin, acquired: now })), // and every Core and market stall skin
+    coreSkins: Object.keys(CORE_SKINS).map((skin) => ({ skin, acquired: now })), // and every Core skin
     now,
   };
 }

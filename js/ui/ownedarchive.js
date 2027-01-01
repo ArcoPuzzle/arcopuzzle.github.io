@@ -9,7 +9,7 @@ import { later, motion } from './motionclock.js';
 import { createRevealProps } from '../render/revealprops.js';
 import { makeThumb } from './collection.js';
 import { moduleCardBody, footprintText } from './cards.js';
-import { dressEventCard, skinMark } from './eventcard.js';
+import { dressEventCard } from './eventcard.js';
 import { matchesEvent } from './collectionfilter.js';
 import { functionBricks } from '../core/modfunctions.js';
 import { ownedBrickCost } from '../core/arcology.js';
@@ -22,8 +22,8 @@ import { cropName } from './garden.js';
 import { presentArt } from './deskart.js';
 import { giftText } from './frostforms.js';
 import { createGiftGreeting } from './giftgreeting.js';
-import { coreSkinLines, skinKind } from './redeem.js';
-import { skinVariantOf } from '../core/arcology.js';
+import { coreSkinLines } from './redeem.js';
+import { coreVariant } from '../core/arcology.js';
 import { meshKey } from '../core/amenityfit.js';
 import { detailLines } from './piecedetails.js';
 import { festiveWaiting } from './festivearrival.js';
@@ -51,7 +51,7 @@ export function emptyNote(list, text, empty) {
   note.hidden = !empty;
 }
 const countText = (count, cap) => (cap ? fill(COPY.sectionCount, { count, cap }) : '');
-export const pieceName = (piece) => (piece.fv && COPY.festiveModuleNames[piece.fv]) || (FAMILIES[piece.family] ? FAMILIES[piece.family].label : piece.family);
+export const pieceName = (piece) => (piece.fv && COPY.festiveModuleNames[piece.fv]) || COPY.stallNames[piece.es] || (FAMILIES[piece.family] ? FAMILIES[piece.family].label : piece.family);
 
 // Owned piece card: the fixed module card
 export function pieceCard(piece, onPress, thumb = '') {
@@ -146,7 +146,7 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
   const skinThumbs = new Map();
   function coreSkinThumb(skin) {
     if (!skinThumbs.has(skin)) {
-      const variant = skinVariantOf(skin);
+      const variant = coreVariant(skin);
       skinThumbs.set(skin, moduleView ? moduleView.prepare([variant]).then(() => {
         const part = moduleView.partOf(meshKey(variant));
         return part ? makeThumb(part) : '';
@@ -167,7 +167,7 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
     hooks.leaveResident();
     shownPiece = `core:${entry.skin}`;
     render();
-    return archive.showPiece(skinVariantOf(entry.skin), coreSkinLines(entry));
+    return archive.showPiece(coreVariant(entry.skin), coreSkinLines(entry));
   }
   function coreSkinCard(entry) {
     const card = node('li', 'card core-skin-card');
@@ -177,7 +177,7 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
     const image = node('img');
     image.alt = '';
     coreSkinThumb(entry.skin).then((src) => { if (src) image.src = src; });
-    card.append(image, node('strong', `card-name ${skinMark(entry.skin)}`, COPY.coreSkinNames[entry.skin]), node('span', 'card-size', skinKind(entry.skin)));
+    card.append(image, node('strong', 'card-name frost-mark', COPY.coreSkinNames[entry.skin]), node('span', 'card-size', COPY.coreSkinKind));
     card.addEventListener('click', () => showCoreSkin(entry));
     card.addEventListener('keydown', (event) => {
       if (event.key !== 'Enter' && event.key !== ' ') return;

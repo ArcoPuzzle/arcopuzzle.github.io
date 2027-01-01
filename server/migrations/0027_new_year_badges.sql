@@ -4,6 +4,9 @@ INSERT INTO badges (id, name, description, art, colour, created, style) VALUES
   ('first-landmark-module', 'First Landmark, Module', 'The first player ever to receive a Landmark module.', 'first-landmark-module', '#c08a1e', unixepoch() * 1000, 'plaque'),
   ('first-landmark-resident', 'First Landmark, Resident', 'The first player ever to receive a Landmark resident.' || char(10) || 'May you find it in your heart to one day stop hating carolers.', 'first-landmark-resident', '#c08a1e', unixepoch() * 1000, 'plaque');
 
+-- An owned piece's event look, such as the New Year market stall; drawn only
+ALTER TABLE owned_pieces ADD COLUMN look TEXT;
+
 -- Plaques belong to one player each: the module to #000-003, the resident to #000-006
 CREATE TRIGGER first_landmark_insert BEFORE INSERT ON user_badges
 WHEN (NEW.badge_id = 'first-landmark-module' AND NEW.user_id != 3) OR (NEW.badge_id = 'first-landmark-resident' AND NEW.user_id != 6)

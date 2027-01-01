@@ -4,7 +4,7 @@ import { amenityCapped } from './amenitystyle.js';
 import { festiveFits, festiveModule } from './festive.js';
 import {
   EXTRA_PORT_SHARES, EXTRA_POWER_SHARE, PASS_THROUGH_SHARE, PASS_POWER_SHARE, POWER_SUPPLY, POWER_RELAYS, POWER_DEMAND, LIGHT_DEMAND,
-  SOURCE_FAMILIES, STORE_FAMILIES, PUMP_KINDS, DEMAND_PER_CELL, DEMAND_PER_MODULE, SIGNATURE_POOLS, HOME_LOOK_FAMILIES,
+  SOURCE_FAMILIES, STORE_FAMILIES, PUMP_KINDS, DEMAND_PER_CELL, DEMAND_PER_MODULE, SIGNATURE_POOLS, HOME_LOOK_FAMILIES, STALL_SKINS,
 } from '../config.js';
 
 const ANY = ['1x1', '1x2', '2x2', '2x3', 'L3', 'L4'];
@@ -338,6 +338,8 @@ export function normalizeVariant(variant) {
   // An owned piece drawn in full, and a balcony with its barbecue; never part of the key
   if (variant.df) record.df = 1;
   if (variant.gr && variant.family === 'balcony') record.gr = 1;
+  // An owned market stall's event look, drawn only and never part of the key
+  if (Object.hasOwn(STALL_SKINS, variant.es ?? '') && STALL_SKINS[variant.es].family === variant.family) record.es = variant.es;
   // The Arcology Core: a core that supplies water and power
   if (variant.hub && variant.family === HUB_FAMILY) record.hub = 1;
   // Port sides: facade sides that take facade ports, when fewer than the facade

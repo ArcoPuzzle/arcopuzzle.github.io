@@ -4,12 +4,12 @@ One entry per version. The last number goes up for a run of fixes, the middle on
 
 ## 0.5.30 (Jan 1, 2027)
 
-- A New Year 2027 code, once per account, until the end of Jan 3 (US Eastern). It gives a party ticket badge, a New Year skin for a market stall, and a New Year resident.
+- A New Year 2027 code, once per account, until the end of Jan 3 (US Eastern). It gives a party ticket badge, a New Year market stall with a random size, rarity and traits, and a New Year resident.
 - New Year residents, called Revellers, wear one solid colour, star glasses and a shirt that reads HNY 2027, and hold a lit sparkler with a second sparkler or a firework rocket. On top of their normal perks they have Fresh start: other residents within 2 cells ignore one of their hates.
 - Extra stamps on a resident's ID card, such as Ghost dog and the new New Year stamp, now sit under the photo like passport stamps: each turned its own way, sometimes overlapping, with uneven ink.
 - In the Collection, residents show four to a row on desktop screens, and the resident ID keeps the shape of a real ID card.
 - Two new badges, bronze plaques for the first player to receive a Landmark module and the first to receive a Landmark resident.
-- The Collection says what a kept skin is and where to put it on again.
+- The Collection says what a Core skin is and where to put it on again.
 
 ## 0.5.29 (Jan 1, 2027)
 

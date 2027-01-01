@@ -5,7 +5,7 @@ import { residentRecord } from '../core/roster.js';
 
 // Promotional codes in the browser (Run FL3): the Worker decides everything; the test page gives a sample and saves nothing
 const TEST_REWARDS = ['festive-module', 'festive-resident', 'skin:frostline']; // the test page's sample
-const NEW_YEAR_REWARDS = [`badge:${NEW_YEAR.badge}`, `skin:${NEW_YEAR.skin}`, 'newyear-resident']; // the New Year code's sample, by its own text
+const NEW_YEAR_REWARDS = [`badge:${NEW_YEAR.badge}`, 'newyear-stall', 'newyear-resident']; // the New Year code's sample, by its own text
 const TEST_SEED = 0x26f1; // the sample's roll
 
 export function createPromo({ api, test = false }) {

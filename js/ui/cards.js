@@ -77,7 +77,7 @@ function node(tag, className, text) {
 // Shown name: an Arcology source's own, else its family's
 // A basic piece by its fixed family, size and seed, so plots and Decor pieces show their own names
 const basicIdOf = (variant) => (ARCOLOGY_BASIC.find((entry) => ['family', 'fp', 'h', 'seed'].every((field) => entry[field] === variant[field])) || {}).id;
-export const pieceName = (variant) => (variant.fv && COPY.festiveModuleNames[variant.fv]) || COPY.arcologyBasicNames[basicSourceId(variant) || basicIdOf(variant)] || FAMILIES[variant.family].label;
+export const pieceName = (variant) => (variant.fv && COPY.festiveModuleNames[variant.fv]) || COPY.stallNames[variant.es] || COPY.arcologyBasicNames[basicSourceId(variant) || basicIdOf(variant)] || FAMILIES[variant.family].label;
 
 // What a piece does by hand in the Arcology and the Sandbox; puzzles keep other rules, so they never show it
 export const pieceAbout = (variant) => (variant.fv ? '' : COPY.pieceAbout[basicIdOf(variant)] || COPY.pieceAbout[variant.family] || '');

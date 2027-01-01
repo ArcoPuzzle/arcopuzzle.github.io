@@ -63,7 +63,7 @@ export function ownedResidentView(row) {
   };
 }
 
-export const pieceView = (row) => ({ id: row.id, family: row.family, fp: row.fp, rarity: row.rarity, seed: row.seed, quirk: row.quirk ?? null, skin: row.skin_id ?? null, acquired: row.acquired, ...(row.festive ? { fv: row.festive } : {}), ...(isPromoOrigin(row.origin) ? { from: SOURCE_PROMO } : {}) });
+export const pieceView = (row) => ({ id: row.id, family: row.family, fp: row.fp, rarity: row.rarity, seed: row.seed, quirk: row.quirk ?? null, skin: row.skin_id ?? null, acquired: row.acquired, ...(row.festive ? { fv: row.festive } : {}), ...(row.look ? { es: row.look } : {}), ...(isPromoOrigin(row.origin) ? { from: SOURCE_PROMO } : {}) });
 
 // Unopened Delivery: only its id and date
 export const deliveryView = (row) => ({ id: row.id, granted: row.granted });
