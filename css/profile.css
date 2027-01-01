@@ -134,9 +134,10 @@ body.has-sheet > :not(.sheet-page):not(.toast):not(.badge-viewer):not(.movein-pa
 
 /* Record: six even hand ruled boxes in one row */
 .spec-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
-.spec-box { display: grid; align-content: space-between; gap: 6px; min-height: 86px; padding: 10px 12px; }
-.spec-value { font: 800 36px/1 var(--font-wordmark); }
-.spec-note { font: 12px var(--font-mono); color: var(--ink-soft); }
+/* Label at the top, caption at the bottom, one line of numbers across the row */
+.spec-box { display: grid; grid-row: span 3; grid-template-rows: subgrid; gap: 6px; min-height: 86px; padding: 10px 12px; }
+.spec-value { align-self: center; font: 800 36px/1 var(--font-wordmark); }
+.spec-note { align-self: end; font: 12px var(--font-mono); color: var(--ink-soft); }
 
 /* Last seven dailies, one ruled strip */
 .recent-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }

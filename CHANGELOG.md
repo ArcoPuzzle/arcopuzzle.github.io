@@ -2,6 +2,10 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.5.35 (Jan 1, 2027)
+
+- On the player sheet, the numbers in the Record boxes now sit on one line, with labels at the top and captions at the bottom, however long each one is.
+
 ## 0.5.34 (Jan 1, 2027)
 
 - The Sandbox tray now has every Arcology Basic and Decor piece, and every module you own or have saved, as many of each as you like. Traits of owned modules show but do nothing there.
