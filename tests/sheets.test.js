@@ -142,6 +142,20 @@ test('a badge viewer left open closes when the sheet moves to another player', a
 const { setupBadgeViewer } = await import('../js/ui/badgeviewer.js');
 const { SCRAP_TURN_DEG, SCRAP_ZOOM } = await import('../js/core/scrap.js');
 
+// Ken, 0.5.33: the ticket stub stands on its own
+test('badge viewer: the New Year ticket has no paper behind it; a stamp keeps its scrap', () => {
+  const host = document.createElement('div');
+  const viewer = setupBadgeViewer({ host });
+  const paperOf = (badge) => {
+    viewer.open(badge, '#000-002');
+    const paper = host.querySelector('.badge-scrap-paper');
+    viewer.close();
+    return paper;
+  };
+  assert.equal(paperOf({ id: 'new-year-27', name: 'New Year 2027', art: 'new-year-27', style: 'ticket', granted: '2027-01-01' }), null);
+  assert.ok(paperOf({ id: 'plain', name: 'Plain', art: 'plain', style: 'stamp', granted: '2027-01-01' }));
+});
+
 // Ken, Run D1: no pointer following; drag turns it and it stays, wheel zooms
 test('badge viewer: a drag turns the scrap and it stays there, a drag never closes it, the wheel zooms within limits', () => {
   const host = document.createElement('div');

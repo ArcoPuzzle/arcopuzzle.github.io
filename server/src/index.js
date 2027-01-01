@@ -417,9 +417,11 @@ async function loadPuzzle(env, date, request) {
   return withFestivePiece(parsePuzzle(text), frostOn(env));
 }
 
+const rescoreMode = (env) => (Object.values(RESCORE_MODES).includes(env[RESCORE_SETTING]) ? env[RESCORE_SETTING] : RESCORE_MODES.store);
+
 // The score a Daily submit stores: the Worker's own unless RESCORE_SUBMITS says log or off; a difference is logged
 function rescoredSubmit(env, user, puzzle, layout, date, claimed) {
-  const mode = Object.values(RESCORE_MODES).includes(env[RESCORE_SETTING]) ? env[RESCORE_SETTING] : RESCORE_MODES.store;
+  const mode = rescoreMode(env);
   const sent = { ...claimed, verified: VERIFIED.unchecked, claimed: false };
   if (mode === RESCORE_MODES.off) return sent;
   const own = rescoreDaily(puzzle, layout, date, oldFloorListed(env, user.id), claimed);
@@ -466,8 +468,9 @@ async function submit(request, env) {
   const rolls = rollRewards({ residents: puzzle.residents, happiness: cleanHappy, percent: kept.percent, seed, luck, list: listed ? SANTAS_LIST : null });
   // Milk or cookies placed: one extra festive roll on top, from the same stored seed
   const festive = frostOn(env) ? festivePlaced(puzzle, layout) : null;
-  // From Run P1's date only a fully supplied piece rolls, by the Worker's own look at the layout
-  const treat = festive && treatNeedsSupply(date) ? kept.treat || rescoreDaily(puzzle, layout, date, oldFloorListed(env, user.id), { points, percent }).treat : null;
+  // From Run P1's date only a fully supplied piece rolls: the Worker's own look, or the browser's word while re-scoring is off, like the score
+  const told = rescoreMode(env) === RESCORE_MODES.off && typeof body.supplied === 'boolean' ? { supplied: body.supplied } : null;
+  const treat = festive && treatNeedsSupply(date) ? kept.treat || told || rescoreDaily(puzzle, layout, date, oldFloorListed(env, user.id), { points, percent }).treat : null;
   const rolling = rollingTreat(festive, date, !!treat && treat.supplied);
   if (rolling) rolls.frost = frostRolls(rolling, seed, { owned: uniqueOwned(santa) });
   else if (festive) rolls.dry = festive;
@@ -564,7 +567,7 @@ async function readLadder(request, env) {
 
 // The score a rung submit stores, under the same RESCORE_SUBMITS modes as the Daily
 function rescoredRung(env, user, puzzle, layout, claimed) {
-  const mode = Object.values(RESCORE_MODES).includes(env[RESCORE_SETTING]) ? env[RESCORE_SETTING] : RESCORE_MODES.store;
+  const mode = rescoreMode(env);
   if (mode === RESCORE_MODES.off) return claimed;
   const own = rescoreRung(puzzle, layout, claimed);
   if (!own.valid || own.differs) console.log(JSON.stringify({ event: 'rung-rescore', user: user.id, puzzle: puzzle.id, claimed, own: own.valid ? { points: own.points, percent: own.percent } : null, reason: own.valid ? 'score-differs' : own.reason, mode }));

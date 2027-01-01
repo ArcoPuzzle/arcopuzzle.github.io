@@ -172,6 +172,11 @@ export function setupResults(app, hooks) {
     strip.hidden = !rewards;
   }
 
+  // A stored result's reward, when none came with the submit
+  function askReward(game) {
+    if (game.kind === 'daily') hooks.loadReward(game).then((reward) => reward && shown && !shown.reward && showReward(reward, game));
+  }
+
   function open(report, game, note = '') {
     leavePar();
     query('#resultsApplication').hidden = true;
@@ -179,7 +184,7 @@ export function setupResults(app, hooks) {
     showRung(null);
     query('#resultsBreakdown').open = false;
     shown = { report, game, par: null, reward: null };
-    if (game.kind === 'daily') hooks.loadReward(game).then((reward) => reward && !shown.reward && showReward(reward, game));
+    askReward(game);
     status.textContent = note;
     render();
     sheet.hidden = false;
@@ -296,6 +301,7 @@ export function setupResults(app, hooks) {
     close,
     refreshStats,
     showReward,
+    askReward,
     showRung,
     // A line under the result, such as what a Ladder submit saved
     note(text) {

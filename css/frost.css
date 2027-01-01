@@ -593,7 +593,6 @@ button.cat-item:hover { background: #eef6fb; }
 .gift-greeting-title { font-size: 16px; }
 .gift-greeting-line { margin: 3px 0 10px; font-size: 13px; }
 .gift-greeting-actions { display: flex; gap: 8px; }
-.gift-card .present-art { display: block; width: 72px; margin: 0 auto 4px; }
 
 /* Small screens stack the desk and may scroll */
 @media (max-width: 900px) {

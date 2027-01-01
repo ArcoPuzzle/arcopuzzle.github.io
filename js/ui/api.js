@@ -1,4 +1,4 @@
-import { API_BASE, API_DEV_HOSTS, API_TIMEOUT_MS, SESSION_STORE_KEY, PUZZLE_BASE_HEADER } from '../config.js';
+import { API_BASE, API_DEV_HOSTS, API_TIMEOUT_MS, API_SUBMIT_TIMEOUT_MS, API_RETRY_MS, SESSION_STORE_KEY, PUZZLE_BASE_HEADER } from '../config.js';
 
 // Dev server for local pages, the Worker everywhere else
 export const apiBase = (host = location.hostname) => (API_DEV_HOSTS.includes(host) ? API_BASE.dev : API_BASE.production);
@@ -31,11 +31,11 @@ export function createApi(storage, base = apiBase(), puzzleBase = base === API_B
   };
 
   // JSON request; network trouble comes back as error offline
-  async function request(method, path, body, extra = {}) {
+  async function once(method, path, body, extra = {}, timeout = API_TIMEOUT_MS) {
     const headers = { 'Content-Type': 'application/json', ...extra };
     if (session) headers.Authorization = `Bearer ${session.token}`;
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
+    const timer = setTimeout(() => controller.abort(), timeout);
     try {
       const response = await fetch(base + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), signal: controller.signal });
       const data = await response.json().catch(() => null);
@@ -48,6 +48,14 @@ export function createApi(storage, base = apiBase(), puzzleBase = base === API_B
     } finally {
       clearTimeout(timer);
     }
+  }
+
+  // A read that got no answer is asked once more; writes never are
+  async function request(method, path, body, extra, timeout) {
+    const first = await once(method, path, body, extra, timeout);
+    if (method !== 'GET' || first.error !== 'offline') return first;
+    await new Promise((done) => setTimeout(done, API_RETRY_MS));
+    return once(method, path, body, extra, timeout);
   }
 
   // Signed in; an account with no recovery code hands its ticket to the listeners
@@ -115,7 +123,7 @@ export function createApi(storage, base = apiBase(), puzzleBase = base === API_B
       return request('POST', '/account/password', { ticket: checked.data.ticket, next });
     },
     // A local page tells the dev Worker where its daily files are
-    submit: (entry) => request('POST', '/submit', entry, puzzleBase ? { [PUZZLE_BASE_HEADER]: puzzleBase } : {}),
+    submit: (entry) => request('POST', '/submit', entry, puzzleBase ? { [PUZZLE_BASE_HEADER]: puzzleBase } : {}, API_SUBMIT_TIMEOUT_MS),
     // Today's board one page at a time; scope friends keeps you and your list
     leaderboard: (puzzleId, { offset = 0, scope = null } = {}) => request('GET', `/leaderboard?${puzzleId ? `puzzle=${encodeURIComponent(puzzleId)}&` : ''}offset=${offset}${scope ? `&scope=${scope}` : ''}`),
     // The event switch and dates; no account needed
@@ -127,7 +135,7 @@ export function createApi(storage, base = apiBase(), puzzleBase = base === API_B
     claimFrostBadge: () => request('POST', '/frost/badge', {}),
     // The Frost Line Ladder: this account's rungs, and a finished rung with the browser's own score
     ladder: () => request('GET', '/ladder'),
-    ladderSubmit: (entry) => request('POST', '/ladder/submit', entry, puzzleBase ? { [PUZZLE_BASE_HEADER]: puzzleBase } : {}),
+    ladderSubmit: (entry) => request('POST', '/ladder/submit', entry, puzzleBase ? { [PUZZLE_BASE_HEADER]: puzzleBase } : {}, API_SUBMIT_TIMEOUT_MS),
     // The Frost Line Exchange and gifts (Run E4)
     exchange: () => request('GET', '/exchange'),
     exchangeOrder: (item) => request('POST', '/exchange/order', { item }),

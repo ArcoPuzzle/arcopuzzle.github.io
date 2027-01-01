@@ -69,11 +69,11 @@ function withFedCookies(puzzle) {
 }
 
 // A submit as the browser makes it, with its own score of the layout
-async function submitAs(env, date, layout, puzzle) {
+async function submitAs(env, date, layout, puzzle, extra = {}) {
   const player = (await call(env, 'POST', '/signup', { body: { username: `frost${++addressCount}`, password: PASSWORD } })).body;
   const own = scorePuzzleLayout(puzzle, layout);
   const happiness = Object.fromEntries(puzzle.residents.map((resident) => [resident.id, 5]));
-  const body = { puzzleId: puzzle.id, layout, points: own.score.points, percent: percentOf(own.score.points, puzzle.par.points), happiness };
+  const body = { puzzleId: puzzle.id, layout, points: own.score.points, percent: percentOf(own.score.points, puzzle.par.points), happiness, ...extra };
   return { token: player.token, result: await servePuzzles(() => call(env, 'POST', '/submit', { token: player.token, body })), own };
 }
 
@@ -111,6 +111,19 @@ test('from Dec 31 dry cookies bring no roll and the reward says why; the Worker 
   assert.equal(count(env, "SELECT COUNT(*) AS count FROM owned_residents WHERE origin LIKE 'frost:%'"), 0);
   const again = (await servePuzzles(() => call(env, 'GET', `/rewards?date=${date}`, { token }))).body.reward;
   assert.equal(again.dry, 'cookies', 'the note stays when read again');
+});
+
+// Ken, 0.5.33: the full scorer on this one check outran the live Worker's CPU
+test('with re-scoring off the page says whether cookies were supplied; otherwise the Worker looks', async () => {
+  const { date } = FED;
+  const puzzle = withFestivePiece(read(date), true);
+  const layout = withPiecePlaced(puzzle); // dry
+  const off = { RESCORE_SUBMITS: 'off' };
+  const dryOf = async (env, extra) => (await submitAs(env, date, layout, puzzle, extra)).result.body.reward.dry;
+  assert.equal(await dryOf(makeEnv(date, true, off), { supplied: true }), undefined, 'taken at its word, so no scorer ran');
+  assert.equal(await dryOf(makeEnv(date, true, off), { supplied: false }), 'cookies');
+  assert.equal(await dryOf(makeEnv(date, true, off), {}), 'cookies', 'an older page is still checked');
+  assert.equal(await dryOf(makeEnv(date, true), { supplied: true }), 'cookies', 're-scoring on trusts nobody');
 });
 
 test('milk placed: one festive module Delivery that opens into a festive piece', async () => {

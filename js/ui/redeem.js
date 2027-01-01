@@ -68,11 +68,13 @@ export function openRedeem(hooks) {
       Promise.resolve(source).then((src) => { if (src) picture.src = src; }, () => {});
       return picture;
     };
-    const pictures = hooks.pictureOf(data);
+    // Stall skins are given without a card (Ken); they wait in the Collection
+    const skins = (data.skins || [data.skin].filter(Boolean)).filter((skin) => !isStallSkin(skin));
+    const pictures = hooks.pictureOf({ ...data, skins });
     if (data.piece) cards.push({ picture: image(pictures.piece), kind: eventOf(data.piece) === NEW_YEAR.id ? COPY.codeNewYearModule : COPY.codeModule, name: pieceName(data.piece), rarity: data.piece.rarity, event: eventOf(data.piece) || FROST_LINE.id, mark: eventOf(data.piece) === NEW_YEAR.id ? 'newyear-mark' : '' });
-    if (data.resident) cards.push({ picture: avatarFigureEl({ ...data.resident.record, rarity: data.resident.rarity }, `redeem:${data.resident.record.looks}`, PORTRAIT_PX, idPhotoFigure(data.resident.record, data.resident.rarity)), kind: eventOf(data.resident.record) === NEW_YEAR.id ? COPY.codeNewYearResident : COPY.codeResident, name: data.resident.record.name, rarity: data.resident.rarity, event: eventOf(data.resident.record) || FROST_LINE.id });
-    for (const skin of data.skins || [data.skin].filter(Boolean)) cards.push({ picture: image(pictures.skins[skin]), kind: skinKind(skin), name: COPY.coreSkinNames[skin], event: eventOfSkin(skin), mark: skinMark(skin) });
     if (data.badge) cards.push({ picture: badgeSvg(data.badge, { size: PORTRAIT_PX, key: 'redeem' }), kind: COPY.codeBadge, name: data.badge.name, event: NEW_YEAR.id });
+    if (data.resident) cards.push({ picture: avatarFigureEl({ ...data.resident.record, rarity: data.resident.rarity }, `redeem:${data.resident.record.looks}`, PORTRAIT_PX, idPhotoFigure(data.resident.record, data.resident.rarity)), kind: eventOf(data.resident.record) === NEW_YEAR.id ? COPY.codeNewYearResident : COPY.codeResident, name: data.resident.record.name, rarity: data.resident.rarity, event: eventOf(data.resident.record) || FROST_LINE.id });
+    for (const skin of skins) cards.push({ picture: image(pictures.skins[skin]), kind: skinKind(skin), name: COPY.coreSkinNames[skin], event: eventOfSkin(skin), mark: skinMark(skin) });
     const list = node('ul', 'redeem-cards');
     list.append(...cards.map(rewardCard));
     const actions = node('div', 'redeem-actions');

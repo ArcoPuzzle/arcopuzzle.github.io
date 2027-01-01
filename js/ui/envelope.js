@@ -9,6 +9,7 @@ export const SLIDE_MS = 340; // the form slides up out of the envelope
 export const DROP_MS = 300; // the envelope falls away off screen
 export const LEAD_MS = 260; // short pause before the first row starts
 const SEAL_FLAKE = 9.5; // snowflake pressed into the festive seal
+const GINGERBREAD = 'M15 11a4 4 0 0 1 3 6.6l4.4.6a1.7 1.7 0 0 1 0 3.4L18.6 22l2.2 6.2a1.7 1.7 0 0 1-3.2 1.3L15 25l-2.6 4.5a1.7 1.7 0 0 1-3.2-1.3L11.4 22l-3.8-.4a1.7 1.7 0 0 1 0-3.4l4.4-.6A4 4 0 0 1 15 11Z'; // the cookies' postage figure, units
 const FORM_WIDTH = 720; // widest the form gets, px
 const FORM_VIEW_SHARE = 0.92; // narrow screens: share of the window width
 const SLIDE_FROM_SHARE = 0.6; // the form's top starts this far down, under the pocket
@@ -33,7 +34,8 @@ function svg(tag, attributes = {}) {
 }
 
 // Postage stamp: a small tower on a perforated edge, with a wavy postmark over its corner
-function postage() {
+// person: a gingerbread figure in place of the tower
+function postage(person) {
   const stamp = node('span', 'env-stamp');
   stamp.setAttribute('aria-hidden', 'true');
   const art = svg('svg', { viewBox: '0 0 30 36', class: 'env-stamp-art' });
@@ -41,7 +43,7 @@ function postage() {
   value.textContent = '1';
   art.append(
     svg('rect', { x: 3, y: 3, width: 24, height: 30, class: 'env-stamp-face' }),
-    svg('path', { d: 'M9 29 V15 H13 V10 H17 V15 H21 V29 Z M12 18 H14 M16 18 H18 M12 22 H14 M16 22 H18', class: 'env-stamp-tower' }),
+    person ? svg('path', { d: GINGERBREAD, class: 'env-stamp-person' }) : svg('path', { d: 'M9 29 V15 H13 V10 H17 V15 H21 V29 Z M12 18 H14 M16 18 H18 M12 22 H14 M16 22 H18', class: 'env-stamp-tower' }),
     value,
   );
   const mark = svg('svg', { viewBox: '0 0 44 26', class: 'env-postmark' });
@@ -51,7 +53,7 @@ function postage() {
 }
 
 // Wax seal on the flap's point
-function seal(festive) {
+function seal(festive, mark = 'A') {
   const wax = svg('svg', { viewBox: '0 0 40 40', class: 'env-seal', 'aria-hidden': 'true' });
   wax.append(svg('path', { d: 'M20 2 C27 3 30 1 34 6 C39 11 37 15 38 20 C39 27 36 30 33 34 C28 39 24 37 20 38 C13 39 10 37 6 33 C1 28 3 24 2 20 C1 13 4 10 7 6 C11 2 15 3 20 2 Z', class: 'env-seal-wax' }));
   wax.append(svg('circle', { cx: 20, cy: 20, r: 12, class: 'env-seal-ring' }));
@@ -60,26 +62,28 @@ function seal(festive) {
     return wax;
   }
   const letter = svg('text', { x: 20, y: 25.5, class: 'env-seal-mark' });
-  letter.textContent = 'A';
+  letter.textContent = mark;
   wax.append(letter);
   return wax;
 }
 
 // The sealed, stamped rewards envelope; the back holds the lining and flap, the front the side flaps, pocket and label
-// festive: icy paper, a snowflake seal and what brought it
-export function makeEnvelope({ waiting = false, festive = null } = {}) {
-  const button = node('button', `reward-envelope${festive ? ' is-festive' : ''}`);
-  const name = festive ? COPY.festiveEnvelope : COPY.rewardsEnvelope;
-  const line = festive || (waiting ? COPY.applicationWaiting : '');
+// festive: icy paper, a snowflake seal and what brought it; person: a resident is inside
+// permit: a Permit Delivery in kraft paper, and what brought it
+export function makeEnvelope({ waiting = false, festive = null, permit = null, person = false } = {}) {
+  const sealed = permit !== null; // a Permit Delivery
+  const button = node('button', `reward-envelope${festive ? ' is-festive' : sealed ? ' is-permit' : ''}`);
+  const name = festive ? COPY.festiveEnvelope : sealed ? COPY.deliveryCard : COPY.rewardsEnvelope;
+  const line = festive || permit || (waiting ? COPY.applicationWaiting : '');
   button.type = 'button';
   const back = node('span', 'env-back');
   const flap = node('span', 'env-flap');
-  flap.append(seal(!!festive));
+  flap.append(seal(!!festive, sealed ? 'P' : 'A'));
   back.append(node('span', 'env-inside'), flap);
   const front = node('span', 'env-front');
   const label = node('span', 'env-label');
   label.append(node('strong', 'env-title', name), node('span', 'env-note', line));
-  front.append(node('span', 'env-sides'), node('span', 'env-pocket'), label, postage());
+  front.append(node('span', 'env-sides'), node('span', 'env-pocket'), label, postage(person));
   button.append(back, front);
   button.setAttribute('aria-label', line ? `${name}, ${line}` : name);
   return button;

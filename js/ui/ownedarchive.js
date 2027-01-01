@@ -19,7 +19,7 @@ import { cardVariant, pieceFunction, pieceExtras, pieceRolls, pieceTraits } from
 import { cardFacts, amenityInfo, ownDetails } from './functiontext.js';
 import { showNote } from './toast.js';
 import { cropName } from './garden.js';
-import { presentArt } from './deskart.js';
+import { signingSheet, deliveryEnvelope, cookieEnvelope, giftPresent } from './waitingart.js';
 import { giftText } from './frostforms.js';
 import { createGiftGreeting } from './giftgreeting.js';
 import { coreSkinLines, skinKind } from './redeem.js';
@@ -270,34 +270,38 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
     return result;
   }
 
-  function deliveryCard(delivery) {
-    const card = node('li', 'card owned-card delivery-card');
-    card.dataset.id = String(delivery.id);
-    const open = node('button', 'primary', COPY.deliveryOpen);
+  // A waiting reward: its picture and a button below, both open it
+  function waitingCard(className, art, lines, label, onOpen) {
+    const card = node('li', `card owned-card delivery-card ${className}`.trim());
+    const open = node('button', 'primary', label);
     open.type = 'button';
     const status = node('span', 'card-meta');
     status.setAttribute('role', 'status');
-    open.addEventListener('click', async () => {
-      open.disabled = true;
-      if (!(await openDelivery(delivery.id, status)).ok) open.disabled = false;
+    const lock = (on) => { for (const button of [art, open]) button.disabled = on; };
+    for (const button of [art, open]) button.addEventListener('click', () => onOpen(status, lock));
+    card.append(art, ...lines.filter(Boolean).map((line) => node('span', 'card-meta', line)), open, status);
+    return card;
+  }
+  const dateText = (at) => fill(COPY.deliveryArrived, { date: new Date(at).toLocaleDateString('en-US', DATE_STYLE) });
+  function deliveryCard(delivery) {
+    // A Worker from before origins were sent: today's festive one is known from the reward
+    const own = state.reward && state.reward.festive;
+    const art = deliveryEnvelope({ ...delivery, festive: !!own && own.delivery === delivery.id });
+    const card = waitingCard('', art, [dateText(delivery.granted), COPY.waitingKeeps], COPY.deliveryOpen, async (status, lock) => {
+      lock(true);
+      if (!(await openDelivery(delivery.id, status)).ok) lock(false);
     });
-    card.append(node('strong', 'card-name', COPY.deliveryCard), node('span', 'card-meta', fill(COPY.deliveryArrived, { date: new Date(delivery.granted).toLocaleDateString('en-US', DATE_STYLE) })), open, status);
+    card.dataset.id = String(delivery.id);
     return card;
   }
 
-  // A gift as a small wrapped present; opening it puts what it held in the Collection
+  // A gift as a wrapped present; opening it puts what it held in the Collection
   function giftCard(gift) {
-    const card = node('li', 'card owned-card delivery-card gift-card');
-    card.dataset.gift = String(gift.id);
-    const open = node('button', 'primary', COPY.giftUnwrap);
-    open.type = 'button';
-    const status = node('span', 'card-meta');
-    status.setAttribute('role', 'status');
-    open.addEventListener('click', async () => {
-      open.disabled = true;
+    const card = waitingCard('gift-card', giftPresent(gift.from || gift.fromId), [COPY.giftCard], COPY.giftUnwrap, async (status, lock) => {
+      lock(true);
       const result = await Promise.resolve(hooks.gifts.open(gift)).catch(() => null);
       if (!result || !result.ok) {
-        open.disabled = false;
+        lock(false);
         status.textContent = result && result.error === 'collection-full' ? COPY.giftCollectionFull : COPY.giftOpenFailed;
         return;
       }
@@ -305,18 +309,11 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
       await load();
       if (hooks.received) hooks.received();
     });
-    card.append(presentArt(), node('strong', 'card-name', COPY.giftCard), node('span', 'card-meta', fill(COPY.giftFrom, { name: gift.from || gift.fromId })), open, status);
+    card.dataset.gift = String(gift.id);
     return card;
   }
   // The cookies' resident envelope, not opened on this device yet
-  function festiveCard(reward) {
-    const card = node('li', 'card owned-card delivery-card festive-card');
-    const open = node('button', 'primary', COPY.deliveryOpen);
-    open.type = 'button';
-    open.addEventListener('click', () => hooks.openFestive(reward));
-    card.append(node('strong', 'card-name', COPY.festiveEnvelope), node('span', 'card-meta', COPY.festiveFrom[reward.frost.piece]), open);
-    return card;
-  }
+  const festiveCard = (reward) => waitingCard('festive-card', cookieEnvelope(reward.frost.piece), [COPY.waitingKeeps], COPY.deliveryOpen, () => hooks.openFestive(reward));
   const festiveCards = () => (state.reward && state.reward.festive && state.reward.festive.resident !== undefined && festiveWaiting(state.reward) ? [festiveCard(state.reward)] : []);
   async function loadGifts() {
     wrapped = hooks.gifts ? await Promise.resolve(hooks.gifts.waiting()).catch(() => []) : [];
@@ -331,10 +328,13 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
     section.hidden = !waiting;
     if (!waiting) return;
     const card = node('div', 'application-card');
+    const words = node('div', 'application-words');
     const open = node('button', 'primary', COPY.applicationOpen);
     open.type = 'button';
-    open.addEventListener('click', () => hooks.openApplication(reward));
-    card.append(node('strong', 'card-name', COPY.applicationCard), node('span', 'card-meta', fill(COPY.applicationCardNote, { number: dailyNumber(reward.date) })), open);
+    const sheet = signingSheet(reward);
+    for (const button of [sheet, open]) button.addEventListener('click', () => hooks.openApplication(reward));
+    words.append(node('strong', 'card-name', COPY.applicationCard), node('span', 'card-meta', fill(COPY.applicationCardNote, { number: dailyNumber(reward.date) })), open);
+    card.append(sheet, words);
     section.append(card);
   }
 

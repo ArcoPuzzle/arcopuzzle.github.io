@@ -266,7 +266,7 @@ test('a Delivery opens once into the piece rolled when it was granted', async ()
   const sent = await servePuzzles(async () => call(env, 'POST', '/submit', { token: player.token, body: submitBody() }));
   const picked = { body: { delivery: { id: sent.body.reward.delivery.id } } };
   const listed = (await call(env, 'GET', '/owned', { token: player.token })).body;
-  assert.deepEqual(Object.keys(listed.deliveries[0]).sort(), ['granted', 'id'], 'contents stay on the server');
+  assert.deepEqual(Object.keys(listed.deliveries[0]).sort(), ['granted', 'id', 'origin'], 'contents stay on the server');
   assert.deepEqual([listed.deliveries.length, listed.pieces.length], [1, 0]);
   assert.deepEqual(listed.caps, OWNED_CAPS);
   const rolled = JSON.parse(env.DB.db.prepare('SELECT rolls FROM daily_rewards').get().rolls).delivery.contents;

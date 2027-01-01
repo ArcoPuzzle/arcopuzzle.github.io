@@ -59,3 +59,57 @@ test('a result from an older day waits for nobody: signing in later does not pos
   await settle();
   assert.equal(api.sent.length, 0);
 });
+
+// Ken, 0.5.33: rewards missing behind "can't reach the server"
+const offline = { ok: false, data: {}, error: 'offline' };
+async function postWith(answers) {
+  const api = fakeApi();
+  api.signIn('Ken');
+  api.submit = (entry) => {
+    api.sent.push(entry);
+    return Promise.resolve(answers[Math.min(api.sent.length, answers.length) - 1]);
+  };
+  const seen = { rewards: [], saved: 0 };
+  const section = document.createElement('section');
+  const board = setupBoard(api, { section, openProfile: () => {}, pauses: [0, 0], onReward: (reward) => seen.rewards.push(reward), onSaved: () => { seen.saved += 1; } });
+  await board.post({ puzzle: { id: today } }, { ...report, treat: { piece: 'milk', supplied: true } });
+  return { api, seen, section, again: section.querySelector('.results-board-again'), note: section.querySelector('.results-board-note') };
+}
+
+test('a submit with no answer is sent again, and its reward shows without a refresh', async () => {
+  const { api, seen, again, note } = await postWith([offline, { ok: true, data: { reward: { id: 1 } } }]);
+  assert.equal(api.sent.length, 2);
+  assert.deepEqual(api.sent[0], api.sent[1]);
+  assert.equal(api.sent[0].supplied, true);
+  assert.deepEqual(seen.rewards, [{ id: 1 }]);
+  assert.equal(again.hidden, true);
+  assert.equal(note.textContent, '');
+});
+
+test('a lost answer to a saved result asks for the stored reward', async () => {
+  const { seen, note } = await postWith([offline, { ok: false, data: {}, error: 'already-submitted' }]);
+  assert.equal(seen.saved, 1);
+  assert.equal(note.textContent, '');
+});
+
+test('a server that stays silent leaves a Try again button that sends the same result', async () => {
+  const { api, again, note } = await postWith([offline]);
+  assert.equal(api.sent.length, 3);
+  assert.equal(again.hidden, false);
+  assert.equal(note.textContent, COPY.boardUnsent);
+  api.submit = (entry) => {
+    api.sent.push(entry);
+    return Promise.resolve({ ok: true, data: {} });
+  };
+  again.click();
+  await settle();
+  await settle();
+  assert.equal(api.sent.length, 4);
+  assert.equal(again.hidden, true);
+});
+
+test('a refusal is final and is not sent again', async () => {
+  const { api, note } = await postWith([{ ok: false, data: {}, error: 'bad-score' }]);
+  assert.equal(api.sent.length, 1);
+  assert.equal(note.textContent, COPY.boardRefused);
+});

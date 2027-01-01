@@ -8,7 +8,11 @@ import { emptyWiring } from '../core/wiring.js';
 import { FESTIVE_MODULES, FESTIVE_RESIDENTS, CORE_SKINS, STALL_SKINS, NEW_YEAR, NEW_YEAR_RESIDENTS } from '../config.js';
 import { NEW_BADGES } from './copy.js';
 import { setupBadgeViewer } from './badgeviewer.js';
-import { FESTIVE_MODULE_IDS } from '../core/festive.js';
+import { FESTIVE_MODULE_IDS, rollFestiveModule } from '../core/festive.js';
+import { rollResident } from '../core/residents.js';
+import { sampleRewards } from '../core/ladderrewards.js';
+import { easternDate, easternMidnightAfter } from '../core/daily.js';
+import { makeRng } from '../core/rng.js';
 import { rollFestiveResident, rollReveller, rollCategory, withFestivePerk, neverPerks } from '../core/festiveresidents.js';
 import { rollPerks } from '../core/perks.js';
 
@@ -21,6 +25,9 @@ const FESTIVE_RESIDENT_BASE = 9100; // ids of its festive residents
 const NEW_YEAR_RESIDENT_BASE = 9200; // ids of its New Year residents
 const NEW_YEAR_PIECE_BASE = 9300; // ids of its New Year market stalls
 const PLAIN_STALL_BASE = 9400; // ids of its plain market stalls
+const SAMPLE_DELIVERIES = ['daily', 'frost']; // waiting Deliveries in its Collection: a permit and a festive one
+const SAMPLE_DELIVERY_BASE = 9500; // ids of those Deliveries
+const SAMPLE_APPLICANTS = [41, 42, 43]; // resident seeds on its signing sheet
 const NEW_YEAR_COPIES = 2; // New Year residents shown per rarity
 const NEW_YEAR_SEED_STEP = 77; // seed gap between them
 const GHOST_KIND = 'snowman'; // the test resident wearing the Ghost dog stamp
@@ -116,7 +123,24 @@ export function testArcology(now = Date.now(), { frost = false } = {}) {
 // The winter test page's Collection: the same residents, pieces and skins, held by nobody
 export function testCollection(now = Date.now()) {
   const { residents, pieces, coreSkins } = testArcology(now, { frost: true });
-  return { residents, former: [], pieces, deliveries: [], coreSkins: coreSkins.map((entry) => ({ ...entry, from: 'promo' })), caps: null };
+  return { residents, former: [], pieces, deliveries: SAMPLE_DELIVERIES.map((kind, index) => ({ id: SAMPLE_DELIVERY_BASE + index, granted: now, origin: `${kind}:${easternDate(new Date(now))}` })), coreSkins: coreSkins.map((entry) => ({ ...entry, from: 'promo' })), caps: null };
+}
+
+// Its waiting signing sheet and cookies' resident, rolled here and saved nowhere
+export function testReward(now = Date.now()) {
+  const residents = SAMPLE_APPLICANTS.map((seed, index) => rollResident(seed, `test${index}`));
+  return { ...sampleRewards({ residents, date: easternDate(new Date(now)), now, treat: 'cookies' }), expires: easternMidnightAfter(new Date(now)) };
+}
+
+// Opens a sample Delivery: a made-up piece joins the page's own Collection
+export function openTestDelivery(collection, id, now = Date.now()) {
+  const found = collection.deliveries.find((entry) => entry.id === id);
+  if (!found) return { ok: false, status: 404, data: {}, error: 'no-delivery' };
+  const rolled = found.origin.startsWith('frost:') ? rollFestiveModule(makeRng(id)) : { family: 'studio', fp: '1x2', rarity: 'rare', seed: id };
+  const piece = { ...rolled, id, quirk: null, acquired: now };
+  collection.deliveries = collection.deliveries.filter((entry) => entry !== found);
+  collection.pieces = [...collection.pieces, piece];
+  return { ok: true, status: 200, data: { piece }, error: null };
 }
 
 // A local Arcology for timing, put on the page by the test driver as window.moduleTestFixture
@@ -136,6 +160,10 @@ export function cutOffApi(api, { frost = false } = {}) {
   if (frost) {
     const collection = testCollection();
     api.owned = async () => ({ ok: true, status: 200, data: collection, error: null });
+    api.openDelivery = async (id) => openTestDelivery(collection, id);
+    // Only the newest reward is a sample; a Daily's own stays offline
+    const reward = testReward();
+    api.reward = async (date) => (date ? { ok: false, status: 0, data: {}, error: 'offline' } : { ok: true, status: 200, data: { reward }, error: null });
   }
   api.saveArcologyDraft = async () => ({ ok: true, status: 200, data: { times: {}, now: Date.now() }, error: null });
   api.arcologySeen = async () => ({ ok: true, status: 200, data: {}, error: null });

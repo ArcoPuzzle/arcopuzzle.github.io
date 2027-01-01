@@ -2,6 +2,15 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.5.33 (Jan 1, 2027)
+
+- The results window is one column again: points, stats, Today's board, the buttons, the rewards, then the points breakdown. It is wide enough for the Puzzle rewards and Festive Delivery envelopes to sit side by side.
+- While the results are open, the game behind them is dimmed and slightly blurred.
+- In the Collection, each reward waiting to be opened has its own picture: a signing sheet stamped with when it expires, a kraft envelope for a Permit Delivery, an icy envelope for a Festive Delivery, the same with a gingerbread stamp for a resident from the Mountain of Cookies, and a wrapped present with the sender's name for a gift. Press the picture to open it.
+- After the New Year 2027 code is used, its window shows three rewards: the market stall, the badge and the resident. The two stall skins are still given, and wait in the Collection.
+- The New Year 2027 badge, a ticket stub, stands on its own in the badge view, with no paper behind it.
+- A Daily with milk or cookies placed could fail to reach the server, so its rewards did not show. The server now does far less work on it. If it still does not answer, the page sends the result again by itself and then offers a Try again button. Rewards show as soon as the result is in, with no refresh.
+
 ## 0.5.32 (Jan 1, 2027)
 
 - Event residents, from the Frost Line and the New Year, now have F or M on their ID card to match their first name. They all read X before. Residents you already own are put right too.

@@ -180,12 +180,12 @@ export function playScore(puzzle, layout, { preview = null, cache = new Map() } 
   return { valid: checked.valid, problems: checked.problems, details: checked.details || {}, score, evaluations, previews, ...(arcology ? { blocked: lines } : {}), ...(specials.length > 0 ? { specials } : {}), ...(bonuses ? { bonuses } : {}), ...(frozen.length > 0 ? { frozen } : {}), ...(treat ? { treat } : {}) };
 }
 
-// What a Daily sends: score and meters from one fresh scoring of the layout itself
+// What a Daily sends: score and meters from one fresh scoring of the layout itself, and whether placed milk or cookies were supplied
 export function submissionOf(puzzle, layout, { cache = new Map() } = {}) {
   const scored = playScore(puzzle, layout, { cache });
   if (!scored.valid || !scored.score) return null;
   const meters = Object.fromEntries(scored.evaluations.map((evaluation) => [evaluation.id, happiness(evaluation).segments]));
-  return { puzzleId: puzzle.id, layout, points: scored.score.points, percent: scored.score.percent, happiness: meters };
+  return { puzzleId: puzzle.id, layout, points: scored.score.points, percent: scored.score.percent, happiness: meters, ...(scored.treat ? { supplied: scored.treat.supplied } : {}) };
 }
 
 // Problems in the order a player should fix them

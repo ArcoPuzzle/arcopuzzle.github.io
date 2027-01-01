@@ -616,6 +616,9 @@ export const API_BASE = {
 export const API_DEV_HOSTS = ["localhost", "127.0.0.1"]; // pages served from here use the dev server
 export const PUZZLE_BASE_HEADER = "X-Puzzle-Base"; // local page's daily folder, read by the dev Worker only
 export const API_TIMEOUT_MS = 8000; // a request gives up after this
+export const API_SUBMIT_TIMEOUT_MS = 30000; // a submit, which may be scored on the server
+export const API_RETRY_MS = 700; // pause before a failed read is asked once more
+export const SUBMIT_RETRY_MS = [2000, 5000, 10000]; // pauses before a Daily submit that got no answer is sent again
 export const SESSION_STORE_KEY = "arco.session"; // sign in token in this browser
 export const SYNC_CAPS = { collection: 200, residents: 100 }; // most saved modules and residents an account keeps
 export const SYNC_TOMBSTONE_KEY = "arco.sync.deleted"; // deletions waiting to reach the account
@@ -1631,7 +1634,7 @@ export const SERVICE_NEEDS = {
 
 // Release
 export const ARCH_TRIES = { unit: [0, 0, 0], block: [2, 3, 4], mega: [1, 1, 2] }; // draft: arches the generator adds across gaps, by scale and density
-export const VERSION = '0.5.32'; // shown on the title stamp and the profile menu
+export const VERSION = '0.5.33'; // shown on the title stamp and the profile menu
 export const FEEDBACK_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSdRv6_DM6RO6fGZY2v8I9CXF0UzFmWZWSX6ucmEwkdcC7Fi_g/viewform?usp=pp_url&entry.1080053549=PLAYER&entry.431350980=VERSION'; // feedback form; PLAYER and VERSION are filled in (js/ui/feedback.js)
 export const SITE_URL = 'https://arcopuzzle.github.io/'; // public address; share tags in index.html follow it (tools/site-address.js)
 export const MOVED_NOTE_UNTIL = '2027-03-01'; // draft: the sign-in form mentions the new address before this day

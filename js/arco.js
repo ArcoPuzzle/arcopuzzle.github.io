@@ -1559,7 +1559,7 @@ const board = setupBoard(api, { section: query('#resultsBoard'), openProfile: (t
 }, onReward: (reward, game) => {
   results.showReward(reward, game);
   firstDailyAsk = true;
-}, submission: (puzzle, layout) => scorer.call({ kind: 'submission', puzzle, layout }) });
+}, onSaved: (game) => results.askReward(game), submission: (puzzle, layout) => scorer.call({ kind: 'submission', puzzle, layout }) });
 ownedArchive = setupOwnedArchive(app, { api, archive, showroom, moduleView: modules, hooks: { frostLive: () => frostLive(frostState()), specialNow: (fv) => ({ listed: !!arcology && arcology.onSantasList(), level: (app.arcologyLevels || {})[fv] || null }), leaveResident: () => residentArchive.leave(), changed: () => residentArchive.refresh(), openApplication: (reward) => openTenancy(reward), openFestive: (reward) => openFestiveCard(reward), reducedMotion: () => reducedMotion, goArcology: () => setMode('arcology'), received: () => arcology.ownedChanged(), gifts: { waiting: () => (frostOpen(frostState()) || frostState().test ? gifts.waiting() : []), open: (gift) => openGift(gift).finally(() => noteGifts(true)) } } });
 // Arcology tab: its own world in the puzzle machinery; the starter is laid out in the puzzle worker
 arcology = setupArcology(app, {

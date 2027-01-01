@@ -72,7 +72,10 @@
   --score-bar-width: 760px; /* puzzle score bar across the top */
   --score-flag-colour: #3f9a4f; /* par flag cloth, the bar's par green */
   --score-tab-top: 10px; /* counter sits on the bar and hangs into the scene */
-  --results-width: 420px; /* results sheet */
+  --results-width: 560px; /* results sheet, wide enough for two envelopes side by side */
+  --waiting-art: 250px; /* widest picture of a waiting reward */
+  --results-dim: rgba(29, 30, 32, 0.34); /* game dimmed behind the results */
+  --results-blur: 3px; /* and blurred */
   --ui: 1; /* UI scale from the window height, set by script */
   --loading-width: 340px; /* loading card */
   --loading-bar-height: 10px; /* loading progress bar */
@@ -1301,18 +1304,15 @@ body[data-mode='arcology'] :is(#buildReturn, #duplicateModule, #saveModule) { di
   .results-application { padding-top: 8px; }
   .results-application .reward-envelope { width: min(270px, 100%); }
 }
-
-/* Short, wide windows: today's board beside the score, the envelopes under both */
-@media (max-height: 900px) and (min-width: 761px) {
-  .results:has(> .results-board:not([hidden])) { --results-width: 740px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: repeat(4, auto) 1fr; column-gap: 22px; }
-  .results:has(> .results-board:not([hidden])) > * { grid-column: 1; }
-  .results:has(> .results-board:not([hidden])) > :is(.results-head, .results-application, .results-breakdown) { grid-column: 1 / -1; }
-  .results:has(> .results-board:not([hidden])) > .results-head { grid-row: 1; }
-  .results:has(> .results-board:not([hidden])) > .results-board { grid-column: 2; grid-row: 2 / 6; align-content: start; padding-top: 6px; }
-  .results:has(> .results-board:not([hidden])) > .status { grid-row: 5; }
-  .results:has(> .results-board:not([hidden])) > .results-application { grid-row: 6; }
-  .results:has(> .results-board:not([hidden])) > .results-breakdown { grid-row: 7; }
+@media (min-width: 620px) {
+  .results-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .results-actions #resultsShareButton { grid-column: auto; }
 }
+
+/* The game behind the results: dimmed and soft until they close, or step aside for par */
+.results-shade { position: fixed; inset: 0; z-index: 6; background: var(--results-dim); pointer-events: none; backdrop-filter: blur(var(--results-blur)); animation: view-in 200ms ease both; }
+.results[hidden] + .results-shade { display: none; }
+@media (prefers-reduced-motion: reduce) { .results-shade { animation: none; } }
 
 /* Today's board in the results sheet */
 .results-board { display: grid; gap: 6px; padding-top: 10px; border-top: 1px solid var(--hairline); }
@@ -1435,8 +1435,12 @@ body[data-mode='arcology'] :is(#buildReturn, #duplicateModule, #saveModule) { di
 .archive-section { display: grid; gap: 10px; padding-top: 8px; border-top: 1px solid var(--hairline); }
 .archive-section[hidden] { display: none; }
 .archive-offers { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--hairline); }
-.application-card { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
-.application-card .primary { margin-left: auto; }
+.application-card { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.application-card > .waiting-art { flex: 0 1 var(--waiting-art); }
+.application-words { flex: 1 1 180px; display: grid; justify-items: start; gap: 8px; }
+/* Waiting rewards: wide enough to read what each envelope says */
+#deliveryList { grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); }
+.delivery-card { align-content: start; }
 .delivery-next { margin-left: auto; }
 .delivery-next[hidden] { display: none; }
 .archive-section-empty { margin: 0; font-size: 12px; color: var(--ink-soft); }

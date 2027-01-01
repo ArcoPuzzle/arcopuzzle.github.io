@@ -1,4 +1,5 @@
 import { COPY } from './copy.js';
+import { SUBMIT_RETRY_MS } from '../config.js';
 import { boardsHash, playerHash } from '../core/route.js';
 import { badgeSvg } from './badgeart.js';
 import { rankedDailyDate } from '../core/daily.js';
@@ -36,9 +37,9 @@ export function boardName(row) {
 }
 
 // Today's board in the results sheet
-// hooks: openProfile(tab), onPosted(game)
+// hooks: openProfile(tab), onPosted(game), onReward(reward, game), onSaved(game): the result was in already, so its reward is asked for
 // submission(puzzle, layout): the payload scored again from that exact layout
-export function setupBoard(api, { section, openProfile, onPosted = () => {}, onReward = () => {}, submission = null }) {
+export function setupBoard(api, { section, openProfile, onPosted = () => {}, onReward = () => {}, onSaved = () => {}, submission = null, pauses = SUBMIT_RETRY_MS }) {
   let pending = null;
   let shown = null;
   const title = node('h3', 'results-board-title', COPY.boardTitle);
@@ -52,9 +53,14 @@ export function setupBoard(api, { section, openProfile, onPosted = () => {}, onR
     button.addEventListener('click', () => openProfile(tab));
     signIn.append(button);
   }
+  const again = node('button', 'primary results-board-again', COPY.boardTryAgain);
+  again.type = 'button';
+  again.hidden = true;
+  let unsent = null;
+  again.addEventListener('click', () => unsent && post(unsent.game, unsent.report));
   const all = node('a', 'results-board-all', COPY.boardAll);
   all.href = boardsHash();
-  section.replaceChildren(title, list, you, note, signIn, all);
+  section.replaceChildren(title, list, you, note, again, signIn, all);
 
   function showRows(board) {
     list.replaceChildren(...board.top.map((row) => {
@@ -70,11 +76,26 @@ export function setupBoard(api, { section, openProfile, onPosted = () => {}, onR
     const board = await api.leaderboard(puzzleId);
     if (shown !== puzzleId) return;
     if (!board.ok) {
-      note.textContent = COPY.boardOffline;
+      note.textContent = message || COPY.boardOffline;
       return;
     }
     showRows(board.data);
     note.textContent = message;
+  }
+
+  // Sends until the server answers; the same result twice is refused, so a resend is safe
+  // saved: an earlier try had landed and only its answer was lost
+  async function sendUntilHeard(entry, puzzleId) {
+    let sent = await api.submit(entry);
+    for (const pause of pauses) {
+      if (sent.ok || !['offline', 'server'].includes(sent.error) || shown !== puzzleId) return sent;
+      note.textContent = COPY.boardRetrying;
+      await new Promise((done) => setTimeout(done, pause));
+      if (shown !== puzzleId) return sent;
+      sent = await api.submit(entry);
+      if (sent.error === 'already-submitted') return { ...sent, saved: true };
+    }
+    return sent;
   }
 
   // Signed in results go up once; signed out ones wait for a sign in
@@ -84,6 +105,7 @@ export function setupBoard(api, { section, openProfile, onPosted = () => {}, onR
     section.hidden = false;
     list.replaceChildren();
     you.textContent = '';
+    again.hidden = true;
     signIn.hidden = !!api.user();
     if (!api.user()) {
       pending = { game, report };
@@ -99,16 +121,21 @@ export function setupBoard(api, { section, openProfile, onPosted = () => {}, onR
     }
     note.textContent = COPY.boardLoading;
     const fresh = submission ? await submission(game.puzzle, report.layout).catch(() => null) : null;
-    const sent = await api.submit(fresh || { puzzleId, layout: report.layout, points: report.score.points, percent: report.score.percent, happiness: happinessOf(report) });
+    const sent = await sendUntilHeard(fresh || { puzzleId, layout: report.layout, points: report.score.points, percent: report.score.percent, happiness: happinessOf(report), ...(report.treat ? { supplied: report.treat.supplied } : {}) }, puzzleId);
     if (shown !== puzzleId) return;
     if (sent.ok && sent.data.reward) onReward(sent.data.reward, game);
-    const message = sent.ok ? '' : sent.error === 'already-submitted' ? COPY.boardAlready : sent.error === 'not-today' ? COPY.boardClosed : sent.error === 'offline' ? COPY.boardOffline : COPY.boardRefused;
+    if (sent.error === 'already-submitted') onSaved(game);
+    const lost = ['offline', 'server'].includes(sent.error);
+    unsent = lost ? { game, report } : null;
+    again.hidden = !lost;
+    const message = sent.ok || sent.saved ? '' : lost ? COPY.boardUnsent : sent.error === 'already-submitted' ? COPY.boardAlready : sent.error === 'not-today' ? COPY.boardClosed : COPY.boardRefused;
     await refreshBoard(puzzleId, message);
     onPosted(game);
   }
 
   function clear() {
     pending = null;
+    unsent = null;
     shown = null;
     section.hidden = true;
   }

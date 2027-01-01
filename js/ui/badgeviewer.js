@@ -240,6 +240,8 @@ function backgroundOf(badge, playerId) {
   }
   // The bag is the badge: no paper behind it, hanging straight so its stickers fall straight down
   if (badge.style === 'bag') return { paper: null, tilt: 0 };
+  // A ticket stub stands on its own too (Ken)
+  if (badge.style === 'ticket') return { paper: null, tilt: 0 };
   const shape = cutPaper(key);
   return { paper: paperSvg(shape), tilt: shape.tilt };
 }

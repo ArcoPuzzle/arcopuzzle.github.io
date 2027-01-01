@@ -784,6 +784,9 @@ export const COPY = {
   boardSignUpButton: 'Sign up',
   boardAlready: 'Only your first result today counts on the board.',
   boardOffline: "Can't reach the server right now.",
+  boardRetrying: 'The server is slow to answer. Trying again...', // draft
+  boardUnsent: 'The server did not answer, so your result may not be saved yet.', // draft
+  boardTryAgain: 'Try again', // draft
   boardRefused: 'The board did not take this result.',
   boardClosed: 'This Daily closed at midnight Eastern, so it is saved on this device only.',
   accountSignIn: 'Sign in',
@@ -1730,6 +1733,11 @@ export const COPY = {
   ownedLoading: 'Loading...',
   deliveryCard: DELIVERY,
   deliveryArrived: 'Arrived {date}',
+  waitingFromDaily: 'from Daily #{number}', // draft: on a waiting reward's picture
+  waitingFrom: { ladder: 'from the Ladder', gift: 'from a gift' }, // draft
+  waitingExpires: 'Expires {day}\n{time} ET', // draft: stamped on the signing sheet, two lines
+  waitingKeeps: 'Does not expire', // draft
+  giftTagFrom: 'From', // draft: the present's tag
   deliveryOpen: 'Open',
   deliveryOpenNext: 'Open next', // draft
   deliveryOpening: 'Opening...',

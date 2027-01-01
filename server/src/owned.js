@@ -13,7 +13,7 @@ import { isPromoOrigin, SOURCE_PROMO } from '../../js/core/promo.js';
 export const OWNED_RESIDENTS_SQL = 'SELECT * FROM owned_residents WHERE user_id = ?1 ORDER BY acquired, id';
 export const NEIGHBOUR_POOL_SQL = 'SELECT id, status FROM owned_residents WHERE user_id = ?1 ORDER BY id'; // residents a next-to want may name
 export const OWNED_PIECES_SQL = 'SELECT * FROM owned_pieces WHERE user_id = ?1 ORDER BY acquired, id';
-export const OPEN_DELIVERIES_SQL = 'SELECT id, granted FROM deliveries WHERE user_id = ?1 AND opened IS NULL ORDER BY granted, id';
+export const OPEN_DELIVERIES_SQL = 'SELECT id, granted, origin FROM deliveries WHERE user_id = ?1 AND opened IS NULL ORDER BY granted, id';
 // Live counts against the caps: residents not yet former, unopened Deliveries, pieces
 export const OWNED_COUNTS_SQL = `SELECT
   (SELECT COUNT(*) FROM owned_residents WHERE user_id = ?1 AND status <> 'former') AS residents,
@@ -65,8 +65,8 @@ export function ownedResidentView(row) {
 
 export const pieceView = (row) => ({ id: row.id, family: row.family, fp: row.fp, rarity: row.rarity, seed: row.seed, quirk: row.quirk ?? null, skin: row.skin_id ?? null, acquired: row.acquired, ...(row.festive ? { fv: row.festive } : {}), ...(row.look ? { es: row.look } : {}), ...(isPromoOrigin(row.origin) ? { from: SOURCE_PROMO } : {}) });
 
-// Unopened Delivery: only its id and date
-export const deliveryView = (row) => ({ id: row.id, granted: row.granted });
+// Unopened Delivery: its id, date and where it came from, never its contents
+export const deliveryView = (row) => ({ id: row.id, granted: row.granted, ...(row.origin ? { origin: row.origin } : {}) });
 
 // Records of the residents a reward offers, kept with it for the pick, with the kind of home each lived in
 export function offerRecords(puzzle, rolls, layout = null) {

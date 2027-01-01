@@ -63,7 +63,7 @@ test('each new badge draws its own shape, at every size', () => {
   assert.equal(resident.description.split('\n')[1], 'May you find it in your heart to one day stop hating carolers.');
 });
 
-test('the claim window shows a card for every reward, the module and both skins included', async () => {
+test('the claim window shows the module, the badge in the middle and the resident, without the stall skins', async () => {
   const { openRedeem } = await import('../js/ui/redeem.js');
   const asked = [];
   const promo = createPromo({ api: { user: () => null }, test: true });
@@ -74,7 +74,8 @@ test('the claim window shows a card for every reward, the module and both skins 
   const form = pop.body.querySelector('.redeem-form');
   for (const { handler } of form.listeners.submit) await handler({ preventDefault() {} });
   const names = [...pop.body.querySelector('.redeem-cards').children].map((card) => card.querySelector('.redeem-name').textContent);
-  assert.equal(names.length, 5);
-  for (const name of ['Market stall, New Year', 'New Year, with sign', 'New Year, without sign']) assert.ok(names.includes(name), name);
-  assert.deepEqual(asked, ['module', ...NEW_YEAR.skins]);
+  assert.equal(names.length, 3);
+  assert.deepEqual(names.slice(0, 2), ['Market stall, New Year', 'New Year 2027']);
+  assert.match(names[2], /^Reveller /);
+  assert.deepEqual(asked, ['module'], 'no skin picture is built');
 });
