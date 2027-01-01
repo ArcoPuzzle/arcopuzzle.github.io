@@ -80,6 +80,21 @@ export function festiveParams(festive, looks) {
   return { item: GOLD, ...FESTIVE_LOOKS[festive](own), outfit: own };
 }
 
+// What each category wears and holds, in words for the File: main garment and its colour, accessory, held item
+const NOTHING = 'none';
+const WEARS = {
+  snowman: (own) => ({ garment: 'scarf', hex: own.scarf[0], accessory: own.hat === 'pail' ? 'buckethat' : own.hat, held: own.held }),
+  gingerbread: (own) => ({ ...(['bow', 'scarf'].includes(own.wear) ? { garment: own.wear, hex: own.scarf[0], accessory: 'gumdrops' } : { garment: 'icing', hex: ICING, accessory: own.wear }), held: own.held }),
+  caroler: (own) => ({ garment: 'coat', hex: own.coat, accessory: own.hat, held: 'songbook' }),
+  skater: (own) => ({ garment: 'jacket', hex: own.jacket, accessory: own.hat, held: own.skates ? 'skates' : NOTHING }),
+  elf: (own) => ({ garment: 'tunic', hex: own.suit[0], accessory: 'elfhat', held: own.held }),
+  nutcracker: (own) => ({ garment: 'coat', hex: own.coat, accessory: own.hat, held: own.held }),
+  mallsanta: (own) => ({ garment: 'suit', hex: own.suit, accessory: own.prop === 'shades' ? 'sunglasses' : 'santahat', held: own.prop === 'shades' ? NOTHING : own.prop }),
+  humbug: () => ({ garment: 'fur', hex: HUMBUG_GREEN, accessory: NOTHING, held: 'bauble' }),
+  santa: () => ({ garment: 'suit', hex: RED, accessory: 'santahat', held: 'handbell' }),
+};
+export const festiveWear = (festive, looks) => WEARS[festive](festiveOutfit(festive, looks));
+
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const UP = [0, 0, 1];
 const SIDES = [-1, 1];

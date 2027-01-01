@@ -3,7 +3,7 @@ import { quickClick } from './core/pointer.js';
 import { rangeFocus, perkFocus, warmthFocus } from './core/focus.js';
 import { perkReach } from './core/perkeffects.js';
 import { rarityOf } from './core/rarity.js';
-import { cardPortraitOf } from './ui/portrait.js';
+import { cardPortraitOf, setPortraitWorker } from './ui/portrait.js';
 import { figureKey } from './core/figure.js';
 import { COPY } from './ui/copy.js';
 import { FAMILIES } from './core/catalog.js';
@@ -57,7 +57,7 @@ import { sampleRewards } from './core/ladderrewards.js';
 import { openSignaturePicker } from './ui/signpicker.js';
 import { avatarFigure } from './core/avatar.js';
 import { playMoveIn as playMoveInMoment } from './ui/movein.js';
-import { createMoveInView, MOVE_IN_MS, MOVE_IN_BUMP_MS } from './render/moveinview.js';
+import { createMoveInStage, MOVE_IN_MS, MOVE_IN_BUMP_MS } from './render/moveinview.js';
 import { growOptions, grownIds } from './core/build.js';
 import { structureHash, variantKey } from './core/grid.js';
 import { SECTION_STEPS, sectionShare } from './core/section.js';
@@ -72,6 +72,7 @@ import { createParticles } from './render/particles.js';
 import { createWeather } from './render/weatherfx.js';
 import { createWeatherLook, roofEdges } from './render/weatherlook.js';
 import { warmUp } from './render/warmup.js';
+import { warmReflections } from './render/figure.js';
 import { growLimits, placeCap } from './core/budget.js';
 import { setupDrawers, setDrawer, storedOpen } from './ui/drawers.js';
 import { setupGrowTool } from './ui/growtool.js';
@@ -96,7 +97,7 @@ import { darkenScreen, REVEAL_DARK_MS } from './ui/revealview.js';
 import { setupPuzzle, LADDER_WORLD } from './ui/puzzle.js';
 import { setupScoreTab } from './ui/scoretab.js';
 import { setupResults } from './ui/results.js';
-import { openArrival, markFestiveOpened } from './ui/festivearrival.js';
+import { openArrival, markFestiveOpened, festiveWaiting } from './ui/festivearrival.js';
 import { playGift } from './ui/giftscene.js';
 import { FLAP_MS } from './ui/envelope.js';
 import { pause } from './ui/motionclock.js';
@@ -263,7 +264,7 @@ const inspector = createInspector(query('#inspectorBody'), undefined, { fresh: (
 let arcology = null;
 let garden = null;
 // Module shaders compile while the first structure is still in the workers
-warmUp(view, rig.camera, modules.warm);
+warmUp(view, rig.camera, modules.warm).then(() => warmReflections(view.renderer));
 const drawing = createDrawing(view, rig, modules, query('#overlay'), query('#titleBlock'));
 const section = createSection(view, modules);
 const decor = createDecor(view);
@@ -1272,6 +1273,7 @@ window.addEventListener('keydown', (event) => {
   rig.home(false);
 });
 
+setPortraitWorker(createWorkerClient(new URL('./workers/portrait.worker.js', import.meta.url)));
 const exportWorker = createWorkerClient(new URL('./workers/export.worker.js', import.meta.url));
 const exporter = setupExport(app, exportWorker, (fit) => {
   app.fit = fit;
@@ -1756,7 +1758,7 @@ syncer = setupSync(api, {
 const results = setupResults(app, {
   recordOf,
   nameOf: residentPanel.nameOf,
-  portrait: residentPanel.portrait,
+  portrait: residentPanel.soonPortrait,
   showPar: puzzle.showPar,
   // Par's own breakdown, scored by the same rules
   parReport: (shownPuzzle) => scorer.call({ kind: 'puzzle', puzzle: shownPuzzle, layout: shownPuzzle.par.layout, preview: null }),
@@ -1773,13 +1775,49 @@ const results = setupResults(app, {
   reducedMotion: () => reducedMotion,
 });
 
-// Move-in moment after an Accept: the player's avatar and the new resident dap up
-function playMoveIn(row, record) {
-  const user = api.user();
-  const resident = record || { looks: row.looks, name: row.name, rarity: row.rarity };
+const IDLE_WAIT_MS = 400; // longest wait for a quiet moment before building a move-in figure
+// A reward row as a record: the puzzle's own, else what the row says, in the rarity they sign with
+const rowRecord = (row, record = null) => ({ ...(record || { looks: row.looks, name: row.name, ...(row.festive ? { festive: row.festive } : {}) }), rarity: row.rarity });
+const newMoveInStage = () => createMoveInStage({ left: avatarFigure(api.user() && api.user().avatar).figure });
+
+// Built while the chances are worked out: the move-in scene of everyone who may be signed, one at a time between frames
+function prepareMoveIns(records) {
+  let stage = null;
+  let closed = false;
+  const idle = () => new Promise((done) => (window.requestIdleCallback ? window.requestIdleCallback(done, { timeout: IDLE_WAIT_MS }) : setTimeout(done, 0)));
+  (async () => {
+    for (const record of records) {
+      await idle();
+      if (closed) return;
+      stage = stage || newMoveInStage();
+      await stage.warm(figureKey(record), residents.figureOf(record));
+    }
+  })().catch(() => {}); // no scene ahead: it is built on signing instead
+  return {
+    // The scene for the move-in, which then disposes of it
+    take() {
+      closed = true;
+      const taken = stage;
+      stage = null;
+      return taken;
+    },
+    close() {
+      closed = true;
+      if (stage) stage.dispose();
+      stage = null;
+    },
+  };
+}
+
+// Move-in moment after an Accept: the player's avatar and the new resident dap up; ready: a scene built ahead
+function playMoveIn(row, record, ready = null) {
+  const resident = rowRecord(row, record);
+  const stage = ready || newMoveInStage();
+  stage.add(figureKey(resident), residents.figureOf(resident));
   return playMoveInMoment({
     name: row.name,
-    view: (canvas) => createMoveInView(canvas, { left: avatarFigure(user && user.avatar).figure, right: residents.figureOf({ ...resident, rarity: row.rarity }) }),
+    canvas: stage.canvas,
+    view: () => stage.view(figureKey(resident)),
     duration: MOVE_IN_MS,
     burstAt: MOVE_IN_BUMP_MS,
     reducedMotion,
@@ -1791,6 +1829,15 @@ function openTenancy(reward, game = null, points = null, envelope = null, closed
   let leaving = false; // off to a reveal, so the results stay away
   const puzzleRecord = (id) => (game && game.puzzle ? game.puzzle.residents.find((resident) => resident.id === id) : null);
   let current = reward;
+  // Everyone who can still be signed gets their move-in and Collection picture ready while the form plays
+  const open = reward.picked || reward.expired ? [] : reward.residents.filter((row) => reward.choices.includes(row.id)).map((row) => rowRecord(row, puzzleRecord(row.id)));
+  const moveIns = prepareMoveIns(open);
+  for (const record of open) residentPanel.soonCardPortrait(record);
+  warmFestive(reward);
+  const refreshOwned = () => {
+    ownedArchive.load();
+    arcology.ownedChanged();
+  };
   openApplication(reward, {
     points,
     envelope,
@@ -1799,7 +1846,7 @@ function openTenancy(reward, game = null, points = null, envelope = null, closed
         const user = api.user();
         return user ? { name: user.username, playerId: user.playerId, signature: user.signature || null } : null;
       },
-      portrait: (row) => residentPanel.portrait(puzzleRecord(row.id) || { looks: row.looks, name: row.name, rarity: row.rarity }),
+      portrait: (row) => residentPanel.soonPortrait(rowRecord(row, puzzleRecord(row.id))),
       async accept(id) {
         // A sample form signs on the page only
         if (current.test) return { ok: true, test: true };
@@ -1807,12 +1854,15 @@ function openTenancy(reward, game = null, points = null, envelope = null, closed
         if (result.ok) {
           current = { ...current, picked: id };
           results.rewardChanged(current);
-          ownedArchive.load();
-          arcology.ownedChanged();
+          // A resident's move-in plays first; the Collection reloads behind it once it is over
+          if (!reward.residents.some((row) => row.id === id)) refreshOwned();
         }
         return result;
       },
-      moveIn: (row) => playMoveIn(row, puzzleRecord(row.id)).done,
+      async moveIn(row) {
+        await playMoveIn(row, puzzleRecord(row.id), moveIns.take()).done;
+        if (!current.test) refreshOwned();
+      },
       // Fades to black over the form, then opens the reveal
       openDelivery(id, closeForm) {
         if (current.test) return showToast(COPY.testRewardsDelivery);
@@ -1826,9 +1876,27 @@ function openTenancy(reward, game = null, points = null, envelope = null, closed
         }, reducedMotion ? 0 : REVEAL_DARK_MS);
       },
       reducedMotion: () => reducedMotion,
-      closed: () => !leaving && closed && closed(),
+      closed() {
+        moveIns.close();
+        if (!leaving && closed) closed();
+      },
     },
   });
+}
+
+// The cookies' resident of a reward, from the Collection's own list; null while it is not loaded
+function festiveRecord(reward) {
+  const own = reward.festive;
+  if (!own || own.delivery !== undefined) return null;
+  const row = own.record ? null : ownedArchive.state().residents.find((entry) => entry.id === own.resident);
+  return own.record || (row ? { ...row.record, rarity: row.rarity } : null);
+}
+// Their portrait drawn while the player reads the form, so the envelope opens on it at once
+async function warmFestive(reward) {
+  if (!reward.festive || reward.festive.delivery !== undefined || !festiveWaiting(reward)) return;
+  if (!festiveRecord(reward)) await ownedArchive.load();
+  const record = festiveRecord(reward);
+  if (record) residentPanel.soonPortrait(record);
 }
 
 // The festive envelope: milk's Delivery opens its reveal, the cookies' resident steps out; true once opened
@@ -1854,16 +1922,15 @@ async function openFestiveReward(reward, envelope = null, closed = null) {
     }
     return result.ok || result.error === 'already-opened';
   }
-  if (!own.record) await ownedArchive.load();
-  const row = own.record ? null : ownedArchive.state().residents.find((entry) => entry.id === own.resident);
-  const record = own.record || (row ? { ...row.record, rarity: row.rarity } : null);
+  if (!festiveRecord(reward)) await ownedArchive.load();
+  const record = festiveRecord(reward);
   if (!record) {
     if (envelope) envelope.flying.remove();
     showToast(COPY.rewardErrors.server);
     if (closed) closed();
     return false;
   }
-  openArrival({ record, portrait: residentPanel.portrait(record), envelope, reducedMotion, onClose: closed, onCollection: () => setMode('collection') });
+  openArrival({ record, portrait: await residentPanel.soonPortrait(record), envelope, reducedMotion, onClose: closed, onCollection: () => setMode('collection') });
   return true;
 }
 // The same envelope from its card in the Collection

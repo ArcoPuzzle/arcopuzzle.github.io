@@ -24,6 +24,7 @@ const STAMP_RING_WIDTHS = [3, 1.4]; // stamp ring line weights, units
 const STAMP_TEXT_RADIUS = 33; // ring lettering path radius, units
 const SIGN_PX = 1.25; // signature px per unit at hand size 1
 const SIGN_AREA_PX = 58; // signature area height, fits the tallest hand
+const GHOST_DOG_PATH = 'M4 18V11L2 6.5L5.5 9H14L16 3L18.5 4.5L22 5L24.5 8L22.5 10H19L17.5 12.5V18H15V14H7V18Z'; // a small dog in outline, units
 const VISITOR_SOURCES = ['infinite']; // sources stamped Visitor in green
 const NOTICE_FRAMES = [[4, 4.5], [10, 1.4]]; // notice frame inset and line weight, units
 const NOTICE_INK_SCALE = 3.2; // ragged ink edge strength, units
@@ -108,6 +109,9 @@ function rangeBar(entry) {
   return row;
 }
 
+// A festive garment in words, like Orange scarf
+const garmentText = (spec) => fill(COPY.cardGarment, { colour: nameIn(COPY.cardColours, spec.clothing), garment: nameIn(COPY.cardGarments, spec.garment) });
+
 function buildColumn(spec) {
   const column = node('section', 'id-card-col id-card-build');
   column.append(node('h4', 'id-card-heading', COPY.cardBuild));
@@ -116,7 +120,7 @@ function buildColumn(spec) {
   const swatch = node('dd', 'id-card-swatch');
   const chip = node('span', 'id-card-chip');
   chip.style.setProperty('--swatch', spec.clothing);
-  swatch.append(chip, node('span', 'id-card-hex', spec.clothing));
+  swatch.append(chip, spec.garment ? node('span', '', garmentText(spec)) : node('span', 'id-card-hex', spec.clothing));
   facts.append(node('dt', '', COPY.cardClothing), swatch);
   metaRow(facts, COPY.cardAccessory, nameIn(COPY.cardFeatures, spec.accessory));
   metaRow(facts, COPY.cardHeld, nameIn(COPY.cardCarried, spec.held));
@@ -133,7 +137,7 @@ function detailsDrawer(spec) {
   metaRow(list, COPY.cardShape, nameIn(COPY.cardShapes, spec.profile));
   metaRow(list, COPY.cardClothing, spec.clothing);
   metaRow(list, COPY.cardBottom, spec.bottom);
-  metaRow(list, COPY.cardItemColour, spec.item);
+  if (spec.item) metaRow(list, COPY.cardItemColour, spec.item);
   metaRow(list, COPY.cardPattern, spec.pattern ? `${nameIn(COPY.cardPatterns, spec.pattern.kind)}, ${spec.pattern.on}, ${spec.pattern.colour}` : COPY.cardNone);
   metaRow(list, COPY.cardLooks, String(spec.looks));
   drawer.append(list);
@@ -220,6 +224,18 @@ function frostStamp() {
   return stamp;
 }
 
+// Ghost dog: filed with a dog they never had; its note opens on hover, focus or a tap
+function ghostDogStamp() {
+  const stamp = node('span', 'rid-ghost');
+  stamp.tabIndex = 0;
+  stamp.setAttribute('role', 'note');
+  stamp.setAttribute('aria-label', `${COPY.ghostDogStamp}. ${COPY.ghostDogTip}`);
+  const dog = svgNode('svg', { class: 'rid-ghost-dog', viewBox: '0 0 26 20', 'aria-hidden': 'true' });
+  dog.append(svgNode('path', { d: GHOST_DOG_PATH, fill: 'none', 'stroke-width': 1.7, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', 'stroke-dasharray': '3 1.8' }), svgNode('circle', { cx: 19.4, cy: 6.4, r: 1 }));
+  stamp.append(dog, node('span', 'rid-ghost-name', COPY.ghostDogStamp), node('span', 'rid-ghost-tip', COPY.ghostDogTip));
+  return stamp;
+}
+
 // Signature in the resident's own hand over a line, its small label below
 function signatureEl(signature) {
   const { box, hand } = signature;
@@ -300,6 +316,7 @@ function residentIdCard(record, origin, id, notice = false, perks = null) {
   if (record.edition === FROST_LINE.edition) photo.append(editionStamp());
   // Frost Line tag: a small snowflake stamp, its note on hover (Run FL1)
   if (isFestiveResident(record)) photo.append(frostStamp());
+  if (record.ghostDog) photo.append(ghostDogStamp());
   return card;
 }
 
@@ -426,7 +443,7 @@ const hasPerks = (perks) => !!perks && Array.isArray(perks.perks) && perks.perks
 // perks: rolled perks {perks, prefers}; temperament: {word, rule} for Rare and up
 export function renderResidentCard(body, record, { nameOf, equipped, equip, perk = null, notice = false, perks = null, temperament = null }) {
   const origin = residentOrigin(record);
-  const spec = residentSpec(record.looks);
+  const spec = residentSpec(record.looks, record.festive);
   const id = residentId(record, origin.rarity);
   const idColumn = node('div', 'resident-id-col');
   // ID, then the works permit when the resident has perks, then Equip

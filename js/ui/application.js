@@ -7,6 +7,7 @@ import { formatPlayerId } from '../core/playerid.js';
 import { percentText, timesText } from './rewardsheet.js';
 import { playerMark } from '../core/playersign.js';
 import { later, pause } from './motionclock.js';
+import { showPicture } from './portrait.js';
 import { openEnvelope, LEAD_MS } from './envelope.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -110,7 +111,7 @@ function signatureMark(player, written) {
 }
 
 // Tenancy Application pop-up: itemised lines, stamps, Sign here, the clipped Permit Delivery slip
-// hooks: player() {name, playerId, signature}, portrait(row), accept(id), openDelivery(id, closeForm), moveIn(row) -> Promise, reducedMotion(), closed() once the form is gone
+// hooks: player() {name, playerId, signature}, portrait(row) (a picture or its promise), accept(id), openDelivery(id, closeForm), moveIn(row) -> Promise, reducedMotion(), closed() once the form is gone
 // envelope: the flying rewards envelope from swoopEnvelope, opened into the form first
 export function openApplication(reward, { points = null, hooks, envelope = null }) {
   const rows = applicationRows(reward);
@@ -214,7 +215,7 @@ export function openApplication(reward, { points = null, hooks, envelope = null 
     else {
       const image = node('img', 'app-portrait');
       image.alt = '';
-      image.src = hooks.portrait(row);
+      showPicture(image, hooks.portrait(row));
       who.append(image, node('strong', 'app-name', row.name), rarityTag(row.rarity));
     }
     const { terms, result } = lineParts(row, at);

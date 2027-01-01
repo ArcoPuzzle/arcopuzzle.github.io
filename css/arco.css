@@ -645,6 +645,9 @@ body[data-mode='arcology'] .column-right > *, body[data-mode='arcology'] .column
   color: var(--ink);
   z-index: 3;
 }
+/* Laptops: the detail side is wide enough for two cards; tablets: for one */
+@media (min-width: 1240px) { .archive { grid-template-columns: minmax(0, 1fr) max(50%, 870px); } }
+@media (min-width: 761px) and (max-width: 1000px) { .archive { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); } }
 .archive-inventory { display: grid; align-content: start; gap: 12px; padding: 20px; overflow-y: auto; border-right: 1px solid var(--hairline); scrollbar-width: thin; }
 .archive-head { display: flex; align-items: baseline; gap: 10px; }
 .archive-title { margin: 0; font: 800 30px/1 var(--font-wordmark); letter-spacing: 0.04em; text-transform: uppercase; }
@@ -809,7 +812,7 @@ body[data-mode='arcology'] .column-right > *, body[data-mode='arcology'] .column
 .id-card-trait[data-kind='want'] { --icon: var(--pass); }
 .id-card-trait[data-kind='hate'] { --icon: var(--fail); }
 .id-card-trait[data-kind='dream'] { --icon: var(--resident-landmark); }
-.id-card-bar { display: grid; grid-template-columns: 66px minmax(40px, 1fr) auto; gap: 8px; align-items: center; font-size: 12px; }
+.id-card-bar { display: grid; grid-template-columns: 66px minmax(24px, 1fr) auto; gap: 6px; align-items: center; font-size: 12px; }
 .id-card-bar-label { font: 12px/1.2 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
 .id-card-track { position: relative; height: 8px; border: 1px solid var(--ink); background: repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), var(--hairline) calc(25% - 1px) 25%); }
 .id-card-marker { position: absolute; top: -4px; bottom: -4px; left: calc(var(--at) * 100%); width: 3px; margin-left: -1.5px; background: var(--card-edge); }
@@ -830,12 +833,12 @@ body[data-mode='arcology'] .column-right > *, body[data-mode='arcology'] .column
 }
 
 /* ID card and File side by side, stacked when the column is narrow */
-.archive-resident { container-type: inline-size; }
-.resident-pair { display: grid; gap: 18px; align-items: start; }
+.archive-resident { --card-width: 480px; container-type: inline-size; }
+.resident-pair { display: grid; grid-template-columns: minmax(0, var(--card-width)); justify-content: center; gap: 18px; align-items: start; }
 .resident-id-col { display: grid; gap: 10px; }
-@container (min-width: 620px) {
-  .resident-pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .resident-file .id-card-cols { grid-template-columns: 1fr; }
+/* Two cards side by side only when each keeps a card's width */
+@container (min-width: 800px) {
+  .resident-pair { grid-template-columns: repeat(2, minmax(0, var(--card-width))); }
 }
 .resident-file .id-card-name { font-size: 22px; }
 .resident-file .rid-number { font: 12px var(--font-mono); letter-spacing: 0.08em; color: var(--ink-soft); }
@@ -1563,6 +1566,48 @@ body.has-reveal > :not(.reveal-page):not(.toast):not(.debug-page):not(.reveal-co
   cursor: help;
 }
 .rid-weirdo:focus-visible { outline: 2px solid var(--ink); }
+/* Ghost dog: a clerical stamp under the photo, its note on hover, focus or tap */
+.rid-ghost {
+  --ghost-ink: #5b6472;
+  position: absolute;
+  top: calc(100% + 18px);
+  left: 2px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 6px 1px 5px;
+  border: 2px solid var(--ghost-ink);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--ghost-ink) 8%, #fff);
+  color: var(--ghost-ink);
+  font: 800 12px/1.3 var(--font-wordmark);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: rotate(-5deg);
+  cursor: help;
+}
+.rid-ghost-dog { width: 23px; height: 18px; stroke: currentColor; }
+.rid-ghost-dog circle { fill: currentColor; stroke: none; }
+.rid-ghost-tip {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8px);
+  width: 216px;
+  padding: 7px 9px;
+  background: #1d1e20;
+  color: #f4f1e8;
+  font: 400 12px/1.4 var(--font-ui);
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: normal;
+  transform: rotate(5deg);
+  transform-origin: left bottom;
+  visibility: hidden;
+}
+.rid-ghost:hover .rid-ghost-tip, .rid-ghost:focus .rid-ghost-tip { visibility: visible; }
+.rid-ghost:focus-visible { outline: 2px solid var(--ink); }
 /* Winter 26 first-edition stamp (Frost Line) */
 .rid-edition {
   --edition-ink: #2f6fa8;

@@ -7,6 +7,7 @@ import { applyFrame } from './residentview.js';
 import { applicationWaiting } from '../core/application.js';
 import { rungRewards } from './rungrewards.js';
 import { makeEnvelope, setWaiting, swoopEnvelope } from './envelope.js';
+import { showPicture } from './portrait.js';
 import { festiveWaiting, markFestiveOpened } from './festivearrival.js';
 
 const percentOf = (share) => Math.round(share * 100);
@@ -57,7 +58,7 @@ export function setupResults(app, hooks) {
     const head = node('div', 'results-resident-head');
     const image = node('img', 'resident-portrait');
     image.alt = '';
-    image.src = hooks.portrait(record);
+    showPicture(image, hooks.portrait(record));
     applyFrame(image, record);
     const total = contributions.reduce((sum, entry) => sum + entry.points, 0);
     head.append(image, node('strong', 'results-name', resident.name), node('span', 'results-total', signed(total)));

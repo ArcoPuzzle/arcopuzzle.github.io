@@ -1,5 +1,5 @@
 import { renderResidentCards, renderResidentDetail } from './residentview.js';
-import { portraitOf, cardPortraitOf, accentCss } from './portrait.js';
+import { portraitOf, cardPortraitOf, portraitSoon, cardPortraitSoon, accentCss } from './portrait.js';
 import { occupantsOf, roomIn } from '../core/roster.js';
 import { figureKey } from '../core/figure.js';
 import { isHome } from '../core/residents.js';
@@ -54,6 +54,9 @@ export function setupResidentPanel(app, residents, hooks) {
   };
   const portrait = (record) => portraitOf(figureKey(record), residents.figureOf(record));
   const cardPortrait = (record) => cardPortraitOf(figureKey(record), residents.figureOf(record));
+  // The same two without holding up the page: a picture at once when cached, else a promise
+  const soonPortrait = (record) => portraitSoon(figureKey(record), record, () => residents.figureOf(record));
+  const soonCardPortrait = (record) => cardPortraitSoon(figureKey(record), record, () => residents.figureOf(record));
   const accentOf = (record) => accentCss(residents.figureOf(record).params.accent);
   const housemates = (record) => (record.home === null ? [record] : occupantsOf(records(), record.home));
   let pressed = null;
@@ -416,7 +419,7 @@ export function setupResidentPanel(app, residents, hooks) {
   return {
     render,
     nameOf,
-    portrait,
+    portrait, soonPortrait, soonCardPortrait,
     open,
     click,
     cancel,

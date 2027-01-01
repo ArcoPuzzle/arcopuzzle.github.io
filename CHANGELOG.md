@@ -2,6 +2,17 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.5.29 (Jan 1, 2027)
+
+- A festive resident's File now describes what they really wear and hold, such as an orange scarf, a bucket hat and a broom, and their real height and build. It used to show details of a look they never had. Nothing about the residents themselves changes.
+- Festive residents whose File wrongly said they had a dog get a small Ghost dog stamp on their ID card, for good.
+- In the Collection, the resident ID, the File and the works permit keep the shape of real cards on laptops and tablets. They used to be squeezed into narrow columns.
+- The Permit Deliveries section of the Collection is now called Permit Deliveries and Packages.
+- Signing a resident is quicker. While the Tenancy form works out the chances, the move-in scene of everyone who may be signed is built in the background, and portraits are drawn without holding up the page. The page used to freeze for a few seconds on festive and gilded residents.
+- A stall no longer makes the player or the new resident skip their walk-on, and the Collection reloads after the move-in instead of during it.
+- A festive resident on a Tenancy form keeps their festive look when the form is opened again.
+- The descriptions of the market and tall building dreams are shorter and say a building is what one tower holds up.
+
 ## 0.5.28 (Dec 31, 2026)
 
 - In the Arcology, the light of a piece with its own lamp, such as a Porch lamp, is now measured from the piece's edges instead of the middle of its roof. Long and tall pieces light every side equally, and no home that was lit goes dark. The range you see when you hover a resident's light want follows the same shape. Puzzles are unchanged.

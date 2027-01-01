@@ -1,5 +1,5 @@
 import * as THREE from '../../vendor/three/three.module.min.js';
-import { figureBones } from './figure.js';
+import { figureBones, warmReflections } from './figure.js';
 import { figureJoints } from '../core/figure.js';
 
 export const MOVE_IN_MS = 3250; // whole moment, slide, walk, wind-up, dap and hold
@@ -29,6 +29,7 @@ const FACE_TURN = Math.PI * 0.3; // three-quarter view: facing the other, turned
 const KEY_INTENSITY = 2.6; // key light
 const FILL_INTENSITY = 1.5; // sky fill
 const MAX_PIXEL_RATIO = 2; // render scale cap
+const WARM_PX = 64; // edge of the unseen first drawing
 
 const span = (t, from, to) => Math.max(0, Math.min(1, (t - from) / (to - from)));
 const ease = (share) => share * share * (3 - 2 * share);
@@ -47,8 +48,9 @@ function walker(figure) {
   return { root, bones, hands, hand: RIGHT_HAND, rest: dap.rest, neutral: dap.neutral, height: figure.heightMm };
 }
 
-// Two figures meet and dap up; draw(t) poses them at t ms
-export function createMoveInView(canvas, { left, right }) {
+// The player and every resident who may be signed, built and drawn once unseen; view(key) is that pair's scene
+export function createMoveInStage({ left }) {
+  const canvas = document.createElement('canvas');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO));
   renderer.setClearColor(0x000000, 0);
@@ -59,13 +61,14 @@ export function createMoveInView(canvas, { left, right }) {
   key.position.set(-0.5, -0.9, 0.8);
   scene.add(fill, key);
   // Player from the left, resident from the right; both dap with the right hand
-  const people = [walker(left), walker(right)];
-  const height = Math.max(people[0].height, people[1].height);
-  for (const person of people) scene.add(person.root);
+  const player = walker(left);
+  scene.add(player.root);
+  const rights = new Map();
+  let people = [player, player];
+  let height = player.height;
+  let disposed = false;
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, height * 40);
   camera.up.set(0, 0, 1);
-  camera.position.set(0, -height * 20, height * VIEW_LIFT_SHARE);
-  camera.lookAt(0, 0, height * VIEW_LIFT_SHARE);
 
   // Whole window: the figure's height on screen is fixed, the edges are where the walkers start
   let edge = height * 3;
@@ -83,6 +86,44 @@ export function createMoveInView(canvas, { left, right }) {
     camera.bottom = -reach;
     camera.updateProjectionMatrix();
     edge = Math.max(height * (STAND_SHARE + WALK_SHARE), camera.right - height * EDGE_IN_SHARE);
+  }
+
+  // A resident's figure, hidden until picked
+  function add(key, figure) {
+    if (rights.has(key) || disposed) return;
+    const person = walker(figure);
+    person.root.visible = false;
+    rights.set(key, person);
+    scene.add(person.root);
+  }
+  // Shows one resident beside the player and frames the taller of the two
+  function pick(key) {
+    for (const [name, person] of rights) person.root.visible = name === key;
+    people = [player, rights.get(key)];
+    height = Math.max(people[0].height, people[1].height);
+    camera.far = height * 40;
+    camera.position.set(0, -height * 20, height * VIEW_LIFT_SHARE);
+    camera.lookAt(0, 0, height * VIEW_LIFT_SHARE);
+    edge = height * 3;
+    lastMeet.set(0, 0, height);
+  }
+  // Shaders and meshes reach the graphics card here, not on the first frame of the walk
+  let reflections = null;
+  async function warm(key, figure) {
+    reflections = reflections || warmReflections(renderer);
+    await reflections;
+    add(key, figure);
+    if (disposed) return;
+    pick(key);
+    const reach = height;
+    Object.assign(camera, { left: -reach, right: reach, top: reach, bottom: -reach });
+    camera.updateProjectionMatrix();
+    await renderer.compileAsync(scene, camera);
+    // Picked and playing already, or gone
+    if (disposed || canvas.isConnected) return;
+    pick(key);
+    renderer.setSize(WARM_PX, WARM_PX, false);
+    renderer.render(scene, camera);
   }
 
   const local = new THREE.Vector3();
@@ -130,16 +171,23 @@ export function createMoveInView(canvas, { left, right }) {
     return { x: ((point.x + 1) / 2) * canvas.clientWidth, y: ((1 - point.y) / 2) * canvas.clientHeight, figurePx };
   }
 
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    for (const person of [player, ...rights.values()]) person.root.traverse((child) => {
+      if (!child.isMesh) return;
+      child.geometry.dispose();
+      if (child.material.userData.own) child.material.dispose();
+    });
+    renderer.dispose();
+    renderer.forceContextLoss();
+  }
+
   return {
-    draw,
-    hands,
-    dispose() {
-      for (const person of people) person.root.traverse((child) => {
-        if (!child.isMesh) return;
-        child.geometry.dispose();
-        if (child.material.userData.own) child.material.dispose();
-      });
-      renderer.dispose();
+    canvas, add, warm, dispose,
+    view(key) {
+      pick(key);
+      return { draw, hands, dispose };
     },
   };
 }

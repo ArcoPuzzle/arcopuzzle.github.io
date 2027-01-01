@@ -92,7 +92,7 @@ export function rollRewards({ residents, happiness, percent, seed, luck = null, 
     const segments = segmentsOf(happiness[resident.id]);
     const maths = offerChance(rarity, segments, percent, shares.offer, shares.parts && shares.parts.offer, spirit, list ? list.offer : 0);
     const roll = rng.next();
-    return { id: resident.id, name: resident.name, looks: resident.looks, rarity, segments, ...maths, roll, offered: roll < maths.chance };
+    return { id: resident.id, name: resident.name, looks: resident.looks, ...(resident.festive ? { festive: resident.festive } : {}), rarity, segments, ...maths, roll, offered: roll < maths.chance };
   });
   const odds = deliveryChance(percent, shares.delivery, shares.parts && shares.parts.delivery, list ? list.delivery : 0);
   const deliveryRoll = rng.next();

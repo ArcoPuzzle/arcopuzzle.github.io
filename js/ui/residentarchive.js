@@ -1,6 +1,6 @@
 import { renderResidentCards, renderPerkCards } from './residentview.js';
 import { renderResidentCard } from './residentcard.js';
-import { cardPortraitOf } from './portrait.js';
+import { cardPortraitSoon } from './portrait.js';
 import { confirmAt } from './confirm.js';
 import { makeResidentFigure, figureKey } from '../core/figure.js';
 import { collectionFilterBar, filterOwned, withPlaces } from './collectionfilter.js';
@@ -61,7 +61,7 @@ export function setupResidentArchive(app, { store, showroom, archive, account, o
     if (!figures.has(figureKey(record))) figures.set(figureKey(record), makeResidentFigure(record));
     return figures.get(figureKey(record));
   };
-  const cardPortrait = (record) => cardPortraitOf(figureKey(record), figureOf(record));
+  const cardPortrait = (record) => cardPortraitSoon(figureKey(record), record, () => figureOf(record));
   const nameOf = (id) => {
     // A want naming one of the player's own residents, by plan key
     const own = ownedIdOf(id);

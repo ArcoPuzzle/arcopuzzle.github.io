@@ -20,6 +20,51 @@ function rendered(cache, looks, figure, width, height, frame) {
   return cache.get(looks);
 }
 
+let artist = null; // portrait worker, set by the page
+const drawing = new Map(); // portraits on their way, by size and figure key
+const urgentQueue = []; // form portraits not yet sent, drawn first
+const queue = []; // card portraits not yet sent; the worker gets one at a time
+let busy = false;
+export const setPortraitWorker = (worker) => { artist = worker; };
+
+async function drawNext() {
+  const next = busy ? null : urgentQueue.shift() || queue.shift();
+  if (!next) return;
+  busy = true;
+  const { payload, resolve, reject } = next;
+  await artist.call(payload).then(resolve, reject);
+  busy = false;
+  drawNext();
+}
+// urgent: ahead of the cards already waiting
+const drawn = (payload, urgent) => new Promise((resolve, reject) => {
+  (urgent ? urgentQueue : queue).push({ payload, resolve, reject });
+  drawNext();
+});
+
+// A portrait drawn off the main thread: at once when cached, else a promise; without a worker it is drawn here
+function soon(cache, name, key, resident, figure, width, height) {
+  if (cache.has(key)) return cache.get(key);
+  if (!artist) return rendered(cache, key, figure(), width, height, 'card');
+  const record = Object.fromEntries(['looks', 'rarity', 'exotic', 'event', 'festive'].map((field) => [field, resident[field]]));
+  const job = `${name}|${key}`;
+  if (!drawing.has(job)) {
+    drawing.set(job, drawn({ record, width, height, frame: 'card' }, name === 'full').then((pixels) => {
+      if (!cache.has(key)) cache.set(key, toUrl(pixels, width, height));
+      return cache.get(key);
+    }).catch(() => rendered(cache, key, figure(), width, height, 'card')).finally(() => drawing.delete(job)));
+  }
+  return drawing.get(job);
+}
+export const portraitSoon = (key, record, figure) => soon(fullCache, 'full', key, record, figure, FULL_PX[0] * PIXEL_SCALE, FULL_PX[1] * PIXEL_SCALE);
+export const cardPortraitSoon = (key, record, figure) => soon(cardCache, 'card', key, record, figure, CARD_PX * PIXEL_SCALE, CARD_PX * PIXEL_SCALE);
+
+// Puts a picture, or the promise of one, into an image
+export function showPicture(image, picture) {
+  if (typeof picture === 'string') image.src = picture;
+  else picture.then((source) => { image.src = source; });
+}
+
 export const accentCss = (color) => `#${color.toString(16).padStart(6, '0')}`;
 
 // Tall portrait PNG, cached per figure key; the same head-and-shoulders framing as the card

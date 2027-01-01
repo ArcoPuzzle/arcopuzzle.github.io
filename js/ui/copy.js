@@ -1470,10 +1470,10 @@ export const COPY = {
     'hate:stringlights': 'String lights stand within 2 cells.',
     'hate:plaza': 'A Christmas tree plaza stands within 3 cells.',
     'hate:flood': 'Thaw: the lowest floor of the home is floor {floor}, where the meltwater collects.',
-    'dream:tall': 'The home\'s building reaches floor {floors} or higher. A building is every piece joined by touching faces, from the plinth up. Bridges do not join two buildings: the part of a bridge over a gap, and anything on it, counts for the buildings at both ends.',
+    'dream:tall': 'The home\'s building reaches floor {floors} or higher. A building is every piece the same tower holds up. A bridge joins no buildings: its part over the gap counts for both ends.',
     'dream:bridge': 'A walkway, bridge or conveyor gantry touches both this home\'s building and a different building.',
     'dream:garden': 'A garden sits in this home\'s building above floor 1. In the Arcology and Infinite a planter, farm plot or hydroponic counts too.',
-    'dream:market': 'A market is part of this home\'s building, joined to the home by touching pieces. On a bridge, a market over a building counts for that building, and one over the gap counts for the buildings at both ends.',
+    'dream:market': 'A market is part of this home\'s building, held up by the same tower. On a bridge, a market over the gap counts for the buildings at both ends.',
     'dream:mentorlibrary': 'A powered library within {library} {library|cell|cells}, and {residents} or more other residents housed within {residentCells} {residentCells|cell|cells}, measured in a straight line from the nearest part of the home.',
     'dream:mentorschool': 'A school within {school} {school|cell|cells} and a lookout within {lookout} {lookout|cell|cells}, measured in a straight line from the nearest part of the home.',
     'dream:collectorrarities': 'Special pieces of {rarities} different {rarities|rarity|rarities} within {cells} {cells|cell|cells}, measured in a straight line from the nearest part of the home.',
@@ -1627,8 +1627,19 @@ export const COPY = {
   cardItemColour: 'Item colour',
   cardAccessory: 'Accessory',
   cardHeld: 'Held item',
-  cardFeatures: { none: 'None', glasses: 'Glasses', sunglasses: 'Sunglasses', cap: 'Cap', beanie: 'Beanie', bun: 'Bun', ponytail: 'Ponytail', headphones: 'Headphones' },
-  cardCarried: { none: 'Nothing', bag: 'Bag', backpack: 'Backpack', briefcase: 'Briefcase', umbrella: 'Umbrella', book: 'Book', coffee: 'Coffee', shopping: 'Shopping', newspaper: 'Newspaper', plant: 'Plant', dog: 'Dog', guitar: 'Guitar', bicycle: 'Bicycle', balloon: 'Balloon', scarf: 'Scarf', toolbox: 'Toolbox' },
+  cardFeatures: { none: 'None', glasses: 'Glasses', sunglasses: 'Sunglasses', cap: 'Cap', beanie: 'Beanie', bun: 'Bun', ponytail: 'Ponytail', headphones: 'Headphones', tophat: 'Top hat', buckethat: 'Bucket hat', muffs: 'Earmuffs', bobble: 'Bobble hat', gumdrops: 'Gumdrop buttons', swirl: 'Icing swirl', hairbow: 'Hair bow', elfhat: 'Pointed hat', shako: 'Shako', bearskin: 'Bearskin', crown: 'Crown', santahat: 'Santa hat' },
+  cardCarried: { none: 'Nothing', bag: 'Bag', backpack: 'Backpack', briefcase: 'Briefcase', umbrella: 'Umbrella', book: 'Book', coffee: 'Coffee', shopping: 'Shopping', newspaper: 'Newspaper', plant: 'Plant', dog: 'Dog', guitar: 'Guitar', bicycle: 'Bicycle', balloon: 'Balloon', scarf: 'Scarf', toolbox: 'Toolbox', broom: 'Broom', cane: 'Candy cane', lantern: 'Lantern', lollipop: 'Lollipop', songbook: 'Songbook', skates: 'Ice skates', present: 'Present', hammer: 'Toy hammer', sabre: 'Sabre', staff: 'Staff', eggnog: 'Eggnog', bauble: 'Bauble', handbell: 'Hand bell and sack' },
+  // Festive looks in the File (draft)
+  cardGarment: '{colour} {garment}',
+  cardGarments: { scarf: 'scarf', bow: 'bow tie', icing: 'icing', coat: 'coat', jacket: 'jacket', tunic: 'tunic', suit: 'suit', fur: 'fur' },
+  cardColours: {
+    '#C23A2E': 'Red', '#2A7AB0': 'Blue', '#3F8F5A': 'Green', '#8E5AA8': 'Purple', '#D97A2B': 'Orange', '#2F9E9E': 'Teal', '#E0B030': 'Yellow', '#D4688A': 'Pink',
+    '#2E5A46': 'Dark green', '#8A2F36': 'Burgundy', '#2F4A7A': 'Navy', '#6A3F78': 'Plum', '#B5772E': 'Ochre', '#2F7F7F': 'Teal', '#5A4436': 'Brown', '#9A4A6A': 'Berry',
+    '#3F9F8A': 'Sea green', '#D9583A': 'Coral', '#F0EFE8': 'White',
+    '#A82C34': 'Crimson', '#2A5AA0': 'Royal blue', '#2F7A50': 'Green', '#7A3A80': 'Purple', '#1F6F78': 'Dark teal', '#B5662A': 'Copper',
+    '#2F6B46': 'Dark green', '#A52F3A': 'Crimson', '#6FAE4A': 'Light green', '#D0503A': 'Coral',
+    '#B5605A': 'Faded red', '#7A2C3C': 'Maroon', '#D48F8C': 'Faded pink', '#7FAE3E': 'Green', '#FBF7EF': 'White',
+  },
   cardShape: 'Shape',
   cardShapes: { shoulders: 'Broad shoulders', base: 'Wide base', straight: 'Straight' },
   cardPattern: 'Pattern',
@@ -1684,7 +1695,7 @@ export const COPY = {
   rewardWorking: 'Sending...',
   rewardErrors: { 'already-picked': 'A pick was already made for this Daily.', 'reward-expired': 'These offers expired at midnight Eastern.', 'collection-full': 'Your Collection is full.', 'bad-choice': 'That offer is not open.', offline: 'The server is not answering. Try again in a moment.', server: 'Something went wrong. Try again.' },
   sectionResidents: 'Residents',
-  sectionDeliveries: DELIVERIES,
+  sectionDeliveries: `${DELIVERIES} and Packages`,
   sectionPieces: 'Owned pieces',
   sectionDesigns: 'Saved designs',
   sectionVisitors: 'Visitors',
@@ -1725,6 +1736,8 @@ export const COPY = {
   weirdoStamp: 'Weirdo',
   weirdoTip: "Issued before a rule change. Their wants and hates can't all be met, so they will never leave over it.",
   // Frost Line (Run E1): all draft
+  ghostDogStamp: 'Ghost dog', // draft
+  ghostDogTip: 'Filed with a dog that was never there. A clerical error from the first Frost Line, kept on record.', // draft
   editionTip: 'First edition: found during the first Frost Line.',
   frostTag: 'Frost Line', // the tag on festive residents, modules and crops
   eventNames: { frostline: 'Frost Line' }, // draft (Run FL5): events by id, on cards and in the Collection filter

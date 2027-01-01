@@ -1,5 +1,6 @@
 import { FIGURE_HEIGHT_M } from '../config.js';
 import { figureParams, BUILDS, HEAD_SIZES } from './figure.js';
+import { FESTIVE_LOOKS, festiveParams, festiveWear } from './festivelooks.js';
 
 export const CARD_TIME_ZONE = 'America/New_York'; // collected dates read in Eastern time
 
@@ -11,21 +12,26 @@ function bar(key, value, low, high, extra = {}) {
   return { key, value, min: low, max: high, share: share(value, low, high), ...extra };
 }
 
-// Build facts of one resident from their looks seed, for the ID card
-export function residentSpec(looks) {
-  const params = figureParams(looks);
+const nearest = (value, options) => options.reduce((best, option) => (Math.abs(option - value) < Math.abs(best - value) ? option : best));
+
+// Build facts of one resident from their looks seed, for the ID card; a festive kind's own look over them
+export function residentSpec(looks, festive = null) {
+  const wear = Object.hasOwn(FESTIVE_LOOKS, festive || '') ? festiveWear(festive, looks) : null;
+  const params = wear ? { ...figureParams(looks), ...festiveParams(festive, looks) } : figureParams(looks);
+  if (wear) params.headSize = nearest(params.headSize, HEAD_SIZES);
   const builds = Object.values(BUILDS);
   return {
     bars: [
       bar('head', params.headSize, Math.min(...HEAD_SIZES), Math.max(...HEAD_SIZES)),
-      bar('height', params.height, FIGURE_HEIGHT_M[0], FIGURE_HEIGHT_M[1]),
+      bar('height', params.height, Math.min(FIGURE_HEIGHT_M[0], params.height), FIGURE_HEIGHT_M[1]),
       bar('build', BUILDS[params.build], Math.min(...builds), Math.max(...builds), { name: params.build }),
     ],
-    clothing: hexColour(params.accent),
+    clothing: hexColour(wear ? wear.hex : params.accent),
+    garment: wear ? wear.garment : null,
     bottom: hexColour(params.bottom),
-    item: hexColour(params.item),
-    accessory: params.feature,
-    held: params.accessory,
+    item: wear ? null : hexColour(params.item),
+    accessory: wear ? wear.accessory : params.feature,
+    held: wear ? wear.held : params.accessory,
     profile: params.profile,
     pattern: params.pattern ? { kind: params.pattern.kind, on: params.pattern.on, colour: hexColour(params.pattern.color) } : null,
     looks,

@@ -1,3 +1,4 @@
+import { showPicture } from './portrait.js';
 import { COPY } from './copy.js';
 import { dressEventCard } from './eventcard.js';
 import { happyHelp } from './happyhelp.js';
@@ -284,7 +285,7 @@ export function renderResidentCards(list, records, { evaluationOf, portrait, nam
     card.setAttribute('aria-pressed', String(pressedId === record.id));
     const image = node('img', 'resident-portrait');
     image.alt = '';
-    image.src = portrait(record);
+    showPicture(image, portrait(record));
     applyFrame(image, record);
     // Rarity: a left strip in its colour and a small tag top left, every tier
     const rarity = rarityOf(record);
@@ -456,7 +457,7 @@ export function renderResidentDetail(body, record, evaluation, { portrait, nameO
   const head = node('div', 'resident-head');
   const image = node('img', 'resident-portrait');
   image.alt = '';
-  image.src = portrait(record);
+  showPicture(image, portrait(record));
   applyFrame(image, record);
   const title = node('div', 'resident-title');
   title.append(node('h3', 'resident-big-name', record.name));

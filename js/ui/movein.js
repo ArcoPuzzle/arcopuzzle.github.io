@@ -8,6 +8,8 @@ const BURST_INNER = 74; // spike root radius
 const BURST_JITTER = 0.14; // uneven spikes, share of the outer radius
 const HOLD_MS = 1100; // the finished frame stays this long before closing
 const STILL_HOLD_MS = 2600; // with reduced motion the one frame stays longer
+const STALL_MS = 250; // a gap this long is a stall, not a slow frame
+const STALL_STEP_MS = 50; // a stall moves the clock this far, so nobody skips their entrance
 const BURST_SHARE = 0.62; // burst width, share of the figure's height on screen
 
 // Comic burst outline: alternating tips and roots, a little uneven
@@ -32,8 +34,8 @@ export function closeMoveIns() {
 }
 
 // The player and the new resident meet and dap up, then the burst round their hands
-// view(canvas) returns {draw(t), hands(), dispose()}; reducedMotion shows the last frame; done resolves on close
-export function playMoveIn({ name, view, duration, burstAt, reducedMotion }) {
+// view(canvas) returns {draw(t), hands(), dispose()}; canvas: one prepared ahead; reducedMotion shows the last frame; done resolves on close
+export function playMoveIn({ name, view, canvas = document.createElement('canvas'), duration, burstAt, reducedMotion }) {
   const page = document.createElement('div');
   page.className = 'movein-page';
   page.setAttribute('role', 'dialog');
@@ -48,7 +50,6 @@ export function playMoveIn({ name, view, duration, burstAt, reducedMotion }) {
   const text = document.createElement('p');
   text.className = 'movein-text';
   text.textContent = movedInText(name);
-  const canvas = document.createElement('canvas');
   canvas.className = 'movein-canvas';
   page.append(canvas, burst, text);
   document.body.append(page);
@@ -96,7 +97,8 @@ export function playMoveIn({ name, view, duration, burstAt, reducedMotion }) {
   }
   // Time runs on the reward clock, so the debug page can slow it
   function tick(now) {
-    elapsed += last ? (now - last) * motion.rate : 0;
+    const step = now - last;
+    elapsed += last ? (step > STALL_MS ? STALL_STEP_MS : step) * motion.rate : 0;
     last = now;
     if (elapsed >= duration) return finish();
     scene.draw(elapsed);

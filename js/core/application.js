@@ -49,7 +49,7 @@ export function specialTerms(row) {
 
 // Rows of the form in order; the rolled number never leaves here
 export function applicationRows(reward) {
-  const people = reward.residents.map((row) => ({ kind: 'resident', id: row.id, name: row.name, looks: row.looks, rarity: row.rarity, terms: residentTerms(row), approved: !!row.offered }));
+  const people = reward.residents.map((row) => ({ kind: 'resident', id: row.id, name: row.name, looks: row.looks, ...(row.festive ? { festive: row.festive } : {}), rarity: row.rarity, terms: residentTerms(row), approved: !!row.offered }));
   const specials = (reward.specials || []).map((row) => ({ kind: 'special', id: row.id, fv: row.fv, rarity: row.rarity, level: row.level, kit: row.kit, terms: specialTerms(row), approved: !!row.offered }));
   const residents = [...people, ...specials];
   return { residents, delivery: { kind: 'delivery', terms: deliveryTerms(reward.delivery), approved: !!reward.delivery.won, id: reward.delivery.id ?? null, opened: !!reward.delivery.opened } };

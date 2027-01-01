@@ -31,6 +31,25 @@ function accentEnvironment() {
   return environment;
 }
 
+// Compiles the slow reflection blur shader in the background, so the first gilded figure does not freeze the page
+// Reads the generator's private parts: a three.js without them skips this and compiles on first use
+export async function warmReflections(renderer) {
+  const generator = new THREE.PMREMGenerator(renderer);
+  try {
+    generator._setSize(ENV_SIZE[0] / 4);
+    const spare = generator._allocateTargets();
+    const mesh = new THREE.Mesh(generator._lodMeshes[1].geometry, generator._ggxMaterial);
+    const before = renderer.getRenderTarget();
+    renderer.setRenderTarget(generator._pingPongRenderTarget);
+    const ready = renderer.compileAsync(mesh, new THREE.OrthographicCamera());
+    renderer.setRenderTarget(before);
+    spare.dispose();
+    await ready;
+  } catch { /* compiled on first use instead */ }
+  // Kept until the caller is done: the compiled shader lives as long as this
+  return () => generator.dispose();
+}
+
 // Buffer geometry from one batch of triangles
 function batchGeometry(batch) {
   const geometry = new THREE.BufferGeometry();
