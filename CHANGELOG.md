@@ -2,6 +2,15 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.5.37 (Jan 2, 2027)
+
+- The Arcology opens in about a second and a half, even with 300 residents. Portraits in the Residents tray are drawn in the background, as they come into view.
+- The Collection shows at once and fills in as you scroll, with a Show more button under long lists. Search and filters still cover everything you own. Former residents load when you scroll to them.
+- You can keep 300 residents in the Collection, up from 100.
+- Holiday spirit is for everyone during the Frost Line: +5% on every resident's signing chance and every Permit Delivery chance, on Dailies and rungs. It has its own row on the Tenancy Application. After the event, Santa's list keeps it. Scores never change.
+- The Frost Line desk opens straight away, and its things fill in as they arrive.
+- Saving a design on a second device while the Collection is full no longer stops everything else from syncing. Only the new design waits, and you get a message.
+
 ## 0.5.36 (Jan 1, 2027)
 
 - Santa can now join you on any Frost Line rung you finish for the first time. His chance is worked out from your filed Arcology: festive residents, festive modules, festive perks and Santa's Workshop. Each step shows on the Tenancy Application, and he does not use up your one signing. Once he lives with you, the Humbug may come instead.
