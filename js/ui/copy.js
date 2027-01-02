@@ -2338,7 +2338,7 @@ export const COPY = {
     servicefloor: 'A thin floor that pipes and cables can go up through, held by full pieces on two opposite sides. Click the grille and the line goes straight through. Passing through counts as one bend.',
     bracket: 'A concrete support fixed to the side of a building. It carries the cell beside it, so a floor can step out over open air.',
     buttress: 'Carries bridges, balconies and full pieces on its flat top. It leans on a wall, or stands alone as a pillar.',
-    balcony: 'Sits on a roof, or on the side of a full piece at any floor above the ground.',
+    balcony: 'Sits on a roof, or on the side of a full piece or an arch at any floor above the ground.',
     infill: 'Plain concrete to fill a gap, blank or with a window or two or a door. It turns, stacks and carries pieces like a full cell.',
   },
   roleFarm: 'Counts as a farm for residents who want one.',

@@ -1,8 +1,9 @@
 import { CELL_MM, SIDE_CLEAR_MM } from '../config.js';
 import { SIDES, instanceCells, instancePose, moduleAt, poseUndo } from './grid.js';
-import { FAMILIES, holdsWall, isHang, isServiceFloor } from './catalog.js';
-import { SIDE_JOIN, SIDE_OPEN, SIDE_OWN, SIDE_RAIL, SIDE_WALL, isFilled, packCell } from './balconyplan.js';
+import { ARCH_FAMILY, FAMILIES, holdsBalcony, holdsWall, isHang, isServiceFloor } from './catalog.js';
+import { DECK_MM, RAIL_MM, SIDE_JOIN, SIDE_OPEN, SIDE_OWN, SIDE_RAIL, SIDE_WALL, isFilled, packCell } from './balconyplan.js';
 import { profilePlan } from './profiles.js';
+import { archInner } from './pieces.js';
 
 const FACE_GAP_MM = 0.1; // a wall's face behind its cell edge
 const LEAST_FILL_MM = 0.5; // smaller strips are left out
@@ -49,7 +50,7 @@ const balconyAt = (world, instance, [x, y]) => {
 };
 const wallAt = (world, instance, [x, y]) => {
   const other = moduleAt(world, x, y, instance.z);
-  return other && other.id !== instance.id && holdsWall(other) ? other : null;
+  return other && other.id !== instance.id && holdsBalcony(other) ? other : null;
 };
 
 // Cell marks where a balcony joins the ones beside it and the wall it hangs from, or null for neither
@@ -83,6 +84,28 @@ export function balconyMarks(world, instance, hungAt) {
     return packCell(states, corners);
   });
   return touches ? marks : null;
+}
+
+// How far in each local side's railing moves to line up with the arch openings in front of it, or null
+// formOf: the look an arch stands in
+export function archShifts(world, instance, formOf) {
+  const shifts = [0, 0, 0, 0];
+  const own = instanceCells(instance);
+  const has = (cells, [x, y], [stepX, stepY]) => cells.some((cell) => cell[0] === x + stepX && cell[1] === y + stepY);
+  for (const cell of own) {
+    SIDES.forEach((step, side) => {
+      const ahead = [cell[0] + step[0], cell[1] + step[1]];
+      const arch = moduleAt(world, ...ahead, instance.z);
+      // Only the arch's open faces, not its ends
+      if (!arch || arch.family !== ARCH_FAMILY || (side & 1) === (arch.rot & 1)) return;
+      const span = instanceCells(arch);
+      for (const end of [(side + 1) & 3, (side + 3) & 3]) {
+        if (has(own, cell, SIDES[end]) || has(span, ahead, SIDES[end])) continue;
+        shifts[(end - instance.rot + 4) & 3] = Math.round((archInner(span.length, formOf(world, arch), DECK_MM) - SIDE_CLEAR_MM - RAIL_MM) * 1000) / 1000;
+      }
+    });
+  }
+  return shifts.some(Boolean) ? shifts : null;
 }
 
 // Local floor strips from a hung balcony into wall faces set back from the cell edge, drawn only

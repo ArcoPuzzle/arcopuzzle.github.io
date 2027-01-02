@@ -2,15 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { getSolids } from './helpers.js';
-import { ARCOLOGY_DECOR_BRICKS, CELL_MM, PIVOT_OFF_MM, SIDE_CLEAR_MM, SERVICE_PASS_BENDS, STORY_MM, WIRE_PIVOT_OFF_MM } from '../js/config.js';
+import { ARCOLOGY_BASIC, ARCOLOGY_DECOR_BRICKS, CELL_MM, PIVOT_OFF_MM, SIDE_CLEAR_MM, SERVICE_PASS_BENDS, STORY_MM, WIRE_PIVOT_OFF_MM } from '../js/config.js';
 import { arcologyPuzzle, basicById, cleanPlan, planLayout, skinnableBasic } from '../js/core/arcology.js';
 import { savedLook, stampService, withLooks } from '../js/core/basiclooks.js';
 import { createBuild } from '../js/core/build.js';
 import { AMENITY_IDS, ARCOLOGY_ONLY_FAMILIES, CATEGORIES, FAMILIES, categoryOn, normalizeVariant } from '../js/core/catalog.js';
-import { checkLine, checkSegment, measureLine } from '../js/core/drawn.js';
-import { toBody, variantKey, worldFromModules } from '../js/core/grid.js';
+import { checkLine, checkSegment, measureLine, stemLine } from '../js/core/drawn.js';
+import { instanceCells, toBody, variantKey, worldFromModules } from '../js/core/grid.js';
 import { meshStats } from '../js/core/meshtools.js';
-import { variantMounts } from '../js/core/mounts.js';
+import { structureMounts, variantMounts } from '../js/core/mounts.js';
 import { checkPlacement, validateStructure } from '../js/core/placement.js';
 import { layoutModules } from '../js/core/puzzle.js';
 import { layoutDiff, layoutOf } from '../js/core/puzzleplay.js';
@@ -311,5 +311,39 @@ test('every look builds as one closed solid that prints', async () => {
     const printed = meshStats({ positions: print.solid.positions, index: print.solid.index });
     assert.ok(printed.watertight && print.parts === 1, `${id} ${lg} prints in one piece`);
     for (const axis of [0, 1]) assert.ok(printed.min[axis] >= SIDE_CLEAR_MM - 0.01 && printed.max[axis] <= CELL_MM - SIDE_CLEAR_MM + 0.01, `${id} ${lg} clears the rails`);
+  }
+});
+
+test('a service floor never hides a port on another piece, and one under its grate connects through it', () => {
+  const homes = ['studio', 'home'].flatMap((id) => [{}, { hp: 1 }].map((extra) => ({ ...basicById(id).variant, ...extra })));
+  const basics = ARCOLOGY_BASIC.filter((entry) => entry.family !== 'servicefloor').map((entry) => basicById(entry.id).variant);
+  for (const shape of [...basics, ...homes]) {
+    for (const strict of [true, false]) {
+      const held = { ...shape, id: 1, x: 0, y: 0, z: 1, rot: 1 };
+      const portsOf = (modules) => structureMounts(modules, undefined, { strict }).filter((port) => port.module === 1);
+      const before = portsOf([held]);
+      const own = instanceCells(held);
+      for (const [cellX, cellY] of own) {
+        for (const [stepX, stepY, level] of [[1, 0, 1], [0, 1, 1], [-1, 0, 1], [0, -1, 1], [0, 0, 1 + held.h], [0, 0, 0], [1, 0, 2], [1, 1, 1]]) {
+          const spot = [cellX + stepX, cellY + stepY];
+          if (level >= 1 && level < 1 + held.h && own.some(([x, y]) => x === spot[0] && y === spot[1])) continue;
+          assert.deepEqual(portsOf([held, piece(2, 'servicefloor', ...spot, level)]), before, `${shape.family} ${spot} ${level}`);
+        }
+      }
+    }
+  }
+  // The low pair beside the door, under a floor in front of it
+  for (const shape of homes.filter((home) => home.hp)) {
+    for (const lg of [0, 1, 2, 3, 4]) {
+      const modules = [{ ...shape, id: 1, x: 0, y: 0, z: 1, rot: 0 }, piece(2, 'servicefloor', 0, 1, 1, { lg })];
+      const context = stringContext(modules);
+      const low = structureMounts(modules, undefined, { strict: true }).filter((port) => port.module === 1 && port.active && port.side === 1 && ['power', 'water-in'].includes(port.type) && port.position[2] < STORY_MM + FLOOR_FACES_MM[0]);
+      assert.equal(low.length, 2, shape.family);
+      for (const port of low) {
+        const [type, off] = port.type === 'power' ? TYPES[1] : TYPES[0];
+        const ways = openingsOf(modules[1]).flatMap((opening) => openingRoutes(context, { instance: modules[1], face: 1, spot: middleOf(opening), opening }, [port.position], off));
+        assert.ok(ways.some((way) => checkLine(context, type, [port.position, ...way], { head: 99 }, [stemLine(port)]).ok), `${shape.family} ${lg} ${port.type}`);
+      }
+    }
   }
 });

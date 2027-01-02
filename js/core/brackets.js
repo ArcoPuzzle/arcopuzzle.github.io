@@ -45,7 +45,7 @@ function holdersOf(world, instance) {
   if (ARCH_FAMILIES.includes(instance.family)) return besideOf(world, instance, archEnds(cells, instance.rot));
   const tops = topsUnder(world, instance);
   if (isHang(instance)) {
-    const holderAt = ([x, y]) => besideOf(world, instance, [[x, y]]).find(holdsWall) || null;
+    const holderAt = ([x, y]) => besideOf(world, instance, [[x, y]]).find(holdsBalcony) || null;
     const hold = wallHang(cells, holderAt, (cell) => !!tops[cells.indexOf(cell)] && carries(tops[cells.indexOf(cell)], true));
     if (hold && hold.held) return [hold.holder, ...tops.filter(Boolean)];
   }

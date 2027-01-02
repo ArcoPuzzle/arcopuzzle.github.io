@@ -247,6 +247,9 @@ const NO_HOLD = ['pilotis', 'strut', 'pier', 'support', 'arch', 'archway', 'brid
 export const isHang = (instance) => HANG_FAMILIES.includes(instance.family) && !instance.fv;
 export const holdsWall = (instance) => FAMILIES[instance.family].stack && !NO_HOLD.includes(instance.family) && !(festiveModule(instance.fv) || {}).low;
 
+// A balcony hangs off an arch as off a wall
+export const holdsBalcony = (instance) => holdsWall(instance) || instance.family === ARCH_FAMILY;
+
 // Local side type after rotation
 export function sideType(instance, worldSide) {
   const family = FAMILIES[instance.family];

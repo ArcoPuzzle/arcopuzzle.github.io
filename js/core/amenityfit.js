@@ -3,7 +3,7 @@ import { AMENITY_IDS, CROWN_FAMILIES, ARCH_FAMILY, ARCH_OVER_WATER, ARCH_ON_PLIN
 import { runMeets, facingProblem } from './climbs.js';
 import { archBridges, bridgeBeds, withBridgeFields, isOpenTop } from './archbridge.js';
 import { isHung, reopened } from './placement.js';
-import { balconyMarks, wallFill } from './balconyfit.js';
+import { archShifts, balconyMarks, wallFill } from './balconyfit.js';
 import { bracketJoins } from './brackets.js';
 import { joinsWith } from './plots.js';
 import { basicByKey } from './arcology.js';
@@ -115,6 +115,9 @@ export function archOverFull(world, instance) {
     return !!below && below.id !== instance.id && below.z + below.h === instance.z && canSupport(below);
   });
 }
+
+// Look an arch stands in
+const archLook = (world, instance) => (archOverFull(world, instance) ? ARCH_ON_PLINTH : archForm(instance));
 
 // Bridge arch railing bits: railed, and each end running on over its support
 export const BRIDGE_RAIL = 1;
@@ -242,7 +245,7 @@ export function fitAmenity(world, instance, bridges = null) {
   }
   // An arch takes its plinth, water or air look from where it stands
   if (instance.family === ARCH_FAMILY) {
-    const av = archOverFull(world, instance) ? ARCH_ON_PLINTH : archForm(instance);
+    const av = archLook(world, instance);
     // Pipes over the stream keep off faces with a neighbour on the arch's floor
     const trim = av === ARCH_OVER_WATER ? trimOf(world, instance, instance.z) : 0;
     const status = bridges ? bridges.get(instance.id) : null;
@@ -272,12 +275,13 @@ export function fitAmenity(world, instance, bridges = null) {
   // A balcony joins the ones beside it; on a wall it reaches the wall's face
   if (isHang(instance)) {
     const marks = balconyMarks(world, instance, isHung);
-    const joined = marks ? { bt: marks } : {};
+    const shifts = archShifts(world, instance, archLook);
+    const joined = { ...(marks ? { bt: marks } : {}), ...(shifts ? { as: shifts } : {}) };
     if (isHung(world, instance)) {
       const fill = wallFill(world, instance);
       return { ...reopened(world, instance), ...joined, ...(fill.length > 0 ? { hf: fill } : {}) };
     }
-    if (marks) return { ...instance, ...joined };
+    if (marks || shifts) return { ...instance, ...joined };
   }
   // A curved support shows a flared top under a load, and a pillar's shape with no wall to lean on (Run S1)
   if (isProp(instance) && !instance.fv) {
@@ -329,4 +333,4 @@ export function fitModules(modules) {
 }
 
 // Mesh cache key: the variant key plus how an amenity is fitted
-export const meshKey = (variant) => variantKey(variant) + (variant.df ? '|d' : '') + (variant.trim ? `|t${variant.trim}` : '') + (variant.bt ? `|bt${variant.bt.join('.')}${variant.hf ? `_${variant.hf.join('_')}` : ''}` : '') + (variant.gr ? '|gr' : '') + (variant.lt ? '|lt' : '') + (variant.ld ? '|ld' : '') + (variant.pl ? '|pl' : '') + (variant.sj ? `|s${variant.sj}` : '') + (variant.av ? `|a${variant.av}${variant.av === 1 && variant.wx ? '.' + variant.wx : ''}` : '') + (variant.crown === 0 ? '|flat' : '') + (variant.rl ? `|rl${variant.rl}` : '') + (variant.cs ? `|c${variant.cs}.${variant.ct ?? ''}` : '') + (variant.ek || variant.es ? `|x${variant.ek || variant.es}` : '') + (variant.br ? `|r${variant.br}` : '') + (variant.bp ? `|p${variant.bp}.${variant.bj || 0}.${variant.bw}.${variant.bq || 0}` : '') + (variant.wf === -1 ? '|wb' : '') + (variant.lk !== undefined ? `|l${variant.lk}${variant.le ? `.${variant.le}` : ''}` : '') + (Number.isInteger(variant.lg) ? `|y${variant.lg}` : '') + (variant.jn ? `|j${variant.jn}.${variant.js}` : '') + (variant.bs !== undefined ? `|b${variant.bm}.${variant.bs}.${variant.bg}.${variant.bz}` : '') + (variant.pe === 0 ? '|pe0' : '') + (variant.hp ? `|o${variant.hp}` : '') + (variant.fl ? `|f${variant.fl}` : '') + (Number.isInteger(variant.ent) ? `|e${variant.ent}` : '') + (variant.tr ? `|g${variant.tr}` : '') + (Array.isArray(variant.wd) ? `|w${variant.wd.join('.')}` : '') + (variant.ms ? `|m${variant.ms}` : '') + (variant.hl ? `|h${variant.hl}` : '') + (variant.kj ? `|k${variant.kj}` : '') + (variant.hq !== undefined ? `|q${variant.hq}` : '') + (Array.isArray(variant.mj) ? `|n${variant.mj.join('.')}` : '');
+export const meshKey = (variant) => variantKey(variant) + (variant.df ? '|d' : '') + (variant.trim ? `|t${variant.trim}` : '') + (variant.bt ? `|bt${variant.bt.join('.')}${variant.hf ? `_${variant.hf.join('_')}` : ''}` : '') + (variant.as ? `|as${variant.as.join('_')}` : '') + (variant.gr ? '|gr' : '') + (variant.lt ? '|lt' : '') + (variant.ld ? '|ld' : '') + (variant.pl ? '|pl' : '') + (variant.sj ? `|s${variant.sj}` : '') + (variant.av ? `|a${variant.av}${variant.av === 1 && variant.wx ? '.' + variant.wx : ''}` : '') + (variant.crown === 0 ? '|flat' : '') + (variant.rl ? `|rl${variant.rl}` : '') + (variant.cs ? `|c${variant.cs}.${variant.ct ?? ''}` : '') + (variant.ek || variant.es ? `|x${variant.ek || variant.es}` : '') + (variant.br ? `|r${variant.br}` : '') + (variant.bp ? `|p${variant.bp}.${variant.bj || 0}.${variant.bw}.${variant.bq || 0}` : '') + (variant.wf === -1 ? '|wb' : '') + (variant.lk !== undefined ? `|l${variant.lk}${variant.le ? `.${variant.le}` : ''}` : '') + (Number.isInteger(variant.lg) ? `|y${variant.lg}` : '') + (variant.jn ? `|j${variant.jn}.${variant.js}` : '') + (variant.bs !== undefined ? `|b${variant.bm}.${variant.bs}.${variant.bg}.${variant.bz}` : '') + (variant.pe === 0 ? '|pe0' : '') + (variant.hp ? `|o${variant.hp}` : '') + (variant.fl ? `|f${variant.fl}` : '') + (Number.isInteger(variant.ent) ? `|e${variant.ent}` : '') + (variant.tr ? `|g${variant.tr}` : '') + (Array.isArray(variant.wd) ? `|w${variant.wd.join('.')}` : '') + (variant.ms ? `|m${variant.ms}` : '') + (variant.hl ? `|h${variant.hl}` : '') + (variant.kj ? `|k${variant.kj}` : '') + (variant.hq !== undefined ? `|q${variant.hq}` : '') + (Array.isArray(variant.mj) ? `|n${variant.mj.join('.')}` : '');

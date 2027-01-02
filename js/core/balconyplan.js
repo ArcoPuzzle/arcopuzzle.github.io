@@ -51,32 +51,36 @@ export function balconyPlan(variant) {
   const rails = [];
   const posts = [];
   const [low, high] = [SIDE_CLEAR_MM, CELL_MM - SIDE_CLEAR_MM];
+  // Railings line up with an arch's opening beside them
+  const shift = variant.as || [0, 0, 0, 0];
   for (const cell of cells) {
     cell.sides.forEach((state, side) => {
+      const near = SIDE_CLEAR_MM + shift[side];
       if (state === SIDE_OWN) return;
       const filled = isFilled(state);
       // The sides at each end of this one, low end first
       const ends = side & 1 ? [2, 0] : [3, 1];
       const reach = ends.map((next, end) => {
         const own = cell.sides[next] === SIDE_OWN;
-        return { next, own, corner: cell.corners[cornerOf(side, next)], at: end === 0 ? low : high, cellEnd: end === 0 ? 0 : CELL_MM, out: end === 0 ? -1 : 1 };
+        const moved = own ? 0 : shift[next];
+        return { next, own, corner: cell.corners[cornerOf(side, next)], at: end === 0 ? low + moved : high - moved, floorAt: end === 0 ? low : high, cellEnd: end === 0 ? 0 : CELL_MM, out: end === 0 ? -1 : 1 };
       });
       if (filled) floors.push(sideRect(cell, side, low, high, EDGE_MM, SIDE_CLEAR_MM + LAP_MM));
-      if (state === SIDE_RAIL) rails.push(sideRect(cell, side, low - (reach[0].own ? LAP_MM : 0), high + (reach[1].own ? LAP_MM : 0), SIDE_CLEAR_MM, SIDE_CLEAR_MM + RAIL_MM));
-      for (const { next, own, corner, at, cellEnd, out } of reach) {
+      if (state === SIDE_RAIL) rails.push(sideRect(cell, side, reach[0].at - (reach[0].own ? LAP_MM : 0), reach[1].at + (reach[1].own ? LAP_MM : 0), near, near + RAIL_MM));
+      for (const { next, own, corner, at, floorAt, cellEnd, out } of reach) {
         const span = (from, to) => [Math.min(from, to), Math.max(from, to)];
         if (filled && corner) {
           const past = own ? cellEnd + out * LAP_MM : cellEnd - out * EDGE_MM;
-          floors.push(sideRect(cell, side, ...span(at - out * LAP_MM, past), EDGE_MM, SIDE_CLEAR_MM + LAP_MM));
+          floors.push(sideRect(cell, side, ...span(floorAt - out * LAP_MM, past), EDGE_MM, SIDE_CLEAR_MM + LAP_MM));
         } else if (filled) {
           // The strip ends here: a railing across it, joined to the next one round the corner
           rails.push(sideRect(cell, side, ...span(at - out * RAIL_MM, at), EDGE_MM, SIDE_CLEAR_MM + LAP_MM));
           if (isFilled(cell.sides[next])) rails.push(sideRect(cell, side, ...span(at - out * RAIL_MM, at), SIDE_CLEAR_MM, SIDE_CLEAR_MM + RAIL_MM));
         }
         // The body runs on into the next cell past this side's strip
-        if (own && !corner && (filled || state === SIDE_RAIL)) rails.push(sideRect(cell, side, ...span(at - out * LAP_MM, cellEnd + out * LAP_MM), SIDE_CLEAR_MM, SIDE_CLEAR_MM + RAIL_MM));
+        if (own && !corner && (filled || state === SIDE_RAIL)) rails.push(sideRect(cell, side, ...span(at - out * LAP_MM, cellEnd + out * LAP_MM), near, near + RAIL_MM));
         if (state !== SIDE_RAIL || own) continue;
-        const spot = sideRect(cell, side, ...span(at - out * RAIL_MM, at), SIDE_CLEAR_MM, SIDE_CLEAR_MM + RAIL_MM);
+        const spot = sideRect(cell, side, ...span(at - out * RAIL_MM, at), near, near + RAIL_MM);
         posts.push({ at: [(spot[0] + spot[2]) / 2, (spot[1] + spot[3]) / 2], railed: cell.sides[next] === SIDE_RAIL ? 2 : 1 });
       }
     });

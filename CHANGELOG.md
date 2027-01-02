@@ -2,6 +2,11 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.5.47 (Jan 3, 2027)
+
+- A Service floor no longer hides a port on the pieces near it. A port under its grate stays and can be connected through it.
+- A balcony can hang off an arch as it does off a wall, at any floor above the ground. Its side walls line up with the sides of the arch's opening.
+
 ## 0.5.46 (Jan 3, 2027)
 
 - The grates of the Service floor are twice as fine.

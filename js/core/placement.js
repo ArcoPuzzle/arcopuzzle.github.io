@@ -14,7 +14,7 @@ import {
   worldHeight,
   worldFromModules,
 } from './grid.js';
-import { FAMILIES, OPEN_SIDE_FAMILIES, STANDING_FAMILIES, carries, isBracket, isServiceFloor, isServicePiece, isProp, isHang, holdsWall, defaultPlacement, isDocked, sideType, passEligible, facadeLike } from './catalog.js';
+import { FAMILIES, OPEN_SIDE_FAMILIES, STANDING_FAMILIES, carries, isBracket, isServiceFloor, isServicePiece, isProp, isHang, holdsBalcony, defaultPlacement, isDocked, sideType, passEligible, facadeLike } from './catalog.js';
 
 export const placementOf = (instance) => instance.placement || defaultPlacement(instance);
 
@@ -78,14 +78,14 @@ export function supportsUnder(world, instance) {
   });
 }
 
-// How a balcony hangs on the wall beside it (wallHang), or null: on the ground, on a roof or beside no wall
+// How a balcony hangs on the wall or arch beside it (wallHang), or null: on the ground, on a roof or beside no wall
 export function wallHold(world, instance) {
   if (!isHang(instance) || instance.z === 0) return null;
   const cells = instanceCells(instance);
   const supports = supportsUnder(world, instance);
   const holderAt = ([cellX, cellY]) => {
     const other = moduleAt(world, cellX, cellY, instance.z);
-    return other && other.id !== instance.id && holdsWall(other) ? other : null;
+    return other && other.id !== instance.id && holdsBalcony(other) ? other : null;
   };
   const topAt = (cell) => {
     const support = supports[cells.indexOf(cell)];
@@ -168,7 +168,7 @@ const PLUG_REASON = 'A docked bridge needs a dock face at both ends, at its own 
 const GAP_REASON = 'A docked bridge needs an open gap under it';
 const CLOSE_REASON = 'That would close the gap under a docked bridge';
 const CAP_REASON = 'A roof piece needs a top under every cell';
-const HANG_REASON = 'A balcony needs a roof under every cell, or a full wall beside it';
+const HANG_REASON = 'A balcony needs a roof under every cell, or a full wall or an arch beside it';
 const HANG_HELD_REASON = 'Pointing out, a balcony needs a support under the cell next to the wall. Add one, or turn it along the wall (R)';
 const ARCH_END_REASON = 'An arch needs a wall at both ends, on its own floor';
 const ARCH_GAP_REASON = 'An arch needs an open gap under it';

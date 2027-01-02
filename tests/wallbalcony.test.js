@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PIECE_ID_BASE, STORY_MM } from '../js/config.js';
+import { CELL_MM, PIECE_ID_BASE, STORY_MM } from '../js/config.js';
 import { basicById, coreInstance, arcologyPuzzle } from '../js/core/arcology.js';
 import { normalizeVariant } from '../js/core/catalog.js';
-import { toBody, worldFromModules, variantKey } from '../js/core/grid.js';
+import { toBody, worldFromModules, variantKey, instancePose, poseApply } from '../js/core/grid.js';
 import { createBuild } from '../js/core/build.js';
 import { isHung } from '../js/core/placement.js';
 import { checkStability, quickStable } from '../js/core/stability.js';
@@ -12,6 +12,9 @@ import { validateLayout } from '../js/core/puzzle.js';
 import { simulate } from '../js/core/physics.js';
 import { fitModules, meshKey } from '../js/core/amenityfit.js';
 import { checkPrintability } from '../js/core/printability.js';
+import { archInner } from '../js/core/pieces.js';
+import { DECK_MM, balconyPlan } from '../js/core/balconyplan.js';
+import { needsOf } from '../js/core/needs.js';
 import { COPY } from '../js/ui/copy.js';
 import { pieceAbout } from '../js/ui/cards.js';
 import { getRapier, getSolids } from './helpers.js';
@@ -139,4 +142,44 @@ test('its railing opens to the wall, its ports stay, and it prints', async () =>
   const roofed = [tower, { ...at(BALCONY, 0, 0, 4), id: 3 }];
   assert.equal(fitModules(roofed)[1], roofed[1], 'a roof balcony is as it was');
   assert.equal(pieceAbout(BALCONY), COPY.pieceAbout.balcony);
+});
+
+test('a balcony hangs off an arch of any length, its side wall in line with the opening', async () => {
+  const RAPIER = await getRapier();
+  const solids = await getSolids();
+  const wall = variant('housing', '1x1', 3);
+  const near = (one, two) => Math.abs(one - two) < 0.001;
+  for (const [id, cells] of [['arch1', 1], ['arch2', 2], ['arch3', 3]]) {
+    for (const z of [1, 2]) {
+      for (const face of [-1, 1]) {
+        const arch = basicById(id).variant;
+        const build = arcologyBuild();
+        put(build, at(wall, -1, 0));
+        put(build, at(wall, cells, 0));
+        const held = put(build, at(arch, 0, 0, z));
+        const spec = at(variant('balcony', cells > 1 ? '1x2' : '1x1', 1), 0, face, z);
+        const world = worldFromModules(build.modules);
+        const needs = needsOf(world, { ...spec, id: 0 }, { arcology: true, freeBuild: true });
+        assert.ok(needs.length > 0 && needs.every((need) => need.met && need.cell[1] === 0 && need.cell[2] === z), `${id}: ${JSON.stringify(needs)}`);
+        const empty = needsOf(worldFromModules([]), { ...spec, id: 0 }, { arcology: true, freeBuild: true });
+        assert.ok(empty.length > 0 && empty.every((need) => !need.met));
+        const balcony = put(build, spec);
+        assert.equal(statusOf(build), 'pass', id);
+        assert.ok(quickStable(build.modules.map(toBody)));
+        assert.equal(runChecks(build.modules, { freeBuild: true }).placement, 'pass');
+        assert.deepEqual(simulate(RAPIER, build.modules).fallen, []);
+        assert.equal(build.remove([held]).ok, false, 'the balcony hangs from it');
+        // Inner faces of the railings across the arch's ends, in world mm
+        const shown = fitModules(build.modules).find((instance) => instance.id === balcony);
+        const form = fitModules(build.modules).find((instance) => instance.id === held).av || 0;
+        const inner = archInner(cells, form, DECK_MM);
+        const pose = instancePose(shown);
+        const faces = balconyPlan(shown).rails.flatMap(([x0, y0, x1, y1]) => [poseApply(pose, x0, y0, 0)[0], poseApply(pose, x1, y1, 0)[0]]);
+        assert.ok(faces.some((value) => near(value, inner)), `${id}: ${inner} in ${faces}`);
+        if (cells < 3) assert.ok(faces.some((value) => near(value, cells * CELL_MM - inner)), id);
+        const plain = { ...shown, as: undefined };
+        assert.deepEqual(solids.buildVariant(shown, { render: false }).solid, solids.buildVariant(plain, { render: false }).solid, 'printed as before');
+      }
+    }
+  }
 });

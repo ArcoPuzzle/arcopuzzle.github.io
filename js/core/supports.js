@@ -1,5 +1,5 @@
 import { CELL_MM, STORY_MM } from '../config.js';
-import { isBracket, isHang, isServiceFloor, holdsWall } from './catalog.js';
+import { isBracket, isHang, isServiceFloor, holdsBalcony } from './catalog.js';
 
 export const SUPPORT_FAMILIES = ['support']; // families that spread what they carry
 export const GROUP_REACH = 1; // cells a group reaches past its support, so at most 3 by 3
@@ -10,7 +10,7 @@ const STEPS = [[1, 0], [0, 1], [-1, 0], [0, -1]]; // sides, in rotation order
 const HANG_REACH = 2; // most cells a hung balcony sticks out
 
 // How a balcony meets a wall: null, or its holder, whether it points out and whether it is held
-// holderAt: the full module beside a cell; topAt: true when a cell rests on a top that carries
+// holderAt: the full module or arch beside a cell; topAt: true when a cell rests on a top that carries
 export function wallHang(cells, holderAt, topAt) {
   if (cells.every(topAt)) return null;
   let found = null;
@@ -169,7 +169,7 @@ export const moduleItems = (modules, cellsOf) => modules.map((instance) => {
   const cells = cellsOf(instance);
   const item = { id: instance.id, cells, z0: instance.z, z1: instance.z + instance.h, support: SUPPORT_FAMILIES.includes(instance.family) };
   if (isHang(instance)) item.hang = true;
-  else if (holdsWall(instance)) item.wall = true;
+  else if (holdsBalcony(instance)) item.wall = true;
   if (ARCH_FAMILIES.includes(instance.family)) item.ends = archEnds(cells, instance.rot);
   if (WALL_SPAN_FAMILIES.includes(instance.family) && !instance.dock) item.spanEnds = spanEnds(cells);
   if (isServiceFloor(instance)) item.sides = sidePairs(cells);

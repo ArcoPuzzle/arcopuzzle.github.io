@@ -1,6 +1,6 @@
 import { PORT_ERA, CONNECTOR_CLEARANCE_MM, CELL_MM, STORY_MM, PORT_RAY_OUT_MM, PORT_RAY_IN_MM, PORT_RAY_STEP_MM, PORT_TRIES, PORT_FRONT_MM, PORT_FALLBACK_TRIES, PORT_FALLBACK_ALONG, PORT_STEM_MM, PORT_SKIN_MM, PORT_SKIN_DEPTH_MM, PORT_SEAT_MM, PORT_SEAT_RIM_MM, PORT_PAST_MM, PORT_STEM_MAX_MM, PORT_STEM_SLACK_MM, PORT_SIDE_SLACK_MM, ARCOLOGY_CORE_PORT_CAPACITY, ARCOLOGY_BASIC, PLOT_FITTING, PLOT_FITTING_HALF, BRIDGE_WALK_HALF_MM } from '../config.js';
 import { FOOTPRINTS, SIDES, instancePose, poseApply, variantKey, worldFromModules, moduleAt, instanceCells } from './grid.js';
-import { FAMILIES, normalizeVariant, hasPump, JUNCTION_FAMILIES, XP_POWER, XP_WATER, PASS_FAMILIES, PT_POWER, PT_WATER, ARCH_FAMILY } from './catalog.js';
+import { FAMILIES, normalizeVariant, hasPump, JUNCTION_FAMILIES, XP_POWER, XP_WATER, PASS_FAMILIES, PT_POWER, PT_WATER, ARCH_FAMILY, isServiceFloor } from './catalog.js';
 import { PORT_TYPES } from './ports.js';
 import { buildRecipe } from './recipes.js';
 import { variantColliders } from './physics.js';
@@ -845,15 +845,18 @@ function joinedOver(port, instance, other) {
   return instanceCells(other).some(([cellX, cellY]) => cellX === ahead[0] && cellY === ahead[1]);
 }
 
+// A neighbour that may cover a port: a service floor never does, lines go through it
+const mayCover = (shape, instance, byId) => shape.module !== instance.id && !isServiceFloor(byId.get(shape.module));
+
 // Why a port is covered, or null; strict (the Arcology) counts any touch and joined plots
 function coverOf(port, instance, boxes, byId, strict) {
   if (!strict) {
     const front = port.position.map((value, axis) => value + port.normal[axis] * PORT_FRONT_MM);
-    return boxes.some((shape) => shape.module !== instance.id && inBox(shape, front) && coveredBy(port, byId.get(shape.module))) ? 'neighbour' : null;
+    return boxes.some((shape) => mayCover(shape, instance, byId) && inBox(shape, front) && coveredBy(port, byId.get(shape.module))) ? 'neighbour' : null;
   }
   const space = frontBox(port);
   for (const other of byId.values()) if (other.id !== instance.id && joinedOver(port, instance, other)) return 'joined';
-  return boxes.some((shape) => shape.module !== instance.id && overlaps(shape, space) && touchedBy(port, byId.get(shape.module))) ? 'neighbour' : null;
+  return boxes.some((shape) => mayCover(shape, instance, byId) && overlaps(shape, space) && touchedBy(port, byId.get(shape.module))) ? 'neighbour' : null;
 }
 
 // Ports one bed shows: per kind, the rounded-up root of its cells, spread round its open edge

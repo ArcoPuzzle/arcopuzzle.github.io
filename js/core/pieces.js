@@ -1,6 +1,6 @@
 import { box, prismX, prismY, prismZ, cyl, octagon } from './kit.js';
 import { makeRng, mixSeed, hashString } from './rng.js';
-import { CELL_MM, PIPE_RADIUS_MM, STREAM_CHANNEL_MM, STREAM_SINK_MM, HUMAN_MM, HUMAN_SHARES } from '../config.js';
+import { CELL_MM, CONNECTOR_CLEARANCE_MM, STORY_MM, PIPE_RADIUS_MM, STREAM_CHANNEL_MM, STREAM_SINK_MM, HUMAN_MM, HUMAN_SHARES } from '../config.js';
 
 const SINK_MM = 0.25; // parts sunk into what holds them
 const CUT_OVER_MM = 1; // cuts run this far past the face they open
@@ -626,28 +626,42 @@ function archDamp(kit, piers) {
   }
 }
 
-// Arch: a plain concrete arch through the full depth under a flat band; local x spans the gap
-function archway(kit) {
-  const form = kit.variant.av || 0;
+// Opening of an arch: its piers, springing and curve
+function archShape({ W, H, inset }, form) {
   const air = form === 2;
-  const low = kit.inset;
-  const high = kit.W - kit.inset;
-  const front = kit.inset + ARCHWAY_REVEAL_MM;
-  const back = kit.D - kit.inset - ARCHWAY_REVEAL_MM;
-  const crown = kit.H - ARCHWAY_BAND_MM;
-  const round = kit.W <= CELL_MM;
+  const [low, high] = [inset, W - inset];
+  const crown = H - ARCHWAY_BAND_MM;
+  const round = W <= CELL_MM;
   // In the air the underside slopes down to the floor line, flush with the walls below
   const haunch = air && round ? ARCHWAY_HAUNCH_MM : 0;
   const foot = low + (air ? ARCHWAY_END_MM : ARCHWAY_PIER_MM);
   const from = foot + haunch;
-  const to = kit.W - from;
+  const to = W - from;
   // On the plinth look the springing rises until a full door fits under it; the curve flattens to suit
   const doorSpring = form === 0 ? HUMAN_MM * HUMAN_SHARES.door + ARCHWAY_JAMB_MM + ARCHWAY_DOOR_ROOM_MM : 0;
   const plainRise = round ? (to - from) / 2 : ARCHWAY_RISE_MM;
   const raised = !air && crown - plainRise < doorSpring;
   const rise = raised ? crown - doorSpring : plainRise;
   const spring = air ? haunch : crown - rise;
-  const curve = archCurve(from, to, spring, rise, round && !raised);
+  return { low, high, crown, foot, from, to, spring, curve: archCurve(from, to, spring, rise, round && !raised) };
+}
+
+// Inner face of an arch's opening in from its end: its pier, or its curve at a height where it has none
+export function archInner(cells, form, height) {
+  const { from, spring, curve } = archShape({ W: cells * CELL_MM, H: STORY_MM, inset: CONNECTOR_CLEARANCE_MM / 2 }, form);
+  if (spring > 0) return from;
+  const past = curve.points.findIndex((point) => point[1] >= height);
+  const [low, high] = [curve.points[past - 1], curve.points[past]];
+  return low[0] + ((high[0] - low[0]) * (height - low[1])) / (high[1] - low[1]);
+}
+
+// Arch: a plain concrete arch through the full depth under a flat band; local x spans the gap
+function archway(kit) {
+  const form = kit.variant.av || 0;
+  const air = form === 2;
+  const { low, high, crown, foot, from, to, spring, curve } = archShape(kit, form);
+  const front = kit.inset + ARCHWAY_REVEAL_MM;
+  const back = kit.D - kit.inset - ARCHWAY_REVEAL_MM;
   kit.add('concrete', box(low, kit.inset, crown, high, kit.D - kit.inset, kit.H));
   const outline = [[high, crown + SINK_MM], [low, crown + SINK_MM], [low, 0], [foot, 0], ...(spring > 0 ? [[from, spring]] : []), ...curve.points.slice(1, -1), ...(spring > 0 ? [[to, spring]] : []), [kit.W - foot, 0], [high, 0]];
   kit.add('concrete', prismY(outline, front, back));

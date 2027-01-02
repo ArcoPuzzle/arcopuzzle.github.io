@@ -996,9 +996,11 @@ const RECIPES = {
 
   balcony(kit) {
     const inner = kit.clear + THIN_MM;
-    if (kit.variant.bt) {
+    // Railings move to line up with an arch on screen only
+    const shown = kit.dress ? kit.variant : { ...kit.variant, as: undefined };
+    if (shown.bt || shown.as) {
       // Floor strips reach joined balconies and the wall; railings run round what is left
-      const plan = balconyPlan(kit.variant);
+      const plan = balconyPlan(shown);
       for (const [x0, y0, x1, y1] of plan.floors) kit.add('concrete', box(x0, y0, 0, x1, y1, DECK_MM));
       for (const [x0, y0, x1, y1] of plan.rails) kit.add('concrete', box(x0, y0, 0, x1, y1, BALCONY_TOP_MM));
     } else {
