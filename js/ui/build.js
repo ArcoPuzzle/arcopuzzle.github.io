@@ -14,6 +14,8 @@ import { wornSkin, withLooks } from '../core/basiclooks.js';
 import { CELL_MM, STORY_MM } from '../config.js';
 import { STATE_HIDDEN, STATE_NORMAL, STATE_SELECTED, STATE_HIGHLIGHT } from '../render/materials.js';
 
+const PLACED_QUIET_PX = 14; // pointer travel after placing before previews return
+
 const fill = (template, values) => template.replace(/\{(\w+)\}/g, (match, name) => String(values[name]));
 
 const TYPING_TAGS = ['INPUT', 'TEXTAREA', 'SELECT']; // keys go to these instead
@@ -167,13 +169,12 @@ export function setupBuild(app, canvas, moduleView, hooks) {
     return fill(COPY.gantryHolds, { first, second });
   }
 
-  // What the held piece needs, in every mode; gone once placed until the pointer leaves that spot
-  let placedSpot = null;
-  const spotOf = (instance) => `${instance.x},${instance.y}`;
+  // What the held piece needs, in every mode; gone once placed until the pointer moves on
+  let placedAt = null; // pointer spot of the last placing
+  const justPlaced = () => !!placedAt && !!pointerEvent && Math.hypot(pointerEvent.clientX - placedAt[0], pointerEvent.clientY - placedAt[1]) <= PLACED_QUIET_PX;
   function refreshNeeds(ghost) {
     if (!hooks.needs) return;
-    if (ghost && placedSpot !== spotOf(ghost.instance)) placedSpot = null;
-    if (!ghost || placedSpot !== null) {
+    if (!ghost || justPlaced()) {
       hooks.needs([]);
       return;
     }
@@ -185,9 +186,11 @@ export function setupBuild(app, canvas, moduleView, hooks) {
     const ghost = active() && picked ? ghostAt(pointerEvent) : null;
     // A copied skin shows on the ghost too
     const shown = ghost && copied ? withLooks([ghost.instance])[0] : ghost && ghost.instance;
-    moduleView.setGhost(shown || null, ghost ? !ghost.ok : false);
-    if (app.onGhost) app.onGhost(ghost ? ghost.instance.z : null);
     refreshNeeds(ghost);
+    // Right after placing, a refused copy over the new piece stays hidden
+    const quiet = !!ghost && !ghost.ok && justPlaced();
+    moduleView.setGhost(quiet ? null : shown || null, ghost ? !ghost.ok : false);
+    if (app.onGhost) app.onGhost(ghost ? ghost.instance.z : null);
     const holdText = showHolds(ghost);
     // A spot can change the variant (its roof), so its own mesh may not be built yet
     if (ghost && moduleView.hasPart && !moduleView.hasPart(shown)) {
@@ -201,7 +204,7 @@ export function setupBuild(app, canvas, moduleView, hooks) {
   function pick(entry, keep = false) {
     unlift();
     copied = null;
-    placedSpot = null;
+    placedAt = null;
     picked = entry && (keep || !picked || picked.key !== entry.key) ? entry : null;
     turn = 0;
     status.textContent = picked ? pickedText() : '';
@@ -443,7 +446,7 @@ export function setupBuild(app, canvas, moduleView, hooks) {
     if (ghost.ok && !allowed({ kind: 'place', key: picked.key, cell: cellOf(ghost.instance), rot: ghost.instance.rot & 3 })) return true;
     const result = ghost.ok ? build.place(ghost.instance, copied) : ghost;
     if (result.ok) {
-      placedSpot = spotOf(ghost.instance);
+      placedAt = [event.clientX, event.clientY];
       apply(new Set([result.id]));
     } else {
       status.textContent = result.reason;
