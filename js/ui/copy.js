@@ -2393,7 +2393,7 @@ export const COPY = {
   visitFrom: 'Worked out from your filed Arcology, and rolled once on each rung you finish for the first time. What you file between rungs counts for the next one.',
   visitTotal: 'Chance on your next rung',
   visitHow: 'How to raise it',
-  visitTasks: { residents: 'House festive residents: {count} of {most}', modules: 'Place festive modules: {count} of {most}', perks: 'House residents with festive perks: {count}', perksNote: 'Each adds {common}% on a Common, {rare}% on a Rare, {landmark}% on a Landmark and {exotic}% on an Exotic.', carolers: 'No carolers housed: {count} now, each takes {hate}% off', stringlights: 'No string lights placed: {count} now, each takes {hate}% off' },
+  visitTasks: { residents: 'House festive residents: {count} of {most}', modules: 'Place festive modules: {count} of {most}', perks: 'House residents with festive perks: {count}', perksNote: 'Each adds {common}% on a Common, {rare}% on a Rare, {landmark}% on a Landmark and {exotic}% on an Exotic (stacks).', carolers: 'No carolers housed: {count} now, each takes {hate}% off', stringlights: 'No string lights placed: {count} now, each takes {hate}% off' },
   visitWorkshop: { none: "Santa's Workshop: not placed", placed: "Santa's Workshop: Placed, not Running", running: "Santa's Workshop: Running", full: "Santa's Workshop: Full" },
   visitRule: "Santa and the Humbug are one per account. If one joins you another way, such as cookies or a gift, that's the one.",
   visitDone: 'Done',

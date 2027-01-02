@@ -2,6 +2,11 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.5.39 (Jan 2, 2027)
+
+- Santa's tag on the Ladder is red and hangs beside the title, a little over the edge of the board.
+- The sheet behind it says that festive perks stack.
+
 ## 0.5.38 (Jan 2, 2027)
 
 - On a Special build rung the special module has a signing of its own. You can sign a resident and the module from the same rung.
