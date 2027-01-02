@@ -175,8 +175,8 @@ test('the New Year code gives the ticket, a New Year market stall, two stall ski
   assert.deepEqual(env.DB.db.prepare('SELECT family, look, festive FROM owned_pieces').all().map((row) => ({ ...row })), [{ family: 'market', look: NEW_YEAR.skin, festive: null }]);
 });
 
-test('the New Year code is open to the end of Jan 3 and no longer', async () => {
-  for (const [date, expected] of [['2027-01-01', null], ['2027-01-03', null], ['2027-01-04', 'code-ended']]) {
+test('the New Year code is open to the end of Jan 5 and no longer', async () => {
+  for (const [date, expected] of [['2027-01-01', null], ['2027-01-05', null], ['2027-01-06', 'code-ended']]) {
     const env = makeEnv(date);
     addCode(env, ...NEW_YEAR_ADD);
     assert.equal((await redeem(env, await player(env), NEW_YEAR.code)).body.error ?? null, expected, date);

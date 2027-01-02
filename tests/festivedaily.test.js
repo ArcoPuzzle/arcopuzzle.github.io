@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { FROST_LINE, POINTS } from '../js/config.js';
-import { frostDailyPiece, frostDailyShare, withFestivePiece, festivePlaced, frostRolls, FROST_RESIDENT_ID } from '../js/core/festivedaily.js';
+import { frostDailyPiece, frostDailyShare, withFestivePiece, treatSupplied, festivePlaced, frostRolls, FROST_RESIDENT_ID } from '../js/core/festivedaily.js';
 import { parsePuzzle } from '../js/core/daily.js';
 import { scorePuzzleLayout, unusedTrayPieces } from '../js/core/puzzle.js';
 import { DAILY_FESTIVE_IDS, TRAY_FESTIVE_IDS } from '../js/core/festive.js';
@@ -99,4 +99,15 @@ test('the browser report says whether the cookies had their power', () => {
   const puzzle = withFestivePiece(read(firstWith('cookies')), true);
   assert.deepEqual(playScore(puzzle, withPiecePlaced(puzzle)).treat, { piece: 'cookies', supplied: false });
   assert.equal(playScore(puzzle, puzzle.par.layout).treat, undefined);
+});
+
+test('milk needs all its water and cookies all their power to count as supplied', () => {
+  const report = (need, status) => ({ [need]: { consumers: { 4: { status } } } });
+  for (const [fv, need] of [['milk', 'water'], ['cookies', 'power']]) {
+    const piece = { id: 4, fv };
+    assert.equal(treatSupplied(piece, report(need, 'full')), true, fv);
+    assert.equal(treatSupplied(piece, report(need, 'partial')), false, fv);
+    assert.equal(treatSupplied(piece, {}), false, fv);
+    assert.equal(treatSupplied(piece, null), false, fv);
+  }
 });

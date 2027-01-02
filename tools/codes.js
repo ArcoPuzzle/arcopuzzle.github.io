@@ -10,6 +10,7 @@ node tools/codes.js add CODE --reward festive-module,festive-resident,skin:frost
 Rewards: ${REWARD_HELP}
 node tools/codes.js reward CODE --reward LIST [--dry]   (changes what a code gives from now on)
 node tools/codes.js skins CODE [--dry]   (gives the code's skins to players who already used it; --dry counts them)
+node tools/codes.js until CODE --to YYYY-MM-DD [--dry]   (changes a code's last day)
 node tools/codes.js off CODE [--dry]
 node tools/codes.js on CODE [--dry]
 Dates are Eastern and both days count. --local uses the dev database.`;
@@ -44,11 +45,15 @@ export function planOf(args, now = Date.now()) {
   }
   const shared = { action, dry: !!flags['--dry'], local: !!flags['--local'] };
   if (action === 'list') return { ...shared, sql: LIST_SQL };
-  if (!['add', 'reward', 'skins', 'off', 'on'].includes(action)) return { error: 'Say list, add, reward, skins, off or on' };
+  if (!['add', 'reward', 'until', 'skins', 'off', 'on'].includes(action)) return { error: 'Say list, add, reward, until, skins, off or on' };
   const code = normalizeCode(names.join(' '));
   if (!CODE_TEXT.test(code)) return { error: 'A code is 4 to 24 letters, digits and dashes' };
   if (action === 'skins') return { ...shared, code, sql: owedSql(code) };
   if (['off', 'on'].includes(action)) return { ...shared, code, sql: `UPDATE promo_codes SET active = ${action === 'on' ? 1 : 0} WHERE code = ${quoted(code)} RETURNING code, active` };
+  if (action === 'until') {
+    if (!dateOk(flags['--to'])) return { error: '--to takes the last day, YYYY-MM-DD' };
+    return { ...shared, code, sql: `UPDATE promo_codes SET ends = ${quoted(flags['--to'])} WHERE code = ${quoted(code)} RETURNING code, reward, event, starts, ends, active` };
+  }
   const rewards = (flags['--reward'] || '').split(',').map((part) => part.trim()).filter(Boolean);
   if (!rewardsOk(rewards)) return { error: `--reward takes ${REWARD_HELP}, each once, with one resident, one skin and one badge at most` };
   if (action === 'reward') return { ...shared, code, sql: `UPDATE promo_codes SET reward = ${quoted(JSON.stringify(rewards))} WHERE code = ${quoted(code)} RETURNING code, reward, event, starts, ends, active` };

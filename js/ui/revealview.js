@@ -1,4 +1,5 @@
 import { COPY } from './copy.js';
+import { createSkipButton } from './skipbutton.js';
 import { DELIVERY_RARITY_ODDS, RESIDENT_RARITIES, REVEAL_GLOW } from '../config.js';
 import { revealBeats, revealVariant, popAt, stampTilt, chanceOf, CONFETTI } from '../core/reveal.js';
 import { makeRng, mixSeed } from '../core/rng.js';
@@ -179,7 +180,8 @@ export function openReveal({ stage, showroom, props, piece, name, seed, ready, r
   home.hidden = true;
   stage.before(home);
   slot.append(stage);
-  page.append(bubble.svg, glow, slot, stamps, drawer, shut, actions);
+  const skip = createSkipButton(() => finish());
+  page.append(bubble.svg, glow, slot, stamps, drawer, shut, actions, skip.button);
   // A festive piece arrives in light snow
   if (piece.fv && !reducedMotion) page.append(snowfall(seed));
   document.body.append(page);
@@ -219,6 +221,7 @@ export function openReveal({ stage, showroom, props, piece, name, seed, ready, r
   function end() {
     done = true;
     page.dataset.phase = 'done';
+    skip.done();
     showroom.setTurning(true);
     actions.hidden = false;
     collection.focus();
@@ -302,7 +305,7 @@ export function openReveal({ stage, showroom, props, piece, name, seed, ready, r
   collection.addEventListener('click', () => close(onCollection));
   arcology.addEventListener('click', () => close(onArcology));
   page.addEventListener('pointerdown', (event) => {
-    if (!done && !shut.contains(event.target)) finish();
+    if (!done && !skip.touched(event) && !shut.contains(event.target)) finish();
   });
   window.addEventListener('keydown', keys, true);
   const shutOne = () => close(null);

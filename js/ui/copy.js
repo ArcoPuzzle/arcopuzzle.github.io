@@ -736,6 +736,11 @@ export const COPY = {
   seedPacketNote: 'There was a seed packet in the box: {crop}. It is in your seed tin.', // draft (Run E1)
   festiveNeedsSupply: { milk: 'The roll only comes if the pool has all its water when you submit.', cookies: 'The roll only comes if the oven has all its power when you submit.' }, // draft (Run P1)
   festiveNoSupply: { milk: 'The roll comes even if it has no water.', cookies: 'The roll comes even if it has no power.' },
+  // In the inspector, as the supply stands now; draft
+  festiveStanding: {
+    milk: { on: "Watered: you'll get a festive module roll when you submit.", off: 'Not watered: no festive roll yet.' },
+    cookies: { on: "Powered: you'll get a festive resident roll when you submit.", off: 'Not powered: no festive roll yet.' },
+  },
   festiveDry: { milk: 'No festive roll this time: the Pool of Milk did not have all its water.', cookies: 'No festive roll this time: the Mountain of Cookies did not have all its power.' }, // draft (Run P1)
   festiveEnvelope: FESTIVE_DELIVERY, // draft
   festiveFrom: { milk: 'from the Pool of Milk', cookies: 'from the Mountain of Cookies' }, // draft
@@ -1785,6 +1790,7 @@ export const COPY = {
   revealLabel: `${DELIVERY}: {name}`, // draft
   revealOdds: '{percent}%', // draft
   revealClose: 'Close', // draft
+  skipAnimation: 'Skip animation', // draft: on touch, under a reward sequence
   revealCollection: 'See in Collection', // draft
   revealArcology: 'Go to Arcology', // draft
   revealRarity: 'Rarity', // draft

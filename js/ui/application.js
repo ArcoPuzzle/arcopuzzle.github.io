@@ -11,6 +11,7 @@ import { playerMark } from '../core/playersign.js';
 import { later, pause } from './motionclock.js';
 import { showPicture } from './portrait.js';
 import { openEnvelope, LEAD_MS } from './envelope.js';
+import { createSkipButton } from './skipbutton.js';
 import { makeRng } from '../core/rng.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -342,7 +343,8 @@ export function openApplication(reward, { points = null, hooks, envelope = null 
   slip.append(clipBack, slipHead, slipLine, clipFront);
 
   const foot = node('p', 'app-foot', state.expired ? COPY.rewardExpired : state.picked && state.acceptable.length === 0 ? '' : hasSpecial ? COPY.applicationExpirySpecial : COPY.applicationExpiry);
-  form.append(head, one, list, slip, foot, status);
+  const skip = createSkipButton(() => finish());
+  form.append(head, one, list, slip, foot, status, skip.button);
   pop.body.append(form);
 
   // Skip: every animation lands at its end at once
@@ -352,6 +354,7 @@ export function openApplication(reward, { points = null, hooks, envelope = null 
     clearTimeout(timer);
     form.classList.remove('is-waiting');
     form.classList.add('is-finished');
+    skip.done();
   }
   const start = () => {
     form.classList.remove('is-waiting');
@@ -367,6 +370,11 @@ export function openApplication(reward, { points = null, hooks, envelope = null 
   } else start();
   pop.page.addEventListener('pointerdown', (event) => {
     if (finished) return;
+    // A finger scrolls the form; only the button skips, and the margin does not close it
+    if (skip.touched(event)) {
+      if (event.target === pop.page) event.stopImmediatePropagation();
+      return;
+    }
     event.stopImmediatePropagation();
     finish();
   }, true);

@@ -650,12 +650,16 @@ body[data-mode='arcology'] .column-right > *, body[data-mode='arcology'] .column
   color: var(--ink);
   z-index: 3;
 }
+/* Residents and pieces share one grid: as many as fit, stretched to fill the row */
+.archive .archive-cards, .archive .archive-resident-cards { --card-min: 120px; grid-template-columns: repeat(auto-fill, minmax(min(var(--card-min), 100%), 1fr)); }
+/* Phones held upright: three a row */
+@media (max-width: 599px) and (orientation: portrait) { .archive .archive-cards, .archive .archive-resident-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } }
 /* Laptops: the detail side is wide enough for two cards; tablets: for one */
 /* Desktop: four resident cards a row, the rest for the showroom and the ID card */
 @media (min-width: 1240px) {
   .archive { --room-min: 812px; grid-template-columns: min(744px, 100% - var(--room-min)) minmax(0, 1fr); }
   .archive .archive-inventory { padding: 20px 14px; }
-  .archive .archive-resident-cards { grid-template-columns: repeat(4, minmax(0, 168px)); }
+  .archive .archive-cards, .archive .archive-resident-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (min-width: 761px) and (max-width: 1000px) { .archive { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); } }
 .archive-inventory { display: grid; align-content: start; gap: 12px; padding: 20px; overflow-y: auto; border-right: 1px solid var(--hairline); scrollbar-width: thin; }
@@ -666,7 +670,6 @@ body[data-mode='arcology'] .column-right > *, body[data-mode='arcology'] .column
 .archive-tools { display: flex; flex-wrap: wrap; gap: 6px; }
 .archive-tools > .search { flex: 2 1 160px; }
 .archive-tools > .plain { flex: 1 1 auto; }
-.archive-cards { --card-min: 120px; }
 .archive .card { background: var(--field-bg); }
 .archive .card img { filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.35)); }
 .archive .card.is-shown { outline: 1px dashed var(--ink-soft); outline-offset: 2px; }
@@ -781,7 +784,6 @@ body[data-mode='arcology'] .column-right > *, body[data-mode='arcology'] .column
 .resident-detail { display: grid; gap: 12px; }
 .archive-residents { display: grid; gap: 10px; padding-top: 8px; border-top: 1px solid var(--hairline); }
 .archive-subtitle { margin: 0; font: 800 22px/1 var(--font-wordmark); letter-spacing: 0.04em; text-transform: uppercase; }
-.archive-resident-cards { --card-min: 120px; }
 .archive .resident-card { background: var(--field-bg); }
 .archive .resident-card.is-shown { outline: 1px dashed var(--ink-soft); outline-offset: 2px; }
 .archive-resident { padding: 14px; }
@@ -1135,7 +1137,6 @@ body.wiring #residentCards, body.wiring #buildPalette { pointer-events: none; op
   .archive-showroom { order: -1; overflow: visible; border-bottom: 1px solid var(--hairline); }
   .archive-inventory { overflow: visible; border-right: 0; padding: 14px; }
   .showroom-stage { height: 42vh; }
-  .archive-cards { --card-min: 96px; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -1446,7 +1447,7 @@ body[data-mode='arcology'] :is(#buildReturn, #duplicateModule, #saveModule) { di
 .application-card > .waiting-art { flex: 0 1 var(--waiting-art); }
 .application-words { flex: 1 1 180px; display: grid; justify-items: start; gap: 8px; }
 /* Waiting rewards: wide enough to read what each envelope says */
-#deliveryList { grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); }
+#archive #deliveryList { grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); }
 .delivery-card { align-content: start; }
 .delivery-next { margin-left: auto; }
 .delivery-next[hidden] { display: none; }
@@ -1828,6 +1829,10 @@ body[data-mode='generate'] .tray-tabs { display: grid; grid-template-columns: 1f
 .need-full { color: var(--pass); }
 .need-partial { color: var(--warn); }
 .need-dry { color: var(--fail); }
+/* Milk or cookies: the festive roll as it stands, large */
+.treat-standing { margin: 0; padding: 10px 14px; border-bottom: 1px solid var(--hairline); font: 700 16px/1.3 var(--font-ui); }
+.treat-standing.is-supplied { color: var(--pass); }
+.treat-standing.is-dry { color: var(--fail); }
 .piece-roles [data-warmth-id], .piece-roles [data-warmth-kind] { cursor: default; }
 .piece-trait { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 2px 7px; padding: 6px 0; border-top: 1px solid var(--hairline); }
 .piece-trait:first-child { padding-top: 0; border-top: 0; }

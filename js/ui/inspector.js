@@ -702,6 +702,13 @@ export function createInspector(body, prefix = 'arco.inspector', { fresh = () =>
     const needs = needRows(flows, variant.id, state.wanted, amenity ? amenity.conditions : [], amenity ? amenity.missing : []);
     if (needs) section(COPY.needs).append(needs);
     else body.append(needsBlock(flows ? COPY.needsNothing : COPY.checking));
+    // Milk or cookies: whether submitting now brings the festive roll
+    const treat = state.treatOf ? state.treatOf(variant) : null;
+    if (treat) {
+      const line = node('p', `treat-standing ${treat.supplied ? 'is-supplied' : 'is-dry'}`, COPY.festiveStanding[treat.piece][treat.supplied ? 'on' : 'off']);
+      line.setAttribute('role', 'status');
+      body.append(line);
+    }
     // A Frost Line special module: its level, needs and bonuses, each need lit on hover (Run E3)
     const special = state.specialOf ? state.specialOf(variant) : null;
     if (special) section(COPY.specialTitle).append(specialBlock(special, { hover: state.specialHover || null, arcology: tidy }));

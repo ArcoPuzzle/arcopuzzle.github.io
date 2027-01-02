@@ -102,7 +102,9 @@ import { openArrival, markFestiveOpened, festiveWaiting } from './ui/festivearri
 import { playGift } from './ui/giftscene.js';
 import { FLAP_MS } from './ui/envelope.js';
 import { pause } from './ui/motionclock.js';
-import { festivePlaced } from './core/festivedaily.js';
+import { festivePlaced, treatSupplied, treatNeedsSupply } from './core/festivedaily.js';
+import { createTreats } from './render/treats.js';
+import { useTouchState } from './ui/skipbutton.js';
 import { createPuzzleStore } from './core/puzzlestore.js';
 import { easternDate } from './core/daily.js';
 import { layoutOf, asksBeforeSubmit } from './core/puzzleplay.js';
@@ -389,6 +391,10 @@ const hatedBy = (id) => residents.list().filter((record) => record.home !== null
 // Festive pieces on the plinth, by variant
 const standingFestive = () => [...new Set((app.structure ? app.structure.modules : []).map((instance) => instance.fv).filter(Boolean))].sort();
 const specialStateOf = (variant) => (isSpecial(variant.fv) ? (app.specials || []).find((special) => special.id === variant.id) || { fv: variant.fv } : null);
+// Milk or cookies on a Daily that counts: whether it has its full supply now; null until the flows are in
+const isTreat = (instance) => ['milk', 'cookies'].includes(instance.fv);
+const servicesNow = () => (app.analysis && app.analysis.flows ? app.analysis.flows.services : null);
+const treatOf = (variant) => (isTreat(variant) && app.mode === 'puzzle' && app.game && treatNeedsSupply(app.game.date) && (app.game.ranked || frostTestRoute) && servicesNow() ? { piece: variant.fv, supplied: treatSupplied(variant, servicesNow()) } : null);
 function showInspector() {
   const selected = selectedModule();
   const shown = refusedEntry || previewEntry;
@@ -397,7 +403,7 @@ function showInspector() {
   const serveHover = (id) => { for (const instance of app.structure ? app.structure.modules : []) modules.setState(instance.id, instance.id === id ? STATE_HIGHLIGHT : app.selection.includes(instance.id) ? STATE_SELECTED : STATE_NORMAL); };
   // Range N cells while hovered: the range shape round the selected amenity, like a resident's ranges
   const rangeHover = (cells) => traitHighlight.set(cells && selected ? rangeFocus(selected, cells) : null);
-  inspector.render({ specialOf: specialStateOf, specialRentOf: (id) => (app.mode === 'arcology' && app.specialRent && app.specialRent[id]) || 0, specialHover: (focus) => showFocus(focus), units: unitsNow(), wanted: wantedNow(), anchored: !!selected && app.mode === 'puzzle' && builder.isLocked(selected.id), site: !!selected && app.mode === 'puzzle' && !!app.puzzle && app.puzzle.site.some((instance) => instance.id === selected.id), structure: app.structure, checks: app.checks, flows: app.analysis && app.analysis.flows, walking: app.analysis && app.analysis.walking, lights: app.analysis && app.analysis.lights, printOf, socketsOf, fit: app.fit, wire: app.mode === 'generate' || app.mode === 'puzzle' ? wireHooks : null, bricks: arcology ? arcology.bricksOf(selected) : null, pieceLines: arcology ? arcology.pieceLines(selected) : null, serveHover, rangeHover, preview, plotBlock: garden && arcology && arcology.here() ? garden.block : null, play: playing(), freeBuild: app.mode !== 'puzzle', arcology: app.mode === 'arcology', isPlot: (id) => !!app.structure && app.structure.modules.some((instance) => instance.id === id && isPlot(instance)), occupantsOf, rentAt: arcology && app.mode === 'arcology' ? arcology.rentAt : null, hatedBy, counts: arcology && app.mode === 'arcology' ? arcology.counts() : null, printDrawer: query('#printDrawer') }, selected);
+  inspector.render({ treatOf, specialOf: specialStateOf, specialRentOf: (id) => (app.mode === 'arcology' && app.specialRent && app.specialRent[id]) || 0, specialHover: (focus) => showFocus(focus), units: unitsNow(), wanted: wantedNow(), anchored: !!selected && app.mode === 'puzzle' && builder.isLocked(selected.id), site: !!selected && app.mode === 'puzzle' && !!app.puzzle && app.puzzle.site.some((instance) => instance.id === selected.id), structure: app.structure, checks: app.checks, flows: app.analysis && app.analysis.flows, walking: app.analysis && app.analysis.walking, lights: app.analysis && app.analysis.lights, printOf, socketsOf, fit: app.fit, wire: app.mode === 'generate' || app.mode === 'puzzle' ? wireHooks : null, bricks: arcology ? arcology.bricksOf(selected) : null, pieceLines: arcology ? arcology.pieceLines(selected) : null, serveHover, rangeHover, preview, plotBlock: garden && arcology && arcology.here() ? garden.block : null, play: playing(), freeBuild: app.mode !== 'puzzle', arcology: app.mode === 'arcology', isPlot: (id) => !!app.structure && app.structure.modules.some((instance) => instance.id === id && isPlot(instance)), occupantsOf, rentAt: arcology && app.mode === 'arcology' ? arcology.rentAt : null, hatedBy, counts: arcology && app.mode === 'arcology' ? arcology.counts() : null, printDrawer: query('#printDrawer') }, selected);
   query('#saveModule').disabled = !selected || !!selected.hub;
   // Arcology: Save skin and Place another are for basic pieces only
   const ownedHere = app.mode === 'arcology' && !!selected && !selected.hub && !isBasicPiece(selected);
@@ -867,6 +873,18 @@ function refreshParticles() {
 app.analysisListeners.push(refreshParticles);
 app.modeListeners.push(refreshParticles);
 app.structureListeners.push(() => refreshParticles());
+// Milk and cookies come to life while supplied
+const treats = createTreats(view);
+function refreshTreats() {
+  const services = servicesNow();
+  const still = services && app.structure && builtResult === app.structure;
+  treats.set(still ? app.structure.modules.filter((instance) => isTreat(instance) && treatSupplied(instance, services)) : []);
+  treats.setShown(app.mode !== 'drawing' && !query('#physicsToggle').checked, !(sharedUniforms.uEffects.value > 0));
+}
+app.analysisListeners.push(refreshTreats);
+app.modeListeners.push(refreshTreats);
+app.structureListeners.push(() => refreshTreats());
+view.onFrame(() => treats.moving());
 
 // Residents: pins and scores from their own worker
 const residentMarks = createResidentMarks(view, reducedMotion);
@@ -1238,6 +1256,8 @@ app.structureListeners.push((result, phase) => {
 });
 query('#physicsToggle').addEventListener('change', refreshParticles);
 toggles.watch('effects', refreshParticles);
+toggles.watch('effects', refreshTreats);
+query('#physicsToggle').addEventListener('change', refreshTreats);
 view.onFrame(() => particles.moving());
 // Ladder weather particles: the rung's card, its own setting, never in Drawing or with reduced motion (Run E2)
 const snowCover = createSnowCover(view, { modules, lines: strings.group, water: waterworks.group, site: coreSite.group, worker: createWorkerClient(new URL('./workers/snow.worker.js', import.meta.url)) });
@@ -2293,6 +2313,7 @@ const showDeviceNote = () => openDeviceNote(debugRoute || moduleTestRoute ? null
   copy: copyText,
 });
 const uncovered = () => !titleScreen.isOpen() && !document.body.classList.contains('has-pop') && !document.body.classList.contains('tutorial-on');
+useTouchState(() => controlsSetting.on() || inputMode.touch());
 const touchTip = setupTouchTip({ storage: deviceStore, controls: controlsSetting, ready: () => uncovered() && ['puzzle', 'arcology', 'generate'].includes(app.mode) });
 // Milk or cookies in a Daily: one tip at its card, gone once the piece is picked up or placed
 setupFestiveTip({

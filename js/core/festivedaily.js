@@ -1,7 +1,7 @@
 import { FESTIVE_SUPPLY_FROM, FROST_LINE, FESTIVE_DAILY_SHARE, FESTIVE_SEED_CHANCE } from '../config.js';
 import { WINTER_SEED_IDS } from './crops.js';
 import { hashString, makeRng } from './rng.js';
-import { DAILY_FESTIVE_IDS, festiveVariant, rollFestiveModule } from './festive.js';
+import { DAILY_FESTIVE_IDS, festiveVariant, festiveDemand, rollFestiveModule } from './festive.js';
 import { normalizeVariant } from './catalog.js';
 import { variantKey } from './grid.js';
 import { rollFestiveResident } from './festiveresidents.js';
@@ -43,6 +43,9 @@ export function festivePlaced(puzzle, layout) {
 export const treatNeedsSupply = (date) => typeof date === 'string' && date >= FESTIVE_SUPPLY_FROM;
 // The placed piece that brings its roll, or null when it stands dry; supplied: its full water or power came in
 export const rollingTreat = (fv, date, supplied) => (fv && (supplied || !treatNeedsSupply(date)) ? fv : null);
+
+// Every unit a placed milk or cookies piece asks for came in through its ports
+export const treatSupplied = (instance, services) => !!instance && !!services && ['water', 'power'].filter((need) => festiveDemand(instance, need) > 0).every((need) => ((services[need] && services[need].consumers && services[need].consumers[instance.id]) || {}).status === 'full');
 
 // Festive pieces placed: they score on their own and never count as unused
 export const festiveCount = (puzzle, layout) => {

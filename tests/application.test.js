@@ -199,3 +199,19 @@ test('nothing of an undrawn pen stroke shows before its time', () => {
   for (const mark of ['app-void', 'app-signature']) assert.match(css, new RegExp(`\\.${mark} path \\{ visibility: hidden;`), mark);
   assert.match(css, /@keyframes app-draw \{ from \{ visibility: visible; \} to \{ visibility: visible; stroke-dashoffset: 0; \} \}/);
 });
+
+test('a tap or scroll leaves the form writing; the button and the mouse finish it', () => {
+  const press = (shown, pointerType) => shown.form.dispatch('pointerdown', { pointerType });
+  const open = () => openApplication(reward(), { points: 140, hooks: hooks([]) });
+  const touch = open();
+  press(touch, 'touch');
+  assert.equal(touch.form.classList.contains('is-finished'), false);
+  touch.form.querySelector('.skip-button').click();
+  assert.equal(touch.form.classList.contains('is-finished'), true);
+  assert.equal(touch.form.querySelector('.skip-button'), null, 'gone once finished');
+  touch.close();
+  const mouse = open();
+  press(mouse, 'mouse');
+  assert.equal(mouse.form.classList.contains('is-finished'), true);
+  mouse.close();
+});

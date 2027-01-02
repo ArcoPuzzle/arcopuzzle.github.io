@@ -1,4 +1,5 @@
 import { COPY } from './copy.js';
+import { createSkipButton } from './skipbutton.js';
 import { motion, later } from './motionclock.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -57,6 +58,7 @@ export function playMoveIn({ name, view, canvas = document.createElement('canvas
   document.body.classList.add('has-movein');
   const scene = view(canvas);
   let elapsed = 0;
+  const skip = createSkipButton(() => finish());
   let last = 0;
   let frame = 0;
   let timer = 0;
@@ -89,6 +91,7 @@ export function playMoveIn({ name, view, canvas = document.createElement('canvas
   function finish() {
     if (done) return;
     done = true;
+    skip.done();
     cancelAnimationFrame(frame);
     scene.draw(duration);
     placeBurst();
@@ -113,7 +116,12 @@ export function playMoveIn({ name, view, canvas = document.createElement('canvas
     if (done) close();
     else finish();
   }
-  page.addEventListener('pointerdown', () => (done ? close() : finish()));
+  page.append(skip.button);
+  page.addEventListener('pointerdown', (event) => {
+    if (!done && skip.touched(event)) return;
+    if (done) close();
+    else finish();
+  });
   window.addEventListener('keydown', key, true);
   playing.add(close);
   if (reducedMotion) finish();

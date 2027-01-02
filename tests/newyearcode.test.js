@@ -17,13 +17,15 @@ const OLD_REWARDS = [`badge:${NEW_YEAR.badge}`, 'newyear-stall', 'newyear-reside
 
 test('the code tool takes the New Year rewards and nothing made up', () => {
   const plan = planOf(['add', NEW_YEAR.code, '--reward', REWARDS.join(','), '--to', NEW_YEAR.lastDay], 5);
-  assert.match(plan.sql, /'HNY2027'.*NULL, NULL, '2027-01-03', 5\)/);
+  assert.match(plan.sql, /'HNY2027'.*NULL, NULL, '2027-01-05', 5\)/);
   for (const reward of ['badge:creator', 'badge:first-landmark-module', 'skin:gold', 'skin:newyear28', 'skin:constructor']) assert.ok(!rewardOk(reward), reward);
   assert.equal(rewardsOf(JSON.stringify(['festive-resident', 'newyear-resident'])), null, 'one resident a code');
   assert.equal(rewardsOf(JSON.stringify(['festive-module', 'newyear-stall'])), null, 'one module a code');
   for (const list of [REWARDS, OLD_REWARDS]) assert.deepEqual(rewardsOf(JSON.stringify(list)), list);
   assert.equal(rewardsOf(JSON.stringify(['skin:newyear', 'skin:newyear'])), null, 'no reward twice');
   assert.match(planOf(['reward', NEW_YEAR.code, '--reward', REWARDS.join(',')]).sql, /^UPDATE promo_codes SET reward = '\["badge.*skin:newyear".*WHERE code = 'HNY2027'/);
+  assert.match(planOf(['until', NEW_YEAR.code, '--to', NEW_YEAR.lastDay]).sql, /^UPDATE promo_codes SET ends = '2027-01-05' WHERE code = 'HNY2027' RETURNING/, 'only the last day changes');
+  assert.ok(planOf(['until', NEW_YEAR.code]).error);
 });
 
 test('a roll gives everything, the same again for the same seed', () => {

@@ -1,5 +1,5 @@
-import { festiveCount, festivePlaced } from './festivedaily.js';
-import { festiveOf, festiveDemand } from './festive.js';
+import { festiveCount, festivePlaced, treatSupplied } from './festivedaily.js';
+import { festiveOf } from './festive.js';
 import { withBridgeRest, needsBridge } from './bridgerest.js';
 import { weatherOf, weatherFx, thawedWiring } from './weather.js';
 import { joinOf } from './mainjoin.js';
@@ -357,18 +357,12 @@ function scoreChecked(puzzle, given, effects, { cache, par }) {
   const judged = evaluateResidents(modules, results, scoringResidents(puzzle), assignments, judging, { needShare: sharesNeeds(puzzle), glareSight: glareSightOn(puzzle), cableClutter: cableClutterOn(puzzle), cableCells: cableCellsOf(puzzle), glareLevel: nearRulesOn(puzzle), floorRule: floorRuleOf(puzzle), buildingRule: buildingRuleOf(puzzle) });
   // Milk or cookies: whether the full water or power came in, for the roll only, never the score
   const placedTreat = festivePlaced(puzzle, layout);
-  const treat = placedTreat ? { piece: placedTreat, supplied: treatSupplied(placedTreat, modules, results.services) } : null;
+  const treat = placedTreat ? { piece: placedTreat, supplied: treatSupplied(modules.find((instance) => festiveOf(instance) === placedTreat), results.services) } : null;
   const lifted = bonuses ? withSpecialEffects(judged, bonuses) : specials.length > 0 ? withSpecialBonus(judged, specials, modules) : judged;
   // A snowy Arcology: igloo homes and snowmen do better (Run E4); no change without a powered Snow machine
   const evaluations = withSnowBonus(lifted, modules, puzzle.residents, machines);
   const score = scoreLayout(evaluations, { unused: unusedTrayPieces(puzzle, layout), par, demolished: demolishedCount(puzzle, layout), moved: movedSiteCount(puzzle, layout), festive: festiveCount(puzzle, layout), specials });
   return { score, evaluations, ...(treat ? { treat } : {}), ...(thawed.frozen.length > 0 ? { frozen: thawed.frozen } : {}), ...(specials.length > 0 ? { specials } : {}), ...(bonuses ? { bonuses } : {}) };
-}
-
-// Every unit a festive piece asks for came in through its ports
-function treatSupplied(fv, modules, services) {
-  const piece = modules.find((instance) => festiveOf(instance) === fv);
-  return !!piece && ['water', 'power'].filter((need) => festiveDemand(piece, need) > 0).every((need) => ((services[need] && services[need].consumers && services[need].consumers[piece.id]) || {}).status === 'full');
 }
 
 // Modules nothing else rests on

@@ -13,13 +13,13 @@ const DOME_POWER = 2.35; // roundness of the dome's shoulder, 2 is an ellipse
 const TUNNEL_MM = { half: 5, tall: 10.5, open: 3, depth: 7 }; // igloo entrance: half width, height, half opening, depth
 const AWNING_MM = 2.5; // the cocoa stand's awning reach past its hatch wall
 const COOKIE_MM = { radius: [2.3, 3.1], thick: 1.05, count: 46 }; // cookies on the mountain: radius range, thickness, how many
-const HEAP_MM = { x: 13.6, y: 11, radius: 9.2, tall: 14 }; // the cookie mountain: middle, base radius, height
+export const HEAP_MM = { x: 13.6, y: 11, radius: 9.2, tall: 14 }; // the cookie mountain: middle, base radius, height
 const DRIFT_MM = { tops: [4.6, 7.4, 6.2, 9.6, 8.4, 6, 5], feet: [6.2, 7.8, 9.4, 8, 8.6, 7, 6.4], slices: 19, lump: 0.15, profile: [[0, 1], [0.16, 0.97], [0.34, 0.76], [0.52, 0.52], [0.7, 0.34], [0.88, 0.2]] }; // snow fence: top and reach along the drift, slices, how lumpy, its slope as shares of reach and top
 const STACK_LIGHTS = [0.27, 0.6, 0.78]; // chimney stack: heights of its bulb strings, share of the piece
 const BOILER_MM = { ledge: 6, back: 6.4, wall: 30, drum: 8, roof: 5 }; // boiler room: foot height, front wall set back, eaves, boiler radius, roof tooth
 const FIR_MM = { from: 8.4, radius: 10, tiers: 9, star: 3.1, string: 24, turns: 6.5, gap: 2.3, bauble: 0.95 }; // the plaza's fir: lowest boughs, radius, layers of boughs, star radius, height the post strings meet it, turns and spacing of its lights, bauble radius
 const BAUBLES = ['festiveRed', 'gold', 'candyBlue', 'trim']; // bauble colours in turn
-const POOL_MM = { rim: 8.6, milk: 7.4, wall: 1.7 }; // pool of milk: rim height, milk level, wall thickness
+export const POOL_MM = { rim: 8.6, milk: 7.4, wall: 1.7 }; // pool of milk: rim height, milk level, wall thickness
 
 // A cookie lying at a tilt, chips on its upper side
 function cookie(kit, at, normal, radius, dark, hold) {

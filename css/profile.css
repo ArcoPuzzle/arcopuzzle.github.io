@@ -574,6 +574,11 @@ body.has-movein > :not(.movein-page):not(.toast):not(.debug-page) { filter: blur
   .app-facts dt, .app-facts dd { grid-row: auto; border-left: 0; padding-left: 0; }
 }
 
+/* Touch: the one way to skip a reward sequence */
+.skip-button { justify-self: center; min-height: 48px; padding: 12px 24px; font: 600 15px/1.2 var(--font-ui); }
+.skip-button[hidden] { display: none; }
+:is(.reveal-page, .movein-page) > .skip-button { position: absolute; bottom: 6vh; left: 50%; z-index: 6; transform: translateX(-50%); background: #fbf8ef; color: #1d1e20; border: 1px solid #1d1e20; }
+
 /* Rewards envelope: sealed, stamped, labelled; the flap folds down over the pocket */
 .reward-envelope { --env-paper: #efe7d4; --env-lining: #d9cdb2; --env-edge: #6f6553; position: relative; display: block; width: min(320px, 100%); aspect-ratio: 1.62; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; cursor: pointer; perspective: 900px; }
 .reward-envelope:not(.is-flying) { transition: transform 160ms ease; }

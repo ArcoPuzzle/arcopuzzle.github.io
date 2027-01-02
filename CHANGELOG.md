@@ -2,6 +2,15 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.5.40 (Jan 2, 2027)
+
+- On a touch screen, tapping or scrolling no longer skips the Tenancy Application, a move-in or a module reveal. A Skip animation button does. The mouse works as before.
+- A Pool of Milk with all its water ripples and sparkles, and a Mountain of Cookies with its power glows, steams and throws crumbs.
+- Selecting either one says in large letters whether you will get its festive roll.
+- A new module shows its traits in the Collection straight away after its reveal.
+- The Collection shows residents and modules in the same columns: three on a phone, more where there is room.
+- The code HNY2027 runs to the end of January 5, US Eastern.
+
 ## 0.5.39 (Jan 2, 2027)
 
 - Santa's tag on the Ladder is red and hangs beside the title, a little over the edge of the board.

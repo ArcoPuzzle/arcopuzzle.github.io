@@ -226,12 +226,13 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
     ended('closed');
   }
 
+  const infoOf = (piece) => pieceInfo(piece, { live: !!hooks.frostOpen && hooks.frostOpen(), ...(hooks.specialNow ? hooks.specialNow(piece.fv) : {}) });
   function showPiece(piece) {
     clearReveal();
     hooks.leaveResident();
     shownPiece = piece.id;
     render();
-    return archive.showPiece(cardVariant(piece), pieceInfo(piece, { live: !!hooks.frostOpen && hooks.frostOpen(), ...(hooks.specialNow ? hooks.specialNow(piece.fv) : {}) }));
+    return archive.showPiece(cardVariant(piece), infoOf(piece));
   }
 
   // The reveal over the app; See in Collection leaves the piece on the plinth, Close goes back, or on to the Arcology
@@ -242,7 +243,7 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
     shownPiece = piece.id;
     render();
     const name = pieceName(piece);
-    const ready = archive.showPiece(revealVariant(piece));
+    const ready = archive.showPiece(revealVariant(piece), infoOf(piece));
     const back = () => {
       revealing = null;
       shownPiece = null;
