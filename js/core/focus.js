@@ -141,15 +141,21 @@ export function perkFocus(reaches) {
   return focus;
 }
 
+// A module trait's reach as a focus: its ranges round the piece, what it affects lit (pieceReach)
+export function pieceFocus(reach, instance) {
+  const box = homeBox(instance);
+  const shapes = reach.areas.flatMap(({ kind, cells, hate }) => {
+    const list = kind === 'touch' ? touchOf(box) : kind === 'box' ? [boxOf(box, cells)] : kind === 'warmth' ? [{ type: 'sphere', core: { min: centreOf(instance), max: centreOf(instance) }, radius: cells * CELL_MM }] : [sphereOf(box, cells)];
+    return list.map((shape) => (hate ? { ...shape, tone: 'hate' } : shape));
+  });
+  const lit = reach.lights.map((source) => ({ point: source.point, radius: source.radius * CELL_MM, ...(source.boxes ? { boxes: source.boxes } : {}) }));
+  return { modules: reach.modules, residents: reach.residents, level: null, rings: [], lines: [], shapes: [...lightSpheres(lit), ...shapes], tone: reach.tone };
+}
+
 // Heat sources' warmth: a sphere of their radius round each piece's centre, as warmth is measured (Run FL1)
 export function warmthFocus(instances) {
   const shapes = instances.filter((instance) => warmthOf(instance) > 0).map((instance) => ({ type: 'sphere', core: { min: centreOf(instance), max: centreOf(instance) }, radius: warmthOf(instance) * CELL_MM }));
   return { modules: instances.map((instance) => instance.id), residents: [], level: null, rings: [], lines: [], shapes, tone: 'want' };
-}
-
-// An amenity's service range: its own box and a straight-line cell sphere round it
-export function rangeFocus(instance, cells) {
-  return { modules: [instance.id], residents: [], level: null, rings: [], lines: [], shapes: [sphereOf(homeBox(instance), cells)], tone: 'want' };
 }
 
 // What a trait highlights

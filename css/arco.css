@@ -1837,6 +1837,9 @@ body[data-mode='generate'] .tray-tabs { display: grid; grid-template-columns: 1f
 .piece-trait { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 2px 7px; padding: 6px 0; border-top: 1px solid var(--hairline); }
 .piece-trait:first-child { padding-top: 0; border-top: 0; }
 .piece-trait:last-child { padding-bottom: 0; }
+.piece-trait[data-trait-of] { cursor: help; }
+.piece-roles [data-trait-of] { cursor: help; }
+.piece-trait[data-trait-of] .piece-trait-name { text-decoration: underline dotted; text-underline-offset: 3px; }
 .piece-trait-name { font-size: 13px; font-weight: 600; }
 .piece-trait-effect { grid-column: 1 / -1; color: var(--ink-soft); }
 .trait-tier { padding: 0 4px; border-width: 1px; }

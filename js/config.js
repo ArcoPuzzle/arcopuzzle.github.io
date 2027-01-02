@@ -1561,7 +1561,7 @@ export const PIECE_TRAITS = {
   finestaddress: { tier: 'top', perResident: 2, cells: 3, upTo: 6 },
   grandsquare: { tier: 'top', happy: 0.5, cells: 3 },
   everythingclose: { tier: 'top', serves: ['food', 'leisure', 'social'], cells: 3 },
-  servicecore: { tier: 'top', less: 1, needs: ['water', 'power'], bends: 2, touch: true },
+  servicecore: { tier: 'top', less: 1, needs: ['water', 'power'], bends: 2, around: 1 },
   primelet: { tier: 'top', rent: 5, fromId: MORE_TRAITS_FROM },
   bargainbuild: { tier: 'top', fits: 'priced', cut: 4, fromId: MORE_TRAITS_FROM },
   quietquarter: { tier: 'top', ignore: 1, cells: 3, fromId: MORE_TRAITS_FROM },
@@ -1572,7 +1572,7 @@ export const PIECE_TRAITS = {
   snowproud: { tier: 'festive', happy: 0.25, cells: 2, snow: true },
   tinsel: { tier: 'festive', happy: 0.5, cells: 1, festive: true, fromId: MORE_TRAITS_FROM },
   mulledwelcome: { tier: 'festive', serves: ['social'], cells: 2, festive: true, fromId: MORE_TRAITS_FROM },
-}; // draft: fits: what the family must have; touch: pieces sharing a face; upTo: residents paid for at most; festive: festive residents only; snow: only with snow near; fromId: first piece id that may roll it, for traits added later
+}; // draft: fits: what the family must have; touch: pieces sharing a face; around: every piece within so many cells, corners and edges too; upTo: residents paid for at most; festive: festive residents only; snow: only with snow near; fromId: first piece id that may roll it, for traits added later
 export const FESTIVE_TRAIT_CLASHES = {
   // Cold things never give off warmth
   igloo: ['emberglow'], icepalace: ['emberglow'], snowglobe: ['emberglow'], snowmachine: ['emberglow'], snowfence: ['emberglow'], icerink: ['emberglow', 'porchlamp', 'brightlamp'],
@@ -1646,7 +1646,7 @@ export const SERVICE_NEEDS = {
 
 // Release
 export const ARCH_TRIES = { unit: [0, 0, 0], block: [2, 3, 4], mega: [1, 1, 2] }; // draft: arches the generator adds across gaps, by scale and density
-export const VERSION = '0.5.40'; // shown on the title stamp and the profile menu
+export const VERSION = '0.5.41'; // shown on the title stamp and the profile menu
 export const FEEDBACK_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSdRv6_DM6RO6fGZY2v8I9CXF0UzFmWZWSX6ucmEwkdcC7Fi_g/viewform?usp=pp_url&entry.1080053549=PLAYER&entry.431350980=VERSION'; // feedback form; PLAYER and VERSION are filled in (js/ui/feedback.js)
 export const SITE_URL = 'https://arcopuzzle.github.io/'; // public address; share tags in index.html follow it (tools/site-address.js)
 export const MOVED_NOTE_UNTIL = '2027-03-01'; // draft: the sign-in form mentions the new address before this day

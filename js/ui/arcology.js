@@ -58,8 +58,9 @@ import { sharedLoad } from '../core/screens.js';
 import { traitBricks } from '../core/piecetraits.js';
 import { footprintText, pieceName } from './cards.js';
 import { detailLines } from './piecedetails.js';
+import { pieceReach } from '../core/piecereach.js';
 import { cardFacts, amenityInfo, ownDetails } from './functiontext.js';
-import { functionBricks, serviceCategory } from '../core/modfunctions.js';
+import { functionBricks, serviceCategory, supplyNeeds } from '../core/modfunctions.js';
 
 const WORLD = 'arcology'; // world name beside the sandbox and puzzles
 const DRAFT_SAVE_MS = 1500; // quiet time before the draft goes to the server
@@ -1302,6 +1303,25 @@ export function setupArcology(app, hooks) {
     return detailsOf(group, { placed: true });
   }
 
+  // What one trait row of a placed piece reaches, in scene ids; null without a range
+  function traitReach(id, trait) {
+    const placed = modulesNow();
+    const instance = placed.find((item) => item.id === id);
+    const groupOf = (item) => groups.find((group) => group.key === variantKey(item)) || null;
+    const group = instance ? groupOf(instance) : null;
+    if (!group || !data) return null;
+    const byId = new Map(placed.map((item) => [item.id, item]));
+    const spec = ownedSpec();
+    const people = housed().filter((record) => byId.has(record.home)).map((record) => ({ key: record.id, at: byId.get(record.home), ...spec[record.id] }));
+    const { services, toLayout } = servicesFor();
+    const sources = (app.analysis && app.analysis.lights && app.analysis.lights.sources) || [];
+    const reach = pieceReach(trait, instance, {
+      modules: placed, residents: people, traits: group.traits || [], rarity: group.rarity, lights: sources.filter((source) => source.module === id),
+      needsOf: (other) => supplyNeeds(other.family, (groupOf(other) || {}).extra || []), service: services.amenities[toLayout.get(id) ?? id] || null,
+    });
+    return reach ? { reach, instance } : null;
+  }
+
   // Effects keyed by the build's module ids, for the line tool and the flow display
   function buildEffects() {
     if (!here() || !data) return null;
@@ -1432,7 +1452,7 @@ export function setupArcology(app, hooks) {
 
   return {
     testReset, testChanged,
-    clearResidents, traitsOf, load, ownedChanged, bricksOf, rentAt, pieceLines, previewOf, buildEffects, fits, cardInfo, perksAt, fillResidents, readyToHouse, skinTargets, skinFromCollection, designRemoved, housedKeys, farm, here, growTick, claim, withLikes, cropsOf, visitNow, likesRipe, likedBy,
+    clearResidents, traitsOf, load, ownedChanged, bricksOf, rentAt, pieceLines, traitReach, previewOf, buildEffects, fits, cardInfo, perksAt, fillResidents, readyToHouse, skinTargets, skinFromCollection, designRemoved, housedKeys, farm, here, growTick, claim, withLikes, cropsOf, visitNow, likesRipe, likedBy,
     gardenChanged: () => queueSave(),
     refreshSupply: () => {
       if (!here()) return;

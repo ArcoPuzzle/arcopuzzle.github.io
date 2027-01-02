@@ -96,9 +96,10 @@ export function createHighlight(view) {
       if (focus) {
         const tone = TONE_COLORS[focus.tone] ? focus.tone : 'want';
         for (const shape of focus.shapes || []) {
-          if (shape.type === 'sphere') sphere(shape, tone);
-          else if (shape.type === 'box') box(shape, tone);
-          else if (shape.type === 'plane' && shape.z !== null) plane(shape, tone);
+          const own = shape.tone || tone; // a range may keep its own colour
+          if (shape.type === 'sphere') sphere(shape, own);
+          else if (shape.type === 'box') box(shape, own);
+          else if (shape.type === 'plane' && shape.z !== null) plane(shape, own);
         }
         for (const route of focus.lines) line(route.map((point) => new THREE.Vector3(...point)), edgeOf(tone, ROUTE_OPACITY));
       }

@@ -13,6 +13,7 @@ import { cellDistance, floorRule, coversFloor, FIRST_FLOOR, FLOOR_RULES } from '
 import { warmthPlan, isWarm } from './warmth.js';
 import { isPlot, plotTypeOf, PLANTER_BOX } from './plots.js';
 import { isSnowy, machinesOn, snowNear } from './snow.js';
+import { aroundOf } from './piecetraits.js';
 import { extraBunks } from './specialeffects.js';
 import { amenityTypeOf, festiveOf, festiveModule, frostTagLuck, isCleanFestive, festiveKindOf } from './festive.js';
 
@@ -24,7 +25,7 @@ export const PREFERENCE_PERK = 'preference'; // panel source for a housing prefe
 const ARCOLOGY_RULES = Object.freeze({ supply: { water: ARCOLOGY_WATER_SUPPLY, power: ARCOLOGY_POWER_SUPPLY }, slot: ARCOLOGY_SLOT_DEMAND }); // finite supply, units per slot
 
 // Voxel and distance helpers on module instances
-function geometry(modules) {
+export function geometry(modules) {
   const cache = new Map();
   const voxels = (instance) => {
     if (!cache.has(instance.id)) {
@@ -68,6 +69,17 @@ const isStable = (instance) => festiveOf(instance) === 'reindeerstable';
 const amenityKind = (instance) => amenityTypeOf(instance, FAMILIES[instance.family].amenity);
 const isFestiveHolder = (resident) => ((resident.perks && resident.perks.perks) || []).some((perk) => PERKS[perk.id] && PERKS[perk.id].tier === 'festive');
 const isFestiveResident = (resident) => !!festiveKindOf(resident) || isFestiveHolder(resident);
+// What a piece's trait or function reaches, shared with its hover
+// Other pieces sharing a face, or within so many cells all round
+export const besidePieces = (geo, modules, instance, cells = 0) => modules.filter((other) => other.id !== instance.id && (cells > 0 ? geo.gap(instance, other) <= cells : geo.touching(instance, other)));
+// Residents in a trait's cells; a festive trait counts holders of a festive perk only
+export const traitResidents = (instance, trait, residents) => (trait.cells ? residents.filter((resident) => cellDistance(instance, resident.at) <= trait.cells && (!trait.festive || isFestiveHolder(resident))) : []);
+// The nearest residents a rent trait pays for
+export const paidResidents = (instance, trait, reached) => [...reached].sort((first, second) => cellDistance(instance, first.at) - cellDistance(instance, second.at) || (first.key < second.key ? -1 : 1)).slice(0, trait.upTo);
+// False for a snow trait with no snow near
+export const traitWorks = (trait, instance, modules) => !trait.snow || isSnowy(instance) || snowNear(modules, instance, machinesOn(modules, null)).length > 0;
+// Residents a Billboard bothers
+export const hatesView = (resident) => (resident.wants || []).some((want) => want.id === 'outward') || (resident.hates || []).some((hate) => hate.id === 'view');
 // Perks that make decor pieces in their reach count twice for a Mason
 const SCULPTOR_PERKS = ['icesculptor', 'stonecarver'];
 
@@ -250,7 +262,6 @@ export function computeEffects({ modules, residents = [], info = () => ({}), pre
   // Arcology: amenities working on geometry, with their category, range and supply needs, for named amenity wants
   out.standIns = servedNow ? Object.entries(servedNow.amenities).filter(([, entry]) => !entry.reason).map(([id, entry]) => ({ id: Number(id), category: entry.category, range: entry.range, supply: supplyNeeds(entry.family, entry.extra) })) : [];
   const reachOf = (instance, cells) => deployed.filter((resident) => cellDistance(instance, resident.at) <= cells);
-  const wantsView = (resident) => (resident.wants || []).some((want) => want.id === 'outward') || (resident.hates || []).some((hate) => hate.id === 'view');
   // The own traits a Billboard turns into a hate, for the card
   const viewTraits = (resident) => [...((resident.wants || []).some((want) => want.id === 'outward') ? [{ kind: 'want', id: 'outward' }] : []), ...((resident.hates || []).some((hate) => hate.id === 'view') ? [{ kind: 'hate', id: 'view' }] : [])];
   for (const instance of placed) {
@@ -265,9 +276,9 @@ export function computeEffects({ modules, residents = [], info = () => ({}), pre
     if (fn === 'nightmarket') for (const resident of reachOf(instance, functionValue(fn, 'noise', rarity))) entry(resident.key).hates.push({ id: 'perk', perk: 'nightmarket', triggered: true, modules: [instance.id] });
     if (fn === 'billboard') {
       out.moduleRent += functionValue(fn, 'rent', rarity);
-      for (const resident of reachOf(instance, reach).filter(wantsView)) entry(resident.key).hates.push({ id: 'perk', perk: 'billboard', triggered: true, modules: [instance.id], on: viewTraits(resident) });
+      for (const resident of reachOf(instance, reach).filter(hatesView)) entry(resident.key).hates.push({ id: 'perk', perk: 'billboard', triggered: true, modules: [instance.id], on: viewTraits(resident) });
     }
-    if (fn === 'prefab') for (const other of modules.filter((item) => geo.touching(instance, item))) cut(other.id, functionValue(fn, 'cut', rarity));
+    if (fn === 'prefab') for (const other of besideOf(instance, fn)) cut(other.id, functionValue(fn, 'cut', rarity));
     if (fn === 'lamp') fxOf(instance.id).lamp = functionValue(fn, 'radius', rarity);
     signatureEffect(instance, fn, rarity);
   }
@@ -294,15 +305,20 @@ export function computeEffects({ modules, residents = [], info = () => ({}), pre
     if (drawn > 0) out.extra[need][instance.id] = Math.max(Math.min(drawn, TRAIT_LEAST_DEMAND), drawn - amount);
   }
 
+  // Pieces a touch trait or function covers, wider beside a Service core
+  function besideOf(instance, id) {
+    return besidePieces(geo, modules, instance, aroundOf(id, (info(instance.id) || {}).traits));
+  }
+
   // One extra trait's effect (Run P1): on the piece, what touches it, or residents in its cells
   function traitEffect(instance, id, trait) {
-    const touched = trait.touch ? modules.filter((other) => geo.touching(instance, other)) : [];
-    const festive = (resident) => ((resident.perks && resident.perks.perks) || []).some((perk) => PERKS[perk.id] && PERKS[perk.id].tier === 'festive');
-    const reached = trait.cells ? reachOf(instance, trait.cells).filter((resident) => !trait.festive || festive(resident)) : [];
+    const local = !!(trait.touch || trait.around);
+    const touched = local ? besideOf(instance, id) : [];
+    const reached = traitResidents(instance, trait, deployed);
     if (trait.rent) out.moduleRent += trait.rent;
     if (trait.lamp) fxOf(instance.id).lamp = Math.max(fxOf(instance.id).lamp, trait.lamp);
     if (trait.cut) cut(instance.id, trait.cut);
-    if (trait.less) for (const other of trait.touch ? touched : [instance]) for (const need of trait.needs || ['water', 'power']) ease(other, need, trait.less);
+    if (trait.less) for (const other of local ? touched : [instance]) for (const need of trait.needs || ['water', 'power']) ease(other, need, trait.less);
     if (trait.bends) for (const other of [instance, ...touched]) for (const need of ['water', 'power']) fxOf(other.id).bends[need] += trait.bends;
     if (trait.ignore) for (const resident of reached) entry(resident.key).ignore += trait.ignore;
     if (trait.serves) for (const resident of reached) entry(resident.key).serves.push(...trait.serves);
@@ -310,10 +326,9 @@ export function computeEffects({ modules, residents = [], info = () => ({}), pre
     if (trait.serves && trait.serves.includes('food')) for (const resident of reached) entry(resident.key).feeds = true;
     if (trait.warmth) out.warm.push({ home: instance.id, radius: trait.warmth });
     if (trait.perResident) {
-      const paid = [...reached].sort((first, second) => cellDistance(instance, first.at) - cellDistance(instance, second.at) || (first.key < second.key ? -1 : 1)).slice(0, trait.upTo);
-      for (const resident of paid) entry(resident.key).rent.flat += trait.perResident;
+      for (const resident of paidResidents(instance, trait, reached)) entry(resident.key).rent.flat += trait.perResident;
     }
-    if (trait.happy && (!trait.snow || isSnowy(instance) || snowNear(modules, instance, machinesOn(modules, null)).length > 0)) for (const resident of reached) lift(resident.key, id, instance.id, trait.happy);
+    if (trait.happy && traitWorks(trait, instance, modules)) for (const resident of reached) lift(resident.key, id, instance.id, trait.happy);
   }
 
   // One signature trait's effect (Run M2): local only, by range or on the piece itself
@@ -331,7 +346,7 @@ export function computeEffects({ modules, residents = [], info = () => ({}), pre
     if (fn === 'afterschool') for (const key of servedOf(instance)) entry(key).shared += value('boost');
     if (fn === 'gossip') for (const key of servedOf(instance)) lift(key, fn, instance.id, value('happy'));
     if (fn === 'panorama') for (const resident of reachOf(instance, value('reach'))) entry(resident.key).serves.push('lookout');
-    if (fn === 'repairshop') for (const other of modules.filter((item) => geo.touching(instance, item))) cut(other.id, value('cut'));
+    if (fn === 'repairshop') for (const other of besideOf(instance, fn)) cut(other.id, value('cut'));
     if (SIGNATURE_SOURCES.includes(fn)) fxOf(instance.id).spring += value('spring');
     if (fn === 'selfcleaning') {
       add('water', instance.id, value('water'));

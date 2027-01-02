@@ -607,6 +607,7 @@ export const COPY = {
   traitNotMet: 'Not done',
   traitTriggered: 'Triggered',
   traitClear: 'Clear',
+  traitIgnored: 'Ignored', // draft: a triggered hate something lets them ignore
   traitHate: 'HATE', // draft (Run M12): a want or hate an effect turns into a hate
   hateTriggeredBy: 'Triggered by {source}', // draft (Run M12): what makes the line a hate
   hateSourcePiece: "{piece}'s {fn}", // draft (Run M12): a piece and its trait, such as Laundromat's Billboard
@@ -2290,7 +2291,7 @@ export const COPY = {
     finestaddress: 'Residents within {cells} {cells|cell|cells} pay {perResident} more {perResident|Brick|Bricks} of rent each, up to {upTo} residents.',
     grandsquare: 'Residents within {cells} {cells|cell|cells} are much happier (+{happy} happiness).',
     everythingclose: 'Counts as food, leisure and company for residents within {cells} {cells|cell|cells}.',
-    servicecore: 'Homes and amenities touching it need {less} less water and power. Lines there may bend {bends} more {bends|time|times}.',
+    servicecore: 'Covers the whole 3x3 around it: sides, corners and edges, on its own floors and the ones just above and below. Homes and amenities there need {less} less water and power, and lines there may bend {bends} more {bends|time|times}.', // draft
     cookout: 'Has a barbecue. Counts as food and company for residents within {cells} {cells|cell|cells}, and they are much happier (+{happy} happiness).',
     emberglow: 'Warms everything within {warmth} cells.',
     festivecheer: 'Festive residents within {cells} {cells|cell|cells} are happier (+{happy} happiness).',
@@ -2312,6 +2313,18 @@ export const COPY = {
     quietquarter: 'Cancels one hate for residents within {cells} {cells|cell|cells}.',
     tinsel: 'Festive residents within {cells} {cells|cell|cells} are much happier (+{happy} happiness).',
     mulledwelcome: 'Counts as company for festive residents within {cells} {cells|cell|cells}.',
+  },
+  // A touch trait widened by a Service core on the same piece, draft
+  traitBuffed: '{name} (Buffed)',
+  traitBuffedLine: '{effect} (Range buffed by Service Core)',
+  traitLinesBuffed: {
+    cistern: 'Homes and amenities in the 3x3 around it, corners and edges included, need {less} less water.',
+    battery: 'Homes and amenities in the 3x3 around it, corners and edges included, need {less} less power.',
+    driptray: 'Homes and amenities in the 3x3 around it, corners and edges included, need {less} less water.',
+    sparefuse: 'Homes and amenities in the 3x3 around it, corners and edges included, need {less} less power.',
+    cabletray: 'Lines on it and on pieces in the 3x3 around it, corners and edges included, may bend {bends} more {bends|time|times}.',
+    prefab: 'Pieces in the 3x3 around it, corners and edges included, cost {cut} {cut|Brick|Bricks} less (at least 1).',
+    repairshop: 'Pieces in the 3x3 around it, corners and edges included, cost {cut} {cut|Brick|Bricks} less (at least 1).',
   },
   roleFavourite: '{kind} residents love living here (+{happy} happiness).',
   roleFavouriteKinds: { gingerbread: 'Gingerbread', elf: 'Elf', snowman: 'Snowman' },

@@ -59,6 +59,13 @@ function section(title) {
   return box;
 }
 
+// A placed piece's line that shows its range in the scene while hovered or focused
+function markRange(element, trait, id) {
+  element.dataset.trait = trait;
+  element.dataset.traitOf = String(id);
+  element.tabIndex = 0;
+}
+
 // What a piece does, as short muted lines under its facts; warmId: the placed piece its warmth line lights
 export function roleList(lines, warmId = null) {
   const list = node('ul', 'piece-roles');
@@ -66,13 +73,15 @@ export function roleList(lines, warmId = null) {
     const item = node('li', line.frost ? 'frost-mark' : line.event === NEW_YEAR.id ? 'newyear-mark' : '', line.text);
     if (line.warm && warmId !== null) item.dataset.warmthId = String(warmId);
     else if (line.warm) item.dataset.warmthKind = line.warm;
+    if (line.range && warmId !== null) markRange(item, line.range, warmId);
     list.append(item);
   }
   return list;
 }
 
 // Traits: folded to a count and what they add up to; open, one row each with its tier tag
-export function traitsBlock({ rows, summary, note }) {
+// placedId: the piece on the plinth whose ranges the rows show
+export function traitsBlock({ rows, summary, note }, placedId = null) {
   const box = node('details', 'piece-section');
   const head = node('summary', 'piece-traits-head');
   const line = node('span', 'piece-trait-sum', summary);
@@ -84,6 +93,7 @@ export function traitsBlock({ rows, summary, note }) {
     const tag = node('span', 'rarity-tag trait-tier', COPY.traitTiers[row.tier]);
     tag.dataset.tier = row.tier;
     item.append(tag, node('strong', 'piece-trait-name', row.name), node('p', 'piece-trait-effect', row.effect));
+    if (row.range && placedId !== null) markRange(item, row.id, placedId);
     list.append(item);
   }
   box.append(head, list);

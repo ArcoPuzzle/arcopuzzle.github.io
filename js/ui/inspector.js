@@ -340,11 +340,11 @@ function printLines(list, print) {
 export function createInspector(body, prefix = 'arco.inspector', { fresh = () => false } = {}) {
   const held = new Map();
   // An owned piece's parts after its header: Needs before placing, an amenity's block, Traits
-  function pieceSections(lines, { hover, rangeHover } = {}) {
+  function pieceSections(lines, { hover, rangeHover, placedId = null } = {}) {
     for (const line of lines || []) {
       if (line.special) section(COPY.specialTitle).append(effectsBlock(line.special.fv, line.special.level));
       if (line.amenity) body.append(amenityBlock(line.amenity, hover, rangeHover));
-      if (line.traits) body.append(traitsBlock(line.traits));
+      if (line.traits) body.append(traitsBlock(line.traits, placedId));
       if (line.needs) body.append(needsBlock(line.needs));
       // What a kept skin is, where it goes and where it came from
       if (line.skin) body.querySelector('.inspector-head').append(node('p', 'inspector-about', line.text));
@@ -712,7 +712,7 @@ export function createInspector(body, prefix = 'arco.inspector', { fresh = () =>
     // A Frost Line special module: its level, needs and bonuses, each need lit on hover (Run E3)
     const special = state.specialOf ? state.specialOf(variant) : null;
     if (special) section(COPY.specialTitle).append(specialBlock(special, { hover: state.specialHover || null, arcology: tidy }));
-    pieceSections(state.pieceLines, { hover: state.serveHover, rangeHover: state.rangeHover });
+    pieceSections(state.pieceLines, { hover: state.serveHover, rangeHover: state.rangeHover, placedId: variant.id ?? null });
     const plot = state.plotBlock ? state.plotBlock(variant) : null;
     if (plot) body.append(plot);
     // A Snow machine without full power stands placed, with its snow off

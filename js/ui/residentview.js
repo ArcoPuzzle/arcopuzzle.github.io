@@ -371,6 +371,9 @@ function needChips(record, evaluation, placed, supply = null) {
   return withReason(line, reasons.join(' '), placed && evaluation.needs.some((judged) => judged.met));
 }
 
+// A hate that does not count: never triggered, or triggered and ignored
+const clearWord = (hate) => (hate.ignored ? COPY.traitIgnored : COPY.traitClear);
+
 // One trait line: icon, short label, status chip; the reason on hover or tap
 function traitLine(kind, trait, judged, nameOf, placed, index, pending = false, hated = null) {
   if (placed && hated) return hatedLine(kind, trait, nameOf, index, hated);
@@ -385,7 +388,7 @@ function traitLine(kind, trait, judged, nameOf, placed, index, pending = false, 
   if (!placed) return withReason(line, detail);
   const good = kind === 'hate' ? !judged.triggered : judged.met;
   const waiting = good && pending && kind !== 'hate';
-  line.append(node('span', `chip ${waiting ? 'chip-pending' : good ? 'chip-full' : kind === 'hate' ? 'chip-dry' : 'chip-partial'}`, kind === 'hate' ? (judged.triggered ? COPY.traitTriggered : COPY.traitClear) : judged.met ? COPY.traitMet : COPY.traitNotMet));
+  line.append(node('span', `chip ${waiting ? 'chip-pending' : good ? 'chip-full' : kind === 'hate' ? 'chip-dry' : 'chip-partial'}`, kind === 'hate' ? (judged.triggered ? COPY.traitTriggered : clearWord(judged)) : judged.met ? COPY.traitMet : COPY.traitNotMet));
   // The description alone; a perk's added trait has none, so its reason stays
   const holds = kind === 'hate' ? judged.triggered : judged.met;
   return withReason(line, detail || reasonText(judged.reason), holds, waiting);
@@ -412,7 +415,7 @@ function effectLine(group, nameOf, pieceName) {
   const line = node('li', 'trait-line');
   line.dataset.kind = 'effect';
   line.tabIndex = 0;
-  line.append(traitIcon('hate', false, label), node('span', 'trait-label', label), node('span', 'chip chip-full', COPY.traitClear));
+  line.append(traitIcon('hate', false, label), node('span', 'trait-label', label), node('span', 'chip chip-full', clearWord(group)));
   return withReason(line, group.ignored ? COPY.hateIgnored : '');
 }
 

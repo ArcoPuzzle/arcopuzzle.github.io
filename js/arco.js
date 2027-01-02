@@ -1,7 +1,8 @@
 import { LADDER, GARDEN_TICK_MS, GARDEN_FOCUS, TUTOR_FOCUS, CONNECTOR_CLEARANCE_MM, STORY_MM, TIMES, WINDOW_GLOW, WALKING_ENABLED, RARITY_COLOURS, VERSION, SYNC_CAPS, DEBUG_HASH, DEBUG_OFFLINE, MODULE_TEST_HASH, FROST_TEST_HASH, SNOW_MACHINE, WEATHER_LOOKS } from './config.js';
 import { quickClick } from './core/pointer.js';
-import { rangeFocus, perkFocus, warmthFocus } from './core/focus.js';
+import { pieceFocus, perkFocus, warmthFocus } from './core/focus.js';
 import { perkReach } from './core/perkeffects.js';
+import { SERVICE_REACH } from './core/piecereach.js';
 import { rarityOf } from './core/rarity.js';
 import { cardPortraitOf, setPortraitWorker } from './ui/portrait.js';
 import { figureKey } from './core/figure.js';
@@ -401,8 +402,11 @@ function showInspector() {
   const preview = !selected && shown && arcology && app.mode === 'arcology' ? arcology.previewOf(shown.variant, refusedEntry ? refusedEntry.refused : '') : null;
   // A name under Who's served lights its home while hovered
   const serveHover = (id) => { for (const instance of app.structure ? app.structure.modules : []) modules.setState(instance.id, instance.id === id ? STATE_HIGHLIGHT : app.selection.includes(instance.id) ? STATE_SELECTED : STATE_NORMAL); };
-  // Range N cells while hovered: the range shape round the selected amenity, like a resident's ranges
-  const rangeHover = (cells) => traitHighlight.set(cells && selected ? rangeFocus(selected, cells) : null);
+  // Range N cells while hovered: the amenity's range and the homes it serves
+  const rangeHover = (cells) => {
+    if (cells && selected) showTraitReach(SERVICE_REACH, selected.id);
+    else if (!traitHovered) showFocus(null);
+  };
   inspector.render({ treatOf, specialOf: specialStateOf, specialRentOf: (id) => (app.mode === 'arcology' && app.specialRent && app.specialRent[id]) || 0, specialHover: (focus) => showFocus(focus), units: unitsNow(), wanted: wantedNow(), anchored: !!selected && app.mode === 'puzzle' && builder.isLocked(selected.id), site: !!selected && app.mode === 'puzzle' && !!app.puzzle && app.puzzle.site.some((instance) => instance.id === selected.id), structure: app.structure, checks: app.checks, flows: app.analysis && app.analysis.flows, walking: app.analysis && app.analysis.walking, lights: app.analysis && app.analysis.lights, printOf, socketsOf, fit: app.fit, wire: app.mode === 'generate' || app.mode === 'puzzle' ? wireHooks : null, bricks: arcology ? arcology.bricksOf(selected) : null, pieceLines: arcology ? arcology.pieceLines(selected) : null, serveHover, rangeHover, preview, plotBlock: garden && arcology && arcology.here() ? garden.block : null, play: playing(), freeBuild: app.mode !== 'puzzle', arcology: app.mode === 'arcology', isPlot: (id) => !!app.structure && app.structure.modules.some((instance) => instance.id === id && isPlot(instance)), occupantsOf, rentAt: arcology && app.mode === 'arcology' ? arcology.rentAt : null, hatedBy, counts: arcology && app.mode === 'arcology' ? arcology.counts() : null, printDrawer: query('#printDrawer') }, selected);
   query('#saveModule').disabled = !selected || !!selected.hub;
   // Arcology: Save skin and Place another are for basic pieces only
@@ -1001,6 +1005,25 @@ function warmthHoverAt(target) {
 document.addEventListener('pointerover', (event) => warmthHoverAt(event.target));
 document.addEventListener('focusin', (event) => warmthHoverAt(event.target));
 document.addEventListener('pointerleave', () => warmthHoverAt(null));
+
+// A placed module's trait in the scene: its range, the homes and pieces it affects, their residents' pins
+function showTraitReach(trait, id) {
+  const found = arcology ? arcology.traitReach(id, trait) : null;
+  if (!found) return false;
+  showFocus(pieceFocus(found.reach, found.instance));
+  return true;
+}
+let traitHovered = null;
+function traitHoverAt(target) {
+  const element = target && target.closest ? target.closest('[data-trait][data-trait-of]') : null;
+  if (element === traitHovered) return;
+  // Another hover may have drawn its own range already
+  if (traitHovered && !perkHovered && !warmthHovered) showFocus(null);
+  traitHovered = element && showTraitReach(element.dataset.trait, Number(element.dataset.traitOf)) ? element : null;
+}
+document.addEventListener('pointerover', (event) => traitHoverAt(event.target));
+document.addEventListener('focusin', (event) => traitHoverAt(event.target));
+document.addEventListener('pointerleave', () => traitHoverAt(null));
 
 const ragdoll = createRagdoll(reducedMotion);
 const residentPanel = setupResidentPanel(app, residents, {

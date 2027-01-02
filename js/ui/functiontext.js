@@ -2,7 +2,7 @@ import { MODULE_FUNCTIONS, MODULE_PREMIUM_BRICKS, SERVICE_STAFF, SERVICE_RENT, E
 import { functionValue, utilityBoost, serviceCategory, serviceRange, serviceCapacity, capacityParts, amenityNeeds, isSignature } from '../core/modfunctions.js';
 import { FOOTPRINTS } from '../core/grid.js';
 import { COPY } from './copy.js';
-import { traitInfo, specialInfo } from './piecedetails.js';
+import { traitInfo, specialInfo, buffedRow } from './piecedetails.js';
 import { pickCounts, withArticles } from './plural.js';
 
 const PERCENT = 100; // shares shown as percents
@@ -26,7 +26,11 @@ export function functionEffect(fn, rarity) {
 }
 
 // A function's plain line with its numbers, or ''
-export const functionLine = (fn, rarity) => (fn && MODULE_FUNCTIONS[fn] ? `${COPY.moduleFunctionNames[fn]}: ${functionEffect(fn, rarity)}` : '');
+export function functionLine(fn, rarity, traits = []) {
+  if (!fn || !MODULE_FUNCTIONS[fn]) return '';
+  const row = buffedRow({ id: fn, name: COPY.moduleFunctionNames[fn], effect: functionEffect(fn, rarity) }, traits, { cut: functionValue(fn, 'cut', rarity) });
+  return `${row.name}: ${row.effect}`;
+}
 
 // A utility's boosted stat, or ''
 export function boostLine(family, rarity) {
@@ -71,7 +75,7 @@ export function needWords(table, need) {
 export const modifierInfo = (mod) => (mod && RANGE_MODIFIERS[mod] ? { id: mod, name: COPY.rangeModifierNames[mod], effect: COPY.rangeModifierEffects[mod] } : null);
 
 // Info lines of an owned piece: amenity summary, function or boost, modifier, what it needs
-export const infoLines = (fn, family, rarity, special = null, fp = '1x1', { extra = [], mod = null } = {}) => [amenityLine(family, rarity, fn, fp, false, { mod }), functionLine(fn, rarity), boostToo(fn, special) ? boostLine(family, rarity) : '', modifierInfo(mod) ? `${modifierInfo(mod).name}: ${modifierInfo(mod).effect}` : '', needsLine(family, extra)].filter(Boolean);
+export const infoLines = (fn, family, rarity, special = null, fp = '1x1', { extra = [], mod = null, traits = [] } = {}) => [amenityLine(family, rarity, fn, fp, false, { mod }), functionLine(fn, rarity, traits), boostToo(fn, special) ? boostLine(family, rarity) : '', modifierInfo(mod) ? `${modifierInfo(mod).name}: ${modifierInfo(mod).effect}` : '', needsLine(family, extra)].filter(Boolean);
 
 // An amenity's serving bar with nobody served yet, or null
 export function emptyBar(family, rarity, fn = null, fp = '1x1', mod = null) {
@@ -103,12 +107,13 @@ export function ownTraits(fn, family, rarity, special = null, mod = null) {
 }
 
 // Lines an owned piece shows: an amenity's summary, then its function or a utility's boost; Plain pieces show only the summary
-export const ownedLines = (fn, family, rarity, special = null, fp = '1x1') => [amenityLine(family, rarity, fn, fp), functionLine(fn, rarity), boostToo(fn, special) ? boostLine(family, rarity) : ''].filter(Boolean).map((text) => ({ text }));
+export const ownedLines = (fn, family, rarity, special = null, fp = '1x1', traits = []) => [amenityLine(family, rarity, fn, fp), functionLine(fn, rarity, traits), boostToo(fn, special) ? boostLine(family, rarity) : ''].filter(Boolean).map((text) => ({ text }));
 
 // Card facts: category tag, capacity, a short function chip; the full sentences go in the tooltip
 export function cardFacts(fn, family, rarity, special = null, fp = '1x1', { extra = [], mod = null, traits = [] } = {}) {
   const category = serviceCategory(family);
   const modInfo = modifierInfo(mod);
+  const traitLines = traits.map((id) => traitInfo(id, traits)).map(({ name, effect }) => `${name}: ${effect}`);
   return {
     category, categoryName: category ? COPY.serviceCategoryNames[category] : '',
     capacity: category ? serviceCapacity({ rarity, cells: (FOOTPRINTS[fp] || [[0, 0]]).length, fn, mod }) : null,
@@ -117,10 +122,10 @@ export function cardFacts(fn, family, rarity, special = null, fp = '1x1', { extr
     chip: shortLine(fn, family, rarity, special),
     fn: fn && COPY.moduleFunctionNames[fn] ? fn : null,
     boost: boostToo(fn, special) && !category && utilityBoost(family, rarity) > 0 && BOOST_STATS[family] ? fill(COPY.utilityBoostShort, { percent: Math.round(utilityBoost(family, rarity) * PERCENT) }) : '',
-    fnTip: fn && COPY.moduleFunctionNames[fn] ? `${COPY.moduleFunctionNames[fn]}: ${functionEffect(fn, rarity)}` : '',
+    fnTip: fn && COPY.moduleFunctionNames[fn] ? functionLine(fn, rarity, traits) : '',
     traits: traits.length > 0 ? fill(COPY.cardTraits, { count: traits.length }) : '',
-    traitTip: traits.map((id) => `${traitInfo(id).name}: ${traitInfo(id).effect}`).join('\n'),
-    tip: [...infoLines(fn, family, rarity, special, fp, { extra, mod }), ...traits.map((id) => `${traitInfo(id).name}: ${traitInfo(id).effect}`)].join('\n'),
+    traitTip: traitLines.join('\n'),
+    tip: [...infoLines(fn, family, rarity, special, fp, { extra, mod, traits }), ...traitLines].join('\n'),
   };
 }
 

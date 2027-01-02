@@ -30,6 +30,14 @@ export const traitPool = (tier, family, id = Infinity) => Object.keys(PIECE_TRAI
   return entry.tier === tier && !(entry.fromId && id < entry.fromId) && (!entry.fits || FITS[entry.fits](family));
 });
 
+const WIDENER = 'servicecore'; // widens what else its piece does by touch
+const TOUCH_FUNCTIONS = ['prefab', 'repairshop']; // functions that work on pieces touching theirs
+
+// True when a Service core on the same piece widens this trait or function
+export const isBuffed = (id, traits = []) => traits.includes(WIDENER) && (!!(PIECE_TRAITS[id] || {}).touch || TOUCH_FUNCTIONS.includes(id));
+// Cells all round a touch trait covers, corners and edges too; 0 for shared faces only
+export const aroundOf = (id, traits = []) => (PIECE_TRAITS[id] || {}).around || (isBuffed(id, traits) ? PIECE_TRAITS[WIDENER].around : 0);
+
 // Bricks after a trait that makes the piece cheaper, at least 1
 export const traitBricks = (traits, price) => traits.reduce((left, trait) => (PIECE_TRAITS[trait].cut && left > 0 ? Math.max(1, left - PIECE_TRAITS[trait].cut) : left), price);
 

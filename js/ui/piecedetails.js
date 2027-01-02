@@ -2,6 +2,8 @@ import { PERK_AMENITY_GROUPS, PIECE_TRAITS, SIGNATURE_CALM, FROST_TAG, FESTIVE_M
 import { INDUSTRY_FAMILIES } from '../core/residents.js';
 import { residentCapacity } from '../core/catalog.js';
 import { serviceCategory, functionValue } from '../core/modfunctions.js';
+import { isBuffed } from '../core/piecetraits.js';
+import { hasReach, MODULE_HAPPY } from '../core/piecereach.js';
 import { needsOf } from '../core/piecefacts.js';
 import { festiveModule, isCleanFestive, warmthOf } from '../core/festive.js';
 import { COPY } from './copy.js';
@@ -12,8 +14,11 @@ import { pickCounts } from './plural.js';
 // Every detail of an owned piece as panel lines (Run P1): what it is, size, needs, rent, traits, Frost Line tag
 const fill = (template, values) => pickCounts(template, (name) => values[name]).replace(/\{(\w+)\}/g, (match, name) => String(values[name] ?? match));
 
-// One trait's name and effect with its numbers
-export const traitInfo = (id) => ({ id, name: COPY.traitNames[id], effect: fill(COPY.traitLines[id], PIECE_TRAITS[id]) });
+// A row as a Service core on the same piece widens it, else as it was
+export const buffedRow = (row, traits, values) => (row && isBuffed(row.id, traits) ? { ...row, name: fill(COPY.traitBuffed, { name: row.name }), effect: fill(COPY.traitBuffedLine, { effect: fill(COPY.traitLinesBuffed[row.id], values) }) } : row);
+
+// One trait's name and effect with its numbers; traits: every trait of the piece
+export const traitInfo = (id, traits = []) => buffedRow({ id, name: COPY.traitNames[id], effect: fill(COPY.traitLines[id], PIECE_TRAITS[id]) }, traits, PIECE_TRAITS[id]);
 
 // A special piece's own trait
 export const specialInfo = (special) => (special && COPY.specialNames[special] ? { id: special, name: COPY.specialNames[special], effect: COPY.specialLines[special] } : null);
@@ -72,7 +77,8 @@ export function detailLines({ variant, traits = [], own = [], fn = null, rarity 
   const warmth = warmthOf(variant);
   const rent = rentLine(variant, traits, fn);
   const beside = companionRow(variant.fv);
-  const rows = [...own, ...(beside ? [beside] : []), ...traits.map((id) => ({ ...traitInfo(id), tier: PIECE_TRAITS[id].tier }))].sort((first, second) => TIER_ORDER.indexOf(first.tier) - TIER_ORDER.indexOf(second.tier));
+  const widened = own.map((row) => buffedRow(row, traits, { cut: functionValue(fn, 'cut', rarity) }));
+  const rows = [...widened, ...(beside ? [beside] : []), ...traits.map((id) => ({ ...traitInfo(id, traits), tier: PIECE_TRAITS[id].tier }))].map((row) => ({ ...row, range: hasReach(row.id, variant) })).sort((first, second) => TIER_ORDER.indexOf(first.tier) - TIER_ORDER.indexOf(second.tier));
   const draws = [...new Set([...needsOf(variant), ...(SERVICE_NEEDS[variant.family] || []).filter((need) => NEED_WORDS[need])])];
   const head = {
     variant,
@@ -80,7 +86,8 @@ export function detailLines({ variant, traits = [], own = [], fn = null, rarity 
     rent: rows.reduce((sum, row) => sum + (row.id === 'billboard' ? functionValue('billboard', 'rent', rarity) : (PIECE_TRAITS[row.id] || {}).rent || 0), 0), // Bricks it earns on its own
     facts: placed ? '' : [size, cost && fill(COPY.placeCost, { bricks: cost })].filter(Boolean).join(' · '),
     lines: [
-      ...roleLines(variant, fn).map(listLine),
+      // A festive module's note says how far its happiness goes
+      ...roleLines(variant, fn).map((text, index) => (index === 0 && hasReach(MODULE_HAPPY, variant) && COPY.exchangeNotes[variant.fv] ? { text, range: MODULE_HAPPY } : listLine(text))),
       ...(warmth > 0 ? [{ text: warmthText(warmth), warm: variant.fv || variant.family }] : []),
       ...(rent && rent !== COPY.rentTraits ? [listLine(rent)] : []),
       ...(from ? [listLine(from)] : []),

@@ -2,6 +2,13 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.5.41 (Jan 2, 2027)
+
+- Hovering a trait of a placed module in the Arcology shows its range in 3D, lights the homes and pieces it affects, and shows the pins of the residents it reaches. This covers happiness, rent, lights, warmth, savings, noise and amenity ranges. Traits with a range have a dotted underline.
+- Service core now covers the whole 3x3 around its module, corners and edges included, on its own floors and the ones just above and below.
+- A Service core widens the other traits on the same module that worked by touch, such as Hidden cistern, Battery room, Cable tray and Prefab, to the same 3x3. They read "(Buffed)".
+- A hate that a resident ignores, for example through Fresh start, says Ignored in green instead of Clear.
+
 ## 0.5.40 (Jan 2, 2027)
 
 - On a touch screen, tapping or scrolling no longer skips the Tenancy Application, a move-in or a module reveal. A Skip animation button does. The mouse works as before.
