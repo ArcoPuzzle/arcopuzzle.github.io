@@ -4,7 +4,6 @@ import { runMeets, facingProblem } from './climbs.js';
 import { archBridges, bridgeBeds, withBridgeFields, isOpenTop } from './archbridge.js';
 import { isHung, reopened } from './placement.js';
 import { balconyMarks, wallFill } from './balconyfit.js';
-import { coversOf } from './joinedlook.js';
 import { bracketJoins } from './brackets.js';
 import { joinsWith } from './plots.js';
 import { basicByKey } from './arcology.js';
@@ -229,14 +228,6 @@ function treeSide(world, instance) {
   return TREE_SIDES.find((side) => free(instance.x + SIDES[side][0], instance.y + SIDES[side][1])) ?? NO_TREE;
 }
 
-// Instance with its joined sides (trim) and the exact cells and stories covered there (cv)
-function covered(world, instance, top) {
-  const trim = trimOf(world, instance, top);
-  const { cv, ...plain } = instance;
-  if (!trim) return instance.trim || cv ? { ...plain, trim } : instance;
-  return { ...plain, trim, cv: coversOf(world, instance, top, isOpenTop) };
-}
-
 // Instance with trim sides and crown flag set
 // bridges: arch bridge status by id; left out, an arch keeps its railing bits
 export function fitAmenity(world, instance, bridges = null) {
@@ -306,19 +297,21 @@ export function fitAmenity(world, instance, bridges = null) {
   }
   // An owned piece drawn in full loses the detail only on faces built against
   if (instance.df) {
-    return covered(world, instance, instance.z + instance.h - 1);
+    const trim = trimOf(world, instance, instance.z + instance.h - 1);
+    return trim === (instance.trim || 0) ? instance : { ...instance, trim };
   }
   if (!FIT_FAMILIES.includes(instance.family)) return instance;
   const cells = instanceCells(instance);
-  const builtOn = cells.some(([x, y]) => otherAt(world, x, y, instance.z + instance.h, instance.id));
+  const covered = cells.some(([x, y]) => otherAt(world, x, y, instance.z + instance.h, instance.id));
   // The story above counts only where a roof feature reaches it
-  const tall = TALL_FORMS.includes(instance.family) && !builtOn;
-  const fitted = { trim: 0, ...covered(world, instance, instance.z + instance.h - (tall ? 0 : 1)) };
+  const tall = TALL_FORMS.includes(instance.family) && !covered;
+  const trim = trimOf(world, instance, instance.z + instance.h - (tall ? 0 : 1));
+  const fitted = { ...instance, trim };
   // Sides with nothing to stand on in front: floor props there are left out
   const floating = floatingOf(world, instance);
   if (floating) fitted.fl = floating;
   else delete fitted.fl;
-  if (CROWN_FAMILIES.includes(instance.family)) fitted.crown = builtOn ? 0 : 1;
+  if (CROWN_FAMILIES.includes(instance.family)) fitted.crown = covered ? 0 : 1;
   return fitted;
 }
 
@@ -331,4 +324,4 @@ export function fitModules(modules) {
 }
 
 // Mesh cache key: the variant key plus how an amenity is fitted
-export const meshKey = (variant) => variantKey(variant) + (variant.df ? '|d' : '') + (variant.trim ? `|t${variant.trim}${variant.cv ? `.${variant.cv.join('.')}` : ''}` : '') + (variant.bt ? `|bt${variant.bt.join('.')}${variant.hf ? `_${variant.hf.join('_')}` : ''}` : '') + (variant.gr ? '|gr' : '') + (variant.lt ? '|lt' : '') + (variant.ld ? '|ld' : '') + (variant.pl ? '|pl' : '') + (variant.sj ? `|s${variant.sj}` : '') + (variant.av ? `|a${variant.av}${variant.av === 1 && variant.wx ? '.' + variant.wx : ''}` : '') + (variant.crown === 0 ? '|flat' : '') + (variant.rl ? `|rl${variant.rl}` : '') + (variant.cs ? `|c${variant.cs}.${variant.ct ?? ''}` : '') + (variant.ek || variant.es ? `|x${variant.ek || variant.es}` : '') + (variant.br ? `|r${variant.br}` : '') + (variant.bp ? `|p${variant.bp}.${variant.bj || 0}.${variant.bw}.${variant.bq || 0}` : '') + (variant.wf === -1 ? '|wb' : '') + (variant.lk !== undefined ? `|l${variant.lk}${variant.le ? `.${variant.le}` : ''}` : '') + (Number.isInteger(variant.lg) ? `|y${variant.lg}` : '') + (variant.jn ? `|j${variant.jn}.${variant.js}` : '') + (variant.bs !== undefined ? `|b${variant.bm}.${variant.bs}.${variant.bg}.${variant.bz}` : '') + (variant.pe === 0 ? '|pe0' : '') + (variant.hp ? `|o${variant.hp}` : '') + (variant.fl ? `|f${variant.fl}` : '') + (Number.isInteger(variant.ent) ? `|e${variant.ent}` : '') + (variant.tr ? `|g${variant.tr}` : '') + (Array.isArray(variant.wd) ? `|w${variant.wd.join('.')}` : '') + (variant.ms ? `|m${variant.ms}` : '') + (variant.hl ? `|h${variant.hl}` : '') + (variant.kj ? `|k${variant.kj}` : '') + (variant.hq !== undefined ? `|q${variant.hq}` : '') + (Array.isArray(variant.mj) ? `|n${variant.mj.join('.')}` : '');
+export const meshKey = (variant) => variantKey(variant) + (variant.df ? '|d' : '') + (variant.trim ? `|t${variant.trim}` : '') + (variant.bt ? `|bt${variant.bt.join('.')}${variant.hf ? `_${variant.hf.join('_')}` : ''}` : '') + (variant.gr ? '|gr' : '') + (variant.lt ? '|lt' : '') + (variant.ld ? '|ld' : '') + (variant.pl ? '|pl' : '') + (variant.sj ? `|s${variant.sj}` : '') + (variant.av ? `|a${variant.av}${variant.av === 1 && variant.wx ? '.' + variant.wx : ''}` : '') + (variant.crown === 0 ? '|flat' : '') + (variant.rl ? `|rl${variant.rl}` : '') + (variant.cs ? `|c${variant.cs}.${variant.ct ?? ''}` : '') + (variant.ek || variant.es ? `|x${variant.ek || variant.es}` : '') + (variant.br ? `|r${variant.br}` : '') + (variant.bp ? `|p${variant.bp}.${variant.bj || 0}.${variant.bw}.${variant.bq || 0}` : '') + (variant.wf === -1 ? '|wb' : '') + (variant.lk !== undefined ? `|l${variant.lk}${variant.le ? `.${variant.le}` : ''}` : '') + (Number.isInteger(variant.lg) ? `|y${variant.lg}` : '') + (variant.jn ? `|j${variant.jn}.${variant.js}` : '') + (variant.bs !== undefined ? `|b${variant.bm}.${variant.bs}.${variant.bg}.${variant.bz}` : '') + (variant.pe === 0 ? '|pe0' : '') + (variant.hp ? `|o${variant.hp}` : '') + (variant.fl ? `|f${variant.fl}` : '') + (Number.isInteger(variant.ent) ? `|e${variant.ent}` : '') + (variant.tr ? `|g${variant.tr}` : '') + (Array.isArray(variant.wd) ? `|w${variant.wd.join('.')}` : '') + (variant.ms ? `|m${variant.ms}` : '') + (variant.hl ? `|h${variant.hl}` : '') + (variant.kj ? `|k${variant.kj}` : '') + (variant.hq !== undefined ? `|q${variant.hq}` : '') + (Array.isArray(variant.mj) ? `|n${variant.mj.join('.')}` : '');

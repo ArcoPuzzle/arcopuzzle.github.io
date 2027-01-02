@@ -3,7 +3,6 @@ import { SIDES, instanceCells, instancePose, poseApply, poseUndo } from './grid.
 import { AMENITY_IDS } from './catalog.js';
 import { groupAt } from './kit.js';
 import { buildRecipe } from './recipes.js';
-import { wholeLook, coverBoxes, isCovered } from './joinedlook.js';
 import { variantMounts } from './mounts.js';
 import { meshKey } from './amenityfit.js';
 
@@ -40,10 +39,10 @@ function shapeOf(instance) {
   const key = meshKey(instance);
   if (!shapes.has(key)) {
     const amenity = AMENITY_IDS.includes(instance.family);
+    const shown = amenity && !instance.mask ? { ...instance, mask: ~(instance.trim || 0) & 15 } : instance;
     const ports = variantMounts(instance);
-    const { ops } = buildRecipe(amenity ? wholeLook(instance) : instance, undefined, { dress: true, forms: true, ports, display: amenity });
-    const covers = amenity ? coverBoxes(instance) : [];
-    shapes.set(key, { at: (point) => (isCovered(covers, point) ? null : groupAt(ops, point)), ports, spots: new Map() });
+    const { ops } = buildRecipe(shown, undefined, { dress: true, forms: true, ports, display: amenity });
+    shapes.set(key, { at: (point) => groupAt(ops, point), ports, spots: new Map() });
   }
   return shapes.get(key);
 }

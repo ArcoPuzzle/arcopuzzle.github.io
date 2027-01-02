@@ -8,7 +8,6 @@ import { wallSides } from './balconyfit.js';
 import { balconyPlan, bestPost, BALCONY_TOP_MM, DECK_MM } from './balconyplan.js';
 import { frameBeam } from './balconydecor.js';
 import { buildRecipe } from './recipes.js';
-import { wholeLook, coverBoxes, isCovered } from './joinedlook.js';
 
 const HANG_DROP_MM = 7; // bulb this far under its pergola beam
 const POST_MM = 5; // post lamp height over the railing
@@ -32,13 +31,11 @@ function feel(world, holder) {
   const [looked] = withLooks([holder]);
   const fitted = fitAmenity(world, looked);
   const amenity = AMENITY_IDS.includes(fitted.family);
-  const whole = amenity || (fitted.df && !fitted.mask);
-  const { ops } = buildRecipe(whole ? wholeLook(fitted) : fitted, undefined, { dress: true, forms: true, display: amenity });
-  const covers = whole ? coverBoxes(fitted) : [];
+  const shown = (amenity || fitted.df) && !fitted.mask ? { ...fitted, mask: ~(fitted.trim || 0) & 15 } : fitted;
+  const { ops } = buildRecipe(shown, undefined, { dress: true, forms: true, display: amenity });
   const pose = instancePose(holder);
   return ([x, y, z]) => {
     const point = [...poseUndo(pose, x, y), z - pose.z];
-    if (isCovered(covers, point)) return false;
     const groups = {};
     for (const op of ops) if (inShape(op.shape, point)) groups[op.group] = !op.cut;
     return Object.keys(groups).some((group) => groups[group] && !GLASS.includes(group));

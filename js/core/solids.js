@@ -4,7 +4,6 @@ import { panelFaces } from './panelfaces.js';
 import { buildRecipe } from './recipes.js';
 import { variantMounts } from './mounts.js';
 import { AMENITY_IDS } from './catalog.js';
-import { wholeLook, coverBoxes } from './joinedlook.js';
 import { creaseEdges, meshStats, weldMesh } from './meshtools.js';
 import { connectorPlan, connectorOps, socketProbe } from './connectors.js';
 
@@ -13,6 +12,7 @@ const PROBE_TOL_MM3 = 0.05; // volume slack for the socket test
 const MESH_TOL_MM = 0.001; // features smaller than this are merged
 const PRINT_FLIPPED = ['archway', 'bracket']; // families printed upside down
 const PORT_LOOK_FAMILIES = ['wheel', 'archway']; // piece looks that dress their own port spots
+const FULL_MASK = 15; // every side a facade
 
 export async function loadManifold(factory, options = {}) {
   const wasm = await factory(options);
@@ -242,13 +242,12 @@ export function createSolids(wasm) {
     // Amenity forms keep clear of the variant's port spots
     const ports = AMENITY_IDS.includes(variant.family) || PORT_LOOK_FAMILIES.includes(variant.family) || variant.fv ? variantMounts(variant) : [];
     const recipe = buildRecipe(variant, clearance, { dress: options.render !== false, forms: true, ports });
-    // An owned amenity (no facade sides) is drawn with its full design, and any joined one as it stands alone, less what is covered; print and ports keep the plain body
+    // An owned amenity (no facade sides) is drawn with its full design on every face not built against; print and ports keep the plain body
     const amenity = AMENITY_IDS.includes(variant.family);
-    const bare = (variant.mask | 0) === 0;
-    const display = options.render !== false && ((bare && (amenity || variant.df)) || (amenity && variant.trim)) ? buildRecipe(wholeLook(variant), clearance, { dress: true, forms: true, ports, display: amenity && bare }) : null;
+    const display = options.render !== false && (amenity || variant.df) && (variant.mask | 0) === 0 ? buildRecipe({ ...variant, mask: ~(variant.trim || 0) & FULL_MASK }, clearance, { dress: true, forms: true, ports, display: amenity }) : null;
     const bin = new Set();
     // Parts past a neighbouring face are trimmed away
-    const keptSolids = (built, covers = []) => {
+    const keptSolids = (built) => {
       const solids = groupSolids(built.ops, bin);
       if (built.kit.keep) {
         const keep = shapeSolid(built.kit.keep, bin);
@@ -259,21 +258,12 @@ export function createSolids(wasm) {
           else solids.set(group, kept);
         }
       }
-      if (covers.length > 0) {
-        const hidden = fold(covers.map((shape) => ({ cut: false, shape })), bin);
-        for (const [group, solid] of solids) {
-          const seen = Manifold.difference(solid, hidden);
-          bin.add(seen);
-          if (seen.isEmpty()) solids.delete(group);
-          else solids.set(group, seen);
-        }
-      }
       return solids;
     };
     try {
       const solids = keptSolids(recipe);
       const result = { anchors: display ? display.anchors : recipe.anchors };
-      const shown = display ? keptSolids(display, coverBoxes(variant)) : null;
+      const shown = display ? keptSolids(display) : null;
       if (options.render !== false) result.render = shown ? mergeRender(shown, display.anchors) : mergeRender(solids, recipe.anchors);
       let body = printedUnion(solids, bin);
       if (body && variant.fv) body = withoutVoids(body, bin);

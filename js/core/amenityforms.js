@@ -36,11 +36,18 @@ export const openFaces = (kit) => kit.facades.filter((run) => !((kit.trim >> run
 const oppositeOf = (kit, run) => openFaces(kit).find((other) => other.side === (run.side + 2) % 4);
 
 // Faces in the order forms try them: the longest, its opposite, then the rest
-function faceOrder(kit) {
-  const faces = openFaces(kit).sort((first, second) => second.length - first.length);
+function faceOrder(kit, open = openFaces(kit)) {
+  const faces = [...open].sort((first, second) => second.length - first.length);
   if (faces.length === 0) return [];
-  const opposite = oppositeOf(kit, faces[0]);
+  const opposite = faces.find((other) => other.side === (faces[0].side + 2) % 4);
   return [faces[0], ...(opposite ? [opposite] : []), ...faces.slice(1).filter((run) => run !== opposite)];
+}
+
+// Front and back as when alone, less the joined ones, so windows stay put
+function loneFaces(kit) {
+  if (!kit.display) return faceOrder(kit).slice(0, 2);
+  const open = openFaces(kit);
+  return faceOrder(kit, kit.walls).slice(0, 2).filter((run) => open.includes(run));
 }
 
 // True when no wall port sits in a stretch
@@ -309,7 +316,7 @@ const FORMS = {
   laundromat(kit) {
     const [apothem, deep, pitch, center] = PORTHOLE_MM;
     kit.holes = [];
-    for (const run of faceOrder(kit).slice(0, 2)) {
+    for (const run of loneFaces(kit)) {
       const count = Math.max(1, Math.floor((run.length - 4) / pitch));
       const level = topStory(kit) + center;
       const spots = Array.from({ length: count }, (_, index) => run.length / 2 + (index - (count - 1) / 2) * pitch);
@@ -416,10 +423,15 @@ export function awning(kit, run, from, to, high, stripes, fullReach = AWNING_MM[
   }
 }
 
-// Painted band on every open face at a height
+// Painted band on every open face at a height, up to the wall it is joined to
 export function band(kit, low, group, faces = openFaces(kit)) {
   const [tall, out] = BAND_MM;
-  for (const run of faces) kit.add(group, run.box(Math.max(0, run.lo), Math.min(run.length, run.hi), low, low + tall, -out, SINK_MM));
+  const joined = (side) => (kit.trim >> (side & 3)) & 1;
+  for (const run of faces) {
+    const from = joined(run.side + 3) ? 0 : Math.max(0, run.lo);
+    const to = joined(run.side + 1) ? run.length : Math.min(run.length, run.hi);
+    kit.add(group, run.box(from, to, low, low + tall, -out, SINK_MM));
+  }
 }
 
 // Cross in two boxes on a wall, standing out
