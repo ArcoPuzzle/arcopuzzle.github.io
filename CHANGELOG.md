@@ -2,6 +2,14 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.5.45 (Jan 2, 2027)
+
+- Amenities that join a building have their corner shapes back: rounded corners, bands that wrap round them and arches that connect, as before 0.5.42.
+- A painted band now runs right up to the wall it joins, and a Laundromat keeps its windows where they are when it joins a building.
+- The Service wall is now a full block. Lines go in through an opening on one face, along a dark duct and out through the opposite face.
+- The Service floor is now a thin floor, level with the tops of the pieces beside it. It needs a full piece on two opposite sides, and what stands under it stays open to view.
+- One click on an opening takes a line through a Service wall or floor. It still counts as one bend.
+
 ## 0.5.44 (Jan 2, 2027)
 
 - Two new Arcology pieces in the Decor tab, the Service wall and the Service floor, at 1 Brick each. Water and power lines can go through their openings, so they can come up through a raised plaza or into a courtyard.

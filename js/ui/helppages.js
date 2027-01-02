@@ -174,8 +174,8 @@ export const HELP_PAGES = [
       ] },
       { id: 'servicepieces', heading: 'Service walls and floors', picture: 'service', text: [
         'Arcology only. Water and power start low, so lines often run up the outside. A service floor lets them come up through a raised plaza, and a service wall lets them into a courtyard whose only way in is an arch. Find both in the Decor tab.',
-        'Click the grille on one side, then the same grille on the other side. Passing through counts as one bend. If the other side is out of view, click the same grille twice and the line goes straight through.',
-        'A service floor sits on a piece or a bracket, or between full pieces on two opposite sides, and carries pieces like a slab. Each piece has four more looks under Skin.',
+        'Click an opening once, on either side, and the line goes through it by the nearest open part. Passing through counts as one bend.',
+        'A service wall is a full block: place and stack it like any other. A service floor is a thin floor level with the tops of the pieces beside it. It needs full pieces on two opposite sides, carries pieces like a slab, and leaves the space under it open. Each piece has four more looks under Skin.',
       ] },
     ],
   },

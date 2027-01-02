@@ -116,11 +116,7 @@ export function hangLevels(world, instance) {
 
 // Levels where a service floor rests on a top or between two opposite sides, low to high
 export function floorLevels(world, instance) {
-  return Array.from({ length: worldHeight(world) + 1 }, (unused, level) => level).filter((level) => {
-    if (moduleAt(world, instance.x, instance.y, level)) return false;
-    const below = level > 0 ? moduleAt(world, instance.x, instance.y, level - 1) : null;
-    return level === 0 || (!!below && below.z + below.h === level) || !!sideHolds(world, { ...instance, z: level });
-  });
+  return Array.from({ length: worldHeight(world) + 1 }, (unused, level) => level).filter((level) => !moduleAt(world, instance.x, instance.y, level) && !!sideHolds(world, { ...instance, z: level }));
 }
 
 // Rest level at or under a wanted level, then stepped by shift within the column
@@ -364,7 +360,7 @@ export function createBuild(initial = [], { cap = MAX_MODULES, stream = null } =
         const turns = bracketTurns(world, instance);
         instance.rot = turns.find((side) => allowed(world, { ...instance, rot: side }, placeRules()).ok) ?? turns[0] ?? turn;
       } else if (isServiceFloor(instance)) {
-        // A service floor fills a gap between two sides, or sits on a top
+        // A service floor fills a gap between two sides
         instance.z = pickLevel(floorLevels(world, instance), at !== undefined ? at : level !== null ? level : instance.z, shift);
       } else if (level !== null || shift !== 0) {
         const levels = restLevels(world, variant.fp, turn, originX, originY, instance.h);

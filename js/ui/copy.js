@@ -2334,8 +2334,8 @@ export const COPY = {
   roleFavouriteKinds: { gingerbread: 'Gingerbread', elf: 'Elf', snowman: 'Snowman' },
   // What a piece does in the Arcology and the Sandbox, by family (Run S1, draft)
   pieceAbout: {
-    servicewall: 'A wall that pipes and cables can go through. Click the grille on one side, then the same grille on the other side. Passing through counts as one bend.',
-    servicefloor: 'A floor that pipes and cables can go up through. Click the grille on one side, then the same grille on the other side. Passing through counts as one bend.',
+    servicewall: 'A full block that pipes and cables can go through, in one face and out the opposite one. Click an opening and the line goes straight through. Passing through counts as one bend.',
+    servicefloor: 'A thin floor that pipes and cables can go up through, held by full pieces on two opposite sides. Click the grille and the line goes straight through. Passing through counts as one bend.',
     bracket: 'A concrete support fixed to the side of a building. It carries the cell beside it, so a floor can step out over open air.',
     buttress: 'Carries bridges, balconies and full pieces on its flat top. It leans on a wall, or stands alone as a pillar.',
     balcony: 'Sits on a roof, or on the side of a full piece at any floor above the ground.',

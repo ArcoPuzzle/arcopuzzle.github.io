@@ -1,5 +1,5 @@
 import { ARCOLOGY_BASIC, BRIDGE_FAMILIES, OPEN_TOP_FAMILIES, OPEN_TOP_BASICS, BRIDGE_BED_SHARE, BRIDGE_RUN_MAX, BRIDGE_RIM_STEPS, BRIDGE_SPLIT, BRIDGE_BED_WALL_MM, SLOT_RING_REACH, CELL_MM } from '../config.js';
-import { ARCH_FAMILY } from './catalog.js';
+import { ARCH_FAMILY, isServiceFloor } from './catalog.js';
 import { archEnds } from './supports.js';
 import { SIDES, instanceCells, moduleAt, worldFromModules } from './grid.js';
 import { basicPlotOf, joinsWith, lookOf, slotLayout, bridgeCode } from './plots.js';
@@ -10,9 +10,10 @@ const BODY_FIELDS = ['family', 'fp', 'h', 'seed']; // fields that fix a basic pi
 // Arcology basic piece id of a module, or null
 const basicIdOf = (instance) => (ARCOLOGY_BASIC.find((entry) => BODY_FIELDS.every((field) => instance[field] === entry[field])) || {}).id || null;
 
-// True for a piece with no full wall that nothing can be built on
+// True for a piece with no full wall that nothing can be built on, or a service floor, which leaves the cell under it open
 export function isOpenTop(instance) {
   if (BRIDGE_FAMILIES.includes(instance.family)) return false;
+  if (isServiceFloor(instance)) return true;
   const basic = basicIdOf(instance);
   return basic ? OPEN_TOP_BASICS.includes(basic) : OPEN_TOP_FAMILIES.includes(instance.family);
 }

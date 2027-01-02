@@ -1,5 +1,5 @@
 import { SIDES, instanceCells, moduleAt, cellInPlinth } from './grid.js';
-import { FAMILIES, BUTT_SIDES, ARCH_FAMILY, carries, isProp } from './catalog.js';
+import { FAMILIES, BUTT_SIDES, ARCH_FAMILY, carries, isProp, isServiceFloor } from './catalog.js';
 
 // Steps and ramps: foot on a walkable level, top on the next
 export const CLIMB_FAMILIES = ['steps', 'ramp'];
@@ -41,7 +41,7 @@ export function walkableAt(world, x, y, level, id, freeBuild = false) {
 // True when a cell holds a solid wall at this level
 export const wallAt = (world, x, y, level, id) => {
   const found = otherAt(world, x, y, level, id);
-  return !!found && FAMILIES[found.family].stack;
+  return !!found && FAMILIES[found.family].stack && !isServiceFloor(found);
 };
 
 // A same-direction flight of steps meeting this one: its foot at this top, or its top at this foot

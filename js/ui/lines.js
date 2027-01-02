@@ -7,7 +7,7 @@ import { FAMILIES } from '../core/catalog.js';
 import { stringTypeOf, orient, withConnection, withCut, cutLine, pairKey, endKey, drawnRoute, drawnStart, pickUpEnd, samePart } from '../core/wiring.js';
 import { attachFx } from '../core/fx.js';
 import { checkSegment, lineTotals, pipeRuns, readout, segmentTilt, cornerPivot, stemLine, pivotOnWall, solidAt, pullAt } from '../core/drawn.js';
-import { openingChoices, openingOnRay, openingOutlines, serviceIn } from '../core/servicepass.js';
+import { openingOnRay, openingOutlines, openingRoutes, serviceIn } from '../core/servicepass.js';
 import { STATE_HIGHLIGHT } from '../render/materials.js';
 import { portStates, settledHover, playablePort, portSkin } from '../core/portview.js';
 import { portCard } from '../core/portcard.js';
@@ -196,7 +196,7 @@ export function setupLines(app, hooks) {
 
   function begin(port, { pivots = [], pickedUp = false } = {}) {
     clearSelection();
-    drawing = { start: port, type: stringTypeOf(port.type), points: [port.position, ...pivots], redo: [], target: null, ghost: null, ok: false, finish: [], pickedUp };
+    drawing = { start: port, type: stringTypeOf(port.type), points: [port.position, ...pivots], redo: [], passes: new Map(), target: null, ghost: null, ok: false, finish: [], pickedUp };
     drawing.finish = finishPorts();
     drawing.budget = startOf(port);
     hooks.onDrawing(true);
@@ -234,12 +234,24 @@ export function setupLines(app, hooks) {
     if (!hit) return null;
     const hidden = hooks.picker.surfacesAt(event).some((surface) => surface.module !== hit.instance.id && fromEye(surface.point) < hit.reach - DEPTH_SLACK_MM);
     if (hidden) return null;
-    const choices = openingChoices(context, hit, drawing.points, drawing.type === 'water' ? PIVOT_OFF_MM : WIRE_PIVOT_OFF_MM);
-    const last = drawing.points[drawing.points.length - 1];
-    const open = choices.find((point) => checkSegment(context, drawing.type, last, point, startEnds()).ok);
+    const routes = openingRoutes(context, hit, drawing.points, drawing.type === 'water' ? PIVOT_OFF_MM : WIRE_PIVOT_OFF_MM);
     // Already through this opening: a click on it again changes nothing
-    const passed = choices.length === 1 && choices[0] === last;
-    return { point: open || choices[0], port: null, passed };
+    if (routes.length === 0) return { point: drawing.points[drawing.points.length - 1], port: null, passed: true };
+    const route = routes.find((points) => checkWay(points).ok) || routes[0];
+    return { point: route[route.length - 1], via: route.slice(0, -1), port: null };
+  }
+
+  // The first refused segment along points from the line's end, or the last good one
+  function checkWay(points, ends = []) {
+    let from = drawing.points[drawing.points.length - 1];
+    let result = null;
+    points.forEach((point, index) => {
+      if (result && !result.ok) return;
+      const stems = [...(index === 0 ? startEnds() : []), ...(index === points.length - 1 ? ends : [])];
+      result = checkSegment(hooks.context(), drawing.type, from, point, stems);
+      from = point;
+    });
+    return result;
   }
 
   function placedChanged() {
@@ -287,17 +299,17 @@ export function setupLines(app, hooks) {
   function judge(ghost) {
     if (ghost.passed) return { ok: true, result: { ok: true }, numbers: readout(drawing.type, counted(drawing.points), drawing.budget, hooks.context()) };
     const last = drawing.points[drawing.points.length - 1];
-    const stems = [...startEnds(), ...(ghost.port ? [stemLine(ghost.port)] : [])];
-    const checked = checkSegment(hooks.context(), drawing.type, last, ghost.point, stems);
+    const via = ghost.via || [];
+    const checked = checkWay([...via, ghost.point], ghost.port ? [stemLine(ghost.port)] : []);
     // The finish check refuses a pivot off the wall, so the preview does too
     const segment = checked.ok && !ghost.port && !pivotOnWall(hooks.context(), ghost.point, [stemLine(drawing.start)]) ? { ok: false, reason: 'off-surface', blocker: null } : checked;
     // A pivot adds a bend before the line can end; a port ends it here
-    const points = ghost.port ? [...drawing.points, ghost.point] : [...drawing.points, ghost.point, ghost.point];
+    const points = ghost.port ? [...drawing.points, ghost.point] : [...drawing.points, ...via, ghost.point, ghost.point];
     // Ending on a pump's inlet lets the pump pull the climb
     const budget = ghost.port && drawing.type === 'water' && !drawing.budget.reversed ? { ...drawing.budget, pull: pullAt(modulesNow(), ghost.port) } : drawing.budget;
     const totals = lineTotals(drawing.type, counted(points), budget, hooks.context());
     const ok = segment.ok && (totals.ok || (!ghost.port && totals.reason === 'out-of-head' && drawing.budget.reversed));
-    return { ok, result: !segment.ok ? segment : totals, numbers: readout(drawing.type, counted([...drawing.points, ghost.point]), budget, hooks.context()) };
+    return { ok, result: !segment.ok ? segment : totals, numbers: readout(drawing.type, counted([...drawing.points, ...via, ghost.point]), budget, hooks.context()) };
   }
 
   function readoutText(numbers) {
@@ -393,7 +405,7 @@ export function setupLines(app, hooks) {
     drawing.verdict = verdict;
     const last = drawing.points[drawing.points.length - 1];
     if (ghost.passed) hooks.marks.setPreview(null);
-    else hooks.marks.setPreview({ from: drawing.points.length === 1 ? tipOf(drawing.start) : last, to: ghost.port ? tipOf(ghost.port) : ghost.point, ok: verdict.ok, type: drawing.type, tilt: drawing.budget.reversed ? segmentTilt(ghost.point, last) : segmentTilt(last, ghost.point), showGhost: !ghost.port, wrap: ghost.wrap || null });
+    else hooks.marks.setPreview({ from: drawing.points.length === 1 ? tipOf(drawing.start) : last, via: ghost.via || [], to: ghost.port ? tipOf(ghost.port) : ghost.point, ok: verdict.ok, type: drawing.type, tilt: drawing.budget.reversed ? segmentTilt(ghost.point, last) : segmentTilt(last, ghost.point), showGhost: !ghost.port, wrap: ghost.wrap || null });
     const refusal = performance.now() < refusedUntil ? refusedText : verdict.ok ? '' : reasonText(verdict.result);
     showPeek(event, refusal ? `${readoutText(verdict.numbers)} · ${refusal}` : readoutText(verdict.numbers), verdict.numbers.kind === 'head' ? COPY.headExplain : '');
   }
@@ -440,7 +452,10 @@ export function setupLines(app, hooks) {
 
   function addPivot() {
     if (!allowed({ kind: 'bend', type: drawing.type })) return;
-    drawing.points.push(drawing.ghost.point);
+    // Through an opening both points go in together, and come out together
+    const added = [...(drawing.ghost.via || []), drawing.ghost.point];
+    drawing.points.push(...added);
+    if (added.length > 1) drawing.passes.set(added[added.length - 1], added);
     drawing.redo = [];
     placedChanged();
     hooks.setStates(null);
@@ -454,7 +469,9 @@ export function setupLines(app, hooks) {
       return true;
     }
     if (!allowed({ kind: 'unbend', type: drawing.type })) return true;
-    drawing.redo.push(drawing.points.pop());
+    const gone = drawing.passes.get(drawing.points[drawing.points.length - 1]) || drawing.points.slice(-1);
+    drawing.points.splice(-gone.length);
+    drawing.redo.push(gone);
     placedChanged();
     if (lastEvent) move(lastEvent);
     told({ kind: 'unbend', type: drawing.type, bends: drawing.points.length - 1 });
@@ -463,7 +480,7 @@ export function setupLines(app, hooks) {
 
   function forward() {
     if (!drawing || drawing.redo.length === 0) return false;
-    drawing.points.push(drawing.redo.pop());
+    drawing.points.push(...drawing.redo.pop());
     placedChanged();
     if (lastEvent) move(lastEvent);
     return true;

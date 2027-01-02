@@ -4,7 +4,7 @@ import { SIDES, instanceCells, moduleAt } from './grid.js';
 import { BUTT_SIDES, isBracket, isDocked, isHang, isProp, isServiceFloor, sideType } from './catalog.js';
 import { bracketHolder, bracketWallCell, hangsOnBracket } from './brackets.js';
 import { CLIMB_FAMILIES, LEAN_FAMILIES, beyond, runMeets, walkableAt, wallAt } from './climbs.js';
-import { archWall, placementOf, sideHolds, spanHolds, supportsUnder, wallHold } from './placement.js';
+import { archWall, placementOf, sideHold, spanHolds, supportsUnder, wallHold } from './placement.js';
 
 // What a held piece needs from other pieces, as the cells that must be filled
 // Every piece that needs another one has a rule here (pinned by tests/needs.test.js)
@@ -54,18 +54,11 @@ function leanNeeds(world, instance, freeBuild) {
   return [...contact.flatMap(([x, y]) => levels.map((level) => need(x, y, level, wallAt(world, x, y, level, instance.id) || propped(x, y)))), ...floorNeeds(world, instance)];
 }
 
-// Something under it, else a full piece on two opposite sides
+// A full piece on two opposite sides: the pair that holds it, else the one nearest done
 function serviceFloorNeeds(world, instance) {
-  const under = floorNeeds(world, instance);
-  if (under.every((entry) => entry.met)) return under;
-  if (sideHolds(world, instance)) {
-    const held = sideHolds(world, instance).map((holder) => holder.id);
-    const pair = sidePairs(instanceCells(instance)).find((cells) => cells.every(([x, y], index) => (moduleAt(world, x, y, instance.z) || {}).id === held[index]));
-    return pair.map(([x, y]) => need(x, y, instance.z, true));
-  }
-  const count = (cells) => cells.filter(([x, y]) => moduleAt(world, x, y, instance.z)).length;
-  const pairs = sidePairs(instanceCells(instance)).sort((first, second) => count(second) - count(first));
-  return pairs[0].map(([x, y]) => need(x, y, instance.z, moduleAt(world, x, y, instance.z)));
+  const pairs = sidePairs(instanceCells(instance)).map((cells) => cells.map((cell) => need(...cell, instance.z, sideHold(world, instance, cell))));
+  const met = (pair) => pair.filter((entry) => entry.met).length;
+  return met(pairs[1]) > met(pairs[0]) ? pairs[1] : pairs[0];
 }
 
 // The wall a balcony hangs on, else a roof under each cell

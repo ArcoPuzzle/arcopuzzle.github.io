@@ -9,6 +9,7 @@ const FACE_TOL_MM = PIVOT_OFF_MM + 0.3; // a bend this close to a face sits on i
 const EDGE_TOL_MM = PIPE_CUT_MM; // a line may graze an opening's edge this far
 const KEEP_IN_MM = PIPE_RADIUS_MM + 0.25; // a clicked point keeps this far inside the opening
 const CLICK_PAD_MM = 0.8; // a click this far outside an opening still counts
+const NEAR_OPENINGS = 4; // other openings of a grille tried after the clicked one
 
 const facesOf = (instance) => (isServiceWall(instance) ? WALL_FACES_MM : FLOOR_FACES_MM);
 // Local axis a line crosses the piece along: a wall's depth, a floor's height
@@ -120,21 +121,26 @@ export function openingPoint(instance, face, spot, opening, off) {
   return worldAt(instance, localAt(instance, across, [keep(spot[0], low, high), keep(spot[1], base, top)]));
 }
 
-// Points a click on an opening may mean, best first: through it when the line already sits on it,
-// else the clicked side, then the side the line comes from
-export function openingChoices(context, hit, points, off) {
-  const { instance, face, opening } = hit;
+const gapTo = ([low, base, high, top], [along, up]) => Math.hypot(Math.max(low - along, 0, along - high), Math.max(base - up, 0, up - top));
+
+// Ways a click on an opening goes through it, best first, each as the points it adds:
+// by the clicked opening first, then the rest of its grille, nearest the line first
+// none when the line has just come through that grille
+export function openingRoutes(context, hit, points, off) {
+  const { instance, opening } = hit;
   const last = points[points.length - 1];
-  const here = points.length > 1 ? passPoint(context, last) : null;
+  const before = points[points.length - 2];
+  const here = before ? passPoint(context, last) : null;
+  if (here && here.instance.id === instance.id && here.opening.group === opening.group && crossingsOf(context, before, last).some((entry) => entry.instance.id === instance.id)) return [];
   const local = toLocal(instance, last);
   const spot = planeOf(instance, local);
-  // Same grille as the last point: straight on through, in line with it
-  if (here && here.instance.id === instance.id && here.opening.group === opening.group) {
-    const through = crossingsOf(context, points[points.length - 2], last).some((entry) => entry.instance.id === instance.id);
-    return through ? [last] : [openingPoint(instance, 1 - here.face, spot, here.opening, off)];
-  }
   const [low, high] = facesOf(instance);
   const near = local[acrossOf(instance)] > (low + high) / 2 ? 1 : 0;
-  const at = (side) => [hit.spot, spot].map((wanted) => openingPoint(instance, side, wanted, opening, off));
-  return near === face ? at(face) : [...at(face), ...at(near)];
+  const rest = openingsOf(instance).filter((other) => other.group === opening.group && other !== opening).sort((first, second) => gapTo(first.rect, spot) - gapTo(second.rect, spot));
+  const through = (other, wanted) => {
+    const [enter, leave] = [near, 1 - near].map((face) => openingPoint(instance, face, wanted, other, off));
+    // Already in line with the opening: one straight run
+    return gapTo(other.rect, spot) === 0 ? [[leave], [enter, leave]] : [[enter, leave], [leave]];
+  };
+  return [...through(opening, spot), ...through(opening, hit.spot), ...rest.slice(0, NEAR_OPENINGS).flatMap((other) => through(other, spot))];
 }

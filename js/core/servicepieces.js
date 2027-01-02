@@ -12,8 +12,11 @@ const DEFAULT_LOOK = 'plain';
 const SKIN_SEEDS = [9101, 9102, 9103, 9104]; // design seed a saved skin carries, in skin order
 
 // All sizes in mm
-export const WALL_FACES_MM = [8, 17]; // wall faces across the cell
-export const FLOOR_FACES_MM = [0, STORY_MM]; // floor underside and top
+const FLOOR_THICK_MM = 9; // service floor slab
+export const WALL_FACES_MM = [0, CELL_MM]; // wall cube faces with openings
+export const FLOOR_FACES_MM = [STORY_MM - FLOOR_THICK_MM, STORY_MM]; // floor underside and top, at the top of its cell
+const DUCT_MM = [2, 0.5]; // duct start behind a face, its lining
+const SCREEN_MM = 4; // breeze block depth on each face
 const CUT_MM = 1; // cuts run this far past a face
 const SINK = 0.25; // parts sunk into what holds them
 const SQUARE_MM = [9, 1.5, 16, 8.5]; // default wall opening
@@ -34,7 +37,7 @@ const GRATE_MM = [17, 9.5, 23, 15.5]; // default floor grate, near one edge
 const SLOT_MM = [3.5, 2, 2.5]; // slot width, gap to the edge, gap to each end
 const SIDE_SHARE = 1 / 3; // share of the slab that is grille
 const BORDER_MM = 2; // concrete left round the big grilles
-const BAR_MM = [1.6, 0.6, 1.1, 0.25]; // grate bar pitch, width, depth, drop below the top
+const BAR_MM = [2.4, 0.5, 0.6, 0.25]; // grate bar pitch, width, depth, drop below the top; open enough to see what stands under
 const TIE_MM = [6, 0.6]; // cross bar pitch and width
 const PRINT_RIM_MM = 1; // printed concrete left round an opening at the sides
 
@@ -94,16 +97,34 @@ export const openingsOf = (worn) => OPENINGS[worn.family][lookOf(worn)];
 // Drawn metal over an opening: lines pass it, prints leave it out
 const metal = (kit, group, shape) => kit.add(group, shape, { pass: true });
 
-// Joints on both wall faces
-function joint(kit, [x0, z0, x1, z1], depth) {
-  const [front, back] = WALL_FACES_MM;
-  kit.cut(box(x0, front - CUT_MM, z0, x1, front + depth, z1));
-  kit.cut(box(x0, back - depth, z0, x1, back + CUT_MM, z1));
+// Cube faces as built: the full cell on screen, clear of rails in print
+const facesAt = (kit) => [sideGap(kit), CELL_MM - sideGap(kit)];
+
+// Joints on all four sides of the cube
+function joint(kit, [from, z0, to, z1], depth) {
+  const [front, back] = facesAt(kit);
+  for (const [low, high] of [[front - CUT_MM, front + depth], [back - depth, back + CUT_MM]]) {
+    kit.cut(box(from, low, z0, to, high, z1));
+    kit.cut(box(low, from, z0, high, to, z1));
+  }
+}
+
+// Dark duct from behind one face to behind the other, drawn only
+function duct(kit, [x0, z0, x1, z1], start = DUCT_MM[0]) {
+  if (!kit.dress) return;
+  const [front, back] = facesAt(kit);
+  const [low, high] = [front + start, back - start];
+  const wall = DUCT_MM[1];
+  kit.cut(box(x0 - wall, low, z0 - wall, x1 + wall, high, z1 + wall));
+  metal(kit, 'darkStub', box(x0 - wall - SINK, low, z0 - wall - SINK, x1 + wall + SINK, high, z0));
+  metal(kit, 'darkStub', box(x0 - wall - SINK, low, z1, x1 + wall + SINK, high, z1 + wall + SINK));
+  metal(kit, 'darkStub', box(x0 - wall - SINK, low, z0, x0, high, z1));
+  metal(kit, 'darkStub', box(x1, low, z0, x1 + wall + SINK, high, z1));
 }
 
 // Frame and blades over an opening, on both wall faces
 function louvre(kit, [x0, z0, x1, z1]) {
-  const [front, back] = WALL_FACES_MM;
+  const [front, back] = facesAt(kit);
   const [pitch, thick, deep] = LOUVRE_MM;
   const [wide, out] = FRAME_MM;
   for (const [low, high, face] of [[front - out, front + deep, 1], [back - deep, back + out, -1]]) {
@@ -129,9 +150,15 @@ const WALL_LOOKS = {
   plain: () => {},
   sleeves(kit) {
     const [height, outer, inner, out] = SLEEVE_MM;
-    const [front, back] = WALL_FACES_MM;
-    for (const at of SLEEVE_AT_MM) metal(kit, 'steelStub', prismY(ring(at, height, outer), front - out, back + out));
-    for (const at of SLEEVE_AT_MM) kit.cut(prismY(ring(at, height, inner), front - out - CUT_MM, back + out + CUT_MM), 'steelStub');
+    const [front, back] = facesAt(kit);
+    const [start] = DUCT_MM;
+    // A short steel sleeve at each face, a dark pipe between
+    for (const at of SLEEVE_AT_MM) {
+      metal(kit, 'steelStub', prismY(ring(at, height, outer), front - out, front + start));
+      metal(kit, 'steelStub', prismY(ring(at, height, outer), back - start, back + out));
+      metal(kit, 'darkStub', prismY(ring(at, height, outer), front + start, back - start));
+    }
+    for (const at of SLEEVE_AT_MM) for (const group of ['steelStub', 'darkStub']) kit.cut(prismY(ring(at, height, inner), front - out - CUT_MM, back + out + CUT_MM), group);
   },
   grille: (kit) => louvre(kit, STRIP_MM),
   breeze(kit) {
@@ -142,6 +169,8 @@ const WALL_LOOKS = {
       joint(kit, [low, at - wide / 2, high, at + wide / 2], deep);
       joint(kit, [at - wide / 2, low, at + wide / 2, high], deep);
     }
+    // One duct behind both screens
+    duct(kit, [low, low, high, high], SCREEN_MM);
   },
   brick(kit) {
     const [long, tall] = BRICK_MM;
@@ -159,21 +188,23 @@ const WALL_LOOKS = {
 const sideGap = (kit) => (kit.dress ? kit.inset : SIDE_CLEAR_MM);
 const clipped = (kit, value) => (kit.dress ? value : Math.max(SIDE_CLEAR_MM + PRINT_RIM_MM, Math.min(CELL_MM - SIDE_CLEAR_MM - PRINT_RIM_MM, value)));
 
-// A thin wall along local x with its look's openings cut through
+// A full cube with its look's openings on two opposite faces and a duct between
 export function serviceWall(kit) {
   const look = lookOf(kit.variant);
-  const [front, back] = WALL_FACES_MM;
-  const gap = sideGap(kit);
-  kit.add('concrete', box(gap, front, 0, CELL_MM - gap, back, kit.H));
-  for (const { rect: [x0, z0, x1, z1] } of openingsOf(kit.variant)) {
-    if (look !== 'sleeves') kit.cut(box(clipped(kit, x0), front - CUT_MM, z0, clipped(kit, x1), back + CUT_MM, z1));
+  const [front, back] = facesAt(kit);
+  kit.add('concrete', box(front, front, 0, back, back, kit.H));
+  for (const { rect } of openingsOf(kit.variant)) {
+    const [x0, z0, x1, z1] = rect;
+    if (look === 'sleeves') continue;
+    kit.cut(box(clipped(kit, x0), front - CUT_MM, z0, clipped(kit, x1), back + CUT_MM, z1));
+    if (look !== 'breeze') duct(kit, rect);
   }
   if (look === 'sleeves') for (const at of SLEEVE_AT_MM) kit.cut(prismY(ring(at, SLEEVE_MM[0], SLEEVE_MM[1] - SINK), front - CUT_MM, back + CUT_MM));
   WALL_LOOKS[look](kit);
 }
 
-// Bars across an opening's short side, tied along it, at the top and the underside
-function grate(kit, [x0, y0, x1, y1]) {
+// Bars across an opening's short side, tied along it, level with the top
+function grate(kit, [x0, y0, x1, y1], top) {
   const [pitch, wide, deep, drop] = BAR_MM;
   const [tiePitch, tieWide] = TIE_MM;
   const acrossX = x1 - x0 <= y1 - y0;
@@ -182,25 +213,25 @@ function grate(kit, [x0, y0, x1, y1]) {
   const bar = (a0, a1, b0, b1, z0, z1) => metal(kit, 'steelStub', acrossX ? box(b0, a0, z0, b1, a1, z1) : box(a0, b0, z0, a1, b1, z1));
   const count = Math.round((to - from) / pitch);
   const ties = Math.round((high - low) / tiePitch);
-  for (const [z0, z1] of [[drop, drop + deep], [kit.H - drop - deep, kit.H - drop]]) {
-    for (let step = 1; step < count; step++) {
-      const at = from + ((to - from) * step) / count;
-      bar(at - wide / 2, at + wide / 2, low - SINK, high + SINK, z0, z1);
-    }
-    for (let step = 1; step < ties; step++) {
-      const at = low + ((high - low) * step) / ties;
-      bar(from - SINK, to + SINK, at - tieWide / 2, at + tieWide / 2, z0 + SINK, z1 - SINK);
-    }
+  const [z0, z1] = [top - drop - deep, top - drop];
+  for (let step = 1; step < count; step++) {
+    const at = from + ((to - from) * step) / count;
+    bar(at - wide / 2, at + wide / 2, low - SINK, high + SINK, z0, z1);
+  }
+  for (let step = 1; step < ties; step++) {
+    const at = low + ((high - low) * step) / ties;
+    bar(from - SINK, to + SINK, at - tieWide / 2, at + tieWide / 2, z0 + SINK / 2, z1 - SINK / 2);
   }
 }
 
-// A full slab with its look's grates cut through and barred
+// A thin slab at the top of its cell with its look's grates; a print lies on the bed
 export function serviceFloor(kit) {
-  kit.slab('concrete', sideGap(kit), 0, kit.H);
+  const faces = kit.dress ? FLOOR_FACES_MM : [0, FLOOR_THICK_MM];
+  kit.slab('concrete', sideGap(kit), ...faces);
   for (const { rect } of openingsOf(kit.variant)) {
     const [low, near, high, far] = rect.map((value) => clipped(kit, value));
-    kit.cut(box(low, near, -CUT_MM, high, far, kit.H + CUT_MM));
-    grate(kit, rect);
+    kit.cut(box(low, near, faces[0] - CUT_MM, high, far, faces[1] + CUT_MM));
+    grate(kit, rect, faces[1]);
   }
 }
 

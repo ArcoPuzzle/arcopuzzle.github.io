@@ -1,6 +1,6 @@
 import { CELL_MM, SIDE_CLEAR_MM } from '../config.js';
 import { SIDES, instanceCells, instancePose, moduleAt, poseUndo } from './grid.js';
-import { FAMILIES, holdsWall, isHang } from './catalog.js';
+import { FAMILIES, holdsWall, isHang, isServiceFloor } from './catalog.js';
 import { SIDE_JOIN, SIDE_OPEN, SIDE_OWN, SIDE_RAIL, SIDE_WALL, isFilled, packCell } from './balconyplan.js';
 import { profilePlan } from './profiles.js';
 
@@ -64,7 +64,8 @@ export function balconyMarks(world, instance, hungAt) {
       const other = balconyAt(world, instance, [x + stepX, y + stepY]);
       if (other) return { state: other.id === instance.id ? SIDE_OWN : SIDE_JOIN, other };
       if (hung && wallAt(world, instance, [x + stepX, y + stepY])) return { state: SIDE_WALL, other: null };
-      return { state: moduleAt(world, x + stepX, y + stepY, instance.z) ? SIDE_OPEN : SIDE_RAIL, other: null };
+      const beside = moduleAt(world, x + stepX, y + stepY, instance.z);
+      return { state: beside && !isServiceFloor(beside) ? SIDE_OPEN : SIDE_RAIL, other: null };
     });
     const corners = [0, 1, 2, 3].map((side) => {
       const next = (side + 1) & 3;

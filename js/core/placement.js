@@ -14,7 +14,7 @@ import {
   worldHeight,
   worldFromModules,
 } from './grid.js';
-import { FAMILIES, OPEN_SIDE_FAMILIES, STANDING_FAMILIES, carries, isBracket, isServiceFloor, isServicePiece, isServiceWall, isProp, isHang, holdsWall, defaultPlacement, isDocked, sideType, passEligible, facadeLike } from './catalog.js';
+import { FAMILIES, OPEN_SIDE_FAMILIES, STANDING_FAMILIES, carries, isBracket, isServiceFloor, isServicePiece, isProp, isHang, holdsWall, defaultPlacement, isDocked, sideType, passEligible, facadeLike } from './catalog.js';
 
 export const placementOf = (instance) => instance.placement || defaultPlacement(instance);
 
@@ -35,7 +35,7 @@ export function outwardMask(world, instance) {
       if (own.has(nextX + ',' + nextY)) continue;
       // Walls count at the deck, the top story
       const other = moduleAt(world, nextX, nextY, instance.z + instance.h - 1);
-      if (other && other.id !== instance.id) walled = true;
+      if (other && other.id !== instance.id && !isServiceFloor(other)) walled = true;
     }
     if (!walled) mask |= 1 << ((side - instance.rot + 4) & 3);
   }
@@ -126,16 +126,20 @@ export function spanHolds(world, instance) {
   return spanEnds(cells).map(({ end, past }) => {
     const under = end.map((cell) => supports[cells.findIndex((own) => own[0] === cell[0] && own[1] === cell[1])]).find(Boolean);
     if (under) return { kind: 'floor', id: under === 'plinth' ? null : under.id };
-    const wall = past.map(([cellX, cellY]) => moduleAt(world, cellX, cellY, instance.z)).find((other) => other && other.id !== instance.id && !isArch(other) && !isBracket(other) && !isHung(world, other));
+    const wall = past.map(([cellX, cellY]) => moduleAt(world, cellX, cellY, instance.z)).find((other) => other && other.id !== instance.id && !isArch(other) && !isBracket(other) && !isServiceFloor(other) && !isHung(world, other));
     return wall ? { kind: 'wall', id: wall.id } : { kind: 'none', id: null };
   });
 }
 
+// Module that holds a service floor's edge from a cell beside it, or null
+export function sideHold(world, instance, [cellX, cellY]) {
+  const other = moduleAt(world, cellX, cellY, instance.z);
+  return other && other.id !== instance.id && FAMILIES[other.family].stack && !isArch(other) && !isBracket(other) && !isHung(world, other) ? other : null;
+}
+
 // Modules a service floor bears on at two opposite sides, or null
 export function sideHolds(world, instance) {
-  const holds = (other) => !!other && other.id !== instance.id && FAMILIES[other.family].stack && !isArch(other) && !isBracket(other) && !isServiceWall(other) && !isHung(world, other);
-  const held = sidePairs(instanceCells(instance)).map((pair) => pair.map(([cellX, cellY]) => moduleAt(world, cellX, cellY, instance.z)));
-  return held.find((pair) => pair.every(holds)) || null;
+  return sidePairs(instanceCells(instance)).map((pair) => pair.map((cell) => sideHold(world, instance, cell))).find((pair) => pair.every(Boolean)) || null;
 }
 
 // Arcology gantries: each end on a top below or against a wall at its own level
@@ -172,16 +176,16 @@ const ARCH_CLOSE_REASON = 'That would close the gap under an arch';
 const ARCH_HOLD_REASON = 'This arch cannot carry its load into both walls';
 
 const SERVICE_PLACE_REASON = 'Service walls and floors only work in the Arcology';
-const SERVICE_FLOOR_REASON = 'A service floor needs something under it, or a full piece on two opposite sides';
+const SERVICE_FLOOR_REASON = 'A service floor needs a full piece on two opposite sides';
 
 const isArch = (instance) => ARCH_FAMILIES.includes(instance.family);
 // Pieces that stop a column: they carry what stands on them over a gap
 const stopsColumn = (instance) => isArch(instance) || isBracket(instance) || isServiceFloor(instance);
 
-// Module holding an arch end: any module on the arch's floor but another arch or a bracket
+// Module holding an arch end: any module on the arch's floor but another arch, a bracket or a service floor
 export function archWall(world, instance, [cellX, cellY]) {
   const other = moduleAt(world, cellX, cellY, instance.z);
-  return other && other.id !== instance.id && !isArch(other) && !isBracket(other) && !isServiceWall(other) && !isHung(world, other) ? other : null;
+  return other && other.id !== instance.id && !isArch(other) && !isBracket(other) && !isServiceFloor(other) && !isHung(world, other) ? other : null;
 }
 
 // Reason an arch may not span here, or ''
@@ -399,14 +403,15 @@ export function checkPlacement(world, instance, options = {}) {
   if (isServicePiece(instance) && !options.arcology) return { ok: false, reason: SERVICE_PLACE_REASON };
   const fixed = options.arcology ? bracketReason(world, instance, hung) : '';
   if (fixed) return { ok: false, reason: fixed };
-  const supports = isArch(instance) || bracket ? [] : supportsUnder(world, instance);
+  // A service floor bears on its sides only, so anything may stand under it
+  if (isServiceFloor(instance) && !sideHolds(world, instance)) return { ok: false, reason: SERVICE_FLOOR_REASON };
+  const supports = isArch(instance) || bracket || isServiceFloor(instance) ? [] : supportsUnder(world, instance);
   if (docked && !overGap(world, instance)) return { ok: false, reason: GAP_REASON };
   // A module with nothing under it may hang in a support's rigid group
   const hangs = !STANDING_FAMILIES.includes(instance.family) && groupCarried([...world.modules.values()], instance, instanceCells);
   const spanOk = wallSpan(instance, options) && spanHolds(world, instance).every((hold) => hold.kind !== 'none');
   if (freeBuild && isHang(instance) && !hung && supports.some((support) => !support)) return { ok: false, reason: HANG_REASON };
-  const sided = isServiceFloor(instance) && !!sideHolds(world, instance);
-  if (!hung && !docked && !bracket && !isArch(instance) && !supports.some(Boolean) && !hangs && !spanOk && !sided) return { ok: false, reason: isServiceFloor(instance) ? SERVICE_FLOOR_REASON : 'No support below' };
+  if (!hung && !docked && !bracket && !isArch(instance) && !isServiceFloor(instance) && !supports.some(Boolean) && !hangs && !spanOk) return { ok: false, reason: 'No support below' };
   // Roof pieces (never stackable) sit fully on tops; roofed buildings may still cantilever
   if (!hung && !docked && !family.stack && placementOf(instance) === 'Cap' && supports.some((support) => !support)) return { ok: false, reason: CAP_REASON };
   // Raised steps, ramps and curved supports sit fully on a top
@@ -438,8 +443,8 @@ export function checkPlacement(world, instance, options = {}) {
   if (!carries(instance, freeBuild)) {
     for (const [cellX, cellY] of cells) {
       const above = moduleAt(world, cellX, cellY, instance.z + instance.h);
-      // A hand placed arch bears on its walls, not on this
-      if (above && above.id !== instance.id && above.z === instance.z + instance.h && !(options.freeSides && (isArch(above) || isBracket(above))) && !(freeBuild && isHung(world, above))) {
+      // A hand placed arch bears on its walls, not on this; so does a service floor
+      if (above && above.id !== instance.id && above.z === instance.z + instance.h && !isServiceFloor(above) && !(options.freeSides && (isArch(above) || isBracket(above))) && !(freeBuild && isHung(world, above))) {
         return { ok: false, reason: 'Something rests on this spot' };
       }
     }

@@ -1,5 +1,5 @@
 import { SIDES, instanceCells, moduleAt, variantKey, worldFromModules, cellInPlinth } from './grid.js';
-import { AMENITY_IDS, CROWN_FAMILIES, ARCH_FAMILY, ARCH_OVER_WATER, ARCH_ON_PLINTH, archForm, canSupport, isBracket, isProp, isHang } from './catalog.js';
+import { AMENITY_IDS, CROWN_FAMILIES, ARCH_FAMILY, ARCH_OVER_WATER, ARCH_ON_PLINTH, archForm, canSupport, isBracket, isServiceFloor, isProp, isHang } from './catalog.js';
 import { runMeets, facingProblem } from './climbs.js';
 import { archBridges, bridgeBeds, withBridgeFields, isOpenTop } from './archbridge.js';
 import { isHung, reopened } from './placement.js';
@@ -13,14 +13,18 @@ import { HOME_LOOK_FAMILIES, RAIL_KEPT, RAIL_SIDE_SHIFT } from './homelooks.js';
 const FIT_FAMILIES = AMENITY_IDS;
 // With nothing on top, these rise past their roof and out over a side (a test checks the rest)
 export const TALL_FORMS = ['school', 'bathhouse', 'workshop'];
+// Roof features taller than the gap under a service floor, measured
+const OVER_GAP_FORMS = ['school', 'bathhouse', 'courier'];
 // Climbs fitted so their railing keeps off a wall
 const RAIL_FAMILIES = ['steps', 'ramp'];
 
 // Another module at a cell and level, never this one
-const otherAt = (world, x, y, level, id) => {
+const standsAt = (world, x, y, level, id) => {
   const found = moduleAt(world, x, y, level);
   return !!found && found.id !== id;
 };
+// The same, where a service floor counts as open air
+const otherAt = (world, x, y, level, id) => standsAt(world, x, y, level, id) && !isServiceFloor(moduleAt(world, x, y, level));
 // A walled module at a cell and level; open pieces (the arch bridge list) leave a railing in place
 const wallAt = (world, x, y, level, id) => {
   const found = moduleAt(world, x, y, level);
@@ -70,7 +74,7 @@ function floatingOf(world, instance) {
   for (let side = 0; side < 4; side++) {
     const [stepX, stepY] = SIDES[side];
     const edge = cells.filter(([x, y]) => !own.has(x + stepX + ',' + (y + stepY)));
-    if (edge.some(([x, y]) => otherAt(world, x + stepX, y + stepY, instance.z - 1, instance.id))) continue;
+    if (edge.some(([x, y]) => standsAt(world, x + stepX, y + stepY, instance.z - 1, instance.id))) continue;
     floating |= 1 << ((side - instance.rot + 4) & 3);
   }
   return floating;
@@ -280,7 +284,7 @@ export function fitAmenity(world, instance, bridges = null) {
     const { ld, pl, ...plain } = instance;
     const loaded = instanceCells(instance).some(([x, y]) => {
       const above = moduleAt(world, x, y, instance.z + instance.h);
-      return !!above && above.id !== instance.id && above.z === instance.z + instance.h && above.family !== ARCH_FAMILY;
+      return !!above && above.id !== instance.id && above.z === instance.z + instance.h && above.family !== ARCH_FAMILY && !isServiceFloor(above);
     });
     const alone = !!facingProblem(world, instance);
     if (!loaded && !alone) return ld || pl ? plain : instance;
@@ -288,7 +292,7 @@ export function fitAmenity(world, instance, bridges = null) {
   }
   // A basic Home or Studio shows its roof feature only with nothing on top (Run M7)
   if (HOME_LOOK_FAMILIES.includes(instance.family) && (instance.lk !== undefined || Number.isInteger(instance.look) || instance.mo)) {
-    const above = instanceCells(instance).map(([x, y]) => moduleAt(world, x, y, instance.z + instance.h)).filter((found) => found && found.id !== instance.id);
+    const above = instanceCells(instance).map(([x, y]) => moduleAt(world, x, y, instance.z + instance.h)).filter((found) => found && found.id !== instance.id && !isServiceFloor(found));
     const crown = above.length > 0 ? 0 : 1;
     const rl = railUnder(world, instance, above);
     if (crown === (instance.crown ?? 1) && rl === (instance.rl || 0)) return instance;
@@ -302,7 +306,8 @@ export function fitAmenity(world, instance, bridges = null) {
   }
   if (!FIT_FAMILIES.includes(instance.family)) return instance;
   const cells = instanceCells(instance);
-  const covered = cells.some(([x, y]) => otherAt(world, x, y, instance.z + instance.h, instance.id));
+  const above = OVER_GAP_FORMS.includes(instance.family) ? standsAt : otherAt;
+  const covered = cells.some(([x, y]) => above(world, x, y, instance.z + instance.h, instance.id));
   // The story above counts only where a roof feature reaches it
   const tall = TALL_FORMS.includes(instance.family) && !covered;
   const trim = trimOf(world, instance, instance.z + instance.h - (tall ? 0 : 1));
