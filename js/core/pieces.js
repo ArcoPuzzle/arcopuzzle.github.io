@@ -10,7 +10,7 @@ const CORBEL_STEPS = 4; // courses in a stepped corbel
 const CORBEL_FIRST_MM = 6; // first course out from the wall
 const CORBEL_SIDE_MM = 2.4; // first course in from each side
 const BRACKET_STRUT_MM = [4, 1.6, 3, 4, 2]; // steel bracket pad depth, wall plate, strut width, depth, edge margin
-const BEAM_END_MM = [3.5, 5.6, 12, 3, 4]; // beam bracket slab, beam width, drop, end nib, wall ledger
+const RAKED_BEAM_MM = [6.8, 2.6, 8.5, 1.2]; // raked beam width, gap between the pair, depth where it meets wall and ceiling, tie thickness
 const ROUND_SIDES = 10; // facets on stacks and drums
 const FRAME_ROWS_MAX = 3; // most rotor rows on a frame turbine
 const FRAME_ROOM_MM = [6, 2]; // frame turbine room kept above the rows, cap over the top row
@@ -1102,18 +1102,19 @@ function strutPair(kit, low, high, back, front) {
   kit.add('steel', box(front - 3.4, low + edge, under - depth * 0.7, front - 0.6, high - edge, under + SINK_MM));
 }
 
-// Deep precast beam ends over a wall ledger, their dark ends set back
-function beamEnds(kit, low, high, back, front) {
-  const [slab, width, drop, nib, ledger] = BEAM_END_MM;
-  const under = kit.H - slab;
-  kit.add('concrete', box(back, low, under, front, high, kit.H));
-  kit.add('concrete', box(back, low, 0, back + ledger, high, under + SINK_MM));
-  const beam = [[back + SINK_MM, under - drop], [front - nib, under - drop], [front - nib, under - drop / 2], [front, under - drop / 2], [front, under + SINK_MM], [back + SINK_MM, under + SINK_MM]];
-  for (const from of [low, high - width]) kit.add('concrete', prismY(beam, from, from + width));
-  kit.add('dark', box(back + ledger - SINK_MM, low + width - SINK_MM, under - 1, front - nib, high - width + SINK_MM, under + SINK_MM));
+// Low profile: two thick beams raking straight from the wall to the ceiling, an open gap between
+function beamPair(kit, low, high, back, front) {
+  const [width, gap, depth, tie] = RAKED_BEAM_MM;
+  const middle = (low + high) / 2;
+  const rake = [[back, 0], [front, kit.H], [front - depth, kit.H], [back, depth]];
+  for (const from of [middle - gap / 2 - width, middle + gap / 2]) kit.add('concrete', prismY(rake, from, from + width));
+  // Thin ties at the foot and the head keep the pair one piece
+  const [near, far] = [middle - gap / 2 - SINK_MM, middle + gap / 2 + SINK_MM];
+  kit.add('concrete', box(back, near, tie * 2, back + tie, far, depth));
+  kit.add('concrete', box(front - depth, near, kit.H - tie, front - tie * 2, far, kit.H));
 }
 
-export const BRACKET_LOOKS = [haunch, corbel, strutPair, beamEnds];
+export const BRACKET_LOOKS = [haunch, corbel, strutPair, beamPair];
 
 // A support fixed to the wall on its -x side, one of four looks by seed
 function bracket(kit) {
