@@ -12,7 +12,7 @@ export const BRACKET_HALF_REASON = 'At least half of this piece must rest on som
 export const BRACKET_GAP_REASON = 'This piece hangs past its last bracket';
 export const BRACKET_PLACE_REASON = 'Brackets only work in the Arcology';
 
-const SPAN_CELLS_MIN = 3; // shortest piece with a middle to leave open
+const SPAN_CELLS_MIN = 3; // shortest wide piece that counts as a span
 const NEW_ID = -1; // id of a piece not placed yet
 
 // Cell a bracket is fixed to
@@ -81,11 +81,11 @@ function betweenHeld(cells, held, [x, y]) {
   return [0, 1].some((axis) => reaches(SIDES[axis]) && reaches(SIDES[axis + 2]));
 }
 
-// True when a long piece is held along both of its short ends, like a beam
+// True when a piece one cell wide, or a longer one, is held along both of its short ends, like a beam
 function isSpan(cells, held) {
   const sizes = [0, 1].map((axis) => Math.max(...cells.map((cell) => cell[axis])) - Math.min(...cells.map((cell) => cell[axis])) + 1);
   const axis = sizes[0] >= sizes[1] ? 0 : 1;
-  if (sizes[axis] < SPAN_CELLS_MIN) return false;
+  if (sizes[axis] < SPAN_CELLS_MIN && sizes[1 - axis] > 1) return false;
   const ends = [Math.min, Math.max].map((pick) => pick(...cells.map((cell) => cell[axis])));
   return cells.every((cell, index) => !ends.includes(cell[axis]) || held[index]);
 }

@@ -102,6 +102,18 @@ test('a long piece held at both ends needs no bracket in the middle', () => {
   assert.ok(!check([...wall, side(20, 0), side(21, 1)], at(50, 'gantry', 0, 1, 2, { fp: '1x3' })).ok);
 });
 
+test('a two-cell piece may rest on two brackets alone, not on one', () => {
+  const wall = [...tower(1, 0, 0, 3), ...tower(4, 1, 0, 3)];
+  const side = (id, x) => at(id, 'bracket', x, 1, 1, { rot: 1 });
+  for (const family of ['housing', 'hall']) {
+    const room = at(50, family, 0, 1, 2, { fp: '1x2' });
+    const both = [...wall, side(20, 0), side(21, 1)];
+    assert.ok(check(both, room).ok, family);
+    sound([...both, room, at(51, 'studio', 0, 1, 2 + room.h), at(52, 'studio', 1, 1, 2 + room.h)]);
+    assert.equal(check([...wall, side(20, 0)], room).reason, BRACKET_HALF_REASON);
+  }
+});
+
 test('a balcony on a wall needs one bracket at most', () => {
   const wall = [...tower(1, 0, 0, 3), ...tower(4, 1, 0, 3), ...tower(7, 2, 0, 3)];
   const balcony = at(50, 'balcony', 0, 1, 2, { fp: '1x2' });
