@@ -10,7 +10,8 @@ const CORBEL_STEPS = 4; // courses in a stepped corbel
 const CORBEL_FIRST_MM = 6; // first course out from the wall
 const CORBEL_SIDE_MM = 2.4; // first course in from each side
 const BRACKET_STRUT_MM = [4, 1.6, 3, 4, 2]; // steel bracket pad depth, wall plate, strut width, depth, edge margin
-const RAKED_BEAM_MM = [6.8, 2.6, 8.5, 1.2]; // raked beam width, gap between the pair, depth where it meets wall and ceiling, tie thickness
+const RAKED_BEAM_SHARE = 2 / 3; // raked beam slant, share of the full corner to corner run
+const RAKED_BEAM_MM = [6.8, 2.6, 6.5, 1.2]; // raked beam width, gap between the pair, depth where it meets wall and ceiling, tie thickness
 const ROUND_SIDES = 10; // facets on stacks and drums
 const FRAME_ROWS_MAX = 3; // most rotor rows on a frame turbine
 const FRAME_ROOM_MM = [6, 2]; // frame turbine room kept above the rows, cap over the top row
@@ -1106,12 +1107,14 @@ function strutPair(kit, low, high, back, front) {
 function beamPair(kit, low, high, back, front) {
   const [width, gap, depth, tie] = RAKED_BEAM_MM;
   const middle = (low + high) / 2;
-  const rake = [[back, 0], [front, kit.H], [front - depth, kit.H], [back, depth]];
+  const foot = kit.H * (1 - RAKED_BEAM_SHARE);
+  const head = back + (front - back) * RAKED_BEAM_SHARE;
+  const rake = [[back, foot], [head, kit.H], [head - depth, kit.H], [back, foot + depth]];
   for (const from of [middle - gap / 2 - width, middle + gap / 2]) kit.add('concrete', prismY(rake, from, from + width));
   // Thin ties at the foot and the head keep the pair one piece
   const [near, far] = [middle - gap / 2 - SINK_MM, middle + gap / 2 + SINK_MM];
-  kit.add('concrete', box(back, near, tie * 2, back + tie, far, depth));
-  kit.add('concrete', box(front - depth, near, kit.H - tie, front - tie * 2, far, kit.H));
+  kit.add('concrete', box(back, near, foot + tie * 2, back + tie, far, foot + depth));
+  kit.add('concrete', box(head - depth, near, kit.H - tie, head - tie * 2, far, kit.H));
 }
 
 export const BRACKET_LOOKS = [haunch, corbel, strutPair, beamPair];

@@ -157,7 +157,10 @@ test('it costs what the other small Decor pieces do, and its four looks are soli
     const placed = { ...entry.variant, id: 1, x: 0, y: 0, z: 1, rot: 0, look };
     const { render, solid } = solids.buildVariant(withLooks([placed])[0], { connectors: false });
     const stats = meshStats({ positions: solid.positions, index: solid.index });
-    assert.ok(stats.min[0] <= 0.11 && stats.max[2] >= STORY_MM - 0.01, 'meets the wall and the floor above');
+    const drawn = meshStats({ positions: render.positions, index: render.index });
+    assert.ok(drawn.min[0] <= 0.11 && Math.abs(drawn.max[2] - STORY_MM) < 0.01, 'meets the wall and the floor above');
+    // Printed upside down, its top on the bed
+    assert.ok(stats.watertight && Math.abs(stats.min[2]) < 0.01, 'prints solid, flat on the bed');
     shapes.set(solid.positions.length, look);
     const design = savedLook(placed);
     assert.equal(design.seed, look);
