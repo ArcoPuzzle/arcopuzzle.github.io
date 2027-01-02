@@ -24,7 +24,7 @@ const LAYOUT = [PIECE, at(2, 'housing', 1, 0, 1), at(3, 'housing', 1, 1, 1), at(
 const PEOPLE = [2, 3, 4, 5, 6].map((home) => ({ key: `r${home}`, home, rarity: 'common', perks: null, wants: [], hates: [] }));
 const people = PEOPLE.map((resident) => ({ ...resident, at: LAYOUT.find((item) => item.id === resident.home) }));
 const effectsOf = (traits, fn = null) => computeEffects({ modules: LAYOUT, residents: PEOPLE, info: (id) => (id === 1 ? { owned: true, rarity: 'rare', fn, extra: [], traits } : { owned: false }), arcology: true });
-const reachOf = (id, traits = [id], more = {}) => pieceReach(id, PIECE, { modules: LAYOUT, residents: people, traits, rarity: 'rare', extras: { now: effectsOf(traits).extra, without: effectsOf(traits.filter((trait) => trait !== id)).extra }, ...more });
+const reachOf = (id, traits = [id], more = {}) => pieceReach(id, PIECE, { modules: LAYOUT, residents: people, traits, rarity: 'rare', ...more });
 const sorted = (list) => [...list].map(Number).sort((first, second) => first - second);
 
 test('happiness, rent and hate traits light the homes and pins their effect reaches', () => {
@@ -55,20 +55,14 @@ test('Service core covers the 3x3 with corners and edges; a touch trait alone on
   const [shape] = pieceFocus(reach, PIECE).shapes;
   assert.deepEqual([shape.min, shape.max], [[-CELL_MM, -CELL_MM, 0], [2 * CELL_MM, 2 * CELL_MM, 3 * STORY_MM]]);
   assert.deepEqual(reachOf('cistern').modules, [2]);
-  // Two slot homes: the Service core leaves room for a Hidden cistern to save more
   assert.deepEqual(sorted(reachOf('cistern', ['servicecore', 'cistern']).modules), [2, 3, 4]);
 });
 
-test('pieces already at the minimum are kept apart, and pieces that draw nothing are left out', () => {
+test('a saving trait lights homes and the amenities that draw it, never decor', () => {
   const modules = [PIECE, at(2, 'housing', 1, 0, 1), at(8, 'clinic', 0, 1, 1), at(9, 'panel', -1, 0, 1), at(10, 'studio', -1, 1, 1)];
-  const clinic = { owned: true, rarity: 'common', fn: 'service', extra: ['water', 'power'], traits: [] };
-  const extraOf = (traits) => computeEffects({ modules, info: (id) => (id === 1 ? { owned: true, rarity: 'rare', fn: null, extra: [], traits } : id === 8 ? clinic : { owned: false }), arcology: true }).extra;
-  const reach = (id, traits) => pieceReach(id, PIECE, { modules, traits, extras: { now: extraOf(traits), without: extraOf(traits.filter((trait) => trait !== id)) } });
-  const core = reach('servicecore', ['servicecore']);
-  assert.deepEqual([sorted(core.modules), core.least], [[2, 10], [8]]);
-  // A one slot Studio is at the minimum from the Service core alone
-  const cistern = reach('cistern', ['servicecore', 'cistern']);
-  assert.deepEqual([cistern.modules, sorted(cistern.least)], [[2], [8, 10]]);
+  const reach = (id, traits) => pieceReach(id, PIECE, { modules, traits, needsOf: (other) => (other.family === 'clinic' ? ['power'] : []) }).modules;
+  assert.deepEqual(sorted(reach('servicecore', ['servicecore'])), [2, 8, 10]);
+  assert.deepEqual(sorted(reach('cistern', ['servicecore', 'cistern'])), [2, 10], 'the clinic draws no water');
 });
 
 test('Prefab beside a Service core cuts the whole 3x3, and its range shows the same pieces', () => {

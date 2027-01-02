@@ -149,7 +149,7 @@ export function pieceFocus(reach, instance) {
     return list.map((shape) => (hate ? { ...shape, tone: 'hate' } : shape));
   });
   const lit = reach.lights.map((source) => ({ point: source.point, radius: source.radius * CELL_MM, ...(source.boxes ? { boxes: source.boxes } : {}) }));
-  return { modules: reach.modules, least: reach.least, residents: reach.residents, level: null, rings: [], lines: [], shapes: [...lightSpheres(lit), ...shapes], tone: reach.tone };
+  return { modules: reach.modules, residents: reach.residents, level: null, rings: [], lines: [], shapes: [...lightSpheres(lit), ...shapes], tone: reach.tone };
 }
 
 // Heat sources' warmth: a sphere of their radius round each piece's centre, as warmth is measured (Run FL1)

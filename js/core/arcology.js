@@ -244,15 +244,12 @@ export function planServiceRent(plan, groups, deployed, supplied = () => false, 
 export const workingAmenities = (services, supplied) => Object.entries(services.amenities).filter(([id, entry]) => supplyNeeds(entry.family, entry.extra).length > 0 && supplyNeeds(entry.family, entry.extra).every((need) => supplied(Number(id), need))).map(([id]) => Number(id));
 
 // Effects of a plan from its deployed residents: by key {rarity, perks, notice, wants}
-export function planEffects(plan, groups, residents, previous = {}, { unlimited = false, floorRule, frost = false, without = null } = {}) {
+export function planEffects(plan, groups, residents, previous = {}, { unlimited = false, floorRule, frost = false } = {}) {
   const modules = planModules(plan, groups);
   const list = Object.entries(plan.residents).filter(([key]) => residents[key] && residents[key].status !== 'former').map(([key, home]) => ({ key, home, rarity: residents[key].rarity, perks: residents[key].perks || null, notice: !!residents[key].notice, wants: residents[key].wants || [], hates: residents[key].hates || [], festive: residents[key].festive || null }));
   // Winter crops planted carry the Frost Line tag (Run E1)
   const frostCrops = frost ? plan.pieces.reduce((sum, piece) => sum + (Array.isArray(piece.plot) ? piece.plot.filter((slot) => slot && slot.q !== 1 && isWinterCrop(slot.c)).length : 0), 0) : 0;
-  // without: {id, trait} leaves one piece's trait out, to see what it saves
-  const infoOf = pieceInfo(plan, groups);
-  const info = without ? (id) => (id === without.id ? { ...infoOf(id), traits: (infoOf(id).traits || []).filter((trait) => trait !== without.trait) } : infoOf(id)) : infoOf;
-  const effects = computeEffects({ modules, residents: list, info, previous, arcology: true, unlimited, floorRule, frost, frostCrops });
+  const effects = computeEffects({ modules, residents: list, info: pieceInfo(plan, groups), previous, arcology: true, unlimited, floorRule, frost, frostCrops });
   const crops = cropsGrowing(plan.pieces);
   return crops ? { ...effects, crops } : effects;
 }

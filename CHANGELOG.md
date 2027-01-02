@@ -6,7 +6,7 @@ One entry per version. The last number goes up for a run of fixes, the middle on
 
 - Hovering a trait of a placed module in the Arcology shows its range in 3D, lights the homes and pieces it affects, and shows the pins of the residents it reaches. This covers happiness, rent, lights, warmth, savings, noise and amenity ranges. Traits with a range have a dotted underline.
 - Service core now covers the whole 3x3x3 block around its module, corners and edges included, and its description is shorter.
-- Hovering a trait that saves water or power lights only the homes and amenities it helps. Those already at the 0.25 minimum are lit softly with a note, and everything else stays as it was.
+- Hovering a trait that saves water or power lights only homes and amenities, not the other pieces in its range.
 - A Service core widens the other traits on the same module that worked by touch, such as Hidden cistern, Battery room, Cable tray and Prefab, to the same block. They read "(Buffed)".
 - A hate that a resident ignores, for example through Fresh start, says Ignored in green instead of Clear.
 

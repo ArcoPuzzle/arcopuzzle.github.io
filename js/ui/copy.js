@@ -2315,7 +2315,6 @@ export const COPY = {
     mulledwelcome: 'Counts as company for festive residents within {cells} {cells|cell|cells}.',
   },
   // A touch trait widened by a Service core on the same piece, draft
-  traitLeastNote: 'Already at the minimum',
   traitBuffed: '{name} (Buffed)',
   traitBuffedLine: '{effect} (Range buffed by Service Core)',
   traitLinesBuffed: {
