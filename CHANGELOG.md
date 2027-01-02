@@ -2,6 +2,11 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.5.43 (Jan 2, 2027)
+
+- Residents who want no industry nearby no longer hate a Musician. Industry and noise are different things. A Musician now bothers only neighbours whose card says they hate a noisy room next door.
+- The details of that hate say a Musician nearby counts in the Arcology, and the wall that looks out and no view lines say a Billboard nearby does.
+
 ## 0.5.42 (Jan 2, 2027)
 
 - New Arcology piece, the Bracket: a concrete support fixed to the side of a building that carries the cell beside it, so a floor can step out over open air. It comes in four looks, costs 1 Brick and is in the Decor tab. The Handbook explains it under Building.

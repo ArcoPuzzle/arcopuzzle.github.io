@@ -208,9 +208,11 @@ test('social perks: boosts by distance, served amenities, ignored hates, added w
   assert.equal(effectsOf('chatterbox', null, others).residents.a.wants[0].met, false, 'only one resident within 2 cells');
   const crowd = [resident('b', 2), resident('d', 1)];
   assert.equal(effectsOf('chatterbox', null, crowd).residents.a.wants[0].met, true);
-  const quiet = effectsOf('musician', null, [resident('b', 2, null, null, { wants: [{ id: 'calm', cells: 2 }] })]);
-  assert.deepEqual(quiet.residents.b.serves, ['leisure']);
-  assert.equal(quiet.residents.b.hates[0].perk, 'musician');
+  const noise = effectsOf('musician', null, [resident('b', 2, null, null, { hates: [{ id: 'noise' }] })]);
+  assert.deepEqual(noise.residents.b.serves, ['leisure']);
+  assert.equal(noise.residents.b.hates[0].perk, 'musician');
+  const industry = effectsOf('musician', null, [resident('b', 2, null, null, { wants: [{ id: 'calm', cells: 2 }], hates: [{ id: 'industry', cells: 2 }] })]);
+  assert.deepEqual(industry.residents.b.hates, [], 'no industry is not quiet');
   const mayor = effectsOf('nightmayor', null, others);
   assert.deepEqual(mayor.lit, [{ key: 'b', amount: baseValues('nightmayor').happy, by: 'a' }]);
   assert.equal(mayor.extra.power[HOME_A.id], 1);

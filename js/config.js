@@ -1176,7 +1176,7 @@ export const PERK_AMENITY_GROUPS = {
   lookout: ['lookout'],
   culture: ['library', 'school'],
 }; // draft: amenity want types a perk or module function may stand in for
-export const PERK_QUIET_WANTS = ['calm']; // wants that make a Musician a hate
+export const PERK_NOISE_HATES = ['noise']; // own hates a Musician triggers
 export const DOG_TERRACE_FAMILIES = ['terrace']; // terraces a Dog Owner may use
 export const STRUCTURE_FAMILIES = [
   'core', 'deck', 'stair', 'steps', 'ramp', 'walkway', 'bridge', 'arch', 'archway', 'pilotis', 'pier', 'strut', 'transfer', 'support',
@@ -1647,7 +1647,7 @@ export const SERVICE_NEEDS = {
 
 // Release
 export const ARCH_TRIES = { unit: [0, 0, 0], block: [2, 3, 4], mega: [1, 1, 2] }; // draft: arches the generator adds across gaps, by scale and density
-export const VERSION = '0.5.42'; // shown on the title stamp and the profile menu
+export const VERSION = '0.5.43'; // shown on the title stamp and the profile menu
 export const FEEDBACK_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSdRv6_DM6RO6fGZY2v8I9CXF0UzFmWZWSX6ucmEwkdcC7Fi_g/viewform?usp=pp_url&entry.1080053549=PLAYER&entry.431350980=VERSION'; // feedback form; PLAYER and VERSION are filled in (js/ui/feedback.js)
 export const SITE_URL = 'https://arcopuzzle.github.io/'; // public address; share tags in index.html follow it (tools/site-address.js)
 export const MOVED_NOTE_UNTIL = '2027-03-01'; // draft: the sign-in form mentions the new address before this day

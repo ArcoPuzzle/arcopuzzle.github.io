@@ -1,5 +1,5 @@
 import {
-  PERKS, PUMP_KINDS, POWER_RELAYS, SOURCE_FAMILIES, ARCOLOGY_WIRE_BUDGET, ARCOLOGY_PUMP_HEAD, AMENITY_FUNCTIONS, PERK_AMENITY_GROUPS, PERK_QUIET_WANTS,
+  PERKS, PUMP_KINDS, POWER_RELAYS, SOURCE_FAMILIES, ARCOLOGY_WIRE_BUDGET, ARCOLOGY_PUMP_HEAD, AMENITY_FUNCTIONS, PERK_AMENITY_GROUPS, PERK_NOISE_HATES,
   DOG_TERRACE_FAMILIES, STRUCTURE_FAMILIES, FARM_FAMILIES, PERK_SAVE_RARITIES, PREFERENCE_FAMILIES, PREFERENCE_HAPPY, PREFERENCE_BOOST, DEFAULT_RESIDENT_RARITY,
   PIECE_TRAITS, TRAIT_LEAST_DEMAND, FESTIVE_FAVOURITES, FESTIVE_FAVOURITE_HAPPY, SPECIAL_MODULES, ARCOLOGY_RENT, BENEFACTOR_LEAST, MASON_PIECES, MASON_STEPS, ARCOLOGY_SLOT_DEMAND, ARCOLOGY_WATER_SUPPLY, ARCOLOGY_POWER_SUPPLY, MODULE_FUNCTIONS, MODULE_PREMIUM_BRICKS, SIGNATURE_HUSHED, SIGNATURE_SOURCES, SERVICE_CATEGORIES,
 } from '../config.js';
@@ -543,8 +543,8 @@ export function computeEffects({ modules, residents = [], info = () => ({}), pre
     if (id === 'musician') {
       for (const other of near(resident, reach)) {
         entry(other.key).serves.push('leisure');
-        const quiet = (other.wants || []).filter((want) => PERK_QUIET_WANTS.includes(want.id));
-        if (quiet.length > 0) entry(other.key).hates.push({ id: 'perk', perk: id, triggered: true, residents: [resident.key], on: [...new Set(quiet.map((want) => want.id))].map((want) => ({ kind: 'want', id: want })) });
+        const noise = (other.hates || []).filter((hate) => PERK_NOISE_HATES.includes(hate.id));
+        if (noise.length > 0) entry(other.key).hates.push({ id: 'perk', perk: id, triggered: true, residents: [resident.key], on: [...new Set(noise.map((hate) => hate.id))].map((hate) => ({ kind: 'hate', id: hate })) });
       }
     }
     if (id === 'celebrity') own.hates.push({ id: 'perk', perk: id, triggered: near(resident, CROWD_REACH).length > down.crowd, residents: near(resident, CROWD_REACH).map((other) => other.key) });

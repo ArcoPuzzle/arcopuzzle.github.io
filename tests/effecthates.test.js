@@ -108,18 +108,22 @@ test('noise traits (Night market, Late night, Neon, Overdrive, Twin rotor) add a
   }
 });
 
-test('a Musician turns a calm want into a hate; Recluse and Celebrity name the residents who trigger them', () => {
+test('a Musician triggers a noise hate, never a no industry want; Recluse and Celebrity name the residents who trigger them', () => {
   const homes = [at('housing', 0, 0), at('housing', 1, 0)];
   const musician = { v: 1, perks: [{ id: 'musician', values: { serves: 1 } }], prefers: null };
-  const [quiet] = judged(homes, {}, [person('o1', homes[0].id, { wants: [{ id: 'calm' }] }), person('o2', homes[1].id, { perks: musician })]);
+  const [quiet] = judged(homes, {}, [person('o1', homes[0].id, { wants: [{ id: 'calm', cells: 2 }], hates: [{ id: 'noise' }] }), person('o2', homes[1].id, { perks: musician })]);
   const [group] = effectHates(quiet);
-  assert.deepEqual([group.perk, group.residents, group.on], ['musician', ['o2'], [{ kind: 'want', id: 'calm' }]]);
+  assert.deepEqual([group.perk, group.residents, group.on], ['musician', ['o2'], [{ kind: 'hate', id: 'noise' }]]);
   const body = document.createElement('div');
-  renderResidentDetail(body, { id: 'o1', name: 'o1', needs: [], wants: [{ id: 'calm' }], hates: [], dream: null, home: homes[0].id }, quiet, { portrait: () => '', nameOf: (id) => (id === 'o2' ? 'Sam' : id) });
-  const line = body.querySelectorAll('.trait-line').find((item) => item.dataset.kind === 'want');
+  renderResidentDetail(body, { id: 'o1', name: 'o1', needs: [], wants: [{ id: 'calm', cells: 2 }], hates: [{ id: 'noise' }], dream: null, home: homes[0].id }, quiet, { portrait: () => '', nameOf: (id) => (id === 'o2' ? 'Sam' : id) });
+  const line = body.querySelectorAll('.trait-line').find((item) => item.dataset.kind === 'hate');
   assert.equal(line.querySelector('.chip').textContent, COPY.traitHate);
   assert.equal(line.querySelector('.chip').title, 'Triggered by Sam');
   assert.equal(line.dataset.byResidents, 'o2');
+  assert.equal(body.querySelectorAll('.trait-line').find((item) => item.dataset.kind === 'want').querySelector('.chip').textContent, COPY.traitMet, 'no industry stays done');
+  // Skater Anton: no industry wanted, no hates
+  const [anton] = judged(homes, {}, [person('o1', homes[0].id, { wants: [{ id: 'outward' }, { id: 'lit' }, { id: 'calm', cells: 2 }] }), person('o2', homes[1].id, { perks: musician })]);
+  assert.deepEqual(effectHates(anton), []);
   const recluse = { v: 1, perks: [{ id: 'recluse', values: { rent: 10 } }], prefers: null };
   const [alone] = judged(homes, {}, [person('o1', homes[0].id, { perks: recluse }), person('o2', homes[1].id)]);
   assert.deepEqual(effectHates(alone).map((item) => [item.perk, item.triggered, item.residents]), [['recluse', true, ['o2']]]);
