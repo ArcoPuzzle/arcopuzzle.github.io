@@ -1064,26 +1064,28 @@ function support(kit) {
 }
 
 // Raking concrete haunch: three ribs under a deep slab, a dark recess between them
-function haunch(kit, low, high, back, front) {
+function haunch(kit, low, high, back, front, [lowJoined, highJoined]) {
   const [slab, rib, toe, nose] = HAUNCH_MM;
   const under = kit.H - slab;
   kit.add('concrete', box(back, low, under, front, high, kit.H));
   kit.add('concrete', box(back, low, 0, back + toe, high, kit.H));
   const rake = [[back + SINK_MM, 0], [back + toe, 0], [front, under - nose], [front, under + SINK_MM], [back + SINK_MM, under + SINK_MM]];
-  const middle = (low + high) / 2;
-  for (const from of [low, middle - rib / 2, high - rib]) kit.add('concrete', prismY(rake, from, from + rib));
+  const middle = kit.D / 2;
+  // Two joined haunches share one rib across the seam, half each
+  const ends = [low + (lowJoined ? rib / 2 : rib), high - (highJoined ? rib / 2 : rib)];
+  for (const [from, to] of [[low, ends[0]], [middle - rib / 2, middle + rib / 2], [ends[1], high]]) kit.add('concrete', prismY(rake, from, to));
   const inner = [[back + SINK_MM, HAUNCH_IN_MM], [back + toe, HAUNCH_IN_MM], [front - HAUNCH_IN_MM, under - nose + HAUNCH_IN_MM], [front - HAUNCH_IN_MM, under + SINK_MM], [back + SINK_MM, under + SINK_MM]];
-  kit.add('dark', prismY(inner, low + rib - SINK_MM, high - rib + SINK_MM));
+  kit.add('dark', prismY(inner, ends[0] - SINK_MM, ends[1] + SINK_MM));
 }
 
 // Stepped corbel: courses that each reach further out
-function corbel(kit, low, high, back, front) {
+function corbel(kit, low, high, back, front, [lowJoined, highJoined]) {
   const rise = kit.H / CORBEL_STEPS;
   const first = back + CORBEL_FIRST_MM;
   for (let step = 0; step < CORBEL_STEPS; step++) {
     const reach = first + ((front - first) * step) / (CORBEL_STEPS - 1);
     const side = ((CORBEL_STEPS - 1 - step) / (CORBEL_STEPS - 1)) * CORBEL_SIDE_MM;
-    kit.add('concrete', box(back, low + side, step * rise - (step ? SINK_MM : 0), reach, high - side, (step + 1) * rise));
+    kit.add('concrete', box(back, low + (lowJoined ? 0 : side), step * rise - (step ? SINK_MM : 0), reach, high - (highJoined ? 0 : side), (step + 1) * rise));
   }
 }
 
@@ -1118,10 +1120,17 @@ function beamPair(kit, low, high, back, front) {
 }
 
 export const BRACKET_LOOKS = [haunch, corbel, strutPair, beamPair];
+export const JOINING_BRACKETS = [haunch, corbel]; // looks that run into the bracket beside them
+
+// The look a shown bracket wears, the recipe's own first roll
+export const bracketLook = (shown) => makeRng(mixSeed((shown.lk ?? shown.seed) >>> 0, hashString(shown.family))).pick(BRACKET_LOOKS);
 
 // A support fixed to the wall on its -x side, one of four looks by seed
 function bracket(kit) {
-  kit.rng.pick(BRACKET_LOOKS)(kit, kit.clear, kit.D - kit.clear, kit.inset, kit.W - kit.clear);
+  const joins = kit.variant.kj || 0;
+  const joined = [!!(joins & 2), !!(joins & 1)];
+  const [low, high] = joined.map((on) => (on ? kit.inset : kit.clear));
+  kit.rng.pick(BRACKET_LOOKS)(kit, low, kit.D - high, kit.inset, kit.W - kit.clear, joined);
 }
 
 export const PIECE_RECIPES = { bracket, generator, spring, raincatcher, well, wheel, wheelup, runoff, disposal, arch, support, archway };

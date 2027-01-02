@@ -5,6 +5,7 @@ One entry per version. The last number goes up for a run of fixes, the middle on
 ## 0.5.42 (Jan 2, 2027)
 
 - New Arcology piece, the Bracket: a concrete support fixed to the side of a building that carries the cell beside it, so a floor can step out over open air. It comes in four looks, costs 1 Brick and is in the Decor tab. The Handbook explains it under Building.
+- Haunch and corbel Brackets side by side run into each other. A long piece held at both ends, such as a bridge, needs no Bracket in the middle.
 - Amenities and owned homes keep their bands, windows and doors when they join a building. Only the parts a neighbour covers are hidden.
 - A school with a piece on top no longer draws its flag inside that piece.
 - The print drawer notes when a plan has brackets, since they may need print supports.

@@ -91,6 +91,11 @@ export function wallHold(world, instance) {
     const support = supports[cells.indexOf(cell)];
     return !!support && carries(support, true);
   };
+  // Brackets under every cell leave a balcony on its wall
+  if (supports.every((support) => support && support !== 'plinth' && isBracket(support))) {
+    const along = wallHang(cells, holderAt, () => false);
+    if (along && along.held) return along;
+  }
   return wallHang(cells, holderAt, topAt);
 }
 // True for a balcony the wall holds up

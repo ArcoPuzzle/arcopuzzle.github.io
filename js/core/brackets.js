@@ -1,16 +1,18 @@
 import { ARCH_FAMILIES, archEnds, spanEnds, wallHang } from './supports.js';
 import { BRIDGE_FAMILIES, CELL_MM, STORY_MM } from '../config.js';
 import { SIDES, instanceCells, moduleAt, worldFromModules } from './grid.js';
+import { JOINING_BRACKETS, bracketLook } from './pieces.js';
 import { BUTT_SIDES, carries, holdsWall, isBracket, isHang } from './catalog.js';
 
 // Brackets: a support fixed to a wall that carries the cell over it, one level of overhang only
 export const BRACKET_LEVEL_REASON = 'Brackets must hang off something that stands on its own.';
 // Draft UI copy
 export const BRACKET_WALL_REASON = 'A bracket needs the side of a building to hang on';
-export const BRACKET_HALF_REASON = 'At least half of a wide piece must rest on something other than brackets';
-export const BRACKET_GAP_REASON = 'Every cell of this piece past the edge needs its own bracket';
+export const BRACKET_HALF_REASON = 'At least half of this piece must rest on something other than brackets, or both of its ends must be held';
+export const BRACKET_GAP_REASON = 'This piece hangs past its last bracket';
 export const BRACKET_PLACE_REASON = 'Brackets only work in the Arcology';
 
+const SPAN_CELLS_MIN = 3; // shortest piece with a middle to leave open
 const NEW_ID = -1; // id of a piece not placed yet
 
 // Cell a bracket is fixed to
@@ -68,6 +70,26 @@ export function hangsOnBracket(world, instance, seen = new Set()) {
   return holdersOf(world, instance).some((holder) => hangsOnBracket(world, holder, seen));
 }
 
+// True for a cell between two held cells in a straight line of the piece
+function betweenHeld(cells, held, [x, y]) {
+  const heldAt = (ax, ay) => cells.some((cell, index) => cell[0] === ax && cell[1] === ay && held[index]);
+  const own = (ax, ay) => cells.some((cell) => cell[0] === ax && cell[1] === ay);
+  const reaches = ([stepX, stepY]) => {
+    for (let step = 1; own(x + stepX * step, y + stepY * step); step++) if (heldAt(x + stepX * step, y + stepY * step)) return true;
+    return false;
+  };
+  return [0, 1].some((axis) => reaches(SIDES[axis]) && reaches(SIDES[axis + 2]));
+}
+
+// True when a long piece is held along both of its short ends, like a beam
+function isSpan(cells, held) {
+  const sizes = [0, 1].map((axis) => Math.max(...cells.map((cell) => cell[axis])) - Math.min(...cells.map((cell) => cell[axis])) + 1);
+  const axis = sizes[0] >= sizes[1] ? 0 : 1;
+  if (sizes[axis] < SPAN_CELLS_MIN) return false;
+  const ends = [Math.min, Math.max].map((pick) => pick(...cells.map((cell) => cell[axis])));
+  return cells.every((cell, index) => !ends.includes(cell[axis]) || held[index]);
+}
+
 // Reason a piece may not rest on the brackets under it, or ''
 function restReason(world, instance, gapsOk = false) {
   const tops = topsUnder(world, instance);
@@ -75,8 +97,11 @@ function restReason(world, instance, gapsOk = false) {
   if (onBrackets === 0) return '';
   const real = tops.filter((top) => top && !isBracket(top));
   if (real.some((top) => hangsOnBracket(world, top))) return BRACKET_LEVEL_REASON;
-  if (tops.length > 1 && real.length * 2 < tops.length) return BRACKET_HALF_REASON;
-  return !gapsOk && tops.some((top) => !top) ? BRACKET_GAP_REASON : '';
+  const cells = instanceCells(instance);
+  const held = tops.map(Boolean);
+  // Brackets go in one at a time, so a span may still be missing an end
+  if (tops.length > 1 && real.length * 2 < tops.length && !isSpan(cells, held)) return BRACKET_HALF_REASON;
+  return !gapsOk && cells.some((cell, index) => !held[index] && !betweenHeld(cells, held, cell)) ? BRACKET_GAP_REASON : '';
 }
 
 const fixReason = (world, bracket) => {
@@ -101,6 +126,17 @@ export function bracketReason(world, instance, hung = false) {
   if (over) return over;
   const others = [...world.modules.values()].filter((other) => isBracket(other) && fixReason(world, other) === '');
   return others.some((other) => fixReason(joined, other) === BRACKET_LEVEL_REASON) ? BRACKET_LEVEL_REASON : '';
+}
+
+// Sides where a haunch or corbel runs on into the one beside it: 1 local +y, 2 local -y
+export function bracketJoins(world, instance) {
+  if (!JOINING_BRACKETS.includes(bracketLook(instance))) return 0;
+  return [1, 3].reduce((bits, side, index) => {
+    const [stepX, stepY] = SIDES[(side + instance.rot) & 3];
+    const other = moduleAt(world, instance.x + stepX, instance.y + stepY, instance.z);
+    const joins = other && other.id !== instance.id && isBracket(other) && (other.rot & 3) === (instance.rot & 3) && JOINING_BRACKETS.includes(bracketLook(other));
+    return joins ? bits | (1 << index) : bits;
+  }, 0);
 }
 
 // Turns where a bracket finds a wall, the wanted one first

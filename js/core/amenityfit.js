@@ -1,10 +1,11 @@
 import { SIDES, instanceCells, moduleAt, variantKey, worldFromModules, cellInPlinth } from './grid.js';
-import { AMENITY_IDS, CROWN_FAMILIES, ARCH_FAMILY, ARCH_OVER_WATER, ARCH_ON_PLINTH, archForm, canSupport, isProp, isHang } from './catalog.js';
+import { AMENITY_IDS, CROWN_FAMILIES, ARCH_FAMILY, ARCH_OVER_WATER, ARCH_ON_PLINTH, archForm, canSupport, isBracket, isProp, isHang } from './catalog.js';
 import { runMeets, facingProblem } from './climbs.js';
 import { archBridges, bridgeBeds, withBridgeFields, isOpenTop } from './archbridge.js';
 import { isHung, reopened } from './placement.js';
 import { balconyMarks, wallFill } from './balconyfit.js';
 import { coversOf } from './joinedlook.js';
+import { bracketJoins } from './brackets.js';
 import { joinsWith } from './plots.js';
 import { basicByKey } from './arcology.js';
 import { HOME_LOOK_FAMILIES, RAIL_KEPT, RAIL_SIDE_SHIFT } from './homelooks.js';
@@ -267,6 +268,12 @@ export function fitAmenity(world, instance, bridges = null) {
     else delete fitted.sj;
     return fitted;
   }
+  // Haunches and corbels side by side run into each other
+  if (isBracket(instance)) {
+    const { kj, ...plain } = instance;
+    const joins = bracketJoins(world, instance);
+    return joins ? { ...plain, kj: joins } : kj ? plain : instance;
+  }
   // A balcony joins the ones beside it; on a wall it reaches the wall's face
   if (isHang(instance)) {
     const marks = balconyMarks(world, instance, isHung);
@@ -324,4 +331,4 @@ export function fitModules(modules) {
 }
 
 // Mesh cache key: the variant key plus how an amenity is fitted
-export const meshKey = (variant) => variantKey(variant) + (variant.df ? '|d' : '') + (variant.trim ? `|t${variant.trim}${variant.cv ? `.${variant.cv.join('.')}` : ''}` : '') + (variant.bt ? `|bt${variant.bt.join('.')}${variant.hf ? `_${variant.hf.join('_')}` : ''}` : '') + (variant.gr ? '|gr' : '') + (variant.lt ? '|lt' : '') + (variant.ld ? '|ld' : '') + (variant.pl ? '|pl' : '') + (variant.sj ? `|s${variant.sj}` : '') + (variant.av ? `|a${variant.av}${variant.av === 1 && variant.wx ? '.' + variant.wx : ''}` : '') + (variant.crown === 0 ? '|flat' : '') + (variant.rl ? `|rl${variant.rl}` : '') + (variant.cs ? `|c${variant.cs}.${variant.ct ?? ''}` : '') + (variant.ek || variant.es ? `|x${variant.ek || variant.es}` : '') + (variant.br ? `|r${variant.br}` : '') + (variant.bp ? `|p${variant.bp}.${variant.bj || 0}.${variant.bw}.${variant.bq || 0}` : '') + (variant.wf === -1 ? '|wb' : '') + (variant.lk !== undefined ? `|l${variant.lk}${variant.le ? `.${variant.le}` : ''}` : '') + (Number.isInteger(variant.lg) ? `|y${variant.lg}` : '') + (variant.jn ? `|j${variant.jn}.${variant.js}` : '') + (variant.bs !== undefined ? `|b${variant.bm}.${variant.bs}.${variant.bg}.${variant.bz}` : '') + (variant.pe === 0 ? '|pe0' : '') + (variant.hp ? `|o${variant.hp}` : '') + (variant.fl ? `|f${variant.fl}` : '') + (Number.isInteger(variant.ent) ? `|e${variant.ent}` : '') + (variant.tr ? `|g${variant.tr}` : '') + (Array.isArray(variant.wd) ? `|w${variant.wd.join('.')}` : '') + (variant.ms ? `|m${variant.ms}` : '') + (variant.hl ? `|h${variant.hl}` : '') + (variant.hq !== undefined ? `|q${variant.hq}` : '') + (Array.isArray(variant.mj) ? `|n${variant.mj.join('.')}` : '');
+export const meshKey = (variant) => variantKey(variant) + (variant.df ? '|d' : '') + (variant.trim ? `|t${variant.trim}${variant.cv ? `.${variant.cv.join('.')}` : ''}` : '') + (variant.bt ? `|bt${variant.bt.join('.')}${variant.hf ? `_${variant.hf.join('_')}` : ''}` : '') + (variant.gr ? '|gr' : '') + (variant.lt ? '|lt' : '') + (variant.ld ? '|ld' : '') + (variant.pl ? '|pl' : '') + (variant.sj ? `|s${variant.sj}` : '') + (variant.av ? `|a${variant.av}${variant.av === 1 && variant.wx ? '.' + variant.wx : ''}` : '') + (variant.crown === 0 ? '|flat' : '') + (variant.rl ? `|rl${variant.rl}` : '') + (variant.cs ? `|c${variant.cs}.${variant.ct ?? ''}` : '') + (variant.ek || variant.es ? `|x${variant.ek || variant.es}` : '') + (variant.br ? `|r${variant.br}` : '') + (variant.bp ? `|p${variant.bp}.${variant.bj || 0}.${variant.bw}.${variant.bq || 0}` : '') + (variant.wf === -1 ? '|wb' : '') + (variant.lk !== undefined ? `|l${variant.lk}${variant.le ? `.${variant.le}` : ''}` : '') + (Number.isInteger(variant.lg) ? `|y${variant.lg}` : '') + (variant.jn ? `|j${variant.jn}.${variant.js}` : '') + (variant.bs !== undefined ? `|b${variant.bm}.${variant.bs}.${variant.bg}.${variant.bz}` : '') + (variant.pe === 0 ? '|pe0' : '') + (variant.hp ? `|o${variant.hp}` : '') + (variant.fl ? `|f${variant.fl}` : '') + (Number.isInteger(variant.ent) ? `|e${variant.ent}` : '') + (variant.tr ? `|g${variant.tr}` : '') + (Array.isArray(variant.wd) ? `|w${variant.wd.join('.')}` : '') + (variant.ms ? `|m${variant.ms}` : '') + (variant.hl ? `|h${variant.hl}` : '') + (variant.kj ? `|k${variant.kj}` : '') + (variant.hq !== undefined ? `|q${variant.hq}` : '') + (Array.isArray(variant.mj) ? `|n${variant.mj.join('.')}` : '');

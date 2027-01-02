@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { getSolids } from './helpers.js';
+import { fitModules } from '../js/core/amenityfit.js';
 import { meshStats } from '../js/core/meshtools.js';
 import { CELL_MM, DELIVERY_FAMILIES, STORY_MM } from '../js/config.js';
 import { basicById, arcologyPuzzle, planLayout, cleanPlan, planModules, starterPlan, skinnableBasic } from '../js/core/arcology.js';
@@ -71,6 +72,61 @@ test('a 2x2 steps out with half its cells on real support, and no further', () =
   const one = [...tower(1, 0, 0, 2), at(8, 'studio', 0, 2, 0), at(9, 'studio', 0, 2, 1), ...tower(11, 2, 1, 2), at(20, 'bracket', 1, 0, 1), at(21, 'bracket', 1, 1, 1, { rot: 2 }), at(22, 'bracket', 0, 1, 1, { rot: 1 })];
   assert.deepEqual(validateStructure(worldFromModules(one), RULES), []);
   assert.equal(check(one, wide).reason, BRACKET_HALF_REASON);
+});
+
+test('a long piece held at both ends needs no bracket in the middle', () => {
+  const wall = [...tower(1, 0, 0, 3), ...tower(4, 1, 0, 3), ...tower(7, 2, 0, 3)];
+  const side = (id, x) => at(id, 'bracket', x, 1, 1, { rot: 1 });
+  const ends = [...wall, side(20, 0), side(22, 2)];
+  const facing = (gap) => [...tower(1, -3, 0, 2), ...tower(4, gap - 2, 0, 2), at(20, 'bracket', -2, 0, 1), at(21, 'bracket', gap - 3, 0, 1, { rot: 2 })];
+  const plain = (id, x, y, z) => ({ ...basicById(id).variant, id: 50, x, y, z, rot: 0 });
+  for (const [under, span] of [
+    [ends, at(50, 'gantry', 0, 1, 2, { fp: '1x3' })],
+    [ends, plain('bridge1', 0, 1, 2)],
+    [facing(3), plain('bridge1', -2, 0, 2)],
+    [facing(4), plain('bridge2', -2, 0, 2)],
+    [facing(5), plain('bridge3', -2, 0, 2)],
+    [[...tower(1, 0, 0, 2), ...tower(4, 3, 0, 2), at(21, 'bracket', 2, 0, 1, { rot: 2 })], plain('bridge1', 0, 0, 2)],
+  ]) {
+    const verdict = check(under, span);
+    assert.ok(verdict.ok, `${span.family} ${span.fp}: ${verdict.reason}`);
+    sound([...under, span]);
+  }
+  // A 2x3 half on the building: brackets under its two outer corners
+  const deep = at(50, 'hall', 0, 0, 2, { fp: '2x3' });
+  const short = wall.filter((piece) => piece.z < 2);
+  assert.ok(check([...short, side(20, 0), side(22, 2)], deep).ok);
+  // One end held is still no span
+  assert.ok(!check([...wall, side(20, 0)], at(50, 'gantry', 0, 1, 2, { fp: '1x3' })).ok);
+  assert.ok(!check([...short, side(20, 0)], deep).ok);
+  assert.ok(!check([...wall, side(20, 0), side(21, 1)], at(50, 'gantry', 0, 1, 2, { fp: '1x3' })).ok);
+});
+
+test('a balcony on a wall needs one bracket at most', () => {
+  const wall = [...tower(1, 0, 0, 3), ...tower(4, 1, 0, 3), ...tower(7, 2, 0, 3)];
+  const balcony = at(50, 'balcony', 0, 1, 2, { fp: '1x2' });
+  for (const spots of [[], [0], [1], [0, 1]]) {
+    const under = [...wall, ...spots.map((x) => at(20 + x, 'bracket', x, 1, 1, { rot: 1 }))];
+    assert.ok(check(under, balcony).ok, `brackets at ${spots}`);
+  }
+});
+
+test('haunches and corbels side by side run to the seam, struts and beams do not', async () => {
+  const solids = await getSolids();
+  const beside = (first, second, rot = 1) => withLooks([{ ...basicById('bracket').variant, id: 1, x: 0, y: 1, z: 1, rot, look: first }, { ...basicById('bracket').variant, id: 2, x: 1, y: 1, z: 1, rot: 1, look: second }]);
+  const reach = (modules) => fitModules(modules).map((shown) => {
+    const { render } = solids.buildVariant(shown, { connectors: false });
+    const { min, max } = meshStats({ positions: render.positions, index: render.index });
+    return [min[1], CELL_MM - max[1]].map((gap) => gap < 1);
+  });
+  // Looks: 1 haunch, 2 corbel, 3 beams, 10 struts
+  for (const [first, second] of [[1, 1], [2, 2], [1, 2]]) {
+    const sides = reach(beside(first, second));
+    assert.deepEqual(sides.map((side) => side.filter(Boolean).length), [1, 1], `${first} beside ${second}`);
+    assert.notDeepEqual(sides[0], sides[1], 'each toward the other');
+  }
+  for (const [first, second] of [[3, 3], [10, 10], [1, 3], [10, 2]]) assert.deepEqual(reach(beside(first, second)).flat(), [false, false, false, false]);
+  assert.deepEqual(reach(beside(1, 1, 3)).flat(), [false, false, false, false], 'not when facing apart');
 });
 
 test('a span or an arch the game accepts counts as real support; a bracketed one does not', () => {
