@@ -10,6 +10,7 @@ import { percentOf } from '../../js/core/scoring.js';
 import { ladderOrder, opensOn, isSpecialRung, rungPath, indexPath, rungFlakes } from '../../js/core/ladder.js';
 import { ladderKey, ladderRolls, seedRoll } from '../../js/core/ladderrewards.js';
 import { rungSpecials } from '../src/ladder.js';
+import { offerRecords } from '../src/owned.js';
 import { parsePlayerId } from '../../js/core/playerid.js';
 
 const PUZZLES = new URL('../../puzzles/', import.meta.url); // the files the Worker fetches
@@ -219,6 +220,40 @@ test('a signed special module joins the Collection with its starter kit, once pe
   const unsigned = await call(env, 'POST', '/rewards/pick', { token, body: { date: key, choice: 'special:icepalace' } });
   assert.ok(unsigned.status >= 400);
 });
+
+// A rung with one approved resident beside the approved module; older: the module was signed under the old single pick
+async function bothSigned(older, first) {
+  const env = makeEnv('2027-01-10', true);
+  const { token, id } = await player(env);
+  const puzzle = readRung('r01');
+  const resident = puzzle.residents[0];
+  let rolls = null;
+  for (let seed = 1; seed < 4000 && !rolls; seed += 1) {
+    const made = ladderRolls({ residents: [resident], happiness: {}, percent: 100, seed, specials: [{ id: 'm1', fv: 'workshop', level: 'full' }] });
+    if (made.specials[0].offered && made.residents[0].offered) rolls = made;
+  }
+  const key = ladderKey(LADDER.event, 'r52');
+  const offers = offerRecords(puzzle, rolls, puzzle.par.layout);
+  env.DB.db.prepare('INSERT INTO daily_rewards (user_id, puzzle_date, puzzle_id, seed, percent, happiness, rolls, offers, granted, expires) VALUES (?, ?, ?, ?, 100, ?, ?, ?, ?, ?)')
+    .run(id, key, 'r52', rolls.seed, '{}', JSON.stringify(rolls), JSON.stringify(offers), Date.parse('2027-01-10'), Date.parse('2027-03-01'));
+  if (older) env.DB.db.prepare("INSERT INTO reward_picks (user_id, puzzle_date, choice, picked) VALUES (?, ?, 'special:workshop', 1)").run(id, key);
+  const pick = (choice) => call(env, 'POST', '/rewards/pick', { token, body: { date: key, choice } });
+  const read = async () => (await call(env, 'GET', `/rewards?date=${key}`, { token })).body.reward;
+  const choices = { resident: resident.id, special: 'special:workshop' };
+  for (const name of first) assert.equal((await pick(choices[name])).status, 201, name);
+  const reward = await read();
+  assert.deepEqual([reward.picked, reward.specialsPicked], [resident.id, ['special:workshop']]);
+  for (const choice of Object.values(choices)) assert.equal((await pick(choice)).status, 409, 'each signs once');
+  assert.equal(count(env, 'SELECT COUNT(*) AS count FROM owned_residents WHERE user_id = ?', id), 1);
+  assert.equal(count(env, 'SELECT COUNT(*) AS count FROM owned_pieces WHERE user_id = ?', id), older ? 0 : 2);
+}
+
+test('a resident and the special module are both signed from one rung, in either order', async () => {
+  await bothSigned(false, ['resident', 'special']);
+  await bothSigned(false, ['special', 'resident']);
+});
+
+test('a module signed before it had its own signing leaves the resident open', () => bothSigned(true, ['resident']));
 
 test('the Worker works out a special module\'s level from the rung\'s own scoring', () => {
   const index = JSON.parse(readFileSync(new URL(indexPath(), PUZZLES), 'utf8'));

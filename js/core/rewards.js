@@ -118,13 +118,14 @@ const visitView = ({ roll, resident, ...rest }, granted) => ({ ...rest, name: re
 // The Permit Delivery is a bonus granted on its own; choices are residents only
 // granted: the Delivery row {id, opened, held}; held: it waits for room in the Collection
 // frost: what milk or cookies granted: {delivery, opened, held} or {resident, held}; pickedHeld: the signed resident waits for room
+// specialsPicked: special modules signed, beside the one resident
 // at: when a rung was finished; visit: what the visit granted {resident, held, fresh}, fresh right after the finish
-export function rewardView(rolls, { date, expires, picked = null, now = Date.now(), granted = null, frost = null, pickedHeld = false, at = null, visit = null }) {
+export function rewardView(rolls, { date, expires, picked = null, now = Date.now(), granted = null, frost = null, pickedHeld = false, at = null, visit = null, specialsPicked = [] }) {
   return {
     date, expires, picked, ...(pickedHeld ? { pickedHeld: true } : {}), expired: !picked && now >= expires, percent: rolls.percent,
     residents: rolls.residents.map(({ temperament, ...row }) => row),
     // Special modules on a rung's form, after the residents; the piece and kit seeds stay here (Run E3)
-    ...(rolls.specials ? { specials: rolls.specials.map(({ seed, kit, ...row }) => ({ ...row, kit: kit.fv ? { fv: kit.fv } : { crop: kit.crop } })) } : {}),
+    ...(rolls.specials ? { specials: rolls.specials.map(({ seed, kit, ...row }) => ({ ...row, kit: kit.fv ? { fv: kit.fv } : { crop: kit.crop } })), specialsPicked } : {}),
     delivery: { ...(({ contents, ...rest }) => rest)(rolls.delivery), ...(granted ? { id: granted.id, opened: !!granted.opened, ...(granted.held ? { held: true } : {}) } : {}) },
     choices: rolls.choices.filter((choice) => choice !== DELIVERY_CHOICE),
     // A rung's form: its place on the Ladder and its day

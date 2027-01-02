@@ -127,6 +127,39 @@ test('approved lines get a stamp and a Sign here line, refused lines a strike an
   shown.close();
 });
 
+test('a special module is signed beside a resident, with its note, tab and frost', async () => {
+  const { motion } = await import('../js/ui/motionclock.js');
+  motion.rate = 1000;
+  const log = [];
+  const special = { id: 'special:workshop', fv: 'workshop', level: 'full', rarity: 'landmark', base: 0.05, bonus: 0.15, multiplier: 1, spirit: 0.05, chance: 0.25, offered: true, kit: { fv: 'reindeerstable' } };
+  const built = reward({ date: 'ladder:winter26:r52', specials: [special], specialsPicked: [], choices: ['r1', 'r3', special.id] });
+  const shown = openApplication(built, { hooks: hooks(log, { frosty: () => true }) });
+  const rows = shown.form.querySelectorAll('.app-row');
+  const line = rows[3];
+  assert.equal(shown.form.querySelector('.app-one-hand').textContent, COPY.applicationNotSpecial);
+  assert.equal(line.querySelector('.app-extra-tab').textContent, COPY.applicationExtra);
+  assert.ok(line.classList.contains('is-frosty') && !rows[0].classList.contains('is-frosty'));
+  assert.ok(line.textContent.includes('Holiday spirit +5%'));
+  const wait = () => new Promise((resolve) => setTimeout(resolve, 20));
+  line.querySelector('.app-sign').click();
+  await wait();
+  assert.equal(rows[0].querySelector('.app-sign').disabled, false, 'residents stay open');
+  rows[0].querySelector('.app-sign').click();
+  await wait();
+  assert.deepEqual(log, [['accept', special.id], ['accept', 'r1'], ['moveIn', 'r1']]);
+  assert.ok(rows[2].querySelector('.app-sign').classList.contains('is-greyed'), 'only the other resident greys out');
+  assert.equal(line.querySelector('.app-sign').classList.contains('is-greyed'), false);
+  shown.close();
+  const visit = { name: 'Santa', looks: 1, festive: 'santa', rarity: 'exotic', rows: [], chance: 0.02, won: false };
+  const both = openApplication({ ...built, visit, picked: 'r1' }, { hooks: hooks([], { reducedMotion: () => true }) });
+  assert.equal(both.form.querySelector('.app-one-hand').textContent, COPY.applicationNotSantaSpecial);
+  assert.equal(both.form.querySelectorAll('.app-extra-tab').length, 2);
+  assert.equal(both.form.querySelectorAll('.is-frosty').length, 0, 'no frost after the event');
+  assert.equal(both.form.querySelectorAll('.app-row')[3].querySelector('.app-sign').disabled, false, 'still open after a resident');
+  both.close();
+  motion.rate = 1;
+});
+
 test('a picked resident shows the signature and Moved in on a later opening; the rest stay greyed', () => {
   const shown = openApplication(reward({ picked: 'r1' }), { hooks: hooks([], { reducedMotion: () => true }) });
   const lines = shown.form.querySelectorAll('.app-sign');

@@ -1,7 +1,7 @@
 import { COPY } from './copy.js';
 import { FAMILIES } from '../core/catalog.js';
 import { pieceVariant, pieceRarity, quirkOf } from '../core/owned.js';
-import { applicationWaiting } from '../core/application.js';
+import { pickState } from '../core/application.js';
 import { openReveal, darkenScreen, REVEAL_DARK_MS } from './revealview.js';
 import { revealVariant } from '../core/reveal.js';
 import { dailyNumber } from '../core/puzzleplay.js';
@@ -341,7 +341,7 @@ export function setupOwnedArchive(app, { api, archive, showroom, moduleView = nu
   function renderOffers() {
     const section = query('#ownedOffers');
     const reward = state.reward;
-    const waiting = applicationWaiting(reward) && reward.choices.length > 0 && !reward.picked && !reward.expired;
+    const waiting = !!reward && !reward.expired && pickState(reward).acceptable.length > 0;
     section.replaceChildren();
     section.hidden = !waiting;
     if (!waiting) return;

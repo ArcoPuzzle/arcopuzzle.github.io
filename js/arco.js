@@ -53,7 +53,7 @@ import { withLooks, savedLook } from './core/basiclooks.js';
 import { meshKey } from './core/amenityfit.js';
 import { setupSync } from './ui/sync.js';
 import { openApplication } from './ui/application.js';
-import { sampleRewards, ladderKey } from './core/ladderrewards.js';
+import { sampleRewards, ladderKey, isSpecialChoice } from './core/ladderrewards.js';
 import { openSignaturePicker } from './ui/signpicker.js';
 import { avatarFigure } from './core/avatar.js';
 import { playMoveIn as playMoveInMoment } from './ui/movein.js';
@@ -1885,7 +1885,7 @@ function openTenancy(reward, game = null, points = null, envelope = null, closed
         if (current.test) return { ok: true, test: true };
         const result = await api.pickReward(current.date, id);
         if (result.ok) {
-          current = { ...current, picked: id };
+          current = isSpecialChoice(id) ? { ...current, specialsPicked: [...(current.specialsPicked || []), id] } : { ...current, picked: id };
           results.rewardChanged(current);
           // A resident's move-in plays first; the Collection reloads behind it once it is over
           if (!reward.residents.some((row) => row.id === id)) refreshOwned();
@@ -1909,6 +1909,7 @@ function openTenancy(reward, game = null, points = null, envelope = null, closed
         }, reducedMotion ? 0 : REVEAL_DARK_MS);
       },
       reducedMotion: () => reducedMotion,
+      frosty: () => frostOpen(frostState()) || !!frostState().test,
       closed() {
         moveIns.close();
         if (!leaving && closed) closed();
@@ -2157,7 +2158,7 @@ const testVisit = () => arcology.visitNow((app.arcologyLevels || {}).workshop ||
 // Test page: sample rewards after a rung or Daily, nothing saved (Run FL1)
 let sampleSeen = false; // the sample seed counts as known after its first showing
 function showSample(game, report, flakes = null) {
-  const sample = sampleRewards({ residents: game.puzzle.residents, percent: report.score.percent, date: flakes !== null ? ladderKey(LADDER.event, game.rung) : game.date || easternDate(), rung: flakes !== null ? game.number : null, visit: flakes !== null ? testVisit() : null, treat: flakes === null ? festivePlaced(game.puzzle, report.layout) : null, supplied: !!report.treat && report.treat.supplied, holiday: flakes !== null || frostOpen(frostState()) || !!frostState().test });
+  const sample = sampleRewards({ residents: game.puzzle.residents, percent: report.score.percent, date: flakes !== null ? ladderKey(LADDER.event, game.rung) : game.date || easternDate(), rung: flakes !== null ? game.number : null, visit: flakes !== null ? testVisit() : null, treat: flakes === null ? festivePlaced(game.puzzle, report.layout) : null, supplied: !!report.treat && report.treat.supplied, holiday: flakes !== null || frostOpen(frostState()) || !!frostState().test, specials: flakes !== null ? report.specials || [] : [] });
   results.note(COPY.testRewardsNote);
   if (flakes !== null) {
     results.showRung({ flakes, seed: sample.seedPacket, known: sampleSeen });

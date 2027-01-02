@@ -65,7 +65,7 @@ const SANTAS_LIST_PAGE = {
       'Each elf living in the Workshop, its stable, its bunkhouse or its assembly line adds {elfEach}% to the Workshop\'s Rent, Busy floor and Cheer, up to {elfMost} elves.',
     ] },
     { id: 'list', heading: 'Santa\'s list', text: [
-      'During the Frost Line everyone has Holiday spirit: {spirit}% on top of every resident\'s signing chance and every Permit Delivery chance, on Dailies and rungs.',
+      'During the Frost Line everyone has Holiday spirit: {spirit}% on top of every resident\'s signing chance and every Permit Delivery chance, on Dailies and rungs. On Special build rungs the special module\'s signing chance gets it too.',
       'File your plans with the Workshop at Full and you are on Santa\'s list: your Holiday spirit stays after the Frost Line ends, for as long as the filed plans keep the Workshop at Full.',
       'Holiday spirit never changes a score.',
     ] },
@@ -269,8 +269,8 @@ export const HELP_PAGES = [
         'The weather doesn\'t follow a schedule: a gentle first day can be followed by the storm of the season. Rungs stay open until the Frost Line ends, so if one doesn\'t feel right today, come back to it.',
       ] },
       { id: 'rewards', heading: 'Rewards and snowflakes', text: [
-        'A finished rung rewards you like a [[daily#signing|Daily]]: residents apply by happiness and you sign one, there is a Permit Delivery roll and a roll for a winter seed packet. Each rung rewards you once.',
-        'Holiday spirit adds {spirit}% to every resident\'s signing chance and to the Permit Delivery chance, on rungs and on Dailies, for everyone while the Frost Line runs. It has its own row on the Tenancy Application and never changes a score. After the event only players on [[santaslist|Santa\'s list]] keep it.',
+        'A finished rung rewards you like a [[daily#signing|Daily]]: residents apply by happiness and you sign one (Santa and a special module don\'t count), there is a Permit Delivery roll and a roll for a winter seed packet. Each rung rewards you once.',
+        'Holiday spirit adds {spirit}% to every resident\'s signing chance, to a special module\'s, and to the Permit Delivery chance, on rungs and on Dailies, for everyone while the Frost Line runs. It has its own entry on each line of the Tenancy Application and never changes a score. After the event only players on [[santaslist|Santa\'s list]] keep it.',
         'A rung also pays snowflakes: {flakesOne} at {flakeOne}% of par, {flakesTwo} at {flakeTwo}% and {flakesThree} at {flakeThree}%, once per rung. Replaying for a better score keeps your best, but pays no more. Spend them at the Exchange.',
       ] },
       { id: 'visit', heading: 'Santa and the Humbug', text: [
@@ -321,7 +321,7 @@ export const HELP_PAGES = [
         'In the Arcology each special module has effects of its own, such as rent, happiness or an amenity role, listed for Running and for Full in the inspector, the Collection and the Exchange. If you place two of the same kind, only the better one earns rent and happiness; both still count as an amenity.',
         'Santa\'s Workshop is the strongest. It has [[santaslist|a page of its own]].',
         'The card and the inspector list each need as met or missing; hover a need to see the pieces and residents behind it.',
-        'A special module in a finished rung applies like a resident: its chance comes from its level instead of happiness, and par counts as usual. Signing one also brings one companion piece from its Full needs, its starter kit.',
+        'A special module in a finished rung applies like a resident: its chance comes from its level instead of happiness, and par and Holiday spirit count as usual. It does not use up the one signing, so you can sign a resident and the module from the same rung. Signing it also brings its starter kit: one companion piece or seed packet from its Full needs. An approved module you do not sign lapses at midnight Eastern, like a resident.',
       ] },
       { id: 'snowmachine', heading: 'The Snow machine', text: [
         'The Snow machine comes from the Exchange, one per player. While it has {snowPower} power it covers your Arcology in snow: every piece counts as in the snow, anyone living in an igloo gets +{snowIgloo} happiness, and so does a snowman (+{snowSnowman}, so a snowman in an igloo gets both).',

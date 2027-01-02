@@ -70,6 +70,9 @@ test('a seed found before the rung stays; one with failed crosses keeps its trie
 test('spent snowflakes, a housed resident or an unfinished rung stop the reset', () => {
   assert.match(planFor(setUp({ spent: 3 })).blocked, /already spent/);
   assert.match(planFor(setUp({ status: 'arcology' })).blocked, /not in the Collection/);
+  const special = setUp();
+  special.exec(`INSERT INTO reward_picks (user_id, puzzle_date, choice, picked) VALUES (2, '${KEY}:special:workshop', 'special:workshop', 5)`);
+  assert.match(planFor(special).blocked, /special module was signed/);
   const none = setUp();
   none.exec('DELETE FROM ladder_results');
   assert.match(planFor(none).blocked, /not finished/);

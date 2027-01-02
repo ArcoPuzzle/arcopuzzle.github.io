@@ -26,6 +26,7 @@ export function readsFor(userId, rung) {
     flakes: `SELECT earned, spent FROM snowflakes WHERE user_id = ${userId} AND event = ${event}`,
     reward: `SELECT rolls, granted FROM daily_rewards WHERE user_id = ${userId} AND puzzle_date = ${key}`,
     pick: `SELECT choice FROM reward_picks WHERE user_id = ${userId} AND puzzle_date = ${key}`,
+    special: `SELECT choice FROM reward_picks WHERE user_id = ${userId} AND puzzle_date LIKE ${text(`${ladderKey(LADDER.event, rung)}:%`)}`,
     residents: `SELECT id, rarity, status, json_extract(data, '$.name') AS name FROM owned_residents WHERE user_id = ${userId} AND origin = ${key}`,
     seeds: `SELECT crop, found_at, tries FROM crop_discoveries WHERE user_id = ${userId}`,
     packets: `SELECT json_extract(rolls, '$.seedPacket.crop') AS crop FROM daily_rewards WHERE user_id = ${userId} AND puzzle_date LIKE 'ladder:%' AND puzzle_date <> ${key} AND json_extract(rolls, '$.seedPacket.won') = 1`,
@@ -41,7 +42,7 @@ export function resetPlan(userId, rung, found) {
   const [balance] = found.flakes;
   if (finish.flakes > 0 && (!balance || balance.earned - finish.flakes < balance.spent)) return { blocked: `Its ${finish.flakes} snowflakes are already spent at the Exchange.` };
   const [pick] = found.pick;
-  if (pick && isSpecialChoice(pick.choice)) return { blocked: 'A special module was signed on this rung; this tool does not take modules back.' };
+  if (found.special.length > 0 || (pick && isSpecialChoice(pick.choice))) return { blocked: 'A special module was signed on this rung; this tool does not take modules back.' };
   const housed = found.residents.find((row) => row.status !== 'collection');
   if (housed) return { blocked: `${housed.name} from this rung is not in the Collection (${housed.status}). Move them out and file first.` };
 

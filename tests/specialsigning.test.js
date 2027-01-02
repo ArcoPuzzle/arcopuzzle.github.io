@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { OFFER_BASE, SPECIAL_SIGN, FESTIVE_MODULES, FROST_SPECIALS } from '../js/config.js';
+import { HOLIDAY_SPIRIT, OFFER_BASE, SPECIAL_SIGN, FESTIVE_MODULES, FROST_SPECIALS } from '../js/config.js';
 import { SPECIAL_IDS } from '../js/core/festive.js';
 import { specialRolls, ladderRolls, specialChoice, isSpecialChoice } from '../js/core/ladderrewards.js';
 import { offerMultiplier, rewardView } from '../js/core/rewards.js';
@@ -64,8 +64,30 @@ test('the form lists a signed special after the residents and keeps its seeds on
   assert.deepEqual(view.specials[0].kit, { fv: 'icerink' });
   const rows = applicationRows(view).residents.filter((row) => row.kind === 'special');
   assert.equal(rows.length, 1);
-  assert.deepEqual(rows[0].terms.map((term) => term.kind), ['base', 'level', 'times', 'equals']);
+  assert.deepEqual(rows[0].terms.map((term) => term.kind), ['base', 'level', 'times', 'spirit', 'equals']);
   assert.ok(pickState(view).acceptable.includes('special:icepalace'));
   assert.ok(isSpecialChoice('special:icepalace'));
   assert.equal(isSpecialChoice('a'), false);
+});
+
+test('Holiday spirit joins a special module\'s chance after the multiplier, as for residents', () => {
+  const special = [{ id: 'm1', fv: 'toystore', level: 'running' }];
+  const [plain] = specialRolls(special, 120, SEED);
+  const rolls = ladderRolls({ residents, happiness, percent: 120, seed: SEED, specials: special });
+  const [row] = rolls.specials;
+  assert.equal(row.spirit, HOLIDAY_SPIRIT);
+  assert.equal(row.spirit, rolls.residents[0].spirit);
+  assert.equal(row.chance, Math.min(1, plain.chance + HOLIDAY_SPIRIT));
+  assert.deepEqual([row.roll, row.seed, row.kit], [plain.roll, plain.seed, plain.kit], 'the rolls stay the same');
+  assert.equal(plain.spirit, undefined);
+});
+
+test('the special module has its own signing beside the one resident', () => {
+  const offered = (id) => ({ id, offered: true });
+  const reward = { residents: [offered('a'), offered('b')], specials: [offered('special:toystore')], choices: ['a', 'b', 'special:toystore'], picked: null, expires: 10 };
+  assert.deepEqual(pickState(reward, 0).acceptable, ['a', 'b', 'special:toystore']);
+  assert.deepEqual(pickState({ ...reward, picked: 'a' }, 0).acceptable, ['special:toystore']);
+  assert.deepEqual(pickState({ ...reward, specialsPicked: ['special:toystore'] }, 0).acceptable, ['a', 'b']);
+  assert.deepEqual(pickState({ ...reward, picked: 'a', specialsPicked: ['special:toystore'] }, 0).acceptable, []);
+  assert.deepEqual(pickState({ ...reward, picked: 'a' }, 10).acceptable, [], 'it lapses at midnight too');
 });

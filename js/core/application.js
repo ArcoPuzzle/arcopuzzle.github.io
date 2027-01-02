@@ -34,13 +34,14 @@ export const deliveryTerms = (delivery) => [
   { kind: 'equals', value: delivery.chance },
 ];
 
-// Terms of a special module line (Run E3): base, its level in place of happiness, perks, multiplier, final chance
+// Terms of a special module line (Run E3): base, its level in place of happiness, perks, multiplier, Holiday spirit, final chance
 export function specialTerms(row) {
   return [
     { kind: 'base', value: row.base },
     { kind: 'level', level: row.level, value: row.bonus },
     ...perkTerms(row),
     { kind: 'times', value: row.multiplier },
+    ...(row.spirit > 0 ? [{ kind: 'spirit', value: row.spirit }] : []),
     { kind: 'equals', value: row.chance },
   ];
 }
@@ -79,15 +80,15 @@ export function applicationTimeline(rows) {
   return { residents, ...(visit ? { visit } : {}), slip, delivery, end: delivery.done };
 }
 
-// One resident a day: Accept shows on approved rows until a pick or midnight
+// One resident a form, and special modules beside that count, each until its signing or midnight
 export function pickState(reward, now = Date.now()) {
   const expired = !reward.picked && now >= reward.expires;
-  const open = !reward.picked && !expired;
-  const rows = [...reward.residents, ...(reward.specials || [])];
-  return { picked: reward.picked || null, expired, acceptable: open ? reward.choices.filter((id) => rows.some((row) => row.id === id && row.offered)) : [] };
+  const specialsPicked = reward.specialsPicked || [];
+  const rows = now >= reward.expires ? [] : [...(reward.picked ? [] : reward.residents), ...(reward.specials || []).filter((row) => !specialsPicked.includes(row.id))];
+  return { picked: reward.picked || null, specialsPicked, expired, acceptable: reward.choices.filter((id) => rows.some((row) => row.id === id && row.offered)) };
 }
 
-// The application waits while a resident can still be accepted or the slip can be opened
+// The application waits while anyone or a special module can still be signed or the slip can be opened
 export function applicationWaiting(reward, now = Date.now()) {
   if (!reward) return false;
   return pickState(reward, now).acceptable.length > 0 || (!!reward.delivery.won && Number.isInteger(reward.delivery.id) && !reward.delivery.opened && !reward.delivery.held);

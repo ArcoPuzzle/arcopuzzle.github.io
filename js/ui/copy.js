@@ -2380,6 +2380,10 @@ export const COPY = {
   applicationOne: 'You may sign one.', // draft
   applicationNotSanta: "Santa doesn't count", // draft: handwritten beside it
   applicationNotHumbug: "The Humbug doesn't count", // draft
+  applicationNotSpecial: "The special module doesn't count", // draft
+  applicationNotSantaSpecial: "Santa and the special module don't count", // draft
+  applicationNotHumbugSpecial: "The Humbug and the special module don't count", // draft
+  applicationExtra: 'Extra', // draft: the paper tab on a block beside the one signing
   // Santa's visit, and the Humbug's after him (draft)
   visitNames: { santa: 'Santa', humbug: 'The Humbug' },
   visitTerms: { base: 'Base {value}', residents: '+ festive residents ({count}) {value}', modules: '+ festive modules ({count}) {value}', perks: '+ festive perks ({count}) {value}', workshop: "+ Santa's Workshop, {level} {value}", carolers: '- carolers ({count}) {value}', stringlights: '- string lights ({count}) {value}' },
@@ -2418,6 +2422,7 @@ export const COPY = {
   specialPacked: `{name} and its starter kit: {kit}. Your Collection is full, so the pieces wait as ${DELIVERIES}.`, // draft
   applicationOpened: 'Opened', // draft
   applicationExpiry: `Approved residents you do not accept lapse at midnight Eastern. A ${DELIVERY} never lapses.`, // draft
+  applicationExpirySpecial: `Approved residents and special modules you do not sign lapse at midnight Eastern. A ${DELIVERY} never lapses.`, // draft
   applicationOpen: 'Open your Tenancy Application', // draft
   applicationWaiting: 'Waiting for you', // draft
   rewardsEnvelope: 'Puzzle rewards', // draft: the results screen's envelope

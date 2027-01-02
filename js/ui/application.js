@@ -11,6 +11,7 @@ import { playerMark } from '../core/playersign.js';
 import { later, pause } from './motionclock.js';
 import { showPicture } from './portrait.js';
 import { openEnvelope, LEAD_MS } from './envelope.js';
+import { makeRng } from '../core/rng.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const SHAKE_MS = 150; // row shake when a term lands
@@ -23,6 +24,9 @@ const CLIP_BACK = 'M4 9 V47'; // paper clip: the long leg behind both papers
 const CLIP_VIEW = '0 0 23 52'; // paper clip drawing box
 const SIGN_STROKE_MS = 330; // each signature stroke writes this long
 const SIGN_GAP_MS = 90; // pen lift between strokes
+const FROST_BOX = [150, 64]; // one frosted corner, in px
+const FROST_STEMS = 9; // ice ferns growing out of a corner
+const FROST_CORNERS = ['tl', 'tr', 'bl', 'br']; // one drawing each
 const DATE_STYLE = { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }; // Daily date on the form
 const RUNG_DATE_STYLE = { ...DATE_STYLE, timeZone: DAILY_ZONE }; // the day a rung was finished
 
@@ -73,6 +77,31 @@ function stamp(at) {
   return mark;
 }
 
+// One corner's ice ferns: stems fanning from the corner along both edges, with short barbs
+function frostCorner(corner, seed) {
+  const rng = makeRng(seed);
+  const [wide, high] = FROST_BOX;
+  const parts = [];
+  const round = (value) => Math.round(value * 10) / 10;
+  for (let stem = 0; stem < FROST_STEMS; stem++) {
+    const along = stem / (FROST_STEMS - 1);
+    // Long and flat along the top edge, short and steep down the side
+    const flat = stem % 3 !== 2;
+    const from = flat ? [along * wide * 0.72, 0] : [0, along * high * 0.72];
+    const angle = flat ? 0.12 + rng.next() * 0.5 : 0.75 + rng.next() * 0.5;
+    const length = (1 - along * 0.6) * (16 + rng.next() * 18);
+    const [dx, dy] = [Math.cos(angle), Math.sin(angle)];
+    parts.push(`M${round(from[0])} ${round(from[1])}l${round(dx * length)} ${round(dy * length)}`);
+    for (let barb = 4; barb < length - 2; barb += 4) {
+      const reach = (1 - barb / length) * 7 + 1.5;
+      for (const side of [-1, 1]) parts.push(`M${round(from[0] + dx * barb)} ${round(from[1] + dy * barb)}l${round(Math.cos(angle + side) * reach)} ${round(Math.sin(angle + side) * reach)}`);
+    }
+  }
+  const drawing = svg('svg', { class: `app-frost is-${corner}`, viewBox: `0 0 ${wide} ${high}`, 'aria-hidden': 'true' });
+  drawing.append(svg('path', { d: parts.join('') }));
+  return drawing;
+}
+
 // Terms and verdict of one line; times from the timeline
 function lineParts(row, times) {
   const terms = node('span', 'app-terms');
@@ -114,7 +143,7 @@ function signatureMark(player, written) {
 }
 
 // Tenancy Application pop-up: itemised lines, stamps, Sign here, the clipped Permit Delivery slip
-// hooks: player() {name, playerId, signature}, portrait(row) (a picture or its promise), accept(id), openDelivery(id, closeForm), moveIn(row) -> Promise, reducedMotion(), closed() once the form is gone
+// hooks: player() {name, playerId, signature}, portrait(row) (a picture or its promise), accept(id), openDelivery(id, closeForm), moveIn(row) -> Promise, reducedMotion(), frosty() while the Frost Line runs, closed() once the form is gone
 // envelope: the flying rewards envelope from swoopEnvelope, opened into the form first
 export function openApplication(reward, { points = null, hooks, envelope = null }) {
   const rows = applicationRows(reward);
@@ -142,15 +171,20 @@ export function openApplication(reward, { points = null, hooks, envelope = null 
 
   const status = node('p', 'status app-status');
   status.setAttribute('role', 'status');
-  const state = { picked: pickState(reward).picked, acceptable: pickState(reward).acceptable, expired: pickState(reward).expired };
-  const signLines = [];
-  // Every unsigned line greys out once one resident is signed for
-  const greyOthers = (kept) => {
-    for (const line of signLines) if (line !== kept) {
-      line.disabled = true;
-      line.classList.add('is-greyed');
+  const state = pickState(reward);
+  const signLines = []; // open lines: {line, special}
+  const closeLine = (entry) => {
+    signLines.splice(signLines.indexOf(entry), 1);
+    entry.line.disabled = true;
+  };
+  // The lines one signing ends grey out: the other residents, or none for a special module
+  const greyLines = (ends) => {
+    for (const entry of signLines.filter(ends)) {
+      closeLine(entry);
+      entry.line.classList.add('is-greyed');
     }
   };
+  const wakeLines = () => signLines.forEach(({ line }) => { line.disabled = false; });
 
   // A signature line: the label, the rule, and the signature once written
   function signLine(row, { open, signed }) {
@@ -168,16 +202,18 @@ export function openApplication(reward, { points = null, hooks, envelope = null 
     const box = node('span', 'app-actions');
     box.style.setProperty('--at', `${at}ms`);
     if (!row.approved) return box;
-    if (state.picked === row.id) {
-      box.append(signLine(row, { open: false, signed: true }), node('span', 'app-moved', row.kind === 'special' ? COPY.specialDelivered : reward.pickedHeld ? COPY.applicationHeld : COPY.applicationMovedIn));
+    const special = row.kind === 'special';
+    if (state.picked === row.id || state.specialsPicked.includes(row.id)) {
+      box.append(signLine(row, { open: false, signed: true }), node('span', 'app-moved', special ? COPY.specialDelivered : reward.pickedHeld ? COPY.applicationHeld : COPY.applicationMovedIn));
       return box;
     }
     const open = state.acceptable.includes(row.id);
     const line = signLine(row, { open, signed: false });
     if (open) {
-      signLines.push(line);
+      const entry = { line, special };
+      signLines.push(entry);
       line.addEventListener('click', async () => {
-        for (const other of signLines) other.disabled = true;
+        for (const other of signLines) other.line.disabled = true;
         status.textContent = COPY.rewardWorking;
         const { mark, ms } = signatureMark(player, !!hooks.reducedMotion());
         line.classList.add('is-signed');
@@ -187,14 +223,19 @@ export function openApplication(reward, { points = null, hooks, envelope = null 
           mark.remove();
           line.classList.remove('is-signed');
           status.textContent = COPY.rewardErrors[result.error] || COPY.rewardErrors.server;
-          if (['already-picked', 'reward-expired'].includes(result.error)) greyOthers(null);
-          else for (const other of signLines) other.disabled = false;
+          if (result.error === 'reward-expired') greyLines(() => true);
+          else if (result.error === 'already-picked') greyLines((other) => (special ? other === entry : !other.special));
+          wakeLines();
           return;
         }
-        state.picked = row.id;
-        greyOthers(line);
+        closeLine(entry);
+        if (!special) {
+          state.picked = row.id;
+          greyLines((other) => !other.special);
+        }
+        wakeLines();
         // A special module arrives with its starter kit; no move-in moment
-        if (row.kind === 'special') {
+        if (special) {
           status.textContent = fill(result.data && result.data.packed ? COPY.specialPacked : COPY.specialSigned, { name: COPY.festiveModuleNames[row.fv] || row.fv, kit: kitName(row.kit) });
           box.append(node('span', 'app-moved', COPY.specialDelivered));
           return;
@@ -235,17 +276,24 @@ export function openApplication(reward, { points = null, hooks, envelope = null 
     return box;
   }
 
-  // One signing a form; on a rung the visitor is beside the count
+  // One signing a form; on a rung the visitor and a special module are beside the count
   const one = node('p', 'app-one');
   one.append(node('strong', 'app-one-rule', COPY.applicationOne));
-  if (rows.visit) one.append(node('span', 'app-one-hand', rows.visit.festive === 'humbug' ? COPY.applicationNotHumbug : COPY.applicationNotSanta));
+  const humbug = !!rows.visit && rows.visit.festive === 'humbug';
+  const hasSpecial = rows.residents.some((row) => row.kind === 'special');
+  const beside = rows.visit && hasSpecial ? (humbug ? COPY.applicationNotHumbugSpecial : COPY.applicationNotSantaSpecial) : rows.visit ? (humbug ? COPY.applicationNotHumbug : COPY.applicationNotSanta) : hasSpecial ? COPY.applicationNotSpecial : '';
+  if (beside) one.append(node('span', 'app-one-hand', beside));
 
+  const frosty = !!hooks.frosty && !!hooks.frosty();
   const list = node('ol', 'app-rows');
   [...rows.residents, ...(rows.visit ? [rows.visit] : [])].forEach((row, index) => {
     const visitor = row.kind === 'visit';
     const at = visitor ? times.visit : times.residents[index];
-    const line = node('li', `app-row ${row.approved ? 'is-approved' : 'is-void'}${visitor ? ' is-visit' : ''}`);
+    const extra = visitor || row.kind === 'special';
+    const line = node('li', `app-row ${row.approved ? 'is-approved' : 'is-void'}${visitor ? ' is-visit' : ''}${extra ? ' is-extra' : ''}${extra && frosty ? ' is-frosty' : ''}`);
     line.style.animation = shakeList(at);
+    if (extra) line.append(node('span', 'app-extra-tab', COPY.applicationExtra));
+    if (extra && frosty) line.append(...FROST_CORNERS.map((corner, place) => frostCorner(corner, index * FROST_CORNERS.length + place + 1)));
     const who = node('span', 'app-who');
     // A special module (Run E3): a plain mark for its portrait, the module's name
     if (row.kind === 'special') who.append(node('span', 'app-portrait app-special', COPY.specialFormMark), node('strong', 'app-name', COPY.festiveModuleNames[row.fv] || row.fv), rarityTag(row.rarity));
@@ -293,7 +341,7 @@ export function openApplication(reward, { points = null, hooks, envelope = null 
   slipLine.append(slipActions);
   slip.append(clipBack, slipHead, slipLine, clipFront);
 
-  const foot = node('p', 'app-foot', state.expired ? COPY.rewardExpired : state.picked ? '' : COPY.applicationExpiry);
+  const foot = node('p', 'app-foot', state.expired ? COPY.rewardExpired : state.picked && state.acceptable.length === 0 ? '' : hasSpecial ? COPY.applicationExpirySpecial : COPY.applicationExpiry);
   form.append(head, one, list, slip, foot, status);
   pop.body.append(form);
 

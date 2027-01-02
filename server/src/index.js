@@ -28,7 +28,7 @@ import { ADD_RESULT_SQL, rebuildStatsSql, STATS_SQL, RECENT_SQL, BADGES_SQL, bad
 import { formatPlayerId, parsePlayerId } from '../../js/core/playerid.js';
 import { isAdmin, seenDue, SEEN_SQL, ACTIVE_DAY_SQL, overview, players, player } from './admin.js';
 import { PUZZLE_BASE_HEADER, OLD_FLOOR_SETTING, FROST_LINE_SETTING, FROST_PREVIEW_SETTING, FROST_LINE_ON, FROST_LINE_AUTO, FROST_LINE, LADDER, SNOW_MACHINE, DESK_ITEMS, HOLIDAY_SPIRIT, OWNED_PAGE, deskSetting } from '../../js/config.js';
-import { ladderRolls, ladderKey, isLadderKey, LADDER_KEY, isSpecialChoice } from '../../js/core/ladderrewards.js';
+import { ladderRolls, ladderKey, isLadderKey, LADDER_KEY, isSpecialChoice, specialPickKey } from '../../js/core/ladderrewards.js';
 import { VISIT_ORIGIN } from '../../js/core/santavisit.js';
 import { withoutWeather, rungFlakes, coverLocked } from '../../js/core/ladder.js';
 import { LADDER_DONE_SQL, LADDER_ROW_SQL, LADDER_FIRST_SQL, LADDER_BEST_SQL, SNOWFLAKES_ADD_SQL, SNOWFLAKES_SQL, poolIds, parseRung, accountLadder, rungOpen, rescoreRung, indexPath, rungPath, RUNG_ID_TEXT, rungSpecials } from './ladder.js';
@@ -1117,8 +1117,18 @@ async function readReward(request, env) {
     const climb = await ladderOf(env, request, user.id).catch(() => null);
     if (climb) rolls.rung = climb.states.findIndex((entry) => ladderKey(LADDER.event, entry.id) === row.puzzle_date) + 1;
   }
-  const signed = row.choice && !isSpecialChoice(row.choice) ? await env.DB.prepare(FROST_RESIDENT_OF_SQL).bind(user.id, rewardOrigin(row.puzzle_date)).first() : null;
-  return { status: 200, body: { reward: rewardView(rolls, { date: row.puzzle_date, expires: row.expires, picked: row.choice || null, pickedHeld: !!signed && signed.status === HELD, visit, ...(isLadderKey(row.puzzle_date) ? { at: row.granted } : {}), now: nowOf(env).getTime(), granted, frost }) } };
+  const specialsPicked = await specialsSigned(env, user.id, row.puzzle_date, rolls, row.choice);
+  const picked = row.choice && !isSpecialChoice(row.choice) ? row.choice : null;
+  const signed = picked ? await env.DB.prepare(FROST_RESIDENT_OF_SQL).bind(user.id, rewardOrigin(row.puzzle_date)).first() : null;
+  return { status: 200, body: { reward: rewardView(rolls, { date: row.puzzle_date, expires: row.expires, picked, specialsPicked, pickedHeld: !!signed && signed.status === HELD, visit, ...(isLadderKey(row.puzzle_date) ? { at: row.granted } : {}), now: nowOf(env).getTime(), granted, frost }) } };
+}
+
+// Special modules signed on a rung; before they had their own signing they took the rung's one pick
+async function specialsSigned(env, userId, date, rolls, choice) {
+  const ids = (rolls.specials || []).map((entry) => entry.id);
+  if (ids.length === 0) return [];
+  const { results } = await env.DB.prepare(`SELECT choice FROM reward_picks WHERE user_id = ?1 AND puzzle_date IN (${ids.map((unused, index) => `?${index + 2}`).join(', ')})`).bind(userId, ...ids.map((id) => specialPickKey(date, id))).all();
+  return ids.filter((id) => id === choice || results.some((entry) => entry.choice === id));
 }
 
 // Puzzle home for an offer stored before it was kept: the filed layout and the Daily file
@@ -1132,7 +1142,7 @@ async function livedIn(env, request, userId, date, residentId) {
   }
 }
 
-// The one resident a Daily may give; the Permit Delivery is granted on its own
+// The one resident a Daily or rung may give, or a rung's special module beside it; the Permit Delivery is granted on its own
 async function pickReward(request, env) {
   const user = await needUser(request, env);
   const body = await readBody(request);
@@ -1148,7 +1158,9 @@ async function pickReward(request, env) {
   ]);
   const row = rewards.results[0];
   if (!row) throw new Refusal(404, 'no-reward');
-  if (picks.results[0]) throw new Refusal(409, 'already-picked');
+  const before = picks.results[0] ? picks.results[0].choice : null;
+  // An older special signing sits on the resident's key: it closes only itself
+  if (before && (before === choice || (!isSpecialChoice(choice) && !isSpecialChoice(before)))) throw new Refusal(409, 'already-picked');
   if (now >= row.expires) throw new Refusal(410, 'reward-expired');
   const rolls = JSON.parse(row.rolls);
   if (choice === DELIVERY_CHOICE || !rolls.choices.includes(choice)) throw new Refusal(400, 'bad-choice');
@@ -1158,35 +1170,37 @@ async function pickReward(request, env) {
   const lived = 'homeFamily' in (offers[choice] || {}) ? null : await livedIn(env, request, user.id, date, choice);
   const grant = env.DB.prepare(INSERT_RESIDENT_SQL).bind(...offerRow(user.id, rolls, offers, choice, now, rewardOrigin(date), lived, neighbourPool(mine.results)));
   try {
-    const [, granted] = await env.DB.batch([
+    const results = await env.DB.batch([
+      ...(before ? [env.DB.prepare('UPDATE reward_picks SET puzzle_date = ?3 WHERE user_id = ?1 AND puzzle_date = ?2 AND choice = ?4').bind(user.id, date, specialPickKey(date, before), before)] : []),
       env.DB.prepare('INSERT INTO reward_picks (user_id, puzzle_date, choice, picked) VALUES (?1, ?2, ?3, ?4)').bind(user.id, date, choice, now),
       grant,
     ]);
-    return { status: 201, body: { resident: ownedResidentView(granted.results[0]) } };
+    return { status: 201, body: { resident: ownedResidentView(results.at(-1).results[0]) } };
   } catch {
     throw new Refusal(409, 'already-picked');
   }
 }
 
-// A special module signed on a rung (Run E3): the piece and its starter kit, a companion piece or a seed packet, as the one pick
+// A special module signed on a rung (Run E3): the piece and its starter kit, a companion piece or a seed packet, once, beside the one resident
 async function pickSpecial(env, user, date, rolls, choice, counts, now) {
   const row = (rolls.specials || []).find((entry) => entry.id === choice && entry.offered);
   if (!row) throw new Refusal(400, 'bad-choice');
   const own = festiveModule(row.fv);
   const kitOwn = row.kit.fv ? festiveModule(row.kit.fv) : null;
+  const sign = env.DB.prepare('INSERT INTO reward_picks (user_id, puzzle_date, choice, picked) VALUES (?1, ?2, ?3, ?4)').bind(user.id, specialPickKey(date, choice), choice, now);
   const packed = (fv, piece, seed, part) => env.DB.prepare(GRANT_DELIVERY_SQL).bind(user.id, JSON.stringify({ family: piece.family, fp: piece.fp, rarity: piece.rarity, seed, fv }), now, `${part}:${date}`);
   try {
     // No room for the pieces: they wait as Deliveries, which never lapse
     if (counts.pieces + (kitOwn ? 2 : 1) > OWNED_CAPS.pieces) {
       await env.DB.batch([
-        env.DB.prepare('INSERT INTO reward_picks (user_id, puzzle_date, choice, picked) VALUES (?1, ?2, ?3, ?4)').bind(user.id, date, choice, now),
+        sign,
         packed(row.fv, own, row.seed, 'special'),
         kitOwn ? packed(row.kit.fv, kitOwn, row.kit.seed, 'kit') : env.DB.prepare(SEED_PACKET_SQL).bind(user.id, row.kit.crop, now),
       ]);
       return { status: 201, body: { packed: true } };
     }
     const [, piece, kit] = await env.DB.batch([
-      env.DB.prepare('INSERT INTO reward_picks (user_id, puzzle_date, choice, picked) VALUES (?1, ?2, ?3, ?4)').bind(user.id, date, choice, now),
+      sign,
       env.DB.prepare(INSERT_PIECE_SQL).bind(user.id, own.family, own.fp, own.rarity, row.seed, null, now, null, row.fv),
       kitOwn ? env.DB.prepare(INSERT_PIECE_SQL).bind(user.id, kitOwn.family, kitOwn.fp, kitOwn.rarity, row.kit.seed, null, now, null, row.kit.fv) : env.DB.prepare(SEED_PACKET_SQL).bind(user.id, row.kit.crop, now),
     ]);

@@ -530,7 +530,18 @@ body.has-movein > :not(.movein-page):not(.toast):not(.debug-page) { filter: blur
 .app-one { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin: 0; }
 .app-one-rule { font: 700 15px/1.4 var(--font-ui); text-decoration: underline; text-underline-offset: 3px; }
 .app-one-hand { font: 17px/1.2 'Segoe Print', 'Bradley Hand', Noteworthy, 'Marker Felt', cursive; color: #1f5fae; transform: rotate(-2deg); }
-.app-row.is-visit { border-top: 2px solid var(--ink); }
+/* Blocks beside the one signing: a paper tab in the left margin, a rule above the first */
+.app-row.is-extra { isolation: isolate; min-height: 62px; }
+.app-row:not(.is-extra) + .app-row.is-extra { border-top: 2px solid var(--ink); }
+.app-extra-tab { position: absolute; top: 6px; left: -26px; display: grid; place-items: center; width: 20px; height: 50px; border: 1px solid var(--ink); border-left: 0; border-radius: 0 5px 5px 0; background: #f1e9d2; color: var(--ink); font: 600 12px/1 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; writing-mode: vertical-rl; rotate: 180deg; }
+/* Light frost creeping in from the block's edges while the Frost Line runs; the middle stays paper */
+.app-row.is-frosty::before { content: ''; position: absolute; z-index: -1; inset: 0 -6px; pointer-events: none; background: radial-gradient(130px 44px at 0 0, rgba(176, 210, 232, 0.5), transparent), radial-gradient(150px 40px at 100% 0, rgba(176, 210, 232, 0.45), transparent), radial-gradient(150px 40px at 0 100%, rgba(176, 210, 232, 0.45), transparent), radial-gradient(130px 44px at 100% 100%, rgba(176, 210, 232, 0.5), transparent), linear-gradient(rgba(176, 210, 232, 0.3), transparent 7px calc(100% - 7px), rgba(176, 210, 232, 0.3)); }
+.app-frost { position: absolute; z-index: -1; width: 150px; height: 64px; pointer-events: none; }
+.app-frost path { fill: none; stroke: #86b4d3; stroke-width: 0.8; stroke-linecap: round; opacity: 0.5; }
+.app-frost.is-tl { top: 0; left: -6px; }
+.app-frost.is-tr { top: 0; right: -6px; transform: scaleX(-1); }
+.app-frost.is-bl { bottom: 0; left: -6px; transform: scaleY(-1); }
+.app-frost.is-br { bottom: 0; right: -6px; transform: scale(-1); }
 .app-foot { margin: 0; font: 12px/1.4 var(--font-mono); color: var(--ink-soft); }
 .app-foot:empty, .app-status:empty { display: none; }
 /* Skip, or reduced motion: everything lands at its end now */
@@ -545,6 +556,11 @@ body.has-movein > :not(.movein-page):not(.toast):not(.debug-page) { filter: blur
 @keyframes app-slide { 0% { visibility: visible; transform: translateX(110vw) rotate(7deg); } 80% { transform: translateX(-2%) rotate(-2.4deg); } 100% { visibility: visible; transform: translateX(0) rotate(-1.5deg); } }
 @media (max-width: 760px) {
   .application-sheet { --app-pad: 16px; }
+  .app-extra-tab { left: -16px; width: 16px; }
+  .app-row.is-frosty::before { inset: 0; }
+  .app-frost { width: 105px; height: 45px; }
+  .app-frost.is-tl, .app-frost.is-bl { left: 0; }
+  .app-frost.is-tr, .app-frost.is-br { right: 0; }
 }
 /* Phones: the slip overhangs only into the sheet's side margin */
 @media (max-width: 480px) {
@@ -553,6 +569,7 @@ body.has-movein > :not(.movein-page):not(.toast):not(.debug-page) { filter: blur
 @media (max-width: 620px) {
   .app-row { grid-template-columns: minmax(0, 1fr) 100px; }
   .app-who { grid-column: 1 / 3; }
+  .app-rows .app-actions { grid-column: 1 / 3; }
   .app-facts { grid-template-columns: 1fr; }
   .app-facts dt, .app-facts dd { grid-row: auto; border-left: 0; padding-left: 0; }
 }

@@ -2,6 +2,13 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.5.38 (Jan 2, 2027)
+
+- On a Special build rung the special module has a signing of its own. You can sign a resident and the module from the same rung.
+- Holiday spirit now counts for the special module too: +5% on its signing chance, shown on its line of the Tenancy Application.
+- Blocks that don't count against your one signing (Santa, the Humbug and the special module) have a paper tab reading EXTRA, and a little frost while the Frost Line runs.
+- On phones, the Approved stamp on a Tenancy Application no longer covers Sign here.
+
 ## 0.5.37 (Jan 2, 2027)
 
 - The Arcology opens in about a second and a half, even with 300 residents. Portraits in the Residents tray are drawn in the background, as they come into view.
