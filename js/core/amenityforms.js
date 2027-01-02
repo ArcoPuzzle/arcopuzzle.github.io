@@ -566,7 +566,6 @@ const LIFE = {
     band(kit, topStory(kit) + 19, 'learnBlue');
     const run = styleOf(kit).keep('flag') ? (kit.formRuns || [])[0] : null;
     if (run && kit.crown) flag(kit, [...run.point(run.length / 2, 0, (TOWER_MM[4] - TOWER_MM[1]) / 2).slice(0, 2), kit.H + TOWER_MM[2] + TOWER_MM[3] - 1], ['learnBlue', 'learnPale']);
-    else if (run) flag(kit, [...run.point(Math.min(run.length - 2, run.length / 2 + TOWER_MM[0] + 2), 0, 1.5).slice(0, 2), kit.H], ['learnBlue', 'learnPale']);
   },
   library(kit) {
     const run = kit.formRun;

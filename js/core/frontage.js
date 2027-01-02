@@ -14,7 +14,7 @@ const doorFaces = new Map(); // drawn door face by piece look
 // Face the door is drawn on, before turning: the stored face unless the build moved it (Run M4)
 export function doorFace(instance) {
   if (!Number.isInteger(instance.ent)) return null;
-  const { id, x, y, z, rot, trim, siteMoved, ...look } = instance;
+  const { id, x, y, z, rot, trim, cv, siteMoved, ...look } = instance;
   const key = JSON.stringify(look);
   if (!doorFaces.has(key)) {
     const plain = { ...look, mask: 0 };
