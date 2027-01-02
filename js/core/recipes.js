@@ -7,6 +7,7 @@ import { dressUtility } from './utilitylooks.js';
 import { addBalconies } from './balcony.js';
 import { addJetties } from './jetty.js';
 import { PIECE_RECIPES, turbineForm, solarForm } from './pieces.js';
+import { SERVICE_RECIPES } from './servicepieces.js';
 import { AMENITY_RECIPES, dressAmenity, dropFloatingProps, CAP_KINDS } from './amenities.js';
 import { settlePrinted } from './facefit.js';
 import { formAmenity } from './amenityforms.js';
@@ -1579,7 +1580,7 @@ function stairWindows(kit, pattern) {
   }
 }
 
-Object.assign(RECIPES, PIECE_RECIPES, AMENITY_RECIPES, LAMP_RECIPES);
+Object.assign(RECIPES, PIECE_RECIPES, AMENITY_RECIPES, LAMP_RECIPES, SERVICE_RECIPES);
 
 export const RECIPE_IDS = Object.keys(RECIPES);
 

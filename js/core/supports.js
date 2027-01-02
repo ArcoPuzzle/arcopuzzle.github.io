@@ -1,5 +1,5 @@
 import { CELL_MM, STORY_MM } from '../config.js';
-import { isBracket, isHang, holdsWall } from './catalog.js';
+import { isBracket, isHang, isServiceFloor, isServiceWall, holdsWall } from './catalog.js';
 
 export const SUPPORT_FAMILIES = ['support']; // families that spread what they carry
 export const GROUP_REACH = 1; // cells a group reaches past its support, so at most 3 by 3
@@ -65,8 +65,11 @@ export function archEnds(cells, rot) {
   return [at(Math.min(...along) - 1), at(Math.max(...along) + 1)];
 }
 
-// Module item holding a cell at an arch's level, never another arch
-const holderAt = (items, arch, [cellX, cellY]) => items.find((item) => !item.ends && item.z0 <= arch.z0 && arch.z0 < item.z1 && item.cells.some(([x, y]) => x === cellX && y === cellY));
+// The two pairs of cells on opposite sides of a one-cell floor
+export const sidePairs = ([[x, y]]) => [[[x - 1, y], [x + 1, y]], [[x, y - 1], [x, y + 1]]];
+
+// Module item holding a cell at an arch's level, never another arch or a thin wall
+const holderAt = (items, arch, [cellX, cellY]) => items.find((item) => !item.ends && !item.thin && item.z0 <= arch.z0 && arch.z0 < item.z1 && item.cells.some(([x, y]) => x === cellX && y === cellY));
 
 // Arches join the modules at both ends; a group's floors must sit under all its tops
 function withArches(items, groups) {
@@ -74,6 +77,12 @@ function withArches(items, groups) {
   // A span end with nothing under it hangs on the module just past it
   const rests = (item, [cellX, cellY]) => items.some((other) => other.id !== item.id && other.z1 === item.z0 && other.cells.some(([x, y]) => x === cellX && y === cellY));
   const hung = items.filter((item) => item.spanEnds && item.z0 > 0).map((item) => [item, item.spanEnds.filter(({ end }) => !end.some((cell) => rests(item, cell))).map(({ past }) => past.map((cell) => holderAt(items, item, cell)).find(Boolean)).filter(Boolean)]).filter(([, held]) => held.length > 0);
+  // A service floor with nothing under it bears on the modules at two opposite sides
+  for (const item of items) {
+    if (!item.sides || item.z0 <= 0 || rests(item, item.cells[0])) continue;
+    const held = item.sides.map((pair) => pair.map((cell) => holderAt(items, item, cell))).find((pair) => pair.every(Boolean));
+    if (held) hung.push([item, held]);
+  }
   if (arches.length === 0 && hung.length === 0) return groups;
   const joined = new Set(hung.map(([item]) => item.id));
   const parent = new Map();
@@ -163,6 +172,8 @@ export const moduleItems = (modules, cellsOf) => modules.map((instance) => {
   else if (holdsWall(instance)) item.wall = true;
   if (ARCH_FAMILIES.includes(instance.family)) item.ends = archEnds(cells, instance.rot);
   if (WALL_SPAN_FAMILIES.includes(instance.family) && !instance.dock) item.spanEnds = spanEnds(cells);
+  if (isServiceFloor(instance)) item.sides = sidePairs(cells);
+  if (isServiceWall(instance)) item.thin = true;
   return item;
 });
 
@@ -178,6 +189,8 @@ export const bodyItems = (bodies) => bodies.filter((body) => !body.bracket).map(
   ...(body.wall ? { wall: true } : {}),
   ...(body.ends ? { ends: body.ends } : {}),
   ...(body.spanEnds ? { spanEnds: body.spanEnds } : {}),
+  ...(body.sides ? { sides: body.sides } : {}),
+  ...(body.thin ? { thin: true } : {}),
 }));
 
 // True when a module would hang as a member of a support's group

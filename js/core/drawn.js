@@ -5,7 +5,8 @@ import {
   PASS_LOW_MM, PASS_SLAB_MM, PASS_SLAB_SPAN_MM, BODY_TALL_MM, PASS_PROTRUDE_MM, PORT_TIP_NEAR_MM, ARCOLOGY_CORE_SUPPLY,
 } from '../config.js';
 import { plinthReachMm } from './grid.js';
-import { hasPump, PT_POWER, PT_WATER } from './catalog.js';
+import { hasPump, isServicePiece, PT_POWER, PT_WATER } from './catalog.js';
+import { crossingsOf, lineBends, passPoint, serviceIn, straightOut } from './servicepass.js';
 import { segmentHitsBox, toLocal } from './strings.js';
 import { groupAt, instanceMounts } from './mounts.js';
 import { mainJoins } from './mainjoin.js';
@@ -213,8 +214,8 @@ function segmentGap(point, from, to) {
 const stemsNear = (point, stems) => stems.filter((stem) => segmentGap(point, stem.from, stem.to) <= PORT_TIP_NEAR_MM);
 const nearStem = (point, stems) => stemsNear(point, stems).length > 0;
 
-// A pivot sits on a real wall, the plinth, or by a port stem
-export const pivotOnWall = (context, point, stems = []) => nearStem(point, stems) || nearWall(context, point);
+// A pivot sits on a real wall, the plinth, a service piece's opening, or by a port stem
+export const pivotOnWall = (context, point, stems = []) => nearStem(point, stems) || !!passPoint(context, point) || nearWall(context, point);
 
 // Shape of a pipe segment, or why not
 // stems: may leave the wall by their length
@@ -235,6 +236,25 @@ function pipeShape(context, from, to, stems = []) {
   return { ok: true, kind: 'hop' };
 }
 
+// True when a point just outside an opening sits in another module
+function coveredPass(context, point) {
+  const pass = passPoint(context, point);
+  return !!pass && boxesAlong(context, point, point).some((box) => box.module !== pass.instance.id && segmentHitsBox(point, point, box, 0) && blockingAt(context.opsOf(context.byId.get(box.module)), toLocal(context.byId.get(box.module), point)));
+}
+
+// Why a segment may not go through the service pieces on its way, or null
+// hit: module the segment runs into, if any
+function serviceStop(context, from, to, hit) {
+  if (serviceIn(context).length === 0) return null;
+  const crossed = crossingsOf(context, from, to);
+  const solid = crossed.find((entry) => !entry.opening);
+  const body = hit !== null && context.byId.has(hit) && isServicePiece(context.byId.get(hit)) ? hit : null;
+  if (solid || body !== null) return { ok: false, reason: 'grille-only', blocker: solid ? solid.instance.id : body };
+  if (hit !== null && (crossed.length > 0 || straightOut(context, from, to))) return { ok: false, reason: 'pass-blocked', blocker: hit };
+  if (coveredPass(context, from) || coveredPass(context, to)) return { ok: false, reason: 'pass-blocked', blocker: null };
+  return null;
+}
+
 // One drawn segment: whether it may be placed and how it hangs
 // stems: stems of the segment's ports (stemLine)
 export function checkSegment(context, type, from, to, stems = []) {
@@ -242,6 +262,8 @@ export function checkSegment(context, type, from, to, stems = []) {
   if (from[2] < -EPS_MM || to[2] < -EPS_MM) return { ok: false, reason: 'plinth', blocker: null };
   const rule = DRAW_RULES[type];
   const depth = insideDepth(context, from, to);
+  const stopped = serviceStop(context, from, to, depth.mm > rule.cut ? depth.module : null);
+  if (stopped) return stopped;
   if (depth.mm > rule.cut) return { ok: false, reason: 'blocked', blocker: depth.module };
   if (type === 'water') {
     const shape = pipeShape(context, from, to, stems);
@@ -265,7 +287,8 @@ export function segmentTilt(from, to) {
 }
 
 // Length, bends, head and rise of a drawn polyline
-export function measureLine(points) {
+// context: the structure, for openings a line goes through
+export function measureLine(points, context = null) {
   let length = 0;
   let head = 0;
   let up = 0;
@@ -274,7 +297,7 @@ export function measureLine(points) {
     head += segmentHead(points[index - 1], points[index]);
     up += Math.max(0, points[index][2] - points[index - 1][2]);
   }
-  return { length, cells: length / CELL_MM, bends: Math.max(0, points.length - 2), head, up };
+  return { length, cells: length / CELL_MM, bends: context ? lineBends(context, points) : Math.max(0, points.length - 2), head, up };
 }
 
 const CLIMB_TOL = AXIS_TOL_MM / STORY_MM; // stories below this are no climb
@@ -326,8 +349,8 @@ function lineSpend(line) {
 }
 
 // Totals against limits: start is head available (water) or cells already used upstream (power, line)
-export function lineTotals(type, points, start = {}) {
-  const totals = measureLine(points);
+export function lineTotals(type, points, start = {}, context = null) {
+  const totals = measureLine(points, context);
   const rule = DRAW_RULES[type];
   if (!start.nolimit && totals.bends > rule.bends + (start.bends || 0)) return { ok: false, reason: 'too-many-bends', totals };
   if (type === 'water') {
@@ -354,13 +377,13 @@ export function checkLine(context, type, points, start = {}, stems = []) {
     if (!segment.ok) return { ...segment, at: index - 1, kinds };
     kinds.push(segment.kind);
   }
-  const result = lineTotals(type, points, start);
+  const result = lineTotals(type, points, start, context);
   return { ...result, blocker: null, at: result.ok ? null : points.length - 2, kinds };
 }
 
 // Readout numbers: used and limit for length or head, and bends
-export function readout(type, points, start = {}) {
-  const totals = measureLine(points);
+export function readout(type, points, start = {}, context = null) {
+  const totals = measureLine(points, context);
   const rule = DRAW_RULES[type];
   const bendLimit = start.nolimit ? null : rule.bends + (start.bends || 0);
   if (type === 'water') return { kind: 'head', used: round(waterPaid(start, totals.head, totals.up / STORY_MM).head), limit: start.head === undefined ? null : round(start.head), bends: totals.bends, bendLimit };

@@ -2,8 +2,8 @@ import { emptyWiring, keepWiring, mapWiring, withoutBrokenLines } from './wiring
 import { settleJoins } from './mainjoin.js';
 import { CELL_MM, STORY_MM, MAX_MODULES } from '../config.js';
 import { columnTop, footprintCells, footprintSize, worldFromModules, worldHeight, instanceCells, instanceInZone, moduleAt, SIDES } from './grid.js';
-import { FAMILIES, isBracket, isDocked, isHang, isProp, normalizeVariant } from './catalog.js';
-import { checkPlacement, validateStructure, reopenSides, wallHold } from './placement.js';
+import { FAMILIES, isBracket, isDocked, isHang, isProp, isServiceFloor, normalizeVariant } from './catalog.js';
+import { checkPlacement, validateStructure, reopenSides, sideHolds, wallHold } from './placement.js';
 import { frontageReason } from './frontage.js';
 import { bracketHolder, bracketLevels, bracketTurns } from './brackets.js';
 import { ARCH_FAMILIES, archEnds } from './supports.js';
@@ -112,6 +112,15 @@ export function restLevels(world, footprintId, rot, originX, originY, height) {
 export function hangLevels(world, instance) {
   const cells = instanceCells(instance);
   return Array.from({ length: worldHeight(world) }, (unused, level) => level).filter((level) => cells.every(([cellX, cellY]) => !moduleAt(world, cellX, cellY, level)) && !!wallHold(world, { ...instance, z: level }));
+}
+
+// Levels where a service floor rests on a top or between two opposite sides, low to high
+export function floorLevels(world, instance) {
+  return Array.from({ length: worldHeight(world) + 1 }, (unused, level) => level).filter((level) => {
+    if (moduleAt(world, instance.x, instance.y, level)) return false;
+    const below = level > 0 ? moduleAt(world, instance.x, instance.y, level - 1) : null;
+    return level === 0 || (!!below && below.z + below.h === level) || !!sideHolds(world, { ...instance, z: level });
+  });
 }
 
 // Rest level at or under a wanted level, then stepped by shift within the column
@@ -354,6 +363,9 @@ export function createBuild(initial = [], { cap = MAX_MODULES, stream = null } =
         instance.z = levels.includes(wanted) || (shift === 0 && at !== undefined) ? pickLevel(levels.includes(wanted) ? levels : [wanted], wanted, shift) : pickLevel(levels, wanted, shift);
         const turns = bracketTurns(world, instance);
         instance.rot = turns.find((side) => allowed(world, { ...instance, rot: side }, placeRules()).ok) ?? turns[0] ?? turn;
+      } else if (isServiceFloor(instance)) {
+        // A service floor fills a gap between two sides, or sits on a top
+        instance.z = pickLevel(floorLevels(world, instance), at !== undefined ? at : level !== null ? level : instance.z, shift);
       } else if (level !== null || shift !== 0) {
         const levels = restLevels(world, variant.fp, turn, originX, originY, instance.h);
         if (freeBuild() && isHang(instance)) for (const other of hangLevels(world, instance)) if (!levels.includes(other)) levels.push(other);

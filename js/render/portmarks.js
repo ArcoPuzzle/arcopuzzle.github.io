@@ -46,6 +46,7 @@ const PREVIEW_MM = 0.5; // preview segment radius
 const PLACED_MM = 0.6; // placed segment radius in the overlay
 const PREVIEW_OPACITY = 0.55; // preview and ghost see-through
 const OK_COLOR = 0x2f9e5a; // valid preview
+const OPENING_HIDDEN = 0.35; // opening outline opacity behind a piece
 const BAD_COLOR = 0xc0392b; // refused preview
 const DEEP_BAD_COLOR = 0x7a0f0a; // refused click pulse
 const SKETCH_COLOR = 0x3a3833; // pencil stroke of a fresh segment
@@ -253,6 +254,16 @@ export function createPortMarks(view, still = () => false) {
   const preview = new THREE.Mesh(new THREE.BufferGeometry(), previewPlain);
   const climbs = (segment) => segment.type === 'water' && segment.tilt === 'up';
   const ghost = new THREE.Mesh(new THREE.SphereGeometry(GHOST_MM, 16, 12), tubeMaterial(OK_COLOR, PREVIEW_OPACITY));
+  // Opening outlines: solid where seen, faint through what hides them
+  const openingMarks = [[true, 1], [false, OPENING_HIDDEN]].map(([depthTest, opacity]) => {
+    const lines = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: OK_COLOR, depthTest, transparent: true, opacity }));
+    lines.frustumCulled = false;
+    lines.visible = false;
+    lines.renderOrder = MARK_ORDER;
+    overlay.add(lines);
+    return lines;
+  });
+  let openingsKey = '';
   const selected = new THREE.Mesh(new THREE.BufferGeometry(), tubeMaterial(SELECTED_COLOR, SELECTED_OPACITY));
   for (const mesh of [preview, ghost, selected]) {
     mesh.visible = false;
@@ -458,6 +469,19 @@ export function createPortMarks(view, still = () => false) {
       }
       placed = next;
       for (const segment of placed) stagePlaced(segment, now);
+      view.requestRender();
+    },
+    // Outlines of the openings a line may go through, each a loop of points
+    setOpenings(loops) {
+      const key = JSON.stringify(loops);
+      if (key === openingsKey) return;
+      openingsKey = key;
+      const points = loops.flatMap((loop) => loop.flatMap((point, index) => [...point, ...loop[(index + 1) % loop.length]]));
+      for (const lines of openingMarks) {
+        lines.geometry.dispose();
+        lines.geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+        lines.visible = points.length > 0;
+      }
       view.requestRender();
     },
     setSelected(points) {

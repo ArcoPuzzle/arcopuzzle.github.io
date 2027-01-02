@@ -1,9 +1,9 @@
-import { SUPPORT_FAMILIES, ARCH_FAMILIES, WALL_SPAN_FAMILIES, archEnds, spanEnds } from './supports.js';
+import { SUPPORT_FAMILIES, ARCH_FAMILIES, WALL_SPAN_FAMILIES, archEnds, sidePairs, spanEnds } from './supports.js';
 import { CELL_MM, STORY_MM, PLINTH_DIAMETER_CELLS, DOCK_LIP_MM } from '../config.js';
 import { hashString } from './rng.js';
 import { profileBoxes, profileClaims } from './profiles.js';
 import { dockSlots, plugRails } from './docks.js';
-import { isBracket, isDocked, isHang, holdsWall } from './catalog.js';
+import { isBracket, isDocked, isHang, isServiceFloor, isServiceWall, holdsWall } from './catalog.js';
 
 export const FOOTPRINTS = {
   '1x1': [[0, 0]],
@@ -210,6 +210,9 @@ function bodyBlock(instance) {
     ...(isBracket(instance) ? { bracket: true, bottoms: [{ z: 0, rects: instanceCells(instance).map(([cellX, cellY]) => [cellX * CELL_MM, cellY * CELL_MM, (cellX + 1) * CELL_MM, (cellY + 1) * CELL_MM]) }] } : {}),
     // An undocked gantry end with nothing under it may hang on a wall (Arcology rule)
     ...(WALL_SPAN_FAMILIES.includes(instance.family) && !instance.dock ? { spanEnds: spanEnds(instanceCells(instance)) } : {}),
+    // A service floor may bear on two opposite sides; a service wall holds nothing beside it
+    ...(isServiceFloor(instance) ? { sides: sidePairs(instanceCells(instance)) } : {}),
+    ...(isServiceWall(instance) ? { thin: true } : {}),
   };
 }
 

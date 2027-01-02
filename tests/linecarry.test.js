@@ -23,7 +23,7 @@ function setup() {
   const flows = { ports: [port], services: { wires: [string] } };
   const app = { structure: { modules: [{ id: 7, family: 'housing', fp: '1x1', h: 1, x: 0, y: 0, z: 0, rot: 0, seed: 1, mask: 15, roof: false }, { id: 8, family: 'housing', fp: '1x1', h: 1, x: 2, y: 0, z: 0, rot: 0, seed: 2, mask: 15, roof: false }] }, mode: 'puzzle', selection: [], tool: null, modeListeners: [], structureListeners: [], selectListeners: [], analysisListeners: [] };
   let carrying = false;
-  const marks = { ports: [], selected: null, setPorts(list) { this.ports = list; }, setSelected(points) { this.selected = points; }, setPreview() {}, setPlaced() {}, shake() {} };
+  const marks = { ports: [], selected: null, setPorts(list) { this.ports = list; }, setSelected(points) { this.selected = points; }, setPreview() {}, setPlaced() {}, setOpenings() {}, shake() {} };
   const calls = { drawing: 0, tried: 0 };
   const lines = setupLines(app, {
     canvas,

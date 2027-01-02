@@ -3,7 +3,7 @@ import { frostOpen } from '../core/frostline.js';
 import { visitChance, visitCounts, visitorOf } from '../core/santavisit.js';
 import { frostState } from './frostevent.js';
 import { CABLE_CLUTTER_RENT, PIECE_ID_BASE, RENT_FULL_PERCENT, RESIDENT_RARITIES, ARCOLOGY_CORE, ARCOLOGY_PLAN_PORTS, ARCOLOGY_SLOT_DEMAND, ARCOLOGY_TRAY_ORDER, PLOT_TYPES, ARCOLOGY_BASIC, GARDEN_TICK_MS, ARCOLOGY_BASIC_COUNT, DELIVERY_FAMILIES, SERVICE_CATEGORIES } from '../config.js';
-import { residentCapacity, FAMILIES } from '../core/catalog.js';
+import { residentCapacity, FAMILIES, isServicePiece } from '../core/catalog.js';
 import { unitsText, floorRuleOn } from '../core/residents.js';
 import { easternDate } from '../core/daily.js';
 import { needsPorts } from '../core/portmigrate.js';
@@ -39,6 +39,7 @@ import { meshKey } from '../core/amenityfit.js';
 import { trayLook, HOME_LOOK_FAMILIES, MAKEOVER_ERA, LEGACY_STYLES, legacyIndexOf, middleOf } from '../core/homelooks.js';
 import { legacyCards, toggleMark, drawerOffer } from './skincards.js';
 import { SLAB_SKINS, INFILL_SKINS, STAIR_SKINS, RELAY_SKINS, relayLookOf } from '../core/slabskins.js';
+import { SERVICE_SKINS, designPick } from '../core/servicepieces.js';
 import { showBadgeEarned } from './badgepopup.js';
 import { skinShows, skinProblem, wornMask, wornShape } from '../core/skinfit.js';
 import { skinBlockedFace } from '../core/frontage.js';
@@ -404,7 +405,7 @@ export function setupArcology(app, hooks) {
       else if (Number.isInteger(piece.lg)) looked.lg = piece.lg;
     }
     // The basic slab's built-in skin (Run M8)
-    if ((slabBasic(instance) || infillBasic(instance) || stairBasic(instance) || relayBasic(instance)) && Number.isInteger(piece.lg)) looked.lg = piece.lg;
+    if ((slabBasic(instance) || infillBasic(instance) || stairBasic(instance) || relayBasic(instance) || isServicePiece(instance)) && Number.isInteger(piece.lg)) looked.lg = piece.lg;
     // A kept stall skin, only while the account holds it
     if (piece.ek && stallSkinsFor(instance).includes(piece.ek)) return stallDressed(looked, piece.ek);
     return piece.skin && !designGone(piece.skin) ? dressed(looked, piece.skin) : looked;
@@ -413,7 +414,7 @@ export function setupArcology(app, hooks) {
 
 
   // Default on a basic Studio or Home is its made-over look; a design leaves the look pick as it was
-  const withDefaultLook = (instance, designKey) => (!designKey && (HOME_LOOK_FAMILIES.includes(instance.family) || slabBasic(instance) || infillBasic(instance) || stairBasic(instance)) && skinRole(instance, groups) === 'basic' ? { ...instance, lg: 0 } : instance);
+  const withDefaultLook = (instance, designKey) => (!designKey && (HOME_LOOK_FAMILIES.includes(instance.family) || slabBasic(instance) || infillBasic(instance) || stairBasic(instance) || isServicePiece(instance)) && skinRole(instance, groups) === 'basic' ? { ...instance, lg: 0 } : instance);
 
   // Core skins the account keeps; the Core wears one only while it is owned (Run FL3)
   const skinsHeld = () => ((data && data.coreSkins) || []).map((entry) => entry.skin).filter((skin) => COPY.coreSkinNames[skin]);
@@ -439,7 +440,9 @@ export function setupArcology(app, hooks) {
     const design = designs()[designKey];
     const faces = wornMask(plain, design);
     const shape = design && Number.isInteger(design.seed) ? wornShape(plain, design) : null;
-    return { ...plain, skin: designKey, ...(design && Number.isInteger(design.seed) ? { ws: design.seed >>> 0 } : {}), ...(faces === null ? {} : { wm: faces }), ...(shape ? { wd: shape } : {}) };
+    // A service piece keeps the design's skin as its pick, so its openings are known without the design
+    const pick = design && isServicePiece(plain) ? { lg: designPick(design) } : {};
+    return { ...plain, ...pick, skin: designKey, ...(design && Number.isInteger(design.seed) ? { ws: design.seed >>> 0 } : {}), ...(faces === null ? {} : { wm: faces }), ...(shape ? { wd: shape } : {}) };
   };
 
   // Puts a plan on the plinth as the Arcology world
@@ -1025,7 +1028,7 @@ export function setupArcology(app, hooks) {
       return;
     }
     // A piece with no skins says only that (Run M8); the slab has its built-in skins
-    const blockSkins = slabBasic(selected) ? SLAB_SKINS : infillBasic(selected) ? INFILL_SKINS : stairBasic(selected) ? STAIR_SKINS : [];
+    const blockSkins = slabBasic(selected) ? SLAB_SKINS : infillBasic(selected) ? INFILL_SKINS : stairBasic(selected) ? STAIR_SKINS : isServicePiece(selected) ? SERVICE_SKINS[selected.family] : [];
     const slabLook = blockSkins.length > 0;
     const designsFit = skinShows(selected);
     const relayLook = relayBasic(selected);
@@ -1042,7 +1045,7 @@ export function setupArcology(app, hooks) {
     const homeLook = HOME_LOOK_FAMILIES.includes(selected.family) && skinRole(selected, groups) === 'basic';
     const [shown] = withLooks([{ ...selected, skin: undefined, ws: undefined, wm: undefined, wd: undefined }]);
     const lookOf = (lg) => ({ ...group.plain, lk: shown.lk, le: MAKEOVER_ERA, lg, ...middleOf(selected) });
-    const slabPick = slabLook && Number.isInteger(selected.lg) && selected.lg >= 1 && selected.lg <= blockSkins.length ? selected.lg : 0;
+    const slabPick = slabLook && !(isServicePiece(selected) && selected.skin) && Number.isInteger(selected.lg) && selected.lg >= 1 && selected.lg <= blockSkins.length ? selected.lg : 0;
     const worn = !selected.skin && homeLook ? legacyIndexOf(shown) : slabPick;
     const defaultThumb = homeLook ? lookThumb(lookOf(0)) : infillBasic(selected) || stairBasic(selected) ? lookThumb({ ...group.plain, lk: shown.lk, le: shown.le }) : plainPart ? makeThumb(plainPart, group.plain) : '';
     // Only the selected piece changes; others of its kind keep their own look

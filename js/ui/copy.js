@@ -39,7 +39,7 @@ export const COPY = {
   helpClose: 'Close', // draft
   helpContents: 'Handbook pages', // draft: contents list label (Run E1)
   helpResults: 'Search results', // draft
-  helpPictures: { bracket: 'A top floor stepping out one cell on a bracket' }, // draft: picture captions
+  helpPictures: { bracket: 'A top floor stepping out one cell on a bracket', service: 'Lines up through a service floor to a plaza, and through a service wall into a courtyard' }, // draft: picture captions
   helpNoResults: 'Nothing found. Try one shorter word.', // draft
   helpOpenArcology: 'Handbook: the Arcology', // draft: "?" hover on the Arcology
   helpOpenCollection: 'Handbook: the Collection', // draft: "?" hover on the Collection
@@ -355,6 +355,8 @@ export const COPY = {
     'over-budget': 'Out of wire length',
     'out-of-head': 'Not enough head',
     'gravity-climb': 'Gravity water cannot climb',
+    'grille-only': 'Lines can only pass through the grille', // draft
+    'pass-blocked': 'Something is blocking the other side', // draft
   },
   lineBlockedBy: "Blocked by the {name}'s wall",
   unselect: 'Unselect',
@@ -993,7 +995,7 @@ export const COPY = {
   // Frost Line festive module names (Run E1, draft)
   festiveModuleNames: { hearth: 'Hearth', stringlights: 'String lights', snowfence: 'Snow fence', cocoastand: 'Hot cocoa stand', chimneystack: 'Chimney stack', igloo: 'Igloo', gingerbreadhouse: 'Gingerbread house', elfbunkhouse: 'Elf bunkhouse', icerink: 'Ice rink', postoffice: 'Post office', boilerroom: 'Boiler room', reindeerstable: 'Reindeer stable', toyassembly: 'Toy assembly line', treeplaza: 'Christmas tree plaza', cookies: 'Mountain of Cookies', milk: 'Pool of Milk', toystore: 'Tinker & Tock Toys', snowglobe: 'Snow globe pavilion', candycane: 'Candy cane grove', humbugcave: "The Humbug's Cave", skilodge: 'Ski lodge', nutcracker: 'Nutcracker theatre', gingerbreadmansion: 'Gingerbread Mansion', icepalace: 'Ice Palace', toyfactory: 'Toy Factory', workshop: "Santa's Workshop", snowmachine: 'Snow machine' },
   arcologyBasicNames: { home: 'Home', studio: 'Studio', farm: 'Planter', plot: 'Farm plot', hydro: 'Scrappy hydroponic', hydrofull: 'Hydroponic', block: 'Block', infill: 'Infill block', slab: 'Slab', stair: 'Stair', pump: 'Pump', relay: 'Relay', power: 'Generator room', water: 'Water main', scrapsolar: 'Scrappy solar panel', scrapwater: 'Scrappy water catcher', solararray: 'Solar array', cistern: 'Rain cistern', scraplamp: 'Scrappy lamp',
-    bridge1: 'Bridge, 1 cell', bridge2: 'Bridge, 2 cells', bridge3: 'Bridge, 3 cells', arch1: 'Arch, 1 cell', arch2: 'Arch, 2 cells', arch3: 'Arch, 3 cells', steps: 'Stairs', fins: 'Concrete fins', curve: 'Curved support', bracket: 'Bracket', brise: 'Brise-soleil', panel: 'Textured panel', pilotis: 'Pilotis',
+    bridge1: 'Bridge, 1 cell', bridge2: 'Bridge, 2 cells', bridge3: 'Bridge, 3 cells', arch1: 'Arch, 1 cell', arch2: 'Arch, 2 cells', arch3: 'Arch, 3 cells', steps: 'Stairs', fins: 'Concrete fins', curve: 'Curved support', bracket: 'Bracket', brise: 'Brise-soleil', panel: 'Textured panel', servicewall: 'Service wall', servicefloor: 'Service floor', pilotis: 'Pilotis',
     pergola: 'Pergola', trellis: 'Trellis fin', gardenstairs: 'Garden stairs' },
   arcologyFile: 'File plans',
   arcologyUnfiledOne: '1 unfiled resident', // draft
@@ -1281,7 +1283,7 @@ export const COPY = {
   perksSheetClose: 'Close', // draft
   badgeEarnedClose: 'Close', // draft
   arcologySkinNoneHere: 'There are currently no skins for this piece.', // draft: Skin drawer, a piece with no skins at all (Run M8)
-  arcologySlabSkins: { solid: 'Solid', panelled: 'Panelled', gallery: 'Gallery' }, // draft: built-in skins of the basic slab, infill block and stair tower
+  arcologySlabSkins: { solid: 'Solid', panelled: 'Panelled', gallery: 'Gallery', sleeves: 'Round sleeves', grille: 'Grille strip', breeze: 'Breeze block screen', brick: 'Brick with vent', edgeslot: 'Edge slot', doubleslot: 'Double edge slot', sidegrille: 'One side grille', fullgrate: 'Full grate' }, // draft: built-in skins of the basic slab, infill block, stair tower, service wall and service floor
   arcologyRelaySkins: { relay: 'Relay', tower: 'Relay with tower' }, // draft: the basic relay's built-in skins (Run M13)
   arcologySkinRefused: { 'no-fit': 'That design is for another kind or size of piece.', fixed: 'Skins do not change how this piece looks.' }, // draft: a skin that can't go on the piece
   arcologySkinBlocked: 'Something is built against its {face}, where this design has a balcony or inset.', // draft: a skin refused by a neighbour
@@ -2332,6 +2334,8 @@ export const COPY = {
   roleFavouriteKinds: { gingerbread: 'Gingerbread', elf: 'Elf', snowman: 'Snowman' },
   // What a piece does in the Arcology and the Sandbox, by family (Run S1, draft)
   pieceAbout: {
+    servicewall: 'A wall that pipes and cables can go through. Click the grille on one side, then the same grille on the other side. Passing through counts as one bend.',
+    servicefloor: 'A floor that pipes and cables can go up through. Click the grille on one side, then the same grille on the other side. Passing through counts as one bend.',
     bracket: 'A concrete support fixed to the side of a building. It carries the cell beside it, so a floor can step out over open air.',
     buttress: 'Carries bridges, balconies and full pieces on its flat top. It leans on a wall, or stands alone as a pillar.',
     balcony: 'Sits on a roof, or on the side of a full piece at any floor above the ground.',

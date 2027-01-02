@@ -2,6 +2,8 @@ import { STRING_CLEAR_MM, CURVE_STEPS, WIRE_OUT_MM } from '../config.js';
 import { instancePose, variantKey } from './grid.js';
 import { buildRecipe } from './recipes.js';
 import { groupAt, worldColliders } from './mounts.js';
+import { isServicePiece } from './catalog.js';
+import { serviceSkinOf } from './servicepieces.js';
 
 const SOLID_STEP_MM = 0.5; // sample spacing near an end module
 const INDEX_CELL_MM = 25; // plan grid cell for box lookups
@@ -44,8 +46,8 @@ export function stringContext(modules) {
     boxesNear: planIndex(boxes),
     byId,
     opsOf(instance) {
-      const key = variantKey(instance) + (instance.pe === 0 ? '|pe0' : '') + (instance.hp ? '|hp' : '') + (instance.lk !== undefined ? `|l${instance.lk}.${instance.le || 0}` : '') + (Array.isArray(instance.mj) ? `|n${instance.mj.join('.')}` : '');
-      if (!ops.has(key)) ops.set(key, buildRecipe(instance).ops);
+      const key = variantKey(instance) + (instance.pe === 0 ? '|pe0' : '') + (instance.hp ? '|hp' : '') + (instance.lk !== undefined ? `|l${instance.lk}.${instance.le || 0}` : '') + (Array.isArray(instance.mj) ? `|n${instance.mj.join('.')}` : '') + (isServicePiece(instance) ? `|y${serviceSkinOf(instance)}` : '');
+      if (!ops.has(key)) ops.set(key, buildRecipe(instance, undefined, { dress: isServicePiece(instance) }).ops);
       return ops.get(key);
     },
   };

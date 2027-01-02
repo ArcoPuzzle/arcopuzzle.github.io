@@ -98,6 +98,8 @@ const TABLE = [
   ['floodlight', 'Roof and services', 'Floodlight', 'neutral', ['1x1'], [1, 2], 0, 0, 0, 0, 0],
   ['archway', 'Structure', 'Arch', 'neutral', ['1x1', '1x2', '1x3'], [1, 1], 1, 0, 0, 1, 0],
   ['bracket', 'Structure', 'Bracket', 'neutral', ['1x1'], [1, 1], 1, 0, 0, 0, 0],
+  ['servicewall', 'Structure', 'Service wall', 'neutral', ['1x1'], [1, 1], 1, 0, 0, 0, 0],
+  ['servicefloor', 'Structure', 'Service floor', 'neutral', ['1x1'], [1, 1], 1, 0, 0, 0, 0],
 ];
 
 // Categories the Generate panel can switch off; everything else is always on
@@ -155,7 +157,7 @@ export const HUB_FAMILY = 'core';
 export const DISABLED_FAMILIES = ['wheelup'];
 
 // Arcology only: never generated, never in a puzzle or the Sandbox
-export const ARCOLOGY_ONLY_FAMILIES = ['bracket'];
+export const ARCOLOGY_ONLY_FAMILIES = ['bracket', 'servicewall', 'servicefloor'];
 // Families that may stand on the stream
 export const STREAM_FAMILIES = ['wheel', 'arch', 'archway'];
 
@@ -212,6 +214,8 @@ export const FAMILY_IDS = Object.keys(FAMILIES);
 const WATER_ROLE_FAMILIES = ['watermain', 'runoff', 'disposal', 'spout'];
 // A support fixed to a wall, under the cell it carries
 const isBracketFamily = (familyId) => familyId === 'bracket';
+// Concrete with openings that drawn lines pass through
+const SERVICE_PIECE_FAMILIES = ['servicewall', 'servicefloor'];
 
 // Families with a water or power demand, or a source or relay role
 const SERVICE_FAMILIES = new Set([
@@ -220,7 +224,7 @@ const SERVICE_FAMILIES = new Set([
   ...WATER_ROLE_FAMILIES, ...BEACON_FAMILIES,
 ]);
 // Families that may carry a pass-through: no service role of their own
-export const PASS_FAMILIES = FAMILY_IDS.filter((id) => !SERVICE_FAMILIES.has(id) && !FAMILIES[id].disabled && id !== ARCH_FAMILY && !isBracketFamily(id)); // an arch or a bracket carries no lines
+export const PASS_FAMILIES = FAMILY_IDS.filter((id) => !SERVICE_FAMILIES.has(id) && !FAMILIES[id].disabled && id !== ARCH_FAMILY && !isBracketFamily(id) && !SERVICE_PIECE_FAMILIES.includes(id)); // an arch, a bracket or a service piece carries no lines of its own
 
 // A family top that carries; a festive piece drawn lower than a full story carries nothing (Run FL1)
 const familyCarries = (instance) => FAMILIES[instance.family].stack && !instance.roof;
@@ -231,12 +235,15 @@ export function canSupport(instance) {
 // Curved supports carry like a full cell in the Arcology and the Sandbox, never in puzzles (Run S1)
 export const PROP_FAMILIES = ['buttress'];
 export const isBracket = (instance) => isBracketFamily(instance.family);
+export const isServiceWall = (instance) => instance.family === 'servicewall';
+export const isServiceFloor = (instance) => instance.family === 'servicefloor';
+export const isServicePiece = (instance) => SERVICE_PIECE_FAMILIES.includes(instance.family);
 export const isProp = (instance) => PROP_FAMILIES.includes(instance.family);
 export const carries = (instance, freeBuild = false) => canSupport(instance) || (freeBuild && isProp(instance));
 
 // Balconies may hang on the side of a full module in the Arcology and the Sandbox (Run S1)
 export const HANG_FAMILIES = ['balcony'];
-const NO_HOLD = ['pilotis', 'strut', 'pier', 'support', 'arch', 'archway', 'bridge', 'watermain', 'bracket']; // stackable, but without a full wall
+const NO_HOLD = ['pilotis', 'strut', 'pier', 'support', 'arch', 'archway', 'bridge', 'watermain', 'bracket', 'servicewall']; // stackable, but without a full wall
 export const isHang = (instance) => HANG_FAMILIES.includes(instance.family) && !instance.fv;
 export const holdsWall = (instance) => FAMILIES[instance.family].stack && !NO_HOLD.includes(instance.family) && !(festiveModule(instance.fv) || {}).low;
 

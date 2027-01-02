@@ -1,5 +1,5 @@
 import { buildRecipe } from './recipes.js';
-import { AMENITY_IDS, shapeMark } from './catalog.js';
+import { AMENITY_IDS, isServicePiece, shapeMark } from './catalog.js';
 
 const SKIN_PROBE_SEEDS = [0x51a7, 0x2b3c4d, 0x7e11ad, 0x1f2e3d4c]; // looks compared to see if a seed shows
 const PROBE_CLEARANCE_MM = 0.1; // clearance for the probe builds only
@@ -21,6 +21,8 @@ export const wornShape = (variant, design) => (!variant || !design || AMENITY_ID
 
 // True when some design can change how this piece looks (mask: the faces it would wear)
 export function skinShows(variant, mask = takesFaces(variant) ? FULL_MASK : variant.mask | 0) {
+  // A service piece's look goes by skin, not by seed
+  if (isServicePiece(variant)) return true;
   const shape = shapeOf(variant, mask);
   const key = JSON.stringify(shape);
   if (!shown.has(key)) {

@@ -337,6 +337,8 @@ export const PASS_SLAB_MM = 3.5; // slabs this thin a line passes through, with 
 export const PASS_SLAB_SPAN_MM = 8; // a slab spans at least this in plan
 export const BODY_TALL_MM = 12.5; // parts this tall make up the main body
 export const COLLAR_END_MM = 1.5; // no collar this close to a pipe end
+export const SERVICE_PASS_BENDS = 1; // bends a line pays to go through a service wall or floor
+export const SERVICE_NEAR_CELLS = 5; // openings this close to a line being drawn light up, cells
 export const PASS_PROTRUDE_MM = 4; // parts sticking out less than this past the body never block a line
 export const PORT_TIP_NEAR_MM = 2; // a pivot or pipe point this close to a port's stem counts as on a surface
 export const PIPE_AXIS_SNAP = 0.2; // drawn pipe snaps straight this close, length share
@@ -812,6 +814,8 @@ export const ARCOLOGY_BASIC = [
   { id: 'bracket', family: 'bracket', fp: '1x1', h: 1, seed: 4143, tab: 'decor', arcologyOnly: true },
   { id: 'brise', family: 'brise', fp: '1x1', h: 1, seed: 4126, tab: 'decor' },
   { id: 'panel', family: 'panel', fp: '1x1', h: 1, seed: 4127, tab: 'decor' },
+  { id: 'servicewall', family: 'servicewall', fp: '1x1', h: 1, seed: 4144, tab: 'decor', arcologyOnly: true },
+  { id: 'servicefloor', family: 'servicefloor', fp: '1x1', h: 1, seed: 4145, tab: 'decor', arcologyOnly: true },
   { id: 'pilotis', family: 'pilotis', fp: '1x1', h: 1, seed: 4128, tab: 'decor' },
   { id: 'pergola', family: 'deck', fp: '1x1', h: 1, seed: 4130, tab: 'decor', garden: 'pergola', unlock: 10 },
   { id: 'trellis', family: 'fins', fp: '1x1', h: 1, seed: 4131, tab: 'decor', garden: 'trellis', unlock: 20 },
@@ -819,7 +823,7 @@ export const ARCOLOGY_BASIC = [
 ]; // draft: always available pieces, no extra ports; ports: sides that take facade ports, as a mask; scrappy: makeshift tier 1 source; mid: tier 2 source; tab: Decor tab pieces; garden and unlock: Field Journal pieces and the discoveries they wait for; later: locked until a later update
 export const ARCOLOGY_TRAY_ORDER = [
   'studio', 'home', 'farm', 'plot', 'hydro', 'hydrofull', 'scrapsolar', 'scrapwater', 'solararray', 'cistern', 'pump', 'relay', 'power', 'water', 'scraplamp',
-  'block', 'infill', 'stair', 'slab', 'bridge1', 'bridge2', 'bridge3', 'arch1', 'arch2', 'arch3', 'steps', 'fins', 'curve', 'bracket', 'brise', 'panel', 'pilotis',
+  'block', 'infill', 'stair', 'slab', 'servicewall', 'servicefloor', 'bridge1', 'bridge2', 'bridge3', 'arch1', 'arch2', 'arch3', 'steps', 'fins', 'curve', 'bracket', 'brise', 'panel', 'pilotis',
   'pergola', 'trellis', 'gardenstairs',
 ]; // Basic then Decor tab order by piece id (Ken): Studio before Home (Run M5), plots small to large, then supply small to large; Field Journal pieces last (Run G1)
 export const SANDBOX_PLAIN = [{ family: 'balcony', fp: '1x2', h: 1, seed: 4142 }]; // pieces the Sandbox tray offers beside every Arcology Basic and Decor piece
@@ -1180,7 +1184,7 @@ export const PERK_NOISE_HATES = ['noise']; // own hates a Musician triggers
 export const DOG_TERRACE_FAMILIES = ['terrace']; // terraces a Dog Owner may use
 export const STRUCTURE_FAMILIES = [
   'core', 'deck', 'stair', 'steps', 'ramp', 'walkway', 'bridge', 'arch', 'archway', 'pilotis', 'pier', 'strut', 'transfer', 'support',
-  'buttress', 'podium', 'terrace', 'balcony', 'patio', 'fins', 'brise', 'panel', 'bracket',
+  'buttress', 'podium', 'terrace', 'balcony', 'patio', 'fins', 'brise', 'panel', 'bracket', 'servicewall', 'servicefloor',
 ]; // structural families: house, serve and supply nothing (Mason counts them)
 export const STEADY_RENT_LEAST = 1; // draft: Steady adds at least this many Bricks of rent, times the rarity scale
 export const BENEFACTOR_LEAST = 1; // draft: Bricks of rent each tenant gets from a Benefactor at least

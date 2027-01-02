@@ -171,6 +171,11 @@ export const HELP_PAGES = [
         'Each bracket reaches one cell out, and you can stack as high as you like on the floor it carries. A piece wider than one cell can step out too if at least half of it rests on real support. A piece one cell wide can also rest on brackets alone if both of its ends are held, and a long one, such as a bridge, needs no bracket in the middle.',
         'A bracket must hang off something that stands on its own, so no bracket can hang off a floor that another bracket carries.',
       ] },
+      { id: 'servicepieces', heading: 'Service walls and floors', picture: 'service', text: [
+        'Arcology only. Water and power start low, so lines often run up the outside. A service floor lets them come up through a raised plaza, and a service wall lets them into a courtyard whose only way in is an arch. Find both in the Decor tab.',
+        'Click the grille on one side, then the same grille on the other side. Passing through counts as one bend. If the other side is out of view, click the same grille twice and the line goes straight through.',
+        'A service floor sits on a piece or a bracket, or between full pieces on two opposite sides, and carries pieces like a slab. Each piece has four more looks under Skin.',
+      ] },
     ],
   },
   {

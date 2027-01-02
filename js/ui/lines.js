@@ -1,12 +1,13 @@
 import { isTouch } from './inputmode.js';
 import { COPY } from './copy.js';
 import { letterOf, historyOf } from './keys.js';
-import { PIVOT_OFF_MM, WIRE_PIVOT_OFF_MM, CORNER_STUB_MM, PIPE_AXIS_SNAP, PIPE_RADIUS_MM } from '../config.js';
+import { PIVOT_OFF_MM, WIRE_PIVOT_OFF_MM, CORNER_STUB_MM, PIPE_AXIS_SNAP, PIPE_RADIUS_MM, CELL_MM, SERVICE_NEAR_CELLS } from '../config.js';
 import { lineInFront } from '../core/pointer.js';
 import { FAMILIES } from '../core/catalog.js';
 import { stringTypeOf, orient, withConnection, withCut, cutLine, pairKey, endKey, drawnRoute, drawnStart, pickUpEnd, samePart } from '../core/wiring.js';
 import { attachFx } from '../core/fx.js';
 import { checkSegment, lineTotals, pipeRuns, readout, segmentTilt, cornerPivot, stemLine, pivotOnWall, solidAt, pullAt } from '../core/drawn.js';
+import { openingChoices, openingOnRay, openingOutlines, serviceIn } from '../core/servicepass.js';
 import { STATE_HIGHLIGHT } from '../render/materials.js';
 import { portStates, settledHover, playablePort, portSkin } from '../core/portview.js';
 import { portCard } from '../core/portcard.js';
@@ -23,6 +24,7 @@ const REFUSED_MS = 1600; // a refused click's reason stays this long
 const HOVER_SHOW_MS = 220; // hover settles this long before ports change
 const CARD_OFFSET_PX = [18, -14]; // port card offset from the port on screen
 const CARD_TAP_MS = 2400; // a tapped port's card stays this long on touch
+const PASS_REASONS = ['grille-only', 'pass-blocked']; // refusals that say enough without the blocker's name
 const DRAG_SLOP_PX = 8; // a press that travels further than this is a drag, and its release may finish the line
 const REAL_PROBE_MM = 0.6; // depth under a hit checked for real geometry
 
@@ -175,6 +177,7 @@ export function setupLines(app, hooks) {
     const blocker = result.blocker !== null && result.blocker !== undefined ? hooks.modules().find((instance) => instance.id === result.blocker) : null;
     if (blocker && result.reason === 'blocked') return COPY.lineBlockedBy.replace('{name}', FAMILIES[blocker.family].label.toLowerCase());
     const reason = COPY.wireReasons[result.reason] || result.reason;
+    if (PASS_REASONS.includes(result.reason)) return reason;
     return blocker ? `${reason}: ${FAMILIES[blocker.family].label}` : reason;
   }
 
@@ -209,13 +212,36 @@ export function setupLines(app, hooks) {
     peek.hidden = true;
     hooks.marks.setPreview(null);
     hooks.marks.setPlaced([]);
+    hooks.marks.setOpenings([]);
     hooks.setStates(null);
     hooks.onDrawing(false);
     render();
     hint();
   }
 
+  // Openings of service walls and floors a line could reach from its last point
+  function showOpenings() {
+    const last = drawing.points[drawing.points.length - 1];
+    const near = (instance) => Math.hypot((instance.x + 0.5) * CELL_MM - last[0], (instance.y + 0.5) * CELL_MM - last[1], (instance.z + 0.5) * CELL_MM - last[2]) <= SERVICE_NEAR_CELLS * CELL_MM;
+    hooks.marks.setOpenings(serviceIn(hooks.context()).filter(near).flatMap((instance) => [0, 1].flatMap((face) => openingOutlines(instance, face))));
+  }
+
+  // Point at the opening under the pointer, or null when there is none or something hides it
+  function openingGhost(event) {
+    const context = hooks.context();
+    if (serviceIn(context).length === 0) return null;
+    const hit = openingOnRay(context, hooks.picker.rayAt(event));
+    if (!hit) return null;
+    const hidden = hooks.picker.surfacesAt(event).some((surface) => surface.module !== hit.instance.id && fromEye(surface.point) < hit.reach - DEPTH_SLACK_MM);
+    if (hidden) return null;
+    const choices = openingChoices(context, hit, drawing.points, drawing.type === 'water' ? PIVOT_OFF_MM : WIRE_PIVOT_OFF_MM);
+    const last = drawing.points[drawing.points.length - 1];
+    const open = choices.find((point) => checkSegment(context, drawing.type, last, point, startEnds()).ok);
+    return { point: open || choices[0], port: null };
+  }
+
   function placedChanged() {
+    if (drawing) showOpenings();
     const points = drawing ? drawing.points : [];
     const shown = points.map((point, index) => (index === 0 ? tipOf(drawing.start) : point));
     hooks.marks.setPlaced(points.slice(1).map((point, index) => ({ from: shown[index], to: point, type: drawing.type, tilt: segmentTilt(...(drawing.budget && drawing.budget.reversed ? [point, points[index]] : [points[index], point])), key: `${index}:${points[index].join(',')}:${point.join(',')}` })));
@@ -225,6 +251,8 @@ export function setupLines(app, hooks) {
   function ghostAt(event) {
     const target = nearestPort(event, drawing.finish);
     if (target) return { point: target.position, port: target };
+    const opening = openingGhost(event);
+    if (opening) return opening;
     const surface = wallSurface(event);
     if (!surface) return null;
     const context = hooks.context();
@@ -264,9 +292,9 @@ export function setupLines(app, hooks) {
     const points = ghost.port ? [...drawing.points, ghost.point] : [...drawing.points, ghost.point, ghost.point];
     // Ending on a pump's inlet lets the pump pull the climb
     const budget = ghost.port && drawing.type === 'water' && !drawing.budget.reversed ? { ...drawing.budget, pull: pullAt(modulesNow(), ghost.port) } : drawing.budget;
-    const totals = lineTotals(drawing.type, counted(points), budget);
+    const totals = lineTotals(drawing.type, counted(points), budget, hooks.context());
     const ok = segment.ok && (totals.ok || (!ghost.port && totals.reason === 'out-of-head' && drawing.budget.reversed));
-    return { ok, result: !segment.ok ? segment : totals, numbers: readout(drawing.type, counted([...drawing.points, ghost.point]), budget) };
+    return { ok, result: !segment.ok ? segment : totals, numbers: readout(drawing.type, counted([...drawing.points, ghost.point]), budget, hooks.context()) };
   }
 
   function readoutText(numbers) {

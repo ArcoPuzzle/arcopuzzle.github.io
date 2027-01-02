@@ -38,7 +38,25 @@ function bracketPicture() {
   ];
 }
 
-const PICTURES = { bracket: bracketPicture };
+// Cut view: a line up through a raised plaza's floor, and one through a courtyard wall
+function servicePicture() {
+  const block = (x, y, className = 'help-picture-wall') => shape('rect', className, { x, y, width: CELL, height: CELL });
+  const base = GROUND - CELL;
+  const plaza = base - CELL;
+  const gap = shape('rect', 'help-picture-window', { x: 74, y: plaza, width: 12, height: CELL });
+  const hole = shape('rect', 'help-picture-window', { x: 212, y: GROUND - 18, width: 16, height: 12 });
+  return [
+    shape('line', 'help-picture-ground', { x1: 10, y1: GROUND, x2: SIZE[0] - 10, y2: GROUND }),
+    block(20, base), block(20, plaza), block(100, base), block(100, plaza),
+    block(60, plaza, 'help-picture-carried'), gap,
+    shape('rect', 'help-picture-carried', { x: 212, y: base, width: 16, height: CELL }), hole,
+    block(250, base),
+    shape('polyline', 'help-picture-pipe', { points: `66,${GROUND - 4} 80,${GROUND - 4} 80,${plaza - 6} 104,${plaza - 6}` }),
+    shape('polyline', 'help-picture-cable', { points: `150,${GROUND - 12} 246,${GROUND - 12}` }),
+  ];
+}
+
+const PICTURES = { bracket: bracketPicture, service: servicePicture };
 
 export function helpPicture(name) {
   const figure = document.createElement('figure');

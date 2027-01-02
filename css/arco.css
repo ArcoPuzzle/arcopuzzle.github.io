@@ -2264,6 +2264,8 @@ body.is-garden .farm-corner { right: calc(var(--gap) + var(--book-drawer-width) 
 .help-picture-carried { fill: #cfe6d6; stroke: #2a8a4c; stroke-width: 1.5; }
 .help-picture-bracket { fill: #8f8b82; stroke: var(--ink); stroke-width: 1; }
 .help-picture-window { fill: #fff; stroke: var(--ink); stroke-width: 0.6; }
+.help-picture-pipe { fill: none; stroke: var(--blue); stroke-width: 3; }
+.help-picture-cable { fill: none; stroke: #c98a12; stroke-width: 2; }
 .help-picture-ground { stroke: var(--ink); stroke-width: 1.5; }
 .help-text { max-width: 62ch; margin: 0 0 8px; font-size: 15px; line-height: 1.5; }
 .help-link { display: inline; min-height: 0; padding: 0; border: 0; background: none; font: inherit; color: var(--blue); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
