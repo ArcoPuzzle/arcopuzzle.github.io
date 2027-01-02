@@ -97,6 +97,7 @@ const TABLE = [
   ['lamppost', 'Roof and services', 'Lamp post', 'neutral', ['1x1'], [1, 1], 0, 0, 0, 0, 0],
   ['floodlight', 'Roof and services', 'Floodlight', 'neutral', ['1x1'], [1, 2], 0, 0, 0, 0, 0],
   ['archway', 'Structure', 'Arch', 'neutral', ['1x1', '1x2', '1x3'], [1, 1], 1, 0, 0, 1, 0],
+  ['bracket', 'Structure', 'Bracket', 'neutral', ['1x1'], [1, 1], 1, 0, 0, 0, 0],
 ];
 
 // Categories the Generate panel can switch off; everything else is always on
@@ -121,7 +122,7 @@ export const forcedOpen = (familyId) => OPEN_SIDES[familyId] || 0;
 // Families that may carry a junction box on an outward wall
 export const JUNCTION_FAMILIES = ['housing', 'studio', 'hall', 'penthouse', 'shacks', 'flared', 'shop', 'pumproom'];
 // Local side that meets the building a ground piece leans on or climbs to
-export const BUTT_SIDES = { buttress: 2, steps: 0, ramp: 0, strut: 2 };
+export const BUTT_SIDES = { buttress: 2, steps: 0, ramp: 0, strut: 2, bracket: 2 };
 // Ground pieces that may also stand on a walkable top
 export const RAISED_FAMILIES = ['steps', 'ramp'];
 // Bridge families whose ends get a cap, steps or nothing, by what they meet
@@ -153,6 +154,8 @@ export const HUB_FAMILY = 'core';
 // Families kept in code but never generated or placed
 export const DISABLED_FAMILIES = ['wheelup'];
 
+// Arcology only: never generated, never in a puzzle or the Sandbox
+export const ARCOLOGY_ONLY_FAMILIES = ['bracket'];
 // Families that may stand on the stream
 export const STREAM_FAMILIES = ['wheel', 'arch', 'archway'];
 
@@ -201,12 +204,15 @@ for (const row of TABLE) {
 }
 
 // True when a family may be generated with these categories on
-export const categoryOn = (familyId, categories) => !FAMILIES[familyId].disabled && FAMILIES[familyId].categories.every((name) => categories.includes(name));
+export const categoryOn = (familyId, categories) => !FAMILIES[familyId].disabled && !ARCOLOGY_ONLY_FAMILIES.includes(familyId) && FAMILIES[familyId].categories.every((name) => categories.includes(name));
 
 export const FAMILY_IDS = Object.keys(FAMILIES);
 
 // Families that move water without a supply or demand row
 const WATER_ROLE_FAMILIES = ['watermain', 'runoff', 'disposal', 'spout'];
+// A support fixed to a wall, under the cell it carries
+const isBracketFamily = (familyId) => familyId === 'bracket';
+
 // Families with a water or power demand, or a source or relay role
 const SERVICE_FAMILIES = new Set([
   ...Object.keys(POWER_SUPPLY), ...Object.keys(POWER_RELAYS), ...Object.keys(POWER_DEMAND), ...Object.keys(LIGHT_DEMAND),
@@ -214,7 +220,7 @@ const SERVICE_FAMILIES = new Set([
   ...WATER_ROLE_FAMILIES, ...BEACON_FAMILIES,
 ]);
 // Families that may carry a pass-through: no service role of their own
-export const PASS_FAMILIES = FAMILY_IDS.filter((id) => !SERVICE_FAMILIES.has(id) && !FAMILIES[id].disabled && id !== ARCH_FAMILY); // an arch carries no lines
+export const PASS_FAMILIES = FAMILY_IDS.filter((id) => !SERVICE_FAMILIES.has(id) && !FAMILIES[id].disabled && id !== ARCH_FAMILY && !isBracketFamily(id)); // an arch or a bracket carries no lines
 
 // A family top that carries; a festive piece drawn lower than a full story carries nothing (Run FL1)
 const familyCarries = (instance) => FAMILIES[instance.family].stack && !instance.roof;
@@ -224,12 +230,13 @@ export function canSupport(instance) {
 
 // Curved supports carry like a full cell in the Arcology and the Sandbox, never in puzzles (Run S1)
 export const PROP_FAMILIES = ['buttress'];
+export const isBracket = (instance) => isBracketFamily(instance.family);
 export const isProp = (instance) => PROP_FAMILIES.includes(instance.family);
 export const carries = (instance, freeBuild = false) => canSupport(instance) || (freeBuild && isProp(instance));
 
 // Balconies may hang on the side of a full module in the Arcology and the Sandbox (Run S1)
 export const HANG_FAMILIES = ['balcony'];
-const NO_HOLD = ['pilotis', 'strut', 'pier', 'support', 'arch', 'archway', 'bridge', 'watermain']; // stackable, but without a full wall
+const NO_HOLD = ['pilotis', 'strut', 'pier', 'support', 'arch', 'archway', 'bridge', 'watermain', 'bracket']; // stackable, but without a full wall
 export const isHang = (instance) => HANG_FAMILIES.includes(instance.family) && !instance.fv;
 export const holdsWall = (instance) => FAMILIES[instance.family].stack && !NO_HOLD.includes(instance.family) && !(festiveModule(instance.fv) || {}).low;
 

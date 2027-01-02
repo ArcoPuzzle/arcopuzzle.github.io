@@ -4,7 +4,7 @@ import { showNote } from './toast.js';
 import { renderBuildCards, CATEGORY_COPY, pieceName } from './cards.js';
 import { confirmAt } from './confirm.js';
 import { letterOf, historyOf } from './keys.js';
-import { FAMILIES } from '../core/catalog.js';
+import { FAMILIES, isBracket } from '../core/catalog.js';
 import { festiveFirst } from '../core/festive.js';
 import { variantKey, cellInPlinth, footprintSize, worldFromModules } from '../core/grid.js';
 import { spanHolds } from '../core/placement.js';
@@ -177,6 +177,8 @@ export function setupBuild(app, canvas, moduleView, hooks) {
     const shown = ghost && copied ? withLooks([ghost.instance])[0] : ghost && ghost.instance;
     moduleView.setGhost(shown || null, ghost ? !ghost.ok : false);
     if (app.onGhost) app.onGhost(ghost ? ghost.instance.z : null);
+    // A held bracket shows the cell it will carry
+    if (hooks.carried) hooks.carried(ghost && ghost.ok && isBracket(ghost.instance) ? ghost.instance : null);
     const holdText = showHolds(ghost);
     // A spot can change the variant (its roof), so its own mesh may not be built yet
     if (ghost && moduleView.hasPart && !moduleView.hasPart(shown)) {

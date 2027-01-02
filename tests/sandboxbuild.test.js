@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ARCOLOGY_BASIC, BUDGET_HARD_CAP, PIECE_TRAITS } from '../js/config.js';
 import { createBuild } from '../js/core/build.js';
-import { AMENITY_IDS, normalizeVariant } from '../js/core/catalog.js';
+import { AMENITY_IDS, ARCOLOGY_ONLY_FAMILIES, normalizeVariant } from '../js/core/catalog.js';
 import { generate } from '../js/core/generator.js';
 import { variantKey } from '../js/core/grid.js';
 import { basicById, basicByKey, ownedGroups } from '../js/core/arcology.js';
@@ -13,12 +13,13 @@ import { rollSandboxResident } from '../js/core/roster.js';
 import { testPieces } from '../js/ui/moduletest.js';
 
 // Ken, 0.5.34: everything he owns and every Arcology piece in the Sandbox, and builds kept to come back to
-const OWNED = testPieces();
+// Arcology-only pieces stay out of the Sandbox, tests/brackets.test.js checks that
+const OWNED = testPieces().filter((piece) => !ARCOLOGY_ONLY_FAMILIES.includes(piece.family));
 const throughJson = (value) => JSON.parse(JSON.stringify(value));
 
 test('the tray has every Basic and Decor piece out now, and amenities start empty', () => {
   const ids = new Set(sandboxPieces().map((entry) => entry.key));
-  for (const entry of ARCOLOGY_BASIC) assert.equal(ids.has(basicById(entry.id).key), !entry.later, entry.id);
+  for (const entry of ARCOLOGY_BASIC) assert.equal(ids.has(basicById(entry.id).key), !entry.later && !entry.arcologyOnly, entry.id);
   const tray = sandboxTray();
   assert.ok(tray.every((entry) => entry.count === Infinity));
   assert.deepEqual([...new Set(tray.map((entry) => entry.tab))].sort(), ['basic', 'decor']);

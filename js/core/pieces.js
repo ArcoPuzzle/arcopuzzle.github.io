@@ -4,6 +4,13 @@ import { CELL_MM, PIPE_RADIUS_MM, STREAM_CHANNEL_MM, STREAM_SINK_MM, HUMAN_MM, H
 
 const SINK_MM = 0.25; // parts sunk into what holds them
 const CUT_OVER_MM = 1; // cuts run this far past the face they open
+const HAUNCH_MM = [5, 3.4, 4, 2]; // haunch slab depth, rib width, toe out of the wall, nose depth
+const HAUNCH_IN_MM = 2.5; // haunch recess set back from the ribs
+const CORBEL_STEPS = 4; // courses in a stepped corbel
+const CORBEL_FIRST_MM = 6; // first course out from the wall
+const CORBEL_SIDE_MM = 2.4; // first course in from each side
+const BRACKET_STRUT_MM = [4, 1.6, 3, 4, 2]; // steel bracket pad depth, wall plate, strut width, depth, edge margin
+const BEAM_END_MM = [3.5, 5.6, 12, 3, 4]; // beam bracket slab, beam width, drop, end nib, wall ledger
 const ROUND_SIDES = 10; // facets on stacks and drums
 const FRAME_ROWS_MAX = 3; // most rotor rows on a frame turbine
 const FRAME_ROOM_MM = [6, 2]; // frame turbine room kept above the rows, cap over the top row
@@ -1055,4 +1062,62 @@ function support(kit) {
   }
 }
 
-export const PIECE_RECIPES = { generator, spring, raincatcher, well, wheel, wheelup, runoff, disposal, arch, support, archway };
+// Raking concrete haunch: three ribs under a deep slab, a dark recess between them
+function haunch(kit, low, high, back, front) {
+  const [slab, rib, toe, nose] = HAUNCH_MM;
+  const under = kit.H - slab;
+  kit.add('concrete', box(back, low, under, front, high, kit.H));
+  kit.add('concrete', box(back, low, 0, back + toe, high, kit.H));
+  const rake = [[back + SINK_MM, 0], [back + toe, 0], [front, under - nose], [front, under + SINK_MM], [back + SINK_MM, under + SINK_MM]];
+  const middle = (low + high) / 2;
+  for (const from of [low, middle - rib / 2, high - rib]) kit.add('concrete', prismY(rake, from, from + rib));
+  const inner = [[back + SINK_MM, HAUNCH_IN_MM], [back + toe, HAUNCH_IN_MM], [front - HAUNCH_IN_MM, under - nose + HAUNCH_IN_MM], [front - HAUNCH_IN_MM, under + SINK_MM], [back + SINK_MM, under + SINK_MM]];
+  kit.add('dark', prismY(inner, low + rib - SINK_MM, high - rib + SINK_MM));
+}
+
+// Stepped corbel: courses that each reach further out
+function corbel(kit, low, high, back, front) {
+  const rise = kit.H / CORBEL_STEPS;
+  const first = back + CORBEL_FIRST_MM;
+  for (let step = 0; step < CORBEL_STEPS; step++) {
+    const reach = first + ((front - first) * step) / (CORBEL_STEPS - 1);
+    const side = ((CORBEL_STEPS - 1 - step) / (CORBEL_STEPS - 1)) * CORBEL_SIDE_MM;
+    kit.add('concrete', box(back, low + side, step * rise - (step ? SINK_MM : 0), reach, high - side, (step + 1) * rise));
+  }
+}
+
+// Two heavy steel diagonals off a bolted wall plate, under a concrete pad
+function strutPair(kit, low, high, back, front) {
+  const [pad, plate, width, depth, edge] = BRACKET_STRUT_MM;
+  const under = kit.H - pad;
+  kit.add('concrete', box(back, low, under, front, high, kit.H));
+  kit.add('dark', box(back, low, 0, back + plate, high, under + SINK_MM));
+  const foot = back + plate - SINK_MM;
+  const beam = [[foot, 0.8], [foot, 0.8 + depth], [front - depth * 1.3, under + SINK_MM], [front - 0.6, under + SINK_MM], [front - 0.6, under - 1]];
+  for (const from of [low + edge, high - edge - width]) {
+    kit.add('steel', prismY(beam, from, from + width));
+    kit.add('steel', box(foot, from, under - depth * 0.7, front - 0.6, from + width, under + SINK_MM));
+    kit.add('steel', box(foot, from - 0.8, 0.6, foot + 1.4, from + width + 0.8, depth + 2.4));
+  }
+  kit.add('steel', box(front - 3.4, low + edge, under - depth * 0.7, front - 0.6, high - edge, under + SINK_MM));
+}
+
+// Deep precast beam ends over a wall ledger, their dark ends set back
+function beamEnds(kit, low, high, back, front) {
+  const [slab, width, drop, nib, ledger] = BEAM_END_MM;
+  const under = kit.H - slab;
+  kit.add('concrete', box(back, low, under, front, high, kit.H));
+  kit.add('concrete', box(back, low, 0, back + ledger, high, under + SINK_MM));
+  const beam = [[back + SINK_MM, under - drop], [front - nib, under - drop], [front - nib, under - drop / 2], [front, under - drop / 2], [front, under + SINK_MM], [back + SINK_MM, under + SINK_MM]];
+  for (const from of [low, high - width]) kit.add('concrete', prismY(beam, from, from + width));
+  kit.add('dark', box(back + ledger - SINK_MM, low + width - SINK_MM, under - 1, front - nib, high - width + SINK_MM, under + SINK_MM));
+}
+
+export const BRACKET_LOOKS = [haunch, corbel, strutPair, beamEnds];
+
+// A support fixed to the wall on its -x side, one of four looks by seed
+function bracket(kit) {
+  kit.rng.pick(BRACKET_LOOKS)(kit, kit.clear, kit.D - kit.clear, kit.inset, kit.W - kit.clear);
+}
+
+export const PIECE_RECIPES = { bracket, generator, spring, raincatcher, well, wheel, wheelup, runoff, disposal, arch, support, archway };

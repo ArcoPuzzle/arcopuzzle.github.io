@@ -1,5 +1,5 @@
 import { CELL_MM, STORY_MM } from '../config.js';
-import { isHang, holdsWall } from './catalog.js';
+import { isBracket, isHang, holdsWall } from './catalog.js';
 
 export const SUPPORT_FAMILIES = ['support']; // families that spread what they carry
 export const GROUP_REACH = 1; // cells a group reaches past its support, so at most 3 by 3
@@ -167,7 +167,8 @@ export const moduleItems = (modules, cellsOf) => modules.map((instance) => {
 });
 
 // Group items from stability bodies: cell rectangles and heights in mm
-export const bodyItems = (bodies) => bodies.map((body) => ({
+// A bracket is rigid on its own, so it joins no group
+export const bodyItems = (bodies) => bodies.filter((body) => !body.bracket).map((body) => ({
   id: body.id,
   cells: body.rects.map(([minX, minY]) => [Math.round(minX / CELL_MM), Math.round(minY / CELL_MM)]),
   z0: Math.round(body.z0 / STORY_MM),
@@ -181,6 +182,7 @@ export const bodyItems = (bodies) => bodies.map((body) => ({
 
 // True when a module would hang as a member of a support's group
 export function groupCarried(modules, instance, cellsOf) {
-  const items = moduleItems([...modules.filter((other) => other.id !== instance.id), instance], cellsOf);
+  if (isBracket(instance)) return false;
+  const items = moduleItems([...modules.filter((other) => other.id !== instance.id && !isBracket(other)), instance], cellsOf);
   return rigidGroups(withoutHung(items)).some((group) => group.members.includes(instance.id));
 }

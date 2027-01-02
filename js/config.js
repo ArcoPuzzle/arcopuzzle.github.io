@@ -809,6 +809,7 @@ export const ARCOLOGY_BASIC = [
   { id: 'steps', family: 'steps', fp: '1x1', h: 1, seed: 4123, tab: 'decor' },
   { id: 'fins', family: 'fins', fp: '1x1', h: 1, seed: 4124, tab: 'decor' },
   { id: 'curve', family: 'buttress', fp: '1x1', h: 2, seed: 4125, tab: 'decor' },
+  { id: 'bracket', family: 'bracket', fp: '1x1', h: 1, seed: 4143, tab: 'decor', arcologyOnly: true },
   { id: 'brise', family: 'brise', fp: '1x1', h: 1, seed: 4126, tab: 'decor' },
   { id: 'panel', family: 'panel', fp: '1x1', h: 1, seed: 4127, tab: 'decor' },
   { id: 'pilotis', family: 'pilotis', fp: '1x1', h: 1, seed: 4128, tab: 'decor' },
@@ -818,7 +819,7 @@ export const ARCOLOGY_BASIC = [
 ]; // draft: always available pieces, no extra ports; ports: sides that take facade ports, as a mask; scrappy: makeshift tier 1 source; mid: tier 2 source; tab: Decor tab pieces; garden and unlock: Field Journal pieces and the discoveries they wait for; later: locked until a later update
 export const ARCOLOGY_TRAY_ORDER = [
   'studio', 'home', 'farm', 'plot', 'hydro', 'hydrofull', 'scrapsolar', 'scrapwater', 'solararray', 'cistern', 'pump', 'relay', 'power', 'water', 'scraplamp',
-  'block', 'infill', 'stair', 'slab', 'bridge1', 'bridge2', 'bridge3', 'arch1', 'arch2', 'arch3', 'steps', 'fins', 'curve', 'brise', 'panel', 'pilotis',
+  'block', 'infill', 'stair', 'slab', 'bridge1', 'bridge2', 'bridge3', 'arch1', 'arch2', 'arch3', 'steps', 'fins', 'curve', 'bracket', 'brise', 'panel', 'pilotis',
   'pergola', 'trellis', 'gardenstairs',
 ]; // Basic then Decor tab order by piece id (Ken): Studio before Home (Run M5), plots small to large, then supply small to large; Field Journal pieces last (Run G1)
 export const SANDBOX_PLAIN = [{ family: 'balcony', fp: '1x2', h: 1, seed: 4142 }]; // pieces the Sandbox tray offers beside every Arcology Basic and Decor piece
@@ -1179,7 +1180,7 @@ export const PERK_QUIET_WANTS = ['calm']; // wants that make a Musician a hate
 export const DOG_TERRACE_FAMILIES = ['terrace']; // terraces a Dog Owner may use
 export const STRUCTURE_FAMILIES = [
   'core', 'deck', 'stair', 'steps', 'ramp', 'walkway', 'bridge', 'arch', 'archway', 'pilotis', 'pier', 'strut', 'transfer', 'support',
-  'buttress', 'podium', 'terrace', 'balcony', 'patio', 'fins', 'brise', 'panel',
+  'buttress', 'podium', 'terrace', 'balcony', 'patio', 'fins', 'brise', 'panel', 'bracket',
 ]; // structural families: house, serve and supply nothing (Mason counts them)
 export const STEADY_RENT_LEAST = 1; // draft: Steady adds at least this many Bricks of rent, times the rarity scale
 export const BENEFACTOR_LEAST = 1; // draft: Bricks of rent each tenant gets from a Benefactor at least

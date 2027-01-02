@@ -1,9 +1,10 @@
 import { BRIDGE_FAMILIES, FIRST_FLOOR } from '../config.js';
-import { ARCH_FAMILY, FAMILIES } from './catalog.js';
+import { ARCH_FAMILY, FAMILIES, isBracket } from './catalog.js';
 import { instanceCells, moduleAt, worldFromModules } from './grid.js';
 import { archBridges } from './archbridge.js';
 import { spanEnds } from './supports.js';
 import { wallHold } from './placement.js';
+import { bracketHolder } from './brackets.js';
 
 // How a puzzle counts what is in a building, oldest first
 export const BUILDING_RULES = {
@@ -36,6 +37,9 @@ export function towersOf(modules, analysis) {
   }
   function holdersOf(instance, cells) {
     if (instance.z === 0) return [];
+    // A bracket belongs with the wall it is fixed to
+    const fixed = isBracket(instance) ? bracketHolder(world, instance) : null;
+    if (fixed) return [fixed.id];
     const below = under.get(instance.id).filter(Boolean).map((other) => other.id);
     // Docks and arch ends count as below in the analysis
     const held = ((analysis.modules[instance.id] || {}).below || []).filter((id) => !below.includes(id));

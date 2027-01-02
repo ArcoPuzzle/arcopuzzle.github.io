@@ -7,7 +7,8 @@ import { rarityOf } from './core/rarity.js';
 import { cardPortraitOf, setPortraitWorker } from './ui/portrait.js';
 import { figureKey } from './core/figure.js';
 import { COPY } from './ui/copy.js';
-import { FAMILIES } from './core/catalog.js';
+import { FAMILIES, isBracket } from './core/catalog.js';
+import { bracketCarries, carriedShape } from './core/brackets.js';
 import { setupLegend } from './ui/legend.js';
 import { setupGenerate } from './ui/generate.js';
 import { createScene } from './render/scene.js';
@@ -635,6 +636,7 @@ const builder = setupBuild(app, canvas, modules, {
   surfaceAt: (event) => picker.surfaceAt(event),
   idAt: (event) => picker.idAt(event),
   moved: (id, instance) => residents.follow(id, instance),
+  carried: (instance) => showCarried(instance),
   rewire: () => rewire(),
   allow: (action) => !app.tutorial || app.tutorial.allow(action),
   // A festive piece's card: whether one stands, and a placed special's needs (Run E3)
@@ -893,6 +895,22 @@ view.onFrame(() => treats.moving());
 // Residents: pins and scores from their own worker
 const residentMarks = createResidentMarks(view, reducedMotion);
 const traitHighlight = createHighlight(view);
+// Green on the cell a held or pointed bracket carries
+const carryHighlight = createHighlight(view);
+let carryShown = '';
+function showCarried(instance) {
+  const key = instance ? bracketCarries(instance).join() : '';
+  if (key === carryShown) return;
+  carryShown = key;
+  carryHighlight.set(instance ? { tone: 'want', shapes: [carriedShape(instance)], lines: [] } : null);
+}
+const pointedBracket = (event) => {
+  const placed = app.mode === 'arcology' && app.tool !== 'garden' && app.structure ? app.structure.modules.filter(isBracket) : [];
+  const id = placed.length > 0 ? picker.idAt(event) : null;
+  return placed.find((instance) => instance.id === id) || null;
+};
+canvas.addEventListener('pointerleave', () => showCarried(null));
+app.structureListeners.push(() => showCarried(null));
 const scoreWorker = createWorkerClient(new URL('./workers/analysis.worker.js', import.meta.url));
 // Floor rule of the signed-in account for a day; old-rule wording follows it
 let floorUser = null;
@@ -1110,6 +1128,7 @@ function pinAt(event) {
 // Arcology: a resident under the pointer shows their rarity ring
 canvas.addEventListener('pointermove', (event) => {
   if (app.mode === 'arcology' && app.tool !== 'garden') residents.hover(pinAt(event));
+  if (!builder.holding()) showCarried(pointedBracket(event));
 });
 canvas.addEventListener('contextmenu', (event) => {
   const start = rightDown;

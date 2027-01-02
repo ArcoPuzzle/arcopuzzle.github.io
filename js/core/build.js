@@ -2,9 +2,10 @@ import { emptyWiring, keepWiring, mapWiring, withoutBrokenLines } from './wiring
 import { settleJoins } from './mainjoin.js';
 import { CELL_MM, STORY_MM, MAX_MODULES } from '../config.js';
 import { columnTop, footprintCells, footprintSize, worldFromModules, worldHeight, instanceCells, instanceInZone, moduleAt, SIDES } from './grid.js';
-import { FAMILIES, isDocked, isHang, isProp, normalizeVariant } from './catalog.js';
+import { FAMILIES, isBracket, isDocked, isHang, isProp, normalizeVariant } from './catalog.js';
 import { checkPlacement, validateStructure, reopenSides, wallHold } from './placement.js';
 import { frontageReason } from './frontage.js';
+import { bracketHolder, bracketLevels, bracketTurns } from './brackets.js';
 import { ARCH_FAMILIES, archEnds } from './supports.js';
 import { markArch } from './stream.js';
 import { facingProblem, CLIMB_FAMILIES, LEAN_FAMILIES } from './climbs.js';
@@ -57,10 +58,13 @@ function badFacing(list, freeBuild) {
   return new Set(list.filter((instance) => FACING_FAMILIES.includes(instance.family) && facingProblem(world, instance, freeBuild)).map((instance) => instance.id));
 }
 
-// Removal ids plus struts and buttresses left leaning on nothing
+// Removal ids plus struts, buttresses and empty brackets left leaning on nothing
 // freeBuild: a curved support that carries something stays, as a pillar
 export function withLeaners(list, ids, freeBuild = false) {
   const gone = new Set(ids);
+  const kept = list.filter((instance) => !gone.has(instance.id));
+  const [before, after] = list.some(isBracket) ? [worldFromModules(list), worldFromModules(kept)] : [];
+  for (const instance of kept) if (isBracket(instance) && bracketHolder(before, instance) && !bracketHolder(after, instance) && !kept.some((other) => restsOn(other, instance))) gone.add(instance.id);
   const leaners = list.filter((instance) => LEAN_FAMILIES.includes(instance.family));
   if (leaners.length === 0) return [...gone];
   const fine = new Set(leaners.filter((instance) => !facingProblem(worldFromModules(list), instance)).map((instance) => instance.id));
@@ -343,6 +347,13 @@ export function createBuild(initial = [], { cap = MAX_MODULES, stream = null } =
         const levels = archLevels(world, instance);
         const wanted = at !== undefined ? at : level !== null ? level : levels.length > 0 ? levels[levels.length - 1] : instance.z;
         instance.z = pickLevel(levels, wanted, shift);
+      } else if (isBracket(instance)) {
+        // A bracket goes beside a wall at any level, turned to face it
+        const levels = bracketLevels(world, instance, worldHeight(world));
+        const wanted = at !== undefined ? at : level !== null ? level : levels.length > 0 ? levels[levels.length - 1] : instance.z;
+        instance.z = levels.includes(wanted) || (shift === 0 && at !== undefined) ? pickLevel(levels.includes(wanted) ? levels : [wanted], wanted, shift) : pickLevel(levels, wanted, shift);
+        const turns = bracketTurns(world, instance);
+        instance.rot = turns.find((side) => allowed(world, { ...instance, rot: side }, placeRules()).ok) ?? turns[0] ?? turn;
       } else if (level !== null || shift !== 0) {
         const levels = restLevels(world, variant.fp, turn, originX, originY, instance.h);
         if (freeBuild() && isHang(instance)) for (const other of hangLevels(world, instance)) if (!levels.includes(other)) levels.push(other);
@@ -461,7 +472,7 @@ export function createBuild(initial = [], { cap = MAX_MODULES, stream = null } =
       if (isSite(id)) turned.siteMoved = 1;
       const rest = modules.filter((instance) => instance.id !== id);
       // Turning keeps the count, so the cap never refuses it
-      const result = allowed(worldFromModules(rest), { ...turned, id: 0 }, { ignoreCap: true, stream: placeStream, freeBuild: freeBuild() });
+      const result = allowed(worldFromModules(rest), { ...turned, id: 0 }, { ignoreCap: true, stream: placeStream, freeBuild: freeBuild(), ...(rules.arcology && modules.some(isBracket) ? { arcology: true } : {}) });
       if (!result.ok) return { ok: false, reason: result.reason };
       const front = rules.arcology ? frontageReason(rest, turned) : '';
       if (front) return { ok: false, reason: front };

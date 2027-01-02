@@ -1,5 +1,5 @@
 import { ARCOLOGY_BASIC, SANDBOX_PLAIN } from '../config.js';
-import { AMENITY_IDS, FAMILIES, normalizeVariant } from './catalog.js';
+import { AMENITY_IDS, ARCOLOGY_ONLY_FAMILIES, FAMILIES, normalizeVariant } from './catalog.js';
 import { basicPieces, basicByKey, ownedGroups } from './arcology.js';
 import { stampLook, stampMiddle } from './basiclooks.js';
 import { variantWithLamp } from './piecefacts.js';
@@ -10,7 +10,7 @@ import { variantKey } from './grid.js';
 
 const FULL_FACADE = 15; // mask with every side a facade
 export const SANDBOX_TABS = ['basic', 'decor', 'amenities', 'owned']; // tray tabs of the Sandbox
-const LATER = ARCOLOGY_BASIC.filter((entry) => entry.later).map((entry) => entry.id); // pieces nobody can build yet
+const LATER = ARCOLOGY_BASIC.filter((entry) => entry.later || entry.arcologyOnly).map((entry) => entry.id); // pieces nobody can build yet, or only in the Arcology
 const kindOf = (variant) => (AMENITY_IDS.includes(variant.family) ? 'amenities' : 'owned');
 
 // Every Arcology Basic and Decor piece out now, and the plain balcony
@@ -37,7 +37,7 @@ export function sandboxTray({ owned = [], saved = [] } = {}) {
   ];
   const seen = new Set();
   return list.filter((entry) => {
-    if (seen.has(entry.key) || FAMILIES[entry.variant.family].disabled) return false;
+    if (seen.has(entry.key) || FAMILIES[entry.variant.family].disabled || ARCOLOGY_ONLY_FAMILIES.includes(entry.variant.family)) return false;
     seen.add(entry.key);
     return true;
   }).map((entry) => ({ ...entry, count: Infinity, module: true, sized: true, rarity: entry.rarity || null }));

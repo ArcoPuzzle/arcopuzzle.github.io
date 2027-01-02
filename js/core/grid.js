@@ -3,7 +3,7 @@ import { CELL_MM, STORY_MM, PLINTH_DIAMETER_CELLS, DOCK_LIP_MM } from '../config
 import { hashString } from './rng.js';
 import { profileBoxes, profileClaims } from './profiles.js';
 import { dockSlots, plugRails } from './docks.js';
-import { isDocked, isHang, holdsWall } from './catalog.js';
+import { isBracket, isDocked, isHang, holdsWall } from './catalog.js';
 
 export const FOOTPRINTS = {
   '1x1': [[0, 0]],
@@ -206,6 +206,8 @@ function bodyBlock(instance) {
     ...(isHang(instance) ? { hang: true } : holdsWall(instance) ? { wall: true } : {}),
     // An arch rests on nothing below, only on the modules at both ends
     ...(ARCH_FAMILIES.includes(instance.family) ? { bottoms: [], ends: archEnds(instanceCells(instance), instance.rot) } : {}),
+    // A bracket is a rigid support: what it carries loads the plinth
+    ...(isBracket(instance) ? { bracket: true, bottoms: [{ z: 0, rects: instanceCells(instance).map(([cellX, cellY]) => [cellX * CELL_MM, cellY * CELL_MM, (cellX + 1) * CELL_MM, (cellY + 1) * CELL_MM]) }] } : {}),
     // An undocked gantry end with nothing under it may hang on a wall (Arcology rule)
     ...(WALL_SPAN_FAMILIES.includes(instance.family) && !instance.dock ? { spanEnds: spanEnds(instanceCells(instance)) } : {}),
   };

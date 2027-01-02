@@ -1,5 +1,5 @@
 import { CLEARANCE_MIN_MM, CLEARANCE_MAX_MM, CLEARANCE_STEP_MM, CONNECTOR_CLEARANCE_MM } from '../config.js';
-import { FAMILIES } from '../core/catalog.js';
+import { FAMILIES, isBracket } from '../core/catalog.js';
 import { STATE_NORMAL, STATE_SELECTED, STATE_GHOST, STATE_INVALID, STATE_HIDDEN, STATE_HIGHLIGHT } from '../render/materials.js';
 import { COPY } from './copy.js';
 import { readSetting, writeSetting } from './legend.js';
@@ -131,7 +131,9 @@ export function setupExport(app, worker, onFit) {
     if (steps) showStep();
   });
   query('#assemblyClose').addEventListener('click', closeSteps);
+  const bracketNote = query('#exportBrackets');
   app.structureListeners.push((result, phase) => {
+    bracketNote.hidden = !app.structure || !app.structure.modules.some(isBracket);
     if (phase === 'start') {
       steps = null;
       bar.hidden = true;

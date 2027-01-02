@@ -166,6 +166,11 @@ export const HELP_PAGES = [
       { id: 'walking', heading: 'Bridges, stairs and arches', text: [
         'Bridges join two pieces across a gap, stairs join one floor to the next, and arches let a path pass under. In the [[arcology|Arcology]] they are in the Decor tab and count as decor pieces for the Mason perk.',
       ] },
+      { id: 'brackets', heading: 'Brackets', picture: 'bracket', text: [
+        'Arcology only. A bracket is a concrete support fixed to the side of a building. It carries the cell beside it, so a floor can step out over open air. Find it in the Decor tab.',
+        'Each bracket reaches one cell out, and you can stack as high as you like on the floor it carries. A piece wider than one cell can step out too if at least half of it rests on real support and every cell past the edge has its own bracket.',
+        'A bracket must hang off something that stands on its own, so no bracket can hang off a floor that another bracket carries.',
+      ] },
     ],
   },
   {

@@ -1,6 +1,7 @@
 import { COPY } from './copy.js';
 import { HELP_PAGES, helpValues } from './helppages.js';
 import { pickCounts, withArticles } from './plural.js';
+import { helpPicture } from './helppictures.js';
 
 // Help: a paper book of pages with contents, search and links between pages; the pages are data in helppages.js
 const SNIPPET_CHARS = 90; // search result text around the match
@@ -136,7 +137,7 @@ export function openHelp(target = 'start', { opener = null } = {}) {
     for (const entry of page.sections) {
       const block = node('section', 'help-section');
       block.id = `help-${page.id}-${entry.id}`;
-      block.append(node('h4', 'help-section-title', entry.heading), ...entry.text.map(paragraph));
+      block.append(node('h4', 'help-section-title', entry.heading), ...(entry.picture ? [helpPicture(entry.picture)] : []), ...entry.text.map(paragraph));
       parts.push(block);
     }
     article.replaceChildren(...parts);

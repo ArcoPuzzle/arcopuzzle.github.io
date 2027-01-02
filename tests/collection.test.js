@@ -5,7 +5,7 @@ import { variantKey } from '../js/core/grid.js';
 import { rasterThumb } from '../js/core/thumb.js';
 import { generate } from '../js/core/generator.js';
 import { createBuild } from '../js/core/build.js';
-import { FAMILIES, FAMILY_IDS } from '../js/core/catalog.js';
+import { ARCOLOGY_ONLY_FAMILIES, FAMILIES, FAMILY_IDS } from '../js/core/catalog.js';
 import { CELL_MM } from '../js/config.js';
 import { streamFrom } from '../js/core/stream.js';
 import { getSolids, sampleVariants } from './helpers.js';
@@ -163,6 +163,8 @@ function placeAlone(variant) {
   // A climb needs a roof exactly its height beside it
   for (const base of [[], core(2), core(variant.h || 1)]) {
     const build = createBuild(base);
+    // Brackets are an Arcology piece
+    if (ARCOLOGY_ONLY_FAMILIES.includes(variant.family)) build.setRules({ arcology: true });
     for (const [cellX, cellY] of [[3, 3], [0, 0], [2, 0], [-1, 0], [0, 2], [0, -1], [1, 0], [0, 1]]) {
       for (let rot = 0; rot < 4; rot++) {
         const ghost = build.ghost(variant, (cellX + 0.5) * CELL_MM, (cellY + 0.5) * CELL_MM, rot);
