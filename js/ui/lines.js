@@ -237,7 +237,9 @@ export function setupLines(app, hooks) {
     const choices = openingChoices(context, hit, drawing.points, drawing.type === 'water' ? PIVOT_OFF_MM : WIRE_PIVOT_OFF_MM);
     const last = drawing.points[drawing.points.length - 1];
     const open = choices.find((point) => checkSegment(context, drawing.type, last, point, startEnds()).ok);
-    return { point: open || choices[0], port: null };
+    // Already through this opening: a click on it again changes nothing
+    const passed = choices.length === 1 && choices[0] === last;
+    return { point: open || choices[0], port: null, passed };
   }
 
   function placedChanged() {
@@ -283,6 +285,7 @@ export function setupLines(app, hooks) {
 
   // Whether the segment to the ghost may be placed, with the readout numbers
   function judge(ghost) {
+    if (ghost.passed) return { ok: true, result: { ok: true }, numbers: readout(drawing.type, counted(drawing.points), drawing.budget, hooks.context()) };
     const last = drawing.points[drawing.points.length - 1];
     const stems = [...startEnds(), ...(ghost.port ? [stemLine(ghost.port)] : [])];
     const checked = checkSegment(hooks.context(), drawing.type, last, ghost.point, stems);
@@ -389,7 +392,8 @@ export function setupLines(app, hooks) {
     drawing.ok = verdict.ok;
     drawing.verdict = verdict;
     const last = drawing.points[drawing.points.length - 1];
-    hooks.marks.setPreview({ from: drawing.points.length === 1 ? tipOf(drawing.start) : last, to: ghost.port ? tipOf(ghost.port) : ghost.point, ok: verdict.ok, type: drawing.type, tilt: drawing.budget.reversed ? segmentTilt(ghost.point, last) : segmentTilt(last, ghost.point), showGhost: !ghost.port, wrap: ghost.wrap || null });
+    if (ghost.passed) hooks.marks.setPreview(null);
+    else hooks.marks.setPreview({ from: drawing.points.length === 1 ? tipOf(drawing.start) : last, to: ghost.port ? tipOf(ghost.port) : ghost.point, ok: verdict.ok, type: drawing.type, tilt: drawing.budget.reversed ? segmentTilt(ghost.point, last) : segmentTilt(last, ghost.point), showGhost: !ghost.port, wrap: ghost.wrap || null });
     const refusal = performance.now() < refusedUntil ? refusedText : verdict.ok ? '' : reasonText(verdict.result);
     showPeek(event, refusal ? `${readoutText(verdict.numbers)} · ${refusal}` : readoutText(verdict.numbers), verdict.numbers.kind === 'head' ? COPY.headExplain : '');
   }
@@ -560,7 +564,7 @@ export function setupLines(app, hooks) {
     if (!enabled()) return false;
     if (drawing) {
       move(event);
-      if (!drawing.ghost) return true;
+      if (!drawing.ghost || drawing.ghost.passed) return true;
       if (!drawing.ok) refuse(drawing.verdict ? drawing.verdict.result : { reason: 'blocked', blocker: null });
       else if (drawing.ghost.port) finish(drawing.ghost.port);
       else addPivot();

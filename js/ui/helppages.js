@@ -165,6 +165,7 @@ export const HELP_PAGES = [
       ] },
       { id: 'walking', heading: 'Bridges, stairs and arches', text: [
         'Bridges join two pieces across a gap, stairs join one floor to the next, and arches let a path pass under. In the [[arcology|Arcology]] they are in the Decor tab and count as decor pieces for the Mason perk.',
+        'While you hold a piece that needs another one, such as an arch, stairs or a bracket, boxes show what it needs: green where it is there, red where it is missing. They go away once the piece is placed.',
       ] },
       { id: 'brackets', heading: 'Brackets', picture: 'bracket', text: [
         'Arcology only. A bracket is a concrete support fixed to the side of a building. It carries the cell beside it, so a floor can step out over open air. Find it in the Decor tab.',

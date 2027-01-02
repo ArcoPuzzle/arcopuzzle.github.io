@@ -6,7 +6,7 @@ import { fitModules } from '../js/core/amenityfit.js';
 import { meshStats } from '../js/core/meshtools.js';
 import { CELL_MM, DELIVERY_FAMILIES, STORY_MM } from '../js/config.js';
 import { basicById, arcologyPuzzle, planLayout, cleanPlan, planModules, starterPlan, skinnableBasic } from '../js/core/arcology.js';
-import { BRACKET_HALF_REASON, BRACKET_LEVEL_REASON, BRACKET_WALL_REASON, carriedShape } from '../js/core/brackets.js';
+import { BRACKET_HALF_REASON, BRACKET_LEVEL_REASON, BRACKET_WALL_REASON } from '../js/core/brackets.js';
 import { createBuild } from '../js/core/build.js';
 import { categoryOn, normalizeVariant } from '../js/core/catalog.js';
 import { CATEGORIES } from '../js/core/catalog.js';
@@ -173,7 +173,6 @@ test('the editor turns a bracket to its wall, takes an empty one along and keeps
   assert.equal(ghost.instance.rot, 1);
   const { id } = build.place(ghost.instance);
   assert.ok(build.modules.some((instance) => instance.id === id));
-  assert.deepEqual(carriedShape(ghost.instance), { type: 'box', min: [0, CELL_MM, 2 * STORY_MM], max: [CELL_MM, 2 * CELL_MM, 3 * STORY_MM] });
   const top = build.place({ ...basicById('studio').variant, x: 0, y: 1, z: 2, rot: 0 });
   assert.ok(top.ok, top.reason);
   assert.ok(!build.remove([id]).ok, 'it carries a room');

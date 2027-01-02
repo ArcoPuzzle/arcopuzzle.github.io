@@ -179,7 +179,7 @@ const isArch = (instance) => ARCH_FAMILIES.includes(instance.family);
 const stopsColumn = (instance) => isArch(instance) || isBracket(instance) || isServiceFloor(instance);
 
 // Module holding an arch end: any module on the arch's floor but another arch or a bracket
-function archWall(world, instance, [cellX, cellY]) {
+export function archWall(world, instance, [cellX, cellY]) {
   const other = moduleAt(world, cellX, cellY, instance.z);
   return other && other.id !== instance.id && !isArch(other) && !isBracket(other) && !isServiceWall(other) && !isHung(world, other) ? other : null;
 }

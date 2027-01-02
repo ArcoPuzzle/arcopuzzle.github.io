@@ -141,6 +141,16 @@ test('clicks: one side then the other, either order, and twice on the same grill
   }
 });
 
+test('a second click never sends a line back through the opening it just passed', () => {
+  const wall = piece(1, 'servicewall', 0, 0, 0, { lg: 1 });
+  const context = stringContext([wall]);
+  const opening = openingsOf(wall)[0];
+  const [start, near, far] = through(wall, opening, PIVOT_OFF_MM, 20);
+  const hit = { instance: wall, face: passPoint(context, far).face, spot: middleOf(opening), opening };
+  // Straight through in one run, or by a point on each side
+  for (const points of [[start, far], [start, near, far]]) assert.deepEqual(openingChoices(context, hit, points, PIVOT_OFF_MM), [far]);
+});
+
 test('a service floor rests on a top, a bracket or two opposite sides, and carries', () => {
   const tower = (id, x, y) => [0, 1].map((z) => at(id + z, 'studio', x, y, z));
   const floor = piece(50, 'servicefloor', 1, 0, 1);

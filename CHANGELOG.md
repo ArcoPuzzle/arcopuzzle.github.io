@@ -2,6 +2,14 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.5.44 (Jan 2, 2027)
+
+- Two new Arcology pieces in the Decor tab, the Service wall and the Service floor, at 1 Brick each. Water and power lines can go through their openings, so they can come up through a raised plaza or into a courtyard.
+- Click the opening on one side, then the same opening on the other side. Passing through counts as one bend. Openings nearby light up while you draw a line.
+- Each piece has a plain look and four more under Skin. Service wall: Round sleeves, Grille strip, Breeze block screen and Brick with vent. Service floor: Edge slot, Double edge slot, One side grille and Full grate.
+- A piece that needs another one now shows what it needs while you hold it: green where it is there, red where it is missing. This covers arches, stairs, ramps, brackets, bridges, balconies and every other piece that cannot stand alone. The boxes go away once the piece is placed.
+- A Bracket shows the wall it hangs on instead of the spot it carries.
+
 ## 0.5.43 (Jan 2, 2027)
 
 - Residents who want no industry nearby no longer hate a Musician. Industry and noise are different things. A Musician now bothers only neighbours whose card says they hate a noisy room next door.

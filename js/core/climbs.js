@@ -13,7 +13,7 @@ export const FOOT_REASON = 'Steps need clear ground or a floor at the foot'; // 
 export const LEAN_REASON = 'A strut or buttress has to lean on the building it holds. Try turning it (R)'; // draft UI copy
 
 // Cells just past one side of a module
-function beyond(instance, side) {
+export function beyond(instance, side) {
   const [stepX, stepY] = SIDES[side];
   const cells = instanceCells(instance);
   const own = new Set(cells.map(([x, y]) => x + ',' + y));
@@ -39,7 +39,7 @@ export function walkableAt(world, x, y, level, id, freeBuild = false) {
 }
 
 // True when a cell holds a solid wall at this level
-const wallAt = (world, x, y, level, id) => {
+export const wallAt = (world, x, y, level, id) => {
   const found = otherAt(world, x, y, level, id);
   return !!found && FAMILIES[found.family].stack;
 };

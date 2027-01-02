@@ -130,8 +130,7 @@ export function openingChoices(context, hit, points, off) {
   const spot = planeOf(instance, local);
   // Same grille as the last point: straight on through, in line with it
   if (here && here.instance.id === instance.id && here.opening.group === opening.group) {
-    const before = points.length > 2 ? passPoint(context, points[points.length - 2]) : null;
-    const through = !!before && before.instance.id === instance.id && before.face !== here.face;
+    const through = crossingsOf(context, points[points.length - 2], last).some((entry) => entry.instance.id === instance.id);
     return through ? [last] : [openingPoint(instance, 1 - here.face, spot, here.opening, off)];
   }
   const [low, high] = facesOf(instance);

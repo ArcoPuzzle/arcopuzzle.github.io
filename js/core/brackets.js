@@ -1,5 +1,5 @@
 import { ARCH_FAMILIES, archEnds, spanEnds, wallHang } from './supports.js';
-import { BRIDGE_FAMILIES, CELL_MM, STORY_MM } from '../config.js';
+import { BRIDGE_FAMILIES } from '../config.js';
 import { SIDES, instanceCells, moduleAt, worldFromModules } from './grid.js';
 import { JOINING_BRACKETS, bracketLook } from './pieces.js';
 import { BUTT_SIDES, carries, holdsWall, isBracket, isHang } from './catalog.js';
@@ -29,12 +29,6 @@ export function bracketHolder(world, instance) {
 
 // Cell and level a bracket carries
 export const bracketCarries = (instance) => [instance.x, instance.y, instance.z + instance.h];
-
-// The carried cell as a range shape in mm
-export function carriedShape(instance) {
-  const [x, y, z] = bracketCarries(instance);
-  return { type: 'box', min: [x * CELL_MM, y * CELL_MM, z * STORY_MM], max: [(x + 1) * CELL_MM, (y + 1) * CELL_MM, (z + 1) * STORY_MM] };
-}
 
 const topsUnder = (world, instance) => instanceCells(instance).map(([x, y]) => {
   const below = instance.z > 0 ? moduleAt(world, x, y, instance.z - 1) : null;
