@@ -2,9 +2,9 @@ import { isWinterCrop } from '../core/crops.js';
 import { frostOpen } from '../core/frostline.js';
 import { visitChance, visitCounts, visitorOf } from '../core/santavisit.js';
 import { frostState } from './frostevent.js';
-import { CABLE_CLUTTER_RENT, PIECE_ID_BASE, RENT_FULL_PERCENT, RESIDENT_RARITIES, ARCOLOGY_CORE, ARCOLOGY_PLAN_PORTS, ARCOLOGY_SLOT_DEMAND, ARCOLOGY_TRAY_ORDER, PLOT_TYPES, ARCOLOGY_BASIC, GARDEN_TICK_MS, ARCOLOGY_BASIC_COUNT, DELIVERY_FAMILIES, SERVICE_CATEGORIES } from '../config.js';
+import { PIECE_TRAITS, CABLE_CLUTTER_RENT, PIECE_ID_BASE, RENT_FULL_PERCENT, RESIDENT_RARITIES, ARCOLOGY_CORE, ARCOLOGY_PLAN_PORTS, ARCOLOGY_SLOT_DEMAND, ARCOLOGY_TRAY_ORDER, PLOT_TYPES, ARCOLOGY_BASIC, GARDEN_TICK_MS, ARCOLOGY_BASIC_COUNT, DELIVERY_FAMILIES, SERVICE_CATEGORIES } from '../config.js';
 import { residentCapacity, FAMILIES } from '../core/catalog.js';
-import { unitsText, floorRuleOn } from '../core/residents.js';
+import { unitsText, floorRuleOn, residentExtras } from '../core/residents.js';
 import { easternDate } from '../core/daily.js';
 import { needsPorts } from '../core/portmigrate.js';
 import { COPY } from './copy.js';
@@ -23,7 +23,7 @@ import { isStallSkin, stallSkinFits } from '../core/events.js';
 import { skinMark } from './eventcard.js';
 import { liveWants } from '../core/nextto.js';
 import { residentEntry, freshened } from '../core/shortresident.js';
-import { homeFits } from '../core/perkeffects.js';
+import { homeFits, mergeExtra } from '../core/perkeffects.js';
 import { streamFrom } from '../core/stream.js';
 import { renderActivePerks } from './perkpanel.js';
 import { trayLeft, layoutOf, submitStatus, layoutDiff } from '../core/puzzleplay.js';
@@ -60,7 +60,7 @@ import { footprintText, pieceName } from './cards.js';
 import { detailLines } from './piecedetails.js';
 import { pieceReach } from '../core/piecereach.js';
 import { cardFacts, amenityInfo, ownDetails } from './functiontext.js';
-import { functionBricks, serviceCategory, supplyNeeds } from '../core/modfunctions.js';
+import { functionBricks, serviceCategory } from '../core/modfunctions.js';
 
 const WORLD = 'arcology'; // world name beside the sandbox and puzzles
 const DRAFT_SAVE_MS = 1500; // quiet time before the draft goes to the server
@@ -173,10 +173,11 @@ export function setupArcology(app, hooks) {
   // The account's floor rule today, as the Worker's filing check uses it
   const floorNow = () => floorRuleOn(!!(hooks.api.user() && hooks.api.user().oldFloor), easternDate());
   // Perk effects of the plan on show (or with records moved), keyed by plan ids, with the id maps
-  function effectsFor(records = hooks.residents.list()) {
+  // without: {id, trait}, one piece's trait left out, by scene id
+  function effectsFor(records = hooks.residents.list(), without = null) {
     const { layout, toLayout, fromLayout } = layoutOf(modulesNow(), assignmentsOf(records), [], null);
     const plan = { pieces: layout.pieces, residents: Object.fromEntries(Object.entries(layout.residents).filter(([, home]) => home !== null)), core: coreCell };
-    return { plan, toLayout, fromLayout, effects: planEffects(plan, groups, ownedSpec(), previousFacts(), { unlimited: !!test && test.unlimited, floorRule: floorNow() }) };
+    return { plan, toLayout, fromLayout, effects: planEffects(plan, groups, ownedSpec(), previousFacts(), { unlimited: !!test && test.unlimited, floorRule: floorNow(), without: without && { ...without, id: toLayout.get(without.id) ?? without.id } }) };
   }
   // Only residents with water and power met at home pay rent, filed or not
   const served = (record) => servedBy(hooks.residents.evaluation(record.id));
@@ -1314,10 +1315,18 @@ export function setupArcology(app, hooks) {
     const spec = ownedSpec();
     const people = housed().filter((record) => byId.has(record.home)).map((record) => ({ key: record.id, at: byId.get(record.home), ...spec[record.id] }));
     const { services, toLayout } = servicesFor();
+    // What everything draws with the trait and without it, residents' wanted extras in
+    const wanted = residentExtras(hooks.residents.list(), Object.fromEntries(hooks.residents.list().map((record) => [record.id, record.home])));
+    const extraOf = (without) => {
+      const { effects, fromLayout } = effectsFor(undefined, without);
+      const back = (table) => Object.fromEntries(Object.entries(table).map(([key, value]) => [fromLayout.get(Number(key)) ?? Number(key), value]));
+      return mergeExtra(wanted, { extra: { water: back(effects.extra.water), power: back(effects.extra.power) } });
+    };
+    const extras = (PIECE_TRAITS[trait] || {}).less ? { now: extraOf(null), without: extraOf({ id, trait }) } : undefined;
     const sources = (app.analysis && app.analysis.lights && app.analysis.lights.sources) || [];
     const reach = pieceReach(trait, instance, {
       modules: placed, residents: people, traits: group.traits || [], rarity: group.rarity, lights: sources.filter((source) => source.module === id),
-      needsOf: (other) => supplyNeeds(other.family, (groupOf(other) || {}).extra || []), service: services.amenities[toLayout.get(id) ?? id] || null,
+      extras, service: services.amenities[toLayout.get(id) ?? id] || null,
     });
     return reach ? { reach, instance } : null;
   }

@@ -2,6 +2,7 @@ import { LADDER, GARDEN_TICK_MS, GARDEN_FOCUS, TUTOR_FOCUS, CONNECTOR_CLEARANCE_
 import { quickClick } from './core/pointer.js';
 import { pieceFocus, perkFocus, warmthFocus } from './core/focus.js';
 import { perkReach } from './core/perkeffects.js';
+import { createPieceNotes } from './ui/piecenotes.js';
 import { SERVICE_REACH } from './core/piecereach.js';
 import { rarityOf } from './core/rarity.js';
 import { cardPortraitOf, setPortraitWorker } from './ui/portrait.js';
@@ -20,7 +21,7 @@ import { createSnowCover } from './render/snowcover.js';
 import { createCoreSite, POND_VIEW_AZIMUTH_DEG } from './render/coresite.js';
 import { createStrings } from './render/strings.js';
 import { createPicker } from './render/picking.js';
-import { STATE_NORMAL, STATE_SELECTED, STATE_HIGHLIGHT, STATE_GARDEN_FOCUS, STATE_GARDEN_PLOT, STATE_GARDEN_REST, sharedUniforms } from './render/materials.js';
+import { STATE_NORMAL, STATE_SELECTED, STATE_HIGHLIGHT, STATE_HIGHLIGHT_SOFT, STATE_GARDEN_FOCUS, STATE_GARDEN_PLOT, STATE_GARDEN_REST, sharedUniforms } from './render/materials.js';
 import { setupGarden } from './ui/garden.js';
 import { setupJournal } from './ui/journal.js';
 import { setupFarmCorner } from './ui/farmcorner.js';
@@ -953,12 +954,17 @@ residents.onChange(() => {
   // New scores may change a home's or a trigger piece's hate lines
   if (app.mode === 'arcology') showInspector();
 });
+// Short notes over pieces, kept in place as the camera moves
+const pieceNotes = createPieceNotes((id) => screenAbove(id));
+view.onFrame(() => pieceNotes.follow());
 // Trait or perk focus: modules lit up, level lines, light rings, routes, and the pins of the residents it reaches
 function showFocus(focus) {
   traitHighlight.set(focus);
   residents.setFocus(focus ? focus.residents : []);
   const lit = new Set(focus ? focus.modules : []);
-  for (const instance of app.structure ? app.structure.modules : []) modules.setState(instance.id, lit.has(instance.id) ? STATE_HIGHLIGHT : app.selection.includes(instance.id) ? STATE_SELECTED : STATE_NORMAL);
+  const least = (focus && focus.least) || [];
+  pieceNotes.show(least, COPY.traitLeastNote);
+  for (const instance of app.structure ? app.structure.modules : []) modules.setState(instance.id, lit.has(instance.id) ? STATE_HIGHLIGHT : least.includes(instance.id) ? STATE_HIGHLIGHT_SOFT : app.selection.includes(instance.id) ? STATE_SELECTED : STATE_NORMAL);
 }
 
 // A perk's range from each named resident's home, as its effect measures it; false when it has none (Run M13)
@@ -1438,7 +1444,11 @@ app.puzzleUi = puzzle;
 // Screen point above a resident's home, for floating score changes
 function screenOfResident(id) {
   const home = residents.homeOf(id);
-  const box = home ? modules.boxOf(home.id) : null;
+  return home ? screenAbove(home.id) : null;
+}
+// Screen point at the top of a placed piece, or null out of view
+function screenAbove(id) {
+  const box = modules.boxOf(id);
   if (!box) return null;
   const point = box.getCenter(box.min.clone());
   point.z = box.max.z;

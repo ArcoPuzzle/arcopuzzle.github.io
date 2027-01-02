@@ -1,4 +1,4 @@
-import { PERK_AMENITY_GROUPS, PIECE_TRAITS, SIGNATURE_CALM, FROST_TAG, FESTIVE_MODULES, FESTIVE_FAVOURITES, FESTIVE_FAVOURITE_HAPPY, FARM_FAMILIES, STRUCTURE_FAMILIES, SERVICE_NEEDS, WORKSHOP_COMPANIONS, FROST_SPECIALS, SPECIAL_NEAR_CELLS } from '../config.js';
+import { PERK_AMENITY_GROUPS, PIECE_TRAITS, TRAIT_LEAST_DEMAND, SIGNATURE_CALM, FROST_TAG, FESTIVE_MODULES, FESTIVE_FAVOURITES, FESTIVE_FAVOURITE_HAPPY, FARM_FAMILIES, STRUCTURE_FAMILIES, SERVICE_NEEDS, WORKSHOP_COMPANIONS, FROST_SPECIALS, SPECIAL_NEAR_CELLS } from '../config.js';
 import { INDUSTRY_FAMILIES } from '../core/residents.js';
 import { residentCapacity } from '../core/catalog.js';
 import { serviceCategory, functionValue } from '../core/modfunctions.js';
@@ -18,7 +18,7 @@ const fill = (template, values) => pickCounts(template, (name) => values[name]).
 export const buffedRow = (row, traits, values) => (row && isBuffed(row.id, traits) ? { ...row, name: fill(COPY.traitBuffed, { name: row.name }), effect: fill(COPY.traitBuffedLine, { effect: fill(COPY.traitLinesBuffed[row.id], values) }) } : row);
 
 // One trait's name and effect with its numbers; traits: every trait of the piece
-export const traitInfo = (id, traits = []) => buffedRow({ id, name: COPY.traitNames[id], effect: fill(COPY.traitLines[id], PIECE_TRAITS[id]) }, traits, PIECE_TRAITS[id]);
+export const traitInfo = (id, traits = []) => buffedRow({ id, name: COPY.traitNames[id], effect: fill(COPY.traitLines[id], { ...PIECE_TRAITS[id], least: TRAIT_LEAST_DEMAND }) }, traits, PIECE_TRAITS[id]);
 
 // A special piece's own trait
 export const specialInfo = (special) => (special && COPY.specialNames[special] ? { id: special, name: COPY.specialNames[special], effect: COPY.specialLines[special] } : null);

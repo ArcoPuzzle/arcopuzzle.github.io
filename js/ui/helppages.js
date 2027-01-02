@@ -8,6 +8,7 @@ import {
 } from '../config.js';
 import { flakeMarks } from '../core/ladder.js';
 import { rentStep } from '../core/happyscore.js';
+import { traitInfo } from './piecedetails.js';
 
 // Help pages as data: each section can later become one tutorial card. All text is draft.
 // Text: {name} fills a number from helpValues; [[page|label]] links another page, [[page#section|label]] a section.
@@ -23,6 +24,7 @@ const dayName = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-US'
 // Numbers the pages name, read from config
 export const helpValues = () => ({
   visitBase: SANTA_VISIT.base, visitResident: SANTA_VISIT.resident, visitResidents: SANTA_VISIT.residentsMost, visitModule: SANTA_VISIT.module, visitModules: SANTA_VISIT.modulesMost, visitPlaced: SANTA_VISIT.workshop.placed, visitRunning: SANTA_VISIT.workshop.running, visitHate: SANTA_VISIT.hate,
+  serviceCoreLine: traitInfo('servicecore').effect,
   elfCells: FROST_SPECIALS.workshop.running.find((need) => need.kind === 'elf').cells, companionCells: SPECIAL_NEAR_CELLS, elfEach: Math.round(ELVES_AT_WORK.each * 100), elfMost: ELVES_AT_WORK.most, spirit: Math.round(HOLIDAY_SPIRIT * 100),
   eventEnd: dayName(FROST_LINE.end), eventGrace: dayName(FROST_LINE.grace),
   needMet: POINTS.needMet, needMissed: Math.abs(POINTS.needMissed), wantMet: POINTS.wantMet, wantMissed: Math.abs(POINTS.wantMissed),
@@ -192,7 +194,8 @@ export const HELP_PAGES = [
       { id: 'traits', heading: 'Traits and functions', text: [
         'Owned pieces can carry a function, such as a grow light or a quiet room, that changes what is nearby. Rarer pieces have stronger ones. The inspector shows each function and its reach.',
         'Every owned piece also has traits, fixed when you get it: one small trait on a Common piece, a strong and a small one on a Rare, two strong and two or three small on a Landmark, sometimes with a top trait, and a top trait and two strong ones on an Exotic. A function counts as one of them. Frost Line pieces carry one festive trait more. Traits only work in the Arcology, for the piece itself and what stands close to it.',
-        'Hover a trait with a dotted underline on a placed piece to see its range, the homes and pieces it affects and the residents it reaches. A Service core widens the traits on its piece that work by touch to the whole 3x3 around it; those read (Buffed).',
+        'Hover a trait with a dotted underline on a placed piece to see its range, the homes and pieces it affects and the residents it reaches. Homes and amenities it can no longer help are lit softly and say so.',
+        'Service core: {serviceCoreLine} It also widens the other traits on its piece that work by touch to the same block; those read (Buffed).',
       ] },
       { id: 'skins', heading: 'Skins', text: [
         'Pick an owned piece and press Change skin to wear one of your saved designs of the same kind and size. A skin changes the look and which faces join, never the ports or what the piece does, and it never blocks building on top.',

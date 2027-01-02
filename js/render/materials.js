@@ -31,6 +31,7 @@ const PANEL_LINE_MIX = 0.55; // grid line strength over the cells
 const SELECT_MIX = 0.3; // selection tint amount
 const INVALID_MIX = 0.75; // bad placement tint amount
 const HIGHLIGHT_MIX = 0.6; // assembly step tint amount
+const HIGHLIGHT_SOFT_MIX = 0.22; // tint of a piece a hovered trait no longer helps
 const ROOM_MIX = 0.45; // home with room, while placing a resident
 const FULL_MIX = 0.6; // full home or not a home, while placing
 const GREEN = 'vec3(0.55, 0.85, 0.6)'; // soft room green
@@ -74,6 +75,7 @@ export const STATE_GHOST = 2;
 export const STATE_INVALID = 3;
 export const STATE_HIDDEN = 4;
 export const STATE_HIGHLIGHT = 5;
+export const STATE_HIGHLIGHT_SOFT = 5.25; // the highlight at a lighter tint
 export const STATE_ROOM = 6;
 export const STATE_FULL = 7;
 export const STATE_GARDEN_PLOT = 8; // another plot while Garden mode is on
@@ -305,7 +307,7 @@ if (uFrost + uPanelSnow + uWet > 0.0) {
 }
 if (vState > 0.5 && vState < 1.5) diffuseColor.rgb = mix(diffuseColor.rgb, ${BLUE}, ${glsl(SELECT_MIX)});
 if (vState > 2.5 && vState < 3.5) diffuseColor.rgb = mix(diffuseColor.rgb, ${RED}, ${glsl(INVALID_MIX)});
-if (vState > 4.5 && vState < 5.5) diffuseColor.rgb = mix(diffuseColor.rgb, ${ORANGE}, ${glsl(HIGHLIGHT_MIX)});
+if (vState > 4.5 && vState < 5.5) diffuseColor.rgb = mix(diffuseColor.rgb, ${ORANGE}, vState > 5.1 ? ${glsl(HIGHLIGHT_SOFT_MIX)} : ${glsl(HIGHLIGHT_MIX)});
 if (vState > 5.5 && vState < 6.5) diffuseColor.rgb = mix(diffuseColor.rgb, ${GREEN}, ${glsl(ROOM_MIX)});
 if (vState > 6.5 && vState < 7.5) diffuseColor.rgb = mix(diffuseColor.rgb, ${GREY}, ${glsl(FULL_MIX)});
 if (vState > 10.5) diffuseColor.rgb = mix(diffuseColor.rgb, ${YELLOW}, ${glsl(TUTOR_FOCUS.ghostMix)} + ${glsl(TUTOR_FOCUS.ghostPulse)} * sin(uTime * ${glsl(2 * 3.141592653589793)} / ${glsl(TUTOR_FOCUS.pulseS)}));

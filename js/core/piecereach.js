@@ -1,4 +1,4 @@
-import { PIECE_TRAITS, MODULE_FUNCTIONS, RANGE_MODIFIERS, SERVICE_CATEGORIES, SERVICE_FARM_FAMILIES, SIGNATURE_SHADE_FAMILIES, WORKSHOP_COMPANIONS, SPECIAL_NEAR_CELLS, LIGHT_RADIUS_CELLS } from '../config.js';
+import { PIECE_TRAITS, MODULE_FUNCTIONS, RANGE_MODIFIERS, SERVICE_CATEGORIES, SERVICE_FARM_FAMILIES, SIGNATURE_SHADE_FAMILIES, WORKSHOP_COMPANIONS, SPECIAL_NEAR_CELLS, LIGHT_RADIUS_CELLS, ARCOLOGY_SLOT_DEMAND } from '../config.js';
 import { residentCapacity } from './catalog.js';
 import { aroundOf } from './piecetraits.js';
 import { functionValue } from './modfunctions.js';
@@ -6,12 +6,16 @@ import { geometry, besidePieces, traitResidents, paidResidents, traitWorks, hate
 import { cellDistance } from './residents.js';
 import { litCells } from './lights.js';
 import { centreOf } from './warmth.js';
-import { festiveModule, festiveOf } from './festive.js';
+import { festiveModule, festiveOf, festiveDemand, ownDemandOnly } from './festive.js';
+import { demandWith } from './fx.js';
+import { variantMounts } from './mounts.js';
 import { isPlot, plotTypeOf, PLANTER_BOX } from './plots.js';
 
 // What a placed piece's trait reaches, by the same tests its effect uses, for the hover
 export const SERVICE_REACH = 'range'; // an amenity's service range
 export const MODULE_HAPPY = 'modulehappy'; // a festive module's own happiness round it
+const AMENITIES = Object.values(SERVICE_CATEGORIES).flat();
+const NO_EXTRAS = { now: { water: {}, power: {} }, without: { water: {}, power: {} } };
 const COMPANION = 'companion';
 const BOOST = 'boost';
 const WORKSHOP = 'workshop';
@@ -45,15 +49,33 @@ export function hasReach(id, variant) {
   return id === 'sunterrace' || !!RANGE_MODIFIERS[id] || (!!MODULE_FUNCTIONS[id] && [...SERVED, ...TOUCHING, ...LIGHTS, ...Object.keys(PEOPLE), ...Object.keys(PIECES)].includes(id));
 }
 
+// Units a home or amenity draws of one need; extra: cuts and additions, an amenity's whole service draw
+function drawOf(other, need, extra) {
+  const rooms = residentCapacity(other);
+  if (rooms === 0) return Math.max(0, extra);
+  const base = (ownDemandOnly(other) ? 0 : rooms * ARCOLOGY_SLOT_DEMAND[need]) + festiveDemand(other, need);
+  return base > 0 ? Math.max(0, demandWith(base, extra)) : 0;
+}
+
+// What a saving trait does for a piece: 'saves', 'least' when it was at the minimum without it, null when it draws nothing
+// extras: {now, without}, water and power additions by id with and without the trait
+export function savingOf(other, needs, { now, without }) {
+  if (residentCapacity(other) === 0 && !AMENITIES.includes(other.family)) return null;
+  const draws = needs.map((need) => [drawOf(other, need, now[need][other.id] || 0), drawOf(other, need, without[need][other.id] || 0)]).filter(([, before]) => before > 0);
+  if (draws.length === 0) return null;
+  return draws.some(([after, before]) => before > after) ? 'saves' : 'least';
+}
+
 // residents: [{key, at, perks, wants, hates}]; traits: every trait of the piece; lights: its own light sources
-// needsOf(other): utilities an amenity draws; service: {range, served} of an amenity
-// Returns {areas: [{kind, cells, hate}], lights, modules, residents, tone}, or null without a range
-export function pieceReach(id, instance, { modules, residents = [], traits = [], rarity = 'common', lights = [], needsOf = () => [], service = null }) {
+// extras: {now, without} for savingOf; service: {range, served} of an amenity
+// Returns {areas: [{kind, cells, hate}], lights, modules, least, residents, tone}, least: pieces already at the minimum, or null without a range
+export function pieceReach(id, instance, { modules, residents = [], traits = [], rarity = 'common', lights = [], extras = NO_EXTRAS, service = null }) {
   if (!hasReach(id, instance)) return null;
   const geo = geometry(modules);
   const areas = [];
   const pieces = new Set();
   const people = new Set();
+  const least = [];
   const isHome = (other) => residentCapacity(other) > 0;
   const addPeople = (list) => { for (const resident of list) { people.add(resident.key); pieces.add(resident.at.id); } };
   const addPieces = (list) => { for (const other of list) pieces.add(other.id); };
@@ -90,9 +112,13 @@ export function pieceReach(id, instance, { modules, residents = [], traits = [],
     }
     if (trait.touch || trait.around) {
       const near = beside();
-      if (trait.less) addHomes(near.filter(isHome));
-      // Line bends reach every piece there, savings only what draws
-      addPieces(near.filter((other) => trait.bends || needsOf(other).some((need) => (trait.needs || []).includes(need))));
+      if (trait.less) {
+        const saving = new Map(near.map((other) => [other, savingOf(other, trait.needs, extras)]));
+        const saves = near.filter((other) => saving.get(other) === 'saves');
+        addPieces(saves);
+        addHomes(saves.filter(isHome));
+        least.push(...near.filter((other) => saving.get(other) === 'least').map((other) => other.id));
+      } else addPieces(near.filter((other) => variantMounts(other).some((port) => ['water', 'power'].includes(port.type))));
     }
     if (trait.lamp) shown = shine();
     if (trait.warmth) {
@@ -137,5 +163,5 @@ export function pieceReach(id, instance, { modules, residents = [], traits = [],
       if (hate && !bright) tone = 'hate';
     }
   }
-  return { areas, lights: shown, modules: [...pieces], residents: [...people], tone };
+  return { areas, lights: shown, modules: [...pieces], least, residents: [...people], tone };
 }
