@@ -337,6 +337,7 @@ export const PASS_SLAB_MM = 3.5; // slabs this thin a line passes through, with 
 export const PASS_SLAB_SPAN_MM = 8; // a slab spans at least this in plan
 export const BODY_TALL_MM = 12.5; // parts this tall make up the main body
 export const COLLAR_END_MM = 1.5; // no collar this close to a pipe end
+export const GRATE_FINENESS = 2; // service floor grates: bars per direction, times the plain count; bars thin to match
 export const SERVICE_PASS_BENDS = 1; // bends a line pays to go through a service wall or floor
 export const SERVICE_NEAR_CELLS = 5; // openings this close to a line being drawn light up, cells
 export const PASS_PROTRUDE_MM = 4; // parts sticking out less than this past the body never block a line
@@ -1651,7 +1652,7 @@ export const SERVICE_NEEDS = {
 
 // Release
 export const ARCH_TRIES = { unit: [0, 0, 0], block: [2, 3, 4], mega: [1, 1, 2] }; // draft: arches the generator adds across gaps, by scale and density
-export const VERSION = '0.5.45'; // shown on the title stamp and the profile menu
+export const VERSION = '0.5.46'; // shown on the title stamp and the profile menu
 export const FEEDBACK_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSdRv6_DM6RO6fGZY2v8I9CXF0UzFmWZWSX6ucmEwkdcC7Fi_g/viewform?usp=pp_url&entry.1080053549=PLAYER&entry.431350980=VERSION'; // feedback form; PLAYER and VERSION are filled in (js/ui/feedback.js)
 export const SITE_URL = 'https://arcopuzzle.github.io/'; // public address; share tags in index.html follow it (tools/site-address.js)
 export const MOVED_NOTE_UNTIL = '2027-03-01'; // draft: the sign-in form mentions the new address before this day

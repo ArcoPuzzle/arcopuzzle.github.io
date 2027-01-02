@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { getSolids } from './helpers.js';
 import { ARCOLOGY_DECOR_BRICKS, CELL_MM, PIVOT_OFF_MM, SIDE_CLEAR_MM, SERVICE_PASS_BENDS, STORY_MM, WIRE_PIVOT_OFF_MM } from '../js/config.js';
 import { arcologyPuzzle, basicById, cleanPlan, planLayout, skinnableBasic } from '../js/core/arcology.js';
-import { savedLook, withLooks } from '../js/core/basiclooks.js';
+import { savedLook, stampService, withLooks } from '../js/core/basiclooks.js';
 import { createBuild } from '../js/core/build.js';
 import { AMENITY_IDS, ARCOLOGY_ONLY_FAMILIES, CATEGORIES, FAMILIES, categoryOn, normalizeVariant } from '../js/core/catalog.js';
 import { checkLine, checkSegment, measureLine } from '../js/core/drawn.js';
@@ -195,6 +195,46 @@ test('Build drops a service floor into a gap, and the sides may not be taken awa
   assert.deepEqual([ghost.ok, ghost.instance.z], [true, 1]);
   assert.ok(build.place(ghost.instance).ok);
   assert.ok(!build.lift(4).ok);
+});
+
+test('placed service pieces turn in place, a floor on the same two sides', () => {
+  const towers = [...[0, 1].map((z) => at(1 + z, 'studio', 0, 0, z)), ...[0, 1].map((z) => at(3 + z, 'studio', 2, 0, z))];
+  const build = createBuild([...towers, piece(5, 'servicefloor', 1, 0, 1, { lg: 1 }), piece(6, 'servicewall', 1, 3, 0)]);
+  build.setRules({ arcology: true });
+  for (const id of [5, 6]) {
+    for (let turn = 1; turn <= 4; turn++) {
+      assert.deepEqual(build.rotate(id), { ok: true, reason: '' });
+      assert.equal(build.modules.find((instance) => instance.id === id).rot, turn & 3);
+    }
+  }
+});
+
+test('one click goes through at any spot on a floor grate', () => {
+  for (const lg of [0, 1, 2, 3, 4]) {
+    const floor = piece(1, 'servicefloor', 0, 0, 1, { lg });
+    const context = stringContext([floor]);
+    for (const opening of openingsOf(floor)) {
+      const [low, base, high, top] = opening.rect;
+      for (const across of [0.05, 0.3, 0.5, 0.77, 0.95]) {
+        for (const along of [0.05, 0.3, 0.5, 0.77, 0.95]) {
+          const spot = [low + (high - low) * across, base + (top - base) * along];
+          for (const [type, off] of TYPES) {
+            const start = openingPoint(floor, 0, spot, opening, 3);
+            const ways = openingRoutes(context, { instance: floor, face: 1, spot, opening }, [start], off);
+            assert.ok(ways.some((way) => way.every((point, index) => checkSegment(context, type, index ? way[index - 1] : start, point).ok)), `${lg} ${type} ${spot}`);
+          }
+        }
+      }
+    }
+  }
+});
+
+test('a newly placed service piece takes any of its looks, the default included', () => {
+  for (const id of PIECES) {
+    const rolled = Array.from({ length: 200 }, (unused, index) => stampService(piece(1, id, index % 20, Math.floor(index / 20), 0)).lg);
+    assert.deepEqual([...new Set(rolled)].sort(), [0, 1, 2, 3, 4]);
+  }
+  assert.deepEqual(stampService(at(1, 'studio', 0, 0, 0)), {});
 });
 
 test('a service wall stands on the plinth, a roof or a slab, and carries', () => {

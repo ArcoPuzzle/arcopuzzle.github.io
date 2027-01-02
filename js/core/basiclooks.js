@@ -6,9 +6,10 @@ import { MAKEOVER_ERA, MIDDLE_SHAPE, madeOverMark, madeOverShown, hasMiddlePorts
 import { VARIED_SHAPE } from './homevariety.js';
 import { isInfill } from './infill.js';
 import { isServicePiece } from './catalog.js';
-import { serviceSeed } from './servicepieces.js';
+import { SERVICE_SKINS, serviceSeed } from './servicepieces.js';
 
 const MIDDLE_SALT = 0x6d6964; // middle port rolls, apart from every other roll
+const SERVICE_SALT = 0x737663; // service piece look rolls, apart from every other roll
 const LOOK_SALT = 0x6c6f6f6b; // basic piece look seeds, apart from every other roll
 
 // Look seed of a basic piece at its cell; its key, price and ports stay the plain piece's
@@ -20,6 +21,9 @@ export const stampLook = (instance, era = LOOK_ERA) => (basicByKey(variantKey(in
 
 // Middle ports stamp of a newly placed Home or Studio, rolled from its cell like its look; older pieces never get one
 export const stampMiddle = (instance) => (isBasicHome(instance) && makeRng(mixSeed(lookSeed(instance), MIDDLE_SALT)).chance(MIDDLE_PORTS_SHARE) ? { hp: 1 } : {});
+
+// Look of a newly placed service piece, rolled from its cell: the default or one of its skins
+export const stampService = (instance) => (isServicePiece(instance) && basicByKey(variantKey(instance)) ? { lg: makeRng(mixSeed(lookSeed(instance), SERVICE_SALT)).int(0, SERVICE_SKINS[instance.family].length) } : {});
 
 // A stored look as its seed and look era; looks stored before eras are era 0
 export const lookParts = (look) => ({ lk: look % LOOK_SPAN, le: Math.floor(look / LOOK_SPAN) });

@@ -2,6 +2,13 @@
 
 One entry per version. The last number goes up for a run of fixes, the middle one for a big new feature.
 
+## 0.5.46 (Jan 3, 2027)
+
+- The grates of the Service floor are twice as fine.
+- A placed Service wall or Service floor can be rotated in place. The wall turns its openings to the other pair of faces, the floor turns its grate and stays on the same two sides.
+- A new Service wall or floor takes a random look, the default or one of its skins, unless it is placed with a skin.
+- Service wall: the breeze block skin has plain concrete on the faces without openings, and the brick skin has clean mortar lines on every face.
+
 ## 0.5.45 (Jan 2, 2027)
 
 - Amenities that join a building have their corner shapes back: rounded corners, bands that wrap round them and arches that connect, as before 0.5.42.

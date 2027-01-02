@@ -1,4 +1,4 @@
-import { ARCOLOGY_BASIC, CELL_MM, SIDE_CLEAR_MM, STORY_MM } from '../config.js';
+import { ARCOLOGY_BASIC, CELL_MM, GRATE_FINENESS, SIDE_CLEAR_MM, STORY_MM } from '../config.js';
 import { box, prismY } from './kit.js';
 import { isServicePiece } from './catalog.js';
 
@@ -30,6 +30,7 @@ const BLOCK_MM = [5.6, 0.8]; // breeze block size, its shell
 const BLOCK_JOINT_MM = [0.3, 0.35]; // joint width and depth between blocks
 const BRICK_MM = [6.25, 2.5]; // brick length and course height
 const BRICK_JOINT_MM = [0.35, 0.35]; // brick joint width and depth
+const MORTAR_IN_MM = 0.08; // drawn mortar sits this far behind the brick face
 const VENT_MM = [8.75, 2.5, 16.25, 10]; // brick wall vent, three courses tall
 const LOUVRE_MM = [1.5, 0.5, 1.1]; // louvre pitch, blade thickness, blade depth
 const FRAME_MM = [0.6, 0.45]; // opening frame width and reach past the face
@@ -39,6 +40,7 @@ const SIDE_SHARE = 1 / 3; // share of the slab that is grille
 const BORDER_MM = 2; // concrete left round the big grilles
 const BAR_MM = [2.4, 0.5, 0.6, 0.25]; // grate bar pitch, width, depth, drop below the top; open enough to see what stands under
 const TIE_MM = [6, 0.6]; // cross bar pitch and width
+const FINE_WIDTH = 0.6; // bar width at double fineness, share of the plain width
 const PRINT_RIM_MM = 1; // printed concrete left round an opening at the sides
 
 // Skin a piece shows: 0 the default, 1 and up by SERVICE_SKINS; its pick first, else its design's seed
@@ -100,12 +102,12 @@ const metal = (kit, group, shape) => kit.add(group, shape, { pass: true });
 // Cube faces as built: the full cell on screen, clear of rails in print
 const facesAt = (kit) => [sideGap(kit), CELL_MM - sideGap(kit)];
 
-// Joints on all four sides of the cube
-function joint(kit, [from, z0, to, z1], depth) {
+// Joints on the two faces with openings, or on all four sides
+function joint(kit, [from, z0, to, z1], depth, round = true) {
   const [front, back] = facesAt(kit);
   for (const [low, high] of [[front - CUT_MM, front + depth], [back - depth, back + CUT_MM]]) {
     kit.cut(box(from, low, z0, to, high, z1));
-    kit.cut(box(low, from, z0, high, to, z1));
+    if (round) kit.cut(box(low, from, z0, high, to, z1));
   }
 }
 
@@ -120,6 +122,18 @@ function duct(kit, [x0, z0, x1, z1], start = DUCT_MM[0]) {
   metal(kit, 'darkStub', box(x0 - wall - SINK, low, z1, x1 + wall + SINK, high, z1 + wall + SINK));
   metal(kit, 'darkStub', box(x0 - wall - SINK, low, z0, x0, high, z1));
   metal(kit, 'darkStub', box(x1, low, z0, x1 + wall + SINK, high, z1));
+}
+
+// Mortar in a joint on all four sides, so no lit ledge shows in the groove; drawn only
+function mortar(kit, [from, z0, to, z1], depth) {
+  if (!kit.dress) return;
+  const [front, back] = facesAt(kit).map((face, index) => face + (index ? -MORTAR_IN_MM : MORTAR_IN_MM));
+  const [start, end] = [Math.max(from, front), Math.min(to, back)];
+  const top = Math.min(z1, kit.H);
+  for (const [low, high] of [[front, front + depth], [back - depth, back]]) {
+    metal(kit, 'damp1', box(start, low, z0, end, high, top));
+    metal(kit, 'damp1', box(low, start, z0, high, end, top));
+  }
 }
 
 // Frame and blades over an opening, on both wall faces
@@ -166,8 +180,8 @@ const WALL_LOOKS = {
     const [low, high] = [BLOCK_EDGE, CELL_MM - BLOCK_EDGE];
     for (let step = 0; step <= BLOCKS; step++) {
       const at = BLOCK_EDGE + step * BLOCK_MM[0];
-      joint(kit, [low, at - wide / 2, high, at + wide / 2], deep);
-      joint(kit, [at - wide / 2, low, at + wide / 2, high], deep);
+      joint(kit, [low, at - wide / 2, high, at + wide / 2], deep, false);
+      joint(kit, [at - wide / 2, low, at + wide / 2, high], deep, false);
     }
     // One duct behind both screens
     duct(kit, [low, low, high, high], SCREEN_MM);
@@ -177,9 +191,15 @@ const WALL_LOOKS = {
     const [wide, deep] = BRICK_JOINT_MM;
     for (let course = 0; course * tall < kit.H; course++) {
       const base = course * tall;
-      if (course > 0) joint(kit, [-CUT_MM, base - wide / 2, CELL_MM + CUT_MM, base + wide / 2], deep);
-      for (let at = course % 2 ? long / 2 : long; at < CELL_MM; at += long) joint(kit, [at - wide / 2, base, at + wide / 2, base + tall], deep);
+      const joints = course > 0 ? [[-CUT_MM, base - wide / 2, CELL_MM + CUT_MM, base + wide / 2]] : [];
+      for (let at = course % 2 ? long / 2 : long; at < CELL_MM; at += long) joints.push([at - wide / 2, base, at + wide / 2, base + tall]);
+      for (const line of joints) {
+        joint(kit, line, deep);
+        mortar(kit, line, deep);
+      }
     }
+    const [x0, z0, x1, z1] = VENT_MM;
+    kit.cut(box(x0, -CUT_MM, z0, x1, CELL_MM + CUT_MM, z1), 'damp1');
     louvre(kit, VENT_MM);
   },
 };
@@ -207,20 +227,21 @@ export function serviceWall(kit) {
 function grate(kit, [x0, y0, x1, y1], top) {
   const [pitch, wide, deep, drop] = BAR_MM;
   const [tiePitch, tieWide] = TIE_MM;
+  const thin = FINE_WIDTH ** Math.log2(GRATE_FINENESS);
   const acrossX = x1 - x0 <= y1 - y0;
   const [from, to] = acrossX ? [y0, y1] : [x0, x1];
   const [low, high] = acrossX ? [x0, x1] : [y0, y1];
   const bar = (a0, a1, b0, b1, z0, z1) => metal(kit, 'steelStub', acrossX ? box(b0, a0, z0, b1, a1, z1) : box(a0, b0, z0, a1, b1, z1));
-  const count = Math.round((to - from) / pitch);
-  const ties = Math.round((high - low) / tiePitch);
+  const count = Math.round(Math.round((to - from) / pitch) * GRATE_FINENESS);
+  const ties = Math.round(Math.round((high - low) / tiePitch) * GRATE_FINENESS);
   const [z0, z1] = [top - drop - deep, top - drop];
   for (let step = 1; step < count; step++) {
     const at = from + ((to - from) * step) / count;
-    bar(at - wide / 2, at + wide / 2, low - SINK, high + SINK, z0, z1);
+    bar(at - (wide * thin) / 2, at + (wide * thin) / 2, low - SINK, high + SINK, z0, z1);
   }
   for (let step = 1; step < ties; step++) {
     const at = low + ((high - low) * step) / ties;
-    bar(from - SINK, to + SINK, at - tieWide / 2, at + tieWide / 2, z0 + SINK / 2, z1 - SINK / 2);
+    bar(from - SINK, to + SINK, at - (tieWide * thin) / 2, at + (tieWide * thin) / 2, z0 + SINK / 2, z1 - SINK / 2);
   }
 }
 

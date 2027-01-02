@@ -34,7 +34,7 @@ import { assignmentsOf, happiness } from '../core/roster.js';
 import { rarityOf } from '../core/rarity.js';
 import { designOf } from '../core/owned.js';
 import { variantKey } from '../core/grid.js';
-import { stampLook, stampMiddle, withLooks } from '../core/basiclooks.js';
+import { stampLook, stampMiddle, stampService, withLooks } from '../core/basiclooks.js';
 import { meshKey } from '../core/amenityfit.js';
 import { trayLook, HOME_LOOK_FAMILIES, MAKEOVER_ERA, LEGACY_STYLES, legacyIndexOf, middleOf } from '../core/homelooks.js';
 import { legacyCards, toggleMark, drawerOffer } from './skincards.js';
@@ -129,7 +129,7 @@ export function setupArcology(app, hooks) {
   // Plot slots and pauses by plot id; modules carry only the id, so undo never loses a planting
   const farm = createFarm({ instant: () => !!test && test.instant });
   // A new piece locks its look; a new plot takes the next plot id
-  const stampPiece = (instance) => ({ ...stampLook(instance), ...stampPorts(instance), ...stampMiddle(instance), ...(isPlot(instance) ? { pid: farm.newPlotId(modulesNow()) } : {}) });
+  const stampPiece = (instance) => ({ ...stampLook(instance), ...stampPorts(instance), ...stampMiddle(instance), ...stampService(instance), ...(isPlot(instance) ? { pid: farm.newPlotId(modulesNow()) } : {}) });
   // Lines taken out because a neighbour covered their port
   const coveredNote = (count) => showNote(fill(count === 1 ? COPY.linesCoveredOne : COPY.linesCovered, { count }));
 

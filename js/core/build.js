@@ -2,7 +2,7 @@ import { emptyWiring, keepWiring, mapWiring, withoutBrokenLines } from './wiring
 import { settleJoins } from './mainjoin.js';
 import { CELL_MM, STORY_MM, MAX_MODULES } from '../config.js';
 import { columnTop, footprintCells, footprintSize, worldFromModules, worldHeight, instanceCells, instanceInZone, moduleAt, SIDES } from './grid.js';
-import { FAMILIES, isBracket, isDocked, isHang, isProp, isServiceFloor, normalizeVariant } from './catalog.js';
+import { FAMILIES, isBracket, isDocked, isHang, isProp, isServiceFloor, isServicePiece, normalizeVariant } from './catalog.js';
 import { checkPlacement, validateStructure, reopenSides, sideHolds, wallHold } from './placement.js';
 import { frontageReason } from './frontage.js';
 import { bracketHolder, bracketLevels, bracketTurns } from './brackets.js';
@@ -480,7 +480,7 @@ export function createBuild(initial = [], { cap = MAX_MODULES, stream = null } =
       if (isSite(id)) turned.siteMoved = 1;
       const rest = modules.filter((instance) => instance.id !== id);
       // Turning keeps the count, so the cap never refuses it
-      const result = allowed(worldFromModules(rest), { ...turned, id: 0 }, { ignoreCap: true, stream: placeStream, freeBuild: freeBuild(), ...(rules.arcology && modules.some(isBracket) ? { arcology: true } : {}) });
+      const result = allowed(worldFromModules(rest), { ...turned, id: 0 }, { ignoreCap: true, stream: placeStream, freeBuild: freeBuild(), ...(rules.arcology && (isServicePiece(current) || modules.some(isBracket)) ? { arcology: true } : {}) });
       if (!result.ok) return { ok: false, reason: result.reason };
       const front = rules.arcology ? frontageReason(rest, turned) : '';
       if (front) return { ok: false, reason: front };
