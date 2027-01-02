@@ -171,6 +171,7 @@ export function setupBuild(app, canvas, moduleView, hooks) {
     return fill(COPY.gantryHolds, { first, second });
   }
 
+  let carrierLit = false; // the green shown is the held bracket's
   function refreshGhost() {
     const ghost = active() && picked ? ghostAt(pointerEvent) : null;
     // A copied skin shows on the ghost too
@@ -178,7 +179,9 @@ export function setupBuild(app, canvas, moduleView, hooks) {
     moduleView.setGhost(shown || null, ghost ? !ghost.ok : false);
     if (app.onGhost) app.onGhost(ghost ? ghost.instance.z : null);
     // A held bracket shows the cell it will carry
-    if (hooks.carried) hooks.carried(ghost && ghost.ok && isBracket(ghost.instance) ? ghost.instance : null);
+    const carrier = ghost && ghost.ok && isBracket(ghost.instance) ? ghost.instance : null;
+    if (hooks.carried && (carrier || carrierLit)) hooks.carried(carrier);
+    carrierLit = !!carrier;
     const holdText = showHolds(ghost);
     // A spot can change the variant (its roof), so its own mesh may not be built yet
     if (ghost && moduleView.hasPart && !moduleView.hasPart(shown)) {
